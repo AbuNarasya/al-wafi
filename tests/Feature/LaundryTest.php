@@ -112,7 +112,8 @@ class LaundryTest extends TestCase
         $this->actingAs($this->petugas)->get(route('laundry.pemeriksaan', ['nomor' => 'ahmad']))->assertRedirect(route('laundry.periksa', $l->id));
         $this->actingAs($this->petugas)->get(route('laundry.pemeriksaan', ['nomor' => '242507001']))->assertRedirect(route('laundry.periksa', $l->id));
         $this->actingAs($this->petugas)->get(route('laundry.pemeriksaan', ['nomor' => 'Budi']))->assertSessionHas('error');
-        $this->actingAs($this->petugas)->get(route('laundry.periksa', $l->id))->assertOk()->assertSee('<option value="Gamis">', false);
+        // Saran jenis pakaian kini dropdown Alpine (1 Des 2026), bukan <datalist>: namanya ada di daftar JSON-nya.
+        $this->actingAs($this->petugas)->get(route('laundry.periksa', $l->id))->assertOk()->assertSee('u0022Gamis', false)->assertDontSee('<datalist', false);
         $this->actingAs($this->petugas)->post(route('laundry.simpan_periksa', $l->id), ['berat' => '3.1', 'item' => [['id_jenis_pakaian' => '', 'jumlah' => '']]])
             ->assertSessionHas('error', fn ($m) => str_contains($m, 'wajib'));
         $this->actingAs($this->petugas)->post(route('laundry.simpan_periksa', $l->id), ['berat' => '3.1', 'catatan' => 'Noda di gamis',
@@ -283,7 +284,7 @@ class LaundryTest extends TestCase
 
         // Jenis pakaian dinonaktifkan sesudah dipakai: kantongnya tetap bisa diubah tanpa membuang barisnya.
         JenisPakaianLaundry::whereKey($this->gamis)->update(['aktif' => false]);
-        $this->actingAs($this->petugas)->get(route('laundry.show', $l->id))->assertOk()->assertSee('<option value="Gamis">', false);
+        $this->actingAs($this->petugas)->get(route('laundry.show', $l->id))->assertOk()->assertSee('u0022Gamis', false);
         $this->actingAs($this->petugas)->put(route('laundry.ubah', $l->id), ['berat' => '2.9', 'catatan' => 'noda', 'alasan' => 'catatan',
             'item' => [['id_jenis_pakaian' => $this->gamis, 'jumlah' => 3]]])->assertSessionHas('status');
         $this->assertSame('noda', $l->fresh()->catatan);

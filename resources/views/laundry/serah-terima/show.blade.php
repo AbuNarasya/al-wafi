@@ -19,10 +19,30 @@
         @if ($st->catatan_terima)<p class="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">Catatan penerima: {{ $st->catatan_terima }}</p>@endif
 
         <form method="POST" action="{{ route('laundry.serah_terima.terima', $st->id) }}" data-no-confirm
-              x-data="{ pilih: @js($st->detail->pluck('id_laundry')->all()), semua: @js($st->detail->count()) }">
+              {{-- 1 Des 2026 (permintaan user): daftar bisa sangat panjang → kotak cari/pindai, dan centang kosong di awal. --}}
+              x-data="{ pilih: [], semua: @js($st->detail->count()), q: '', pesan: '',
+                        cocok(teks) { const s = this.q.trim().toLowerCase(); return ! s || teks.includes(s); },
+                        tampil() { return [...this.$root.querySelectorAll('tr[data-cari]')].filter(r => this.cocok(r.dataset.cari)).map(r => Number(r.dataset.id)); },
+                        pindai() {
+                            const s = this.q.trim().toLowerCase(); if (! s) return;
+                            const persis = [...this.$root.querySelectorAll('tr[data-cari]')].find(r => r.dataset.nomor === s);
+                            const ids = persis ? [Number(persis.dataset.id)] : this.tampil();
+                            if (ids.length !== 1) { this.pesan = ids.length ? ids.length + ' kantong cocok — perjelas pencarian.' : 'Tidak ada kantong yang cocok.'; return; }
+                            if (! this.pilih.includes(ids[0])) this.pilih.push(ids[0]);
+                            this.pesan = 'Dicentang: ' + (persis ? persis.dataset.nomor.toUpperCase() : 'kantong yang cocok') + '.'; this.q = '';
+                        },
+                        centangTampil() { this.tampil().forEach(id => { if (! this.pilih.includes(id)) this.pilih.push(id); }); } }">
             @csrf
             @if ($bisaTerima)
-                <p class="mb-2 rounded-lg bg-sky-50 px-3 py-2 text-xs text-sky-800">Cocokkan fisik kantong. <b>Hapus centang</b> kantong yang tidak ada — kantong itu tetap di penyerah.</p>
+                <p class="mb-2 rounded-lg bg-sky-50 px-3 py-2 text-xs text-sky-800">Cocokkan fisik kantong: <b>centang</b> kantong yang benar-benar ada (atau scan/ketik nomornya lalu Enter).
+                    Yang tidak dicentang tetap di penyerah.</p>
+                <div class="mb-2 flex flex-wrap items-center gap-2">
+                    <input type="text" x-model="q" @keydown.enter.prevent="pindai()" autofocus autocomplete="off" placeholder="Cari / scan nomor kantong, nama, atau NIS…"
+                           class="min-w-[16rem] flex-1 rounded-lg border-gray-300 text-sm">
+                    <button type="button" @click="centangTampil()" class="rounded-lg border border-gray-300 px-3 py-1.5 text-xs hover:bg-gray-50">Centang semua yang tampil</button>
+                    <button type="button" x-show="pilih.length" @click="pilih = []" class="text-xs text-gray-500 hover:text-red-600">Kosongkan centang</button>
+                </div>
+                <p x-show="pesan" x-cloak class="mb-2 text-xs text-gray-600" x-text="pesan"></p>
             @endif
             <table class="min-w-full text-sm">
                 <thead class="text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
@@ -32,7 +52,9 @@
                 <tbody class="divide-y divide-gray-100">
                     @foreach ($st->detail as $d)
                         @php $l = $d->laundry; @endphp
-                        <tr>
+                        <tr @if ($bisaTerima) data-id="{{ $l->id }}" data-nomor="{{ mb_strtolower($l->nomor) }}"
+                                data-cari="{{ mb_strtolower($l->nomor.' '.$l->santri?->nama.' '.$l->santri?->nis.' '.$l->santri?->kelas?->nama) }}"
+                                x-show="cocok($el.dataset.cari)" @endif>
                             @if ($bisaTerima)<td class="py-1.5 pe-2"><input type="checkbox" name="id[]" value="{{ $l->id }}" x-model.number="pilih" class="rounded border-gray-300"></td>@endif
                             <td class="py-1.5 pe-3"><a href="{{ route('laundry.show', $l->id) }}" class="font-mono hover:underline">{{ $l->nomor }}</a></td>
                             <td class="py-1.5 pe-3">{{ $l->santri?->nama }} <span class="text-xs text-gray-400">{{ $l->santri?->kelas?->nama ?? $l->santri?->nis }}</span></td>
