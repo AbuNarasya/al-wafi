@@ -37,10 +37,11 @@
         @foreach ($kolom as $status => $daftar)
             @php
                 $bolehUbah = \App\Support\Akses::boleh(\App\Support\BagianLaundry::BAGIAN[$bagian]['modul'], 'ubah');
-                // Serah terima antar-tim (30 Nov 2026): Diperiksa → tim proses, Selesai → tim penyerahan. Diproses → Selesai tetap langsung.
-                $arah = ['diperiksa' => 'ke_proses', 'selesai' => 'ke_penyerahan'][$status] ?? null;
+                // Serah terima antar-tim (koreksi user 30 Nov 2026): Diterima → tim pemeriksaan, Selesai → tim penyerahan ke santri.
+                // Hanya mencatat — tidak mengunci Periksa maupun penyerahan. Diperiksa → Diproses → Selesai tetap langsung.
+                $arah = ['diterima' => 'ke_pemeriksaan', 'selesai' => 'ke_penyerahan'][$status] ?? null;
                 $bisaMaju = $bolehUbah && ($arah !== null || isset(\App\Models\Laundry::MAJU[$status]));
-                $bisaPilih = fn ($l) => ! isset($tertahan[$l->id]) && ! ($status === 'selesai' && isset($diPenyerahan[$l->id]));
+                $bisaPilih = fn ($l) => ! isset($tertahan[$l->id]) && ! isset($sudahSampai[$l->id]);
                 $dapatDipilih = $daftar->filter($bisaPilih);
             @endphp
             {{-- Tanpa dialog konfirmasi: dipakai puluhan kali sehari, dan langkahnya ringan (tak menyentuh uang). --}}
@@ -68,8 +69,10 @@
                             </div>
                             @if (isset($tertahan[$l->id]))
                                 <p class="mt-1 text-[11px] font-medium text-amber-700">menunggu diterima · {{ $tertahan[$l->id] }}</p>
-                            @elseif ($status === 'selesai')
-                                <p class="mt-1 text-[11px] font-medium {{ isset($diPenyerahan[$l->id]) ? 'text-emerald-700' : 'text-gray-400' }}">{{ isset($diPenyerahan[$l->id]) ? 'sudah di tim penyerahan' : 'masih di tim proses' }}</p>
+                            @elseif ($arah)
+                                @php $sampai = isset($sudahSampai[$l->id]); @endphp
+                                <p class="mt-1 text-[11px] font-medium {{ $sampai ? 'text-emerald-700' : 'text-gray-400' }}">
+                                    {{ $sampai ? 'sudah di '.\App\Models\SerahTerimaLaundry::ARAH[$arah]['tujuan'] : ($status === 'diterima' ? 'masih di tim penerima' : 'masih di tim proses') }}</p>
                             @endif
                             <p class="mt-1 flex justify-between text-xs text-gray-400"><span>{{ \App\Models\Laundry::LABEL[$status] }} {{ $l->{"{$status}_pada"}?->timezone('Asia/Jakarta')->format('d/m H:i') }}</span>
                                 @if ($status === 'diterima' && \App\Support\Akses::boleh(\App\Support\BagianLaundry::BAGIAN[$bagian]['modul'], 'ubah'))<a href="{{ route('laundry.periksa', $l->id) }}" class="font-semibold text-sky-700 hover:underline">Periksa &rarr;</a>@endif</p>

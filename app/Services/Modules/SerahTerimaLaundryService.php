@@ -13,11 +13,11 @@ use Illuminate\Support\Facades\DB;
 /**
  * SERAH TERIMA LAUNDRY antar-tim (keputusan user 30 Nov 2026) — DUA LANGKAH, dua orang:
  *
- *   buat      — penyerah memilih kantong di papan (Diperiksa → tim proses, atau Selesai → tim penyerahan) → `menunggu`.
- *               Kantong itu terkunci dari serah terima lain sampai dokumennya diputus / dibatalkan.
+ *   buat      — penyerah memilih kantong di papan (Diterima → tim pemeriksaan, atau Selesai → tim penyerahan ke santri)
+ *               → `menunggu`. Kantong itu terkunci dari serah terima lain sampai dokumennya diputus / dibatalkan.
  *   putuskan  — penerima (BUKAN penyerah; admin dikecualikan) mencentang kantong yang benar-benar ia terima.
- *               ke_proses: kantong diterima → status `diproses` (satu-satunya jalan Diperiksa → Diproses).
- *               ke_penyerahan: status tetap `selesai`, tercatat sudah kembali ke tim penyerahan.
+ *               Status kantong TIDAK berubah — serah terima hanya mencatat perpindahan tangan (koreksi user 30 Nov 2026),
+ *               dan tidak mengunci pemeriksaan / penyerahan ke santri (keputusan user: B).
  *               Kantong tak dicentang tetap di penyerah dan boleh diserahkan ulang; catatan wajib bila ada.
  *   batalkan  — penyerah (atau admin) selama masih menunggu.
  */
@@ -51,8 +51,8 @@ class SerahTerimaLaundryService
                 throw new AppException(422, 'Kantong '.implode(', ', array_map(fn ($id) => $kantong->firstWhere('id', $id)->nomor, array_keys($tertahan)))
                     .' masih menunggu di serah terima '.implode(', ', array_unique($tertahan)).'.');
             }
-            if ($arah === 'ke_penyerahan' && ($sudah = array_intersect($ids, $this->sudahDiPenyerahan($ids))) !== []) {
-                throw new AppException(422, 'Kantong '.$kantong->whereIn('id', $sudah)->pluck('nomor')->join(', ').' sudah diterima tim penyerahan.');
+            if (($sudah = array_intersect($ids, $this->sudahDiterima($arah, $ids))) !== []) {
+                throw new AppException(422, 'Kantong '.$kantong->whereIn('id', $sudah)->pluck('nomor')->join(', ').' sudah diterima '.$syarat['tujuan'].'.');
             }
 
             DB::statement('SELECT pg_advisory_xact_lock(?)', [crc32('laundry-serah-terima-nomor')]);
@@ -86,9 +86,10 @@ class SerahTerimaLaundryService
             }
             $detail = $st->detail()->get();
             $kantong = Laundry::whereIn('id', $detail->pluck('id_laundry'))->orderBy('id')->lockForUpdate()->get()->keyBy('id');
-            $syarat = SerahTerimaLaundry::ARAH[$st->arah]['status'];
-            // Kantong yang statusnya berubah sejak diserahkan (mis. dibatalkan) tak bisa diterima.
-            $terima = $detail->filter(fn ($d) => in_array((int) $d->id_laundry, $idsDiterima, true) && $kantong->get($d->id_laundry)?->status === $syarat);
+            // Kantong yang dibatalkan sejak diserahkan tak bisa diterima. Yang sudah maju (mis. sudah diperiksa sebelum
+            // dikonfirmasi — tidak dikunci, keputusan user) tetap boleh diterima.
+            $terima = $detail->filter(fn ($d) => in_array((int) $d->id_laundry, $idsDiterima, true)
+                && ! in_array($kantong->get($d->id_laundry)?->status, [null, 'dibatalkan'], true));
             $tolak = $detail->count() - $terima->count();
             if ($tolak > 0 && $catatan === '') {
                 throw new AppException(422, "{$tolak} kantong tidak dicentang — tulis catatan (mis. kantong tak ada / tertukar).");
@@ -96,9 +97,6 @@ class SerahTerimaLaundryService
 
             SerahTerimaLaundryDetail::whereIn('id', $detail->pluck('id'))->update(['diterima' => false]);
             SerahTerimaLaundryDetail::whereIn('id', $terima->pluck('id'))->update(['diterima' => true]);
-            if ($st->arah === 'ke_proses' && $terima->isNotEmpty()) {
-                Laundry::whereIn('id', $terima->pluck('id_laundry'))->update(['status' => 'diproses', 'diproses_pada' => now(), 'diproses_oleh' => $idPengguna]);
-            }
             $st->update(['status' => 'diterima', 'catatan_terima' => $catatan ?: null, 'diputus_oleh' => $idPengguna, 'diputus_pada' => now()]);
 
             return ['diterima' => $terima->count(), 'ditolak' => $tolak];
@@ -133,15 +131,15 @@ class SerahTerimaLaundryService
     }
 
     /**
-     * Kantong `selesai` yang sudah diterima kembali oleh tim penyerahan.
+     * Kantong yang sudah diterima tim tujuan arah itu (tim pemeriksaan / tim penyerahan).
      *
      * @param  list<int>  $ids
      * @return list<int>
      */
-    public function sudahDiPenyerahan(array $ids): array
+    public function sudahDiterima(string $arah, array $ids): array
     {
         return SerahTerimaLaundryDetail::query()->join('laundry_serah_terima as st', 'st.id', '=', 'laundry_serah_terima_detail.id_serah_terima')
-            ->where('st.arah', 'ke_penyerahan')->where('st.status', 'diterima')->where('diterima', true)
+            ->where('st.arah', $arah)->where('st.status', 'diterima')->where('diterima', true)
             ->whereIn('id_laundry', $ids)->pluck('id_laundry')->map(fn ($v) => (int) $v)->all();
     }
 }

@@ -201,11 +201,9 @@ class TagihanLaundryTest extends TestCase
         $this->actingAs($this->keu)->get(route('laundry.terima', ['santri' => $this->smp->id]))->assertSee('Kuota Oktober');
     }
 
-    /** Diperiksa → Diproses lewat serah terima ke tim proses (30 Nov 2026); admin=true agar satu petugas cukup di fixture. */
     private function keProses(Laundry $l): void
     {
-        $st = new \App\Services\Modules\SerahTerimaLaundryService;
-        $st->putuskan($st->buat('ke_proses', [$l->id], null, $this->keu->id_pengguna), [$l->id], null, $this->keu->id_pengguna, true);
+        (new LaundryService)->majukan([$l->id], 'diperiksa', $this->keu->id_pengguna);
     }
 
     public function test_dashboard_12_bulan_pemakaian_penyerahan_dan_tagihan(): void

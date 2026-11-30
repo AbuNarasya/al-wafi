@@ -3,9 +3,9 @@
 @section('title', 'Serah Terima Laundry')
 
 @section('content')
-    <p class="text-sm text-gray-600">Serah terima kantong antar-tim. Kantong <b>Diperiksa</b> diserahkan ke tim proses dan kantong <b>Selesai</b>
-        dikembalikan ke tim penyerahan — keduanya dari <a href="{{ route('laundry.index') }}" class="text-brand hover:underline">Papan Laundry</a>.
-        Penerima (orang lain) mencentang kantong yang benar-benar ia terima.</p>
+    <p class="text-sm text-gray-600">Serah terima kantong antar-tim: kantong <b>Diterima</b> dari tim penerima cucian ke <b>tim pemeriksaan</b>, dan kantong
+        <b>Selesai</b> ke <b>tim penyerahan</b> (yang menyerahkan ke santri) — keduanya dari <a href="{{ route('laundry.index') }}" class="text-brand hover:underline">Papan Laundry</a>.
+        Penerima (orang lain) mencentang kantong yang benar-benar ia terima. Serah terima hanya mencatat perpindahan tangan — pemeriksaan dan penyerahan tetap bisa berjalan.</p>
 
     @php
         $baris = function ($st) {

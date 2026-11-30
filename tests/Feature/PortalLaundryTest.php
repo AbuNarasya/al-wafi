@@ -57,9 +57,7 @@ class PortalLaundryTest extends TestCase
     private function periksa(Laundry $l, ?string $berat = null): void
     {
         $this->svc->periksa($l, $berat ?? (string) $l->berat, $l->item->map(fn ($it) => ['id_jenis_pakaian' => $it->id_jenis_pakaian, 'jumlah' => $it->jumlah])->all(), null, $this->petugas);
-        // Masuk proses lewat serah terima ke tim proses (30 Nov 2026); admin=true agar satu petugas cukup di fixture.
-        $st = new \App\Services\Modules\SerahTerimaLaundryService;
-        $st->putuskan($st->buat('ke_proses', [$l->id], null, $this->petugas), [$l->id], null, $this->petugas, true);
+        $this->svc->majukan([$l->id], 'diperiksa', $this->petugas);
     }
 
     private function masuk(): void

@@ -52,7 +52,7 @@
                 <button class="mt-2 rounded-lg bg-emerald-600 px-4 py-2 font-semibold text-white hover:bg-emerald-700">
                     Terima <span x-text="pilih.length"></span> dari {{ $st->detail->count() }} kantong</button>
             @elseif ($st->status === 'menunggu')
-                <p class="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">Menunggu dikonfirmasi petugas {{ \App\Models\SerahTerimaLaundry::ARAH[$st->arah]['tujuan'] }} (orang lain dari penyerah).</p>
+                <p class="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">Menunggu dikonfirmasi petugas {{ \App\Models\SerahTerimaLaundry::ARAH[$st->arah]['tujuan'] ?? 'tujuan' }} (orang lain dari penyerah).</p>
             @endif
         </form>
 

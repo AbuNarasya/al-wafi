@@ -38,12 +38,14 @@ class LaundryController extends Controller
             ->when($cari !== '', fn ($w) => $w->where(fn ($x) => $x->where('nomor', 'ilike', "%{$cari}%")
                 ->orWhereHas('santri', fn ($s) => $s->where('nama', 'ilike', "%{$cari}%")->orWhere('nis', 'ilike', "%{$cari}%"))))
             ->orderBy('diterima_pada')->get();
-        // Serah terima antar-tim (30 Nov 2026): kantong yang masih menunggu diterima, dan Selesai yang sudah kembali ke penyerahan.
+        // Serah terima antar-tim (30 Nov 2026): kantong yang masih menunggu diterima, dan yang sudah sampai di tim
+        // pemeriksaan (kolom Diterima) / tim penyerahan (kolom Selesai).
         $st = new \App\Services\Modules\SerahTerimaLaundryService;
 
         return view('laundry.index', [
             'tertahan' => $st->tertahan($q->pluck('id')->all()),
-            'diPenyerahan' => array_flip($st->sudahDiPenyerahan($q->where('status', 'selesai')->pluck('id')->all())),
+            'sudahSampai' => array_flip([...$st->sudahDiterima('ke_pemeriksaan', $q->where('status', 'diterima')->pluck('id')->all()),
+                ...$st->sudahDiterima('ke_penyerahan', $q->where('status', 'selesai')->pluck('id')->all())]),
             'cari' => $cari, 'bagian' => $bagian, 'labelBagian' => BagianLaundry::BAGIAN[$bagian]['label'],
             'kolom' => collect(Laundry::BERJALAN)->mapWithKeys(fn ($s) => [$s => $q->where('status', $s)->values()]),
             'diserahkanHariIni' => Laundry::where('status', 'diserahkan')->whereDate('diserahkan_pada', today())

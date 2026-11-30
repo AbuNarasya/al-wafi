@@ -13,11 +13,16 @@ class SerahTerimaLaundry extends Model
 
     protected $guarded = ['id'];
 
-    /** arah → [status kantong yang boleh diserahkan, label arah, label pendek tujuan] */
+    /**
+     * arah → [status kantong yang boleh diserahkan, label arah, label pendek tujuan]. Koreksi user 30 Nov 2026: titik
+     * pertama = penerima cucian → tim pemeriksaan (kantong Diterima). `ke_proses` hanya untuk riwayat dokumen lama.
+     */
     public const ARAH = [
-        'ke_proses' => ['status' => 'diperiksa', 'label' => 'Penerimaan → Tim Proses', 'tujuan' => 'tim proses'],
-        'ke_penyerahan' => ['status' => 'selesai', 'label' => 'Tim Proses → Penyerahan', 'tujuan' => 'tim penyerahan'],
+        'ke_pemeriksaan' => ['status' => 'diterima', 'label' => 'Penerimaan → Tim Pemeriksaan', 'tujuan' => 'tim pemeriksaan'],
+        'ke_penyerahan' => ['status' => 'selesai', 'label' => 'Tim Proses → Tim Penyerahan', 'tujuan' => 'tim penyerahan'],
     ];
+
+    public const ARAH_LAMA = ['ke_proses' => 'Penerimaan → Tim Proses (lama)'];
 
     public const STATUS = ['menunggu' => 'Menunggu diterima', 'diterima' => 'Diterima', 'dibatalkan' => 'Dibatalkan'];
 
@@ -43,6 +48,6 @@ class SerahTerimaLaundry extends Model
 
     public function labelArah(): string
     {
-        return self::ARAH[$this->arah]['label'] ?? $this->arah;
+        return self::ARAH[$this->arah]['label'] ?? self::ARAH_LAMA[$this->arah] ?? $this->arah;
     }
 }
