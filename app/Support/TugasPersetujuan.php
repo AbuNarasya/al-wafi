@@ -14,6 +14,7 @@ use App\Models\Perizinan;
 use App\Models\PermohonanBukaPeriode;
 use App\Models\RekonsiliasiDompetToko;
 use App\Models\Santri;
+use App\Models\SerahTerimaLaundry;
 use App\Models\ShiftKasir;
 use App\Models\TagihanLaundry;
 use App\Models\TransferPersediaan;
@@ -49,7 +50,7 @@ final class TugasPersetujuan
     /** @return list<array{0:string,1:int,2:string,3:?string,4?:string}> */
     public static function sumber(User $user): array
     {
-        return [...self::keuangan($user), ...self::kesantrian($user), ...self::ppsb(), ...self::persediaan($user), ...self::layanan()];
+        return [...self::keuangan($user), ...self::kesantrian($user), ...self::ppsb(), ...self::persediaan($user), ...self::layanan($user)];
     }
 
     private static function keuangan(User $user): array
@@ -179,6 +180,10 @@ final class TugasPersetujuan
             $hasil[] = ['/shift-kasir', ShiftKasir::where('status', 'buka')->whereDate('dibuka_pada', '<', today())->count(),
                 'shift kasir hari sebelumnya belum ditutup', self::PERSEDIAAN];
         }
+        // Konsinyasi (30 Nov 2026): draf setoran ke penitip (otomatis/manual) menunggu diterbitkan jadi invoice.
+        if (Akses::boleh('konsinyasi', 'ubah')) {
+            $hasil[] = ['/konsinyasi?tab=setoran', \App\Models\SetoranKonsinyasi::where('status', 'draf')->count(), 'draf setoran konsinyasi menunggu diterbitkan', self::PERSEDIAAN];
+        }
         if (Akses::boleh('rekonsiliasi-kartu', 'ubah')) {
             $hasil[] = ['/rekonsiliasi-kartu', RekonsiliasiDompetToko::where('status', 'gagal')->count(), 'rekonsiliasi kartu gagal dijalankan', self::PERSEDIAAN];
         }
@@ -186,12 +191,16 @@ final class TugasPersetujuan
         return $hasil;
     }
 
-    private static function layanan(): array
+    private static function layanan(User $user): array
     {
         $hasil = [];
         if (($jk = BagianLaundry::jkBoleh('ubah')) !== []) {
             $hasil[] = ['/laundry/pemeriksaan', Laundry::where('status', 'diterima')->whereHas('santri', fn ($s) => $s->whereIn('jenis_kelamin', $jk))->count(),
                 'kantong laundry menunggu diperiksa', self::LAYANAN];
+            // Serah terima antar-tim (30 Nov 2026): diterima ORANG LAIN dari penyerahnya (admin boleh semua).
+            $hasil[] = ['/laundry/serah-terima', SerahTerimaLaundry::where('status', 'menunggu')->whereIn('bagian', BagianLaundry::boleh('ubah'))
+                ->when(! $user->is_admin, fn ($q) => $q->where('dibuat_oleh', '!=', $user->id_pengguna))->count(),
+                'serah terima laundry menunggu diterima', self::LAYANAN];
         }
         if (Akses::boleh('laundry-tagihan', 'buat')) {
             $hasil[] = ['/laundry/tagihan', TagihanLaundry::where('status', 'draf')->count(), 'draf tagihan laundry menunggu diterbitkan', self::LAYANAN];

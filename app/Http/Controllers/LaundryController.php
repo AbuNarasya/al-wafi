@@ -38,8 +38,12 @@ class LaundryController extends Controller
             ->when($cari !== '', fn ($w) => $w->where(fn ($x) => $x->where('nomor', 'ilike', "%{$cari}%")
                 ->orWhereHas('santri', fn ($s) => $s->where('nama', 'ilike', "%{$cari}%")->orWhere('nis', 'ilike', "%{$cari}%"))))
             ->orderBy('diterima_pada')->get();
+        // Serah terima antar-tim (30 Nov 2026): kantong yang masih menunggu diterima, dan Selesai yang sudah kembali ke penyerahan.
+        $st = new \App\Services\Modules\SerahTerimaLaundryService;
 
         return view('laundry.index', [
+            'tertahan' => $st->tertahan($q->pluck('id')->all()),
+            'diPenyerahan' => array_flip($st->sudahDiPenyerahan($q->where('status', 'selesai')->pluck('id')->all())),
             'cari' => $cari, 'bagian' => $bagian, 'labelBagian' => BagianLaundry::BAGIAN[$bagian]['label'],
             'kolom' => collect(Laundry::BERJALAN)->mapWithKeys(fn ($s) => [$s => $q->where('status', $s)->values()]),
             'diserahkanHariIni' => Laundry::where('status', 'diserahkan')->whereDate('diserahkan_pada', today())
@@ -233,12 +237,16 @@ class LaundryController extends Controller
     public function simpanPeriksa(Request $request, Laundry $laundry): RedirectResponse
     {
         $this->pastikanBagian($laundry, 'ubah');
+        // Penimbangan kini di meja penerimaan (30 Nov 2026): centang "Timbangan sesuai" = berat penerimaan dipakai apa
+        // adanya; tanpa centang, pemeriksa wajib mengisi berat timbang ulang seperti dulu.
         $d = $request->validate([
-            'berat' => ['required', 'numeric', 'gt:0', 'max:'.LaundryService::BERAT_MAKS], 'catatan' => ['nullable', 'string', 'max:1000'],
+            'timbangan_sesuai' => ['nullable', 'boolean'],
+            'berat' => ['exclude_if:timbangan_sesuai,1', 'required', 'numeric', 'gt:0', 'max:'.LaundryService::BERAT_MAKS], 'catatan' => ['nullable', 'string', 'max:1000'],
             'item' => ['required', 'array', 'max:60'], 'item.*.id_jenis_pakaian' => ['nullable', 'integer'], 'item.*.jumlah' => ['nullable', 'integer', 'min:0', 'max:200'],
-        ]);
+        ], ['berat.required' => 'Isi berat timbang ulang, atau centang "Timbangan sesuai".']);
+        $berat = $request->boolean('timbangan_sesuai') ? (string) $laundry->berat : (string) $d['berat'];
         try {
-            $l = $this->svc->periksa($laundry, (string) $d['berat'], $d['item'], $d['catatan'] ?? null, $request->user()->id_pengguna);
+            $l = $this->svc->periksa($laundry, $berat, $d['item'], $d['catatan'] ?? null, $request->user()->id_pengguna);
         } catch (AppException $e) {
             return back()->withInput()->with('error', $e->getMessage());
         }

@@ -28,6 +28,10 @@
         .daftar td { padding: 1mm .5mm; border-bottom: 1px dotted #888; vertical-align: top; }
         .daftar td.jml { width: 10mm; text-align: right; font-weight: 700; padding-right: 2mm; }
         .daftar td.cek { width: 7mm; text-align: center; }
+        .daftar td.catatan { width: 24mm; border-left: 1px dotted #888; }
+        .daftar tr.kepala td { font-size: 8pt; font-weight: 700; padding-top: 0; padding-bottom: .5mm; }
+        .kode { font-size: 11pt; margin-top: 2mm; text-align: left; display: flex; align-items: flex-end; gap: 1mm; }
+        .kode .garis { flex: 1; border-bottom: 1px dotted #000; height: 5mm; }
         .kotak { display: inline-block; width: 4mm; height: 4mm; border: 1px solid #000; }
         .daftar .total { font-size: 11pt; font-weight: 700; margin-top: 1.5mm; display: flex; justify-content: space-between; }
         .daftar .kosong { font-size: 10pt; text-align: center; font-style: italic; }
@@ -43,15 +47,19 @@
         <div class="nama" style="margin-top:1.5mm">{{ $s?->nama }}</div>
         <div class="kecil">{{ $s?->nis }}{{ $s?->kelas ? ' · '.$s->kelas->nama : ($s?->jenjang ? ' · '.$s->jenjang->nama : '') }}</div>
         <div class="kecil">Diterima {{ $l->diterima_pada?->timezone('Asia/Jakarta')->format('d/m/Y H:i') }} · {{ rtrim(rtrim(number_format((float) ($l->berat_terima ?? $l->berat), 2, ',', '.'), '0'), ',') }} kg</div>
+        {{-- Diisi tangan oleh petugas (30 Nov 2026). --}}
+        <div class="kode">Kode : <span class="garis"></span></div>
 
         {{-- Daftar cucian (10 Nov 2026): alat cek saat packing cucian yang sudah selesai. Daftarnya baru ada sesudah
              meja Pemeriksaan — label yang dicetak saat penerimaan memberi tahu hal itu. --}}
         <div class="daftar">
             @if ($l->item->isNotEmpty())
                 <div class="judul">DAFTAR CUCIAN{{ $l->diperiksa_pada ? ' · '.rtrim(rtrim(number_format((float) $l->berat, 2, ',', '.'), '0'), ',').' kg' : '' }}</div>
+                {{-- Kolom Catatan khusus (30 Nov 2026): kosong, ditulis tangan saat cek packing. --}}
                 <table>
+                    <tr class="kepala"><td class="jml"></td><td></td><td class="cek">Cek</td><td class="catatan">Catatan khusus</td></tr>
                     @foreach ($l->item as $it)
-                        <tr><td class="jml">{{ $it->jumlah }}</td><td>{{ $it->nama_pakaian }}</td><td class="cek"><span class="kotak"></span></td></tr>
+                        <tr><td class="jml">{{ $it->jumlah }}</td><td>{{ $it->nama_pakaian }}</td><td class="cek"><span class="kotak"></span></td><td class="catatan"></td></tr>
                     @endforeach
                 </table>
                 <div class="total"><span>Total</span><span>{{ $l->jumlahPotong() }} potong</span></div>

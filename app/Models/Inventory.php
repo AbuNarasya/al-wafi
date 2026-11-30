@@ -63,6 +63,9 @@ class Inventory extends Model
         'kode_coa_selisih',
         'status',
         'id_batch',
+        'konsinyasi',
+        'kode_vendor_penitip',
+        'harga_titip',
     ];
 
     protected function casts(): array
@@ -78,7 +81,27 @@ class Inventory extends Model
             'promo_selesai' => 'date',
             'stok_minimum' => 'decimal:4',
             'dijual_di_toko' => 'boolean',
+            'konsinyasi' => 'boolean',
+            'harga_titip' => 'decimal:2',
         ];
+    }
+
+    /**
+     * Barang TITIPAN (konsinyasi, 30 Nov 2026) bukan milik toko: stoknya hanya masuk lewat Penerimaan Titipan, tak
+     * boleh dibeli lewat PO / Penerimaan Barang / Invoice / Kas Keluar (akun persediaannya = Hutang Konsinyasi).
+     *
+     * @throws \App\Exceptions\AppException
+     */
+    public function tolakBilaTitipan(string $awalan = ''): void
+    {
+        if ($this->konsinyasi) {
+            throw new \App\Exceptions\AppException(422, "{$awalan}{$this->nama_persediaan} adalah barang titipan (konsinyasi) — stoknya masuk lewat Konsinyasi → Penerimaan Titipan, bukan dibeli.");
+        }
+    }
+
+    public function penitip(): BelongsTo
+    {
+        return $this->belongsTo(Vendor::class, 'kode_vendor_penitip', 'kode_vendor');
     }
 
     /**

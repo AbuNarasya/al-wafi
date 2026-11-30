@@ -105,6 +105,9 @@ final class ModulRegistry
         ['kode' => 'sesi-tarik-tunai', 'nama' => 'Sesi Penarikan Tunai Kegiatan (outbound/rihlah)', 'grup' => 'KEUANGAN', 'sub' => 'Transaksi'],
         // Pekerjaan gudang/toko: `buat` = mencatat barang datang, `hapus` = membatalkan.
         ['kode' => 'penerimaan-barang', 'nama' => 'Penerimaan Barang (stok masuk dari vendor)', 'grup' => 'KEUANGAN', 'sub' => 'Transaksi'],
+        // Konsinyasi Wafi Mart (30 Nov 2026): buat = penerimaan/pengembalian titipan & susun setoran,
+        // ubah = terbitkan setoran jadi invoice, hapus = membatalkan dokumen/draf setoran.
+        ['kode' => 'konsinyasi', 'nama' => 'Konsinyasi (barang titipan & setoran ke penitip)', 'grup' => 'KEUANGAN', 'sub' => 'Transaksi'],
         // Perintah Pembayaran mendahului Kas Keluar dalam urutan kerja: rencana
         // dulu, realisasi kemudian. Urutan menu mengikuti urutan itu.
         ['kode' => 'perintah-pembayaran', 'nama' => 'Perintah Pembayaran', 'grup' => 'KEUANGAN', 'sub' => 'Transaksi'],

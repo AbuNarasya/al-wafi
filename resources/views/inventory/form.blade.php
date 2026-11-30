@@ -126,6 +126,24 @@
                 </div>
             </div>
 
+            {{-- Konsinyasi (30 Nov 2026): barang titipan milik penitip — akun persediaannya otomatis Hutang Konsinyasi. --}}
+            @if (\App\Support\Instans::modulHidup('konsinyasi'))
+                <div x-data="{ titip: @js((bool) old('konsinyasi', $item->konsinyasi)) }" class="rounded-lg border border-violet-200 bg-violet-50/50 p-4">
+                    <label class="flex items-center gap-2 text-sm font-semibold text-gray-800">
+                        <input type="hidden" name="konsinyasi" value="0">
+                        <input type="checkbox" name="konsinyasi" value="1" x-model="titip" class="rounded border-gray-300"> Barang titipan (konsinyasi)
+                    </label>
+                    <p class="mt-1 text-xs text-gray-600">Milik penitip: stok masuk lewat <b>Konsinyasi → Penerimaan Titipan</b> (bukan dibeli), dan hutang ke penitip
+                        baru timbul saat barangnya laku. Akun Persediaan di bawah otomatis diganti <b>Hutang Konsinyasi</b>.</p>
+                    <div x-show="titip" x-cloak class="mt-3 grid gap-4 sm:grid-cols-2">
+                        <x-field name="kode_vendor_penitip" label="Penitip (vendor)" :value="old('kode_vendor_penitip', $item->kode_vendor_penitip)" :options="$vendorOptions" />
+                        <x-field name="harga_titip" label="Harga titip per satuan dasar (dibayar ke penitip)" type="number" step="0.01" min="0"
+                                 :value="old('harga_titip', $item->harga_titip)" />
+                    </div>
+                    @error('konsinyasi')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+                </div>
+            @endif
+
             <div class="rounded-lg border border-brand/30 bg-brand-soft/40 p-4">
                 <div class="mb-1 text-sm font-semibold text-gray-800">Akun Akuntansi</div>
                 <p class="mb-3 text-xs text-gray-600">

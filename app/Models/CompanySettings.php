@@ -37,6 +37,7 @@ class CompanySettings extends Model
         'kode_coa_hutang_toko',
         'kode_coa_kartu_santri',
         'kode_coa_hutang_mitra',
+        'kode_coa_hutang_konsinyasi',
         'batas_hari_pencairan_toko',
         'batas_jajan_harian',
         'kode_unit_wafimart',

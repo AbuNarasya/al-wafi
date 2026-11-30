@@ -251,6 +251,7 @@ class CashOutService
                 if (! $item) {
                     throw new AppException(400, 'Item persediaan tidak ditemukan.');
                 }
+                $item->tolakBilaTitipan();
                 if (! $item->kode_coa) {
                     throw new AppException(422, "Item \"{$item->nama_persediaan}\" belum memiliki Akun COA.");
                 }

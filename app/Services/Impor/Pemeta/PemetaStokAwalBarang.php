@@ -119,6 +119,9 @@ class PemetaStokAwalBarang implements Pemeta, PemetaBisaDibatalkan
         if (! $item->kode_coa) {
             return $this->masalah("{$item->nama_persediaan} belum punya Akun Persediaan.");
         }
+        if ($item->konsinyasi) {
+            return $this->masalah("{$item->nama_persediaan} barang titipan — stoknya dicatat lewat Konsinyasi → Penerimaan Titipan.");
+        }
 
         $lokasi = $this->lokasi($baris['lokasi'] ?? '');
         if (! $lokasi) {

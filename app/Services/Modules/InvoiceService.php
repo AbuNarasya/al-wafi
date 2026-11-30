@@ -89,6 +89,7 @@ class InvoiceService
                 if (! $item) {
                     throw new AppException(400, "Item persediaan {$kodePersediaan} tidak ditemukan.");
                 }
+                $item->tolakBilaTitipan("Baris {$no}: ");
                 // Barang yang menambah stok WAJIB didebet ke akun persediaannya sendiri —
                 // dulu akun bebas dipilih, sehingga stok bisa bertambah sementara nilainya
                 // dibebankan, dan buku pembantu persediaan menjauh dari buku besar.
@@ -342,6 +343,9 @@ class InvoiceService
             if ($inv->id_po) {
                 $this->rollbackPoProgress($inv->id_po, $inv->details);
             }
+
+            // Invoice dari setoran konsinyasi (30 Nov 2026): setorannya batal & penjualannya bisa disetor ulang.
+            (new KonsinyasiService)->lepasDariInvoice($inv->id_invoice, $alasan);
 
             $inv->update([
                 'status' => 'void',

@@ -29,6 +29,10 @@ class VendorRequest extends FormRequest
             'bank' => ['nullable', 'string', 'max:255'],
             'atas_nama' => ['nullable', 'string', 'max:255'],
             'status' => ['required', Rule::in(['aktif', 'nonaktif'])],
+            // Jadwal setoran konsinyasi (30 Nov 2026): kosong = tanpa draf otomatis.
+            'konsinyasi_periode' => ['nullable', Rule::in(['mingguan', 'bulanan'])],
+            'konsinyasi_hari' => ['nullable', 'required_with:konsinyasi_periode', 'integer', 'min:1',
+                $this->input('konsinyasi_periode') === 'mingguan' ? 'max:7' : 'max:28'],
         ];
     }
 
@@ -46,7 +50,18 @@ class VendorRequest extends FormRequest
     public function tersimpan(): array
     {
         $fields = ['nama_vendor', 'kode_jenis_vendor', 'alamat', 'telepon', 'metode_pembayaran', 'termin_hari', 'no_rekening', 'bank', 'atas_nama', 'status'];
+        if (\App\Support\Instans::modulHidup('konsinyasi')) {
+            $fields = [...$fields, 'konsinyasi_periode', 'konsinyasi_hari'];
+        }
         $data = $this->safe()->only($fields);
+        if (array_key_exists('konsinyasi_periode', $data) && ! $data['konsinyasi_periode']) {
+            $data['konsinyasi_periode'] = null;
+            $data['konsinyasi_hari'] = null;
+        }
+        // Tunai tak mengenal jumlah hari — sisa angka termin lama dibuang (30 Nov 2026).
+        if (($data['metode_pembayaran'] ?? null) !== 'termin') {
+            $data['termin_hari'] = null;
+        }
         if ($this->isMethod('post')) {
             $data['kode_vendor'] = $this->input('kode_vendor');
         }

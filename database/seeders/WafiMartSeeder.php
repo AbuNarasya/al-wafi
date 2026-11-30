@@ -101,6 +101,8 @@ class WafiMartSeeder extends DatabaseSeeder
             ['1.2.02.001', 'Akumulasi Penyusutan Peralatan Toko', $k], ['1.2.02.002', 'Akumulasi Penyusutan Kendaraan', $k],
             ['1.2.02.003', 'Akumulasi Penyusutan Bangunan & Renovasi', $k],
             ['2.1.01.001', 'Hutang Usaha (Vendor)', $k], ['2.1.01.002', 'Barang Diterima Belum Ditagih', $k],
+            // Akun "persediaan" barang titipan (30 Nov 2026): hutang ke penitip timbul saat barangnya laku.
+            ['2.1.01.003', 'Hutang Konsinyasi', $k],
             ['2.1.02.001', 'Hutang Gaji', $k], ['2.1.02.002', 'Biaya Masih Harus Dibayar', $k], ['2.1.02.003', 'Uang Muka Pelanggan', $k],
             ['2.1.02.004', 'Hutang ke Al Wafi', $k],
             ['2.1.03.001', 'Hutang PPh 21', $k], ['2.1.03.002', 'Hutang PPh Final / PPh Badan', $k], ['2.1.03.003', 'Hutang Pajak Lainnya', $k],
@@ -220,6 +222,7 @@ class WafiMartSeeder extends DatabaseSeeder
             'bulan_awal_anggaran' => $ada?->bulan_awal_anggaran ?: 1,
             'kode_unit_neraca' => $ada?->kode_unit_neraca ?: 'U001',
             'kode_coa_grni' => $ada?->kode_coa_grni ?: '2.1.01.002',
+            'kode_coa_hutang_konsinyasi' => $ada?->kode_coa_hutang_konsinyasi ?: '2.1.01.003',
             // Penjualan kartu santri (lewat penghubung) didebet ke piutang ke Al Wafi saat tutup shift.
             'kode_coa_kartu_santri' => $ada?->kode_coa_kartu_santri ?: '1.1.03.001',
             'topup_tunai_dompet_santri' => false,

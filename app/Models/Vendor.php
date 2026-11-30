@@ -28,11 +28,13 @@ class Vendor extends Model
         'bank',
         'atas_nama',
         'status',
+        'konsinyasi_periode',
+        'konsinyasi_hari',
     ];
 
     protected function casts(): array
     {
-        return ['termin_hari' => 'integer'];
+        return ['termin_hari' => 'integer', 'konsinyasi_hari' => 'integer'];
     }
 
     public function jenis(): BelongsTo

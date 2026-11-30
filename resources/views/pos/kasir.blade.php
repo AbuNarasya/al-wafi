@@ -13,16 +13,19 @@
 @section('content')
     <div x-data="kasir(@js(['cari' => route('pos.cari'), 'jual' => route('pos.jual'), 'kartu' => route('pos.kartu'), 'pastikan' => route('pos.kartu_pastikan', ['permintaan' => '__ID__'])]), @js($ringkas))"
          @keydown.window.f2.prevent="$refs.cari.focus()"
-         @keydown.window.f9.prevent="simpan()"
-         @keydown.window.f8.prevent="bukaKartu()"
-         class="grid gap-4 lg:grid-cols-3">
+         @keydown.window.f9.prevent="bayarBuka ? simpan() : bukaBayar()"
+         @keydown.window.f8.prevent="bayarBuka = false; bukaKartu()"
+         @keydown.window="alihkanKetikan($event)"
+         class="grid gap-3 lg:grid-cols-3">
 
         {{-- Kiri: scan & keranjang --}}
-        <section class="space-y-3 lg:col-span-2">
+        <section class="space-y-2 lg:col-span-2">
             <div class="relative">
+                {{-- F2 tak selalu sampai (papan ketik laptop butuh tombol Fn) — karena itu ketikan/pindaian apa pun saat
+                     fokus tak di kotak isian ikut dialihkan ke sini (alihkanKetikan, 30 Nov 2026). --}}
                 <input x-ref="cari" x-model="q" @input.debounce.250ms="cariNama()" @keydown.enter.prevent="enter()" @keydown.escape="q = ''; hasil = []"
-                       autofocus autocomplete="off" placeholder="Scan barcode atau ketik nama barang…  (F2)"
-                       class="w-full rounded-xl border-2 border-brand/40 bg-white px-4 py-3 text-lg shadow-sm focus:border-brand focus:ring-0">
+                       autofocus autocomplete="off" placeholder="Scan barcode atau ketik nama barang…  (F2) · Enter saat kosong = Bayar"
+                       class="w-full rounded-xl border-2 border-brand/40 bg-white px-4 py-2 text-lg shadow-sm focus:border-brand focus:ring-0">
                 <div x-show="hasil.length" x-cloak @click.outside="hasil = []"
                      class="absolute z-20 mt-1 max-h-80 w-full overflow-auto rounded-xl border border-gray-200 bg-white shadow-xl">
                     <template x-for="(h, i) in hasil" :key="h.kode">
@@ -93,14 +96,17 @@
         </section>
 
         {{-- Kanan: pembayaran --}}
-        <aside class="space-y-3">
-            <div class="rounded-xl bg-brand-dark p-5 text-white shadow">
-                <div class="text-sm text-white/70">Total belanja</div>
-                <div class="text-4xl font-bold tabular-nums" x-text="rp(total)"></div>
-                <div class="mt-1 text-xs text-white/60" x-text="jumlahBarang + ' barang'"></div>
+        {{-- Dibuat ringkas (30 Nov 2026): di layar kasir tombol BAYAR KARTU dulu baru terlihat sesudah digulir. --}}
+        <aside class="space-y-2">
+            <div class="rounded-xl bg-brand-dark px-4 py-3 text-white shadow">
+                <div class="flex items-baseline justify-between text-xs text-white/70">
+                    <span>Total belanja</span><span x-text="jumlahBarang + ' barang'"></span>
+                </div>
+                <div class="text-3xl font-bold tabular-nums" x-text="rp(total)"></div>
+                <div class="mt-0.5 text-[11px] text-white/60">Shift ini: <span x-text="ringkas.struk"></span> struk · <span class="tabular-nums" x-text="rp(ringkas.omzet)"></span></div>
             </div>
 
-            <div class="space-y-3 rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+            <div class="space-y-2 rounded-xl border border-gray-200 bg-white p-3 shadow-sm">
                 <div x-show="keranjang.length" class="flex items-center justify-between gap-2 text-sm">
                     <span class="text-gray-600">Diskon struk</span>
                     <input type="text" inputmode="numeric" :value="fmtRupiah(diskonStruk)" @input="diskonStruk = parseInt(ketikRupiah($event) || 0, 10)"
@@ -109,41 +115,74 @@
                 <div x-show="adaDiskon" x-cloak class="rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-800">
                     Ada diskon <b x-text="rp(totalDiskon)"></b> — butuh persetujuan pengawas saat bayar.
                 </div>
-                <label class="block text-sm font-medium text-gray-700">Uang diterima</label>
+                <label class="block text-xs font-medium text-gray-700">Uang diterima</label>
                 <input x-ref="bayar" type="text" inputmode="numeric" :value="fmtRupiah(bayar)" @input="bayar = ketikRupiah($event)" @keydown.enter.prevent="simpan()"
-                       placeholder="0" class="w-full rounded-lg border-gray-300 text-right text-2xl tabular-nums">
-                <div class="grid grid-cols-3 gap-2 text-sm">
-                    <button type="button" @click="bayar = String(total)" class="rounded-lg bg-gray-100 py-2 hover:bg-gray-200">Uang pas</button>
+                       placeholder="0" class="w-full rounded-lg border-gray-300 py-1.5 text-right text-xl tabular-nums">
+                <div class="grid grid-cols-4 gap-1.5 text-xs">
+                    <button type="button" @click="bayar = String(total)" class="rounded-lg bg-gray-100 py-1.5 hover:bg-gray-200">Pas</button>
                     <template x-for="n in [20000, 50000, 100000]" :key="n">
-                        <button type="button" @click="bayar = String(n)" class="rounded-lg bg-gray-100 py-2 tabular-nums hover:bg-gray-200" x-text="(n / 1000) + 'rb'"></button>
+                        <button type="button" @click="bayar = String(n)" class="rounded-lg bg-gray-100 py-1.5 tabular-nums hover:bg-gray-200" x-text="(n / 1000) + 'rb'"></button>
                     </template>
                 </div>
-                <div class="flex items-center justify-between border-t border-gray-100 pt-3">
-                    <span class="text-sm text-gray-600">Kembalian</span>
-                    <span class="text-2xl font-bold tabular-nums" :class="kembalian < 0 ? 'text-red-600' : 'text-emerald-700'" x-text="kembalian < 0 ? 'kurang ' + rp(-kembalian) : rp(kembalian)"></span>
+                <div class="flex items-center justify-between border-t border-gray-100 pt-2">
+                    <span class="text-xs text-gray-600">Kembalian</span>
+                    <span class="text-xl font-bold tabular-nums" :class="kembalian < 0 ? 'text-red-600' : 'text-emerald-700'" x-text="kembalian < 0 ? 'kurang ' + rp(-kembalian) : rp(kembalian)"></span>
                 </div>
                 <button type="button" @click="simpan()" :disabled="sibuk || !keranjang.length || kembalian < 0"
-                        class="w-full rounded-xl bg-emerald-600 py-4 text-lg font-bold text-white shadow hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-40">
-                    <span x-text="sibuk ? 'Menyimpan…' : 'BAYAR  (F9)'"></span>
+                        class="w-full rounded-xl bg-emerald-600 py-2.5 text-base font-bold text-white shadow hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-40">
+                    <span x-text="sibuk ? 'Menyimpan…' : 'BAYAR TUNAI'"></span>
                 </button>
                 <button type="button" @click="bukaKartu()" :disabled="sibuk || !keranjang.length"
-                        class="w-full rounded-xl bg-sky-600 py-3 text-base font-bold text-white shadow hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-40">
+                        class="w-full rounded-xl bg-sky-600 py-2.5 text-sm font-bold text-white shadow hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-40">
                     BAYAR KARTU SANTRI  (F8)
                 </button>
                 <button type="button" x-show="keranjang.length" @click="if (confirm('Kosongkan keranjang?')) { keranjang = []; bayar = ''; kunci = null; fokus(); }"
                         class="w-full text-xs text-gray-500 hover:text-red-600">Kosongkan keranjang</button>
             </div>
 
-            <div x-show="terakhir" x-cloak class="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm">
+            <div x-show="terakhir" x-cloak class="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm">
                 <div class="font-semibold text-emerald-900">Tersimpan <span class="font-mono" x-text="terakhir?.nomor"></span></div>
-                <div class="mt-1 text-emerald-800">Kembalian <b class="text-lg tabular-nums" x-text="rp(terakhir?.kembalian || 0)"></b></div>
-                <button type="button" @click="cetak(terakhir.struk)" class="mt-2 text-xs font-medium text-emerald-700 underline">Cetak ulang struk</button>
-            </div>
-
-            <div class="rounded-xl border border-gray-200 bg-white p-4 text-sm text-gray-600 shadow-sm">
-                Shift ini: <b x-text="ringkas.struk"></b> struk · <b class="tabular-nums" x-text="rp(ringkas.omzet)"></b>
+                <div class="text-emerald-800">Kembalian <b class="text-lg tabular-nums" x-text="rp(terakhir?.kembalian || 0)"></b>
+                    <button type="button" @click="cetak(terakhir.struk)" class="ml-2 text-xs font-medium text-emerald-700 underline">Cetak ulang struk</button></div>
             </div>
         </aside>
+
+        {{-- Jendela BAYAR (30 Nov 2026): dibuka dengan Enter di kotak cari yang kosong atau F9 — pilih tunai atau tap kartu. --}}
+        <div x-show="bayarBuka" x-cloak class="fixed inset-0 z-40 flex items-center justify-center bg-slate-900/50 p-4"
+             @keydown.escape.window="if (bayarBuka) { bayarBuka = false; fokus(); }">
+            <div class="w-full max-w-md space-y-3 rounded-xl bg-white p-5 shadow-xl" @click.outside="bayarBuka = false">
+                <div class="flex items-baseline justify-between">
+                    <span class="font-semibold text-gray-900">Bayar</span>
+                    <span class="text-xs text-gray-500" x-text="jumlahBarang + ' barang'"></span>
+                </div>
+                <div class="rounded-lg bg-brand-dark px-4 py-3 text-white">
+                    <div class="text-xs text-white/70">Total</div>
+                    <div class="text-3xl font-bold tabular-nums" x-text="rp(total)"></div>
+                </div>
+                <div class="space-y-2 rounded-lg border border-emerald-200 p-3">
+                    <div class="text-sm font-semibold text-emerald-800">Tunai</div>
+                    <input x-ref="bayarJendela" type="text" inputmode="numeric" :value="fmtRupiah(bayar)" @input="bayar = ketikRupiah($event)"
+                           @keydown.enter.prevent="simpan()" placeholder="Uang diterima"
+                           class="w-full rounded-lg border-gray-300 text-right text-2xl tabular-nums">
+                    <div class="grid grid-cols-4 gap-1.5 text-sm">
+                        <button type="button" @click="bayar = String(total); $refs.bayarJendela.focus()" class="rounded-lg bg-gray-100 py-1.5 hover:bg-gray-200">Pas</button>
+                        <template x-for="n in [20000, 50000, 100000]" :key="n">
+                            <button type="button" @click="bayar = String(n); $refs.bayarJendela.focus()" class="rounded-lg bg-gray-100 py-1.5 tabular-nums hover:bg-gray-200" x-text="(n / 1000) + 'rb'"></button>
+                        </template>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span class="text-sm text-gray-600">Kembalian</span>
+                        <span class="text-xl font-bold tabular-nums" :class="kembalian < 0 ? 'text-red-600' : 'text-emerald-700'" x-text="kembalian < 0 ? 'kurang ' + rp(-kembalian) : rp(kembalian)"></span>
+                    </div>
+                    <button type="button" @click="simpan()" :disabled="sibuk || kembalian < 0"
+                            class="w-full rounded-xl bg-emerald-600 py-3 text-base font-bold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-40"
+                            x-text="sibuk ? 'Menyimpan…' : 'BAYAR TUNAI  (Enter)'"></button>
+                </div>
+                <button type="button" @click="bayarBuka = false; bukaKartu()" :disabled="sibuk"
+                        class="w-full rounded-xl bg-sky-600 py-3 text-base font-bold text-white hover:bg-sky-700">TAP KARTU SANTRI  (F8)</button>
+                <button type="button" @click="bayarBuka = false; fokus()" class="w-full text-center text-xs text-gray-500 hover:text-gray-700">Kembali ke keranjang (Esc)</button>
+            </div>
+        </div>
 
         {{-- Bayar KARTU: santri menempelkan kartu (pembaca RFID USB mengetik UID + Enter). Di atas
              batas harian santri mengetik PIN belanjanya. Saldo sengaja tak ditampilkan ke kasir. --}}
@@ -233,6 +272,7 @@
                 q: '', hasil: [], keranjang: [], bayar: '', sibuk: false, pesan: '', pesanJenis: '', terakhir: null, ringkas,
                 diskonStruk: 0, minta: false, idPengawas: '', pin: '', alasanDiskon: '',
                 kartuBuka: false, uid: '', info: null, pinSantri: '', kartuGalat: '', tertunda: null, kunci: null,
+                bayarBuka: false,
 
                 get totalDiskon() { return this.keranjang.reduce((s, r) => s + (r.diskon || 0), 0) + (this.diskonStruk || 0); },
                 get adaDiskon() { return this.totalDiskon > 0; },
@@ -256,7 +296,7 @@
                 // Enter = hasil pemindai (barcode + Enter) atau memilih satu-satunya hasil ketikan.
                 async enter() {
                     const q = this.q.trim();
-                    if (!q) { this.$refs.bayar.focus(); return; }
+                    if (!q) { this.bukaBayar(); return; }
                     try {
                         const pindai = await this.ambil({ barcode: q });
                         if (pindai.length) { this.tambah(pindai[0]); return; }
@@ -289,11 +329,30 @@
                 },
                 cetak(alamat) { this.$refs.cetakan.src = alamat; },
 
+                // Jendela Bayar: pilihan tunai atau tap kartu dalam satu layar.
+                bukaBayar() {
+                    if (this.sibuk || !this.keranjang.length || this.kartuBuka || this.minta) return;
+                    if (this.tertunda) { this.kartuBuka = true; return; }
+                    this.hasil = [];
+                    this.bayarBuka = true;
+                    this.$nextTick(() => { this.$refs.bayarJendela.focus(); this.$refs.bayarJendela.select(); });
+                },
+                // Ketikan/pindaian saat fokus TIDAK di kotak isian (mis. sesudah mengeklik tombol) dialihkan ke kotak
+                // cari — huruf yang sedang diketik ikut mendarat di sana karena fokus dipindah sebelum huruf ditulis.
+                alihkanKetikan(e) {
+                    if (e.ctrlKey || e.altKey || e.metaKey || e.key.length !== 1) return;
+                    if (this.bayarBuka || this.kartuBuka || this.minta) return;
+                    const t = e.target;
+                    if (t && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName))) return;
+                    this.$refs.cari.focus();
+                },
+
                 // Ada diskon → minta PIN pengawas dulu; tanpa diskon langsung simpan.
                 simpan() {
                     if (this.sibuk || !this.keranjang.length) return;
-                    if (this.tertunda) { this.kartuBuka = true; return; }   // pembayaran kartu tertahan → selesaikan dulu
-                    if (this.kembalian < 0) { this.beri('Uang diterima kurang dari total.'); this.$refs.bayar.focus(); return; }
+                    if (this.tertunda) { this.bayarBuka = false; this.kartuBuka = true; return; }   // pembayaran kartu tertahan → selesaikan dulu
+                    if (this.kembalian < 0) { this.beri('Uang diterima kurang dari total.'); (this.bayarBuka ? this.$refs.bayarJendela : this.$refs.bayar).focus(); return; }
+                    this.bayarBuka = false;
                     if (this.adaDiskon) { this.pin = ''; this.minta = true; this.$nextTick(() => this.$refs.pin.focus()); return; }
                     this.kirim();
                 },

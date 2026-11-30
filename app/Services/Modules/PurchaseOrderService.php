@@ -39,6 +39,7 @@ class PurchaseOrderService
                 if (! $item) {
                     throw new AppException(400, "Barang {$l['kode_persediaan']} tidak ditemukan.");
                 }
+                $item->tolakBilaTitipan();
                 if (! $item->kode_coa) {
                     throw new AppException(422, "{$item->nama_persediaan} belum punya Akun Persediaan. Lengkapi dulu di master Persediaan.");
                 }

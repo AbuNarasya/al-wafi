@@ -26,10 +26,14 @@
             <x-field name="alamat" label="Alamat" :value="$vendor->alamat" textarea />
             <x-field name="telepon" label="Telepon" :value="$vendor->telepon" />
 
+            {{-- Dropdown pencarian mengabarkan pilihannya lewat peristiwa `pilih` (x-model tak sampai ke komponennya). --}}
             <div class="grid gap-4 sm:grid-cols-2">
-                <x-field name="metode_pembayaran" label="Metode Pembayaran" :value="$vendor->metode_pembayaran ?? 'tunai'"
-                         :options="['tunai' => 'Tunai', 'termin' => 'Termin']" x-model="metode" />
-                <div x-show="metode === 'termin'" x-cloak>
+                <div @pilih="metode = $event.detail">
+                    <x-field name="metode_pembayaran" label="Metode Pembayaran" :value="$vendor->metode_pembayaran ?? 'tunai'"
+                             :options="['tunai' => 'Tunai', 'termin' => 'Termin']" />
+                </div>
+                <div x-show="metode === 'termin'" x-cloak
+                     x-effect="if (metode !== 'termin') { const i = $el.querySelector('input'); if (i) i.value = ''; }">
                     <x-field name="termin_hari" label="Termin (hari)" type="number" :value="$vendor->termin_hari" />
                 </div>
             </div>
@@ -39,6 +43,32 @@
                 <x-field name="no_rekening" label="No. Rekening" :value="$vendor->no_rekening" />
                 <x-field name="atas_nama" label="Atas Nama" :value="$vendor->atas_nama" />
             </div>
+
+            {{-- Penitip konsinyasi (30 Nov 2026): jadwal draf setoran otomatis. Kosong = disusun manual saja. --}}
+            @if (\App\Support\Instans::modulHidup('konsinyasi'))
+                <div class="rounded-lg border border-violet-200 bg-violet-50/50 p-3" x-data="{ periode: @js(old('konsinyasi_periode', $vendor->konsinyasi_periode ?? '')) }">
+                    <div class="text-sm font-medium text-gray-700">Jadwal setoran konsinyasi <span class="font-normal text-gray-400">(bila vendor ini menitipkan barang)</span></div>
+                    <div class="mt-2 grid gap-3 sm:grid-cols-2">
+                        <select name="konsinyasi_periode" x-model="periode" class="rounded-lg border-gray-300 text-sm">
+                            <option value="">— tanpa jadwal (manual) —</option>
+                            <option value="mingguan">Mingguan</option>
+                            <option value="bulanan">Bulanan</option>
+                        </select>
+                        <select name="konsinyasi_hari" x-show="periode === 'mingguan'" :disabled="periode !== 'mingguan'" class="rounded-lg border-gray-300 text-sm">
+                            @foreach (\App\Services\Modules\KonsinyasiService::HARI as $n => $h)
+                                <option value="{{ $n }}" @selected((int) old('konsinyasi_hari', $vendor->konsinyasi_hari) === $n)>setiap {{ $h }}</option>
+                            @endforeach
+                        </select>
+                        <select name="konsinyasi_hari" x-show="periode === 'bulanan'" :disabled="periode !== 'bulanan'" class="rounded-lg border-gray-300 text-sm">
+                            @for ($n = 1; $n <= 28; $n++)
+                                <option value="{{ $n }}" @selected((int) old('konsinyasi_hari', $vendor->konsinyasi_hari) === $n)>setiap tanggal {{ $n }}</option>
+                            @endfor
+                        </select>
+                    </div>
+                    <p class="mt-1 text-xs text-gray-500">Pada hari itu sistem menyusun draf setoran atas barang titipan yang laku s.d. kemarin.</p>
+                    @error('konsinyasi_hari')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+                </div>
+            @endif
 
             <x-field name="status" label="Status" :value="$vendor->status ?? 'aktif'"
                      :options="['aktif' => 'Aktif', 'nonaktif' => 'Nonaktif']" />

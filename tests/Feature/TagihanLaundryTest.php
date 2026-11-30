@@ -201,6 +201,13 @@ class TagihanLaundryTest extends TestCase
         $this->actingAs($this->keu)->get(route('laundry.terima', ['santri' => $this->smp->id]))->assertSee('Kuota Oktober');
     }
 
+    /** Diperiksa → Diproses lewat serah terima ke tim proses (30 Nov 2026); admin=true agar satu petugas cukup di fixture. */
+    private function keProses(Laundry $l): void
+    {
+        $st = new \App\Services\Modules\SerahTerimaLaundryService;
+        $st->putuskan($st->buat('ke_proses', [$l->id], null, $this->keu->id_pengguna), [$l->id], null, $this->keu->id_pengguna, true);
+    }
+
     public function test_dashboard_12_bulan_pemakaian_penyerahan_dan_tagihan(): void
     {
         $a = $this->setor($this->smp, '12', periksa: false);
@@ -208,7 +215,7 @@ class TagihanLaundryTest extends TestCase
         $this->setor($this->sma, '14');
         $svc = new LaundryService;
         $svc->periksa($a, (string) $a->berat, [['id_jenis_pakaian' => JenisPakaianLaundry::value('id'), 'jumlah' => 5]], null, $this->keu->id_pengguna);
-        $svc->majukan([$a->id], 'diperiksa', $this->keu->id_pengguna);
+        $this->keProses($a);
         $svc->majukan([$a->id], 'diproses', $this->keu->id_pengguna);
         $svc->serahkan($this->smp, [$a->id], [], null, 'kartu', $this->keu->id_pengguna);
         Carbon::setTestNow('2026-11-05 01:15:00');
@@ -280,7 +287,7 @@ class TagihanLaundryTest extends TestCase
         $svc = new LaundryService;
         $l = $this->setor($this->smp, '3', periksa: false);
         $svc->periksa($l, '3', [['id_jenis_pakaian' => JenisPakaianLaundry::value('id'), 'jumlah' => 5]], null, $this->keu->id_pengguna);
-        $svc->majukan([$l->id], 'diperiksa', $this->keu->id_pengguna);
+        $this->keProses($l);
         $svc->majukan([$l->id], 'diproses', $this->keu->id_pengguna);
         $this->assertStringContainsString('tertahan', \App\Models\NotifikasiWali::where('jenis', 'laundry_tertahan')->sole()->judul);
         $this->assertSame(0, \App\Models\NotifikasiWali::where('jenis', 'laundry_selesai')->count());
@@ -304,7 +311,7 @@ class TagihanLaundryTest extends TestCase
         // Izin tak hanya sekali: kantong berikutnya bisa diizinkan lagi.
         $l2 = $this->setor($this->smp, '2', periksa: false);
         $svc->periksa($l2, '2', [['id_jenis_pakaian' => JenisPakaianLaundry::value('id'), 'jumlah' => 2]], null, $this->keu->id_pengguna);
-        $svc->majukan([$l2->id], 'diperiksa', $this->keu->id_pengguna);
+        $this->keProses($l2);
         $svc->majukan([$l2->id], 'diproses', $this->keu->id_pengguna);
         $svc->serahkan($this->smp, [$l2->id], [], null, 'manual', $this->keu->id_pengguna, 'Wali sudah transfer, menunggu verifikasi');
         $this->assertSame(2, DB::table('activity_log')->where('aksi', 'izin_laundry_tertahan')->count());

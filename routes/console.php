@@ -121,6 +121,18 @@ Artisan::command('mitra:jurnal-penjualan', function (App\Services\Modules\SaldoM
 })->purpose('Jurnal ringkas penjualan kartu kantin mitra (Wafi Mart)');
 Schedule::command('mitra:jurnal-penjualan')->dailyAt('00:50')->withoutOverlapping();
 
+// Konsinyasi Wafi Mart (30 Nov 2026): pada hari setor tiap penitip, susun draf setoran atas titipan laku s.d. kemarin.
+Artisan::command('konsinyasi:susun-setoran', function (App\Services\Modules\KonsinyasiService $s) {
+    if (! App\Support\Instans::modulHidup('konsinyasi')) {
+        $this->info('Konsinyasi tak dipakai di instans ini — dilewati.');
+
+        return;
+    }
+    $nomor = $s->jalankanJadwal();
+    $this->info($nomor ? 'Draf tersusun: '.implode(', ', $nomor) : 'Tidak ada draf yang perlu disusun hari ini.');
+})->purpose('Draf setoran konsinyasi otomatis (Wafi Mart)');
+Schedule::command('konsinyasi:susun-setoran')->dailyAt('01:20')->withoutOverlapping();
+
 // Sisi Wafi Mart (10 Nov 2026): pencairan dari Al Wafi yang belum dicatat diterima → Tugas Saya + notifikasi.
 // Daftarnya milik ERP Al Wafi, jadi ditanyakan berkala; hasilnya disimpan di cache untuk angka Tugas Saya.
 Artisan::command('toko:cek-pencairan', function (App\Services\Modules\KabarKantin $k, App\Services\Penghubung\KlienDompetToko $klien) {

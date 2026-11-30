@@ -22,6 +22,7 @@
 
         <form method="POST" action="{{ route('cash_out.store') }}"
               x-data="kasKeluar(@js($initRows), @js($opts), { vendor: @js(old('kode_vendor', '')) })"
+              @inventory-baru.window="barangBaru($event.detail)"
               class="space-y-4 rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
             @csrf
 
@@ -91,6 +92,7 @@
 
             {{-- Rincian baris (multi-tipe) --}}
             <div class="text-sm font-medium text-gray-700">Rincian Baris</div>
+            @include('inventory._pindai-dan-cepat', ['bagian' => 'pindai'])
             <div class="space-y-2">
                 <template x-for="(row, i) in rows" :key="i">
                     <div class="rounded-lg border border-gray-200 bg-gray-50/40 p-3"
@@ -177,7 +179,10 @@
                             {{-- ===== PERSEDIAAN ===== --}}
                             <template x-if="row.tipe === 'inventory'">
                                 <div class="col-span-12 grid grid-cols-12 gap-2 sm:col-span-9">
-                                    <div class="col-span-12 sm:col-span-5"><label class="mb-1 block text-[11px] text-gray-500">Item Persediaan</label>
+                                    <div class="col-span-12 sm:col-span-5"><label class="mb-1 flex justify-between text-[11px] text-gray-500">Item Persediaan
+                                            @if (\App\Support\Akses::boleh('inventory', 'buat'))
+                                                <button type="button" @click="$dispatch('buka-inventory-baru', { baris: i, barcode: '' })" class="font-semibold text-brand hover:underline">+ Inventory baru</button>
+                                            @endif</label>
                                         <x-search-cell name="`details[${i}][kode_persediaan]`" model="row.kode_persediaan" options="inventoryOpts" placeholder="— pilih item —" /></div>
                                     <div class="col-span-4 sm:col-span-2"><label class="mb-1 block text-[11px] text-gray-500">Qty</label>
                                         <input type="number" step="0.0001" min="0" :name="`details[${i}][kuantiti]`" x-model="row.kuantiti" class="w-full rounded border border-gray-400 px-2 py-1.5 text-right text-sm"></div>
@@ -209,6 +214,8 @@
                         class="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark disabled:opacity-50">Posting Kas Keluar</button>
             </div>
         </form>
+        {{-- Di LUAR <form>: isian jendela Inventory baru tak boleh ikut terkirim bersama voucher. --}}
+        @include('inventory._pindai-dan-cepat', ['bagian' => 'jendela'])
     </div>
 
     <script>
@@ -219,7 +226,35 @@
                 coaOpts: opts.coa || [], bagianOpts: opts.bagian || [], inventoryOpts: opts.inventory || [], vendorOpts: opts.vendor || [], asetOpts: opts.aset || [],
                 invoiceData: opts.invoice || [], pengajuanData: opts.pengajuan || [], loanData: opts.loan || [],
                 kodeVendor: headerInit.vendor || '', idBankLoan: '',
+                pesanPindai: '', pesanPindaiGalat: false, barcodeTakDikenal: '',
                 tambah() { this.rows.push(kosong()); },
+                // ---- Pindai barcode & Inventory baru (30 Nov 2026) ----
+                async pindai(kode) {
+                    kode = (kode || '').trim();
+                    if (!kode) return;
+                    const h = await cariBarcodeBarang(kode);
+                    if (h.galat) { this.pesanPindai = h.galat; this.pesanPindaiGalat = true; this.barcodeTakDikenal = kode; return; }
+                    this.masukkanBarang(h.barang, h.barang.isi, null);
+                    this.pesanPindai = '+' + h.barang.isi + ' ' + h.barang.satuan_dasar + ' ' + h.barang.nama + (h.barang.isi > 1 ? ' (1 ' + h.barang.satuan + ')' : '');
+                    this.pesanPindaiGalat = false; this.barcodeTakDikenal = '';
+                },
+                barangBaru(d) {
+                    this.masukkanBarang(d, null, d.baris);
+                    this.pesanPindai = d.message; this.pesanPindaiGalat = false; this.barcodeTakDikenal = '';
+                },
+                // Baris barang yang sama → jumlahnya bertambah; kalau tidak, pakai baris kosong atau tambah baris baru.
+                masukkanBarang(b, tambahQty, baris) {
+                    if (!this.inventoryOpts.some((o) => o.v === b.kode)) this.inventoryOpts.push({ v: b.kode, l: b.nama + ' (' + b.kode + ')' });
+                    let r = baris !== null && baris !== undefined ? this.rows[baris] : null;
+                    if (!r && tambahQty) r = this.rows.find((x) => x.tipe === 'inventory' && x.kode_persediaan === b.kode);
+                    if (!r) r = this.rows.find((x) => (x.tipe === 'inventory' && !x.kode_persediaan)
+                        || (x.tipe === 'lainnya' && !x.kode_coa && !x.nominal && !x.keterangan && !x.id_perintah_detail));
+                    if (!r) { this.rows.push(kosong()); r = this.rows[this.rows.length - 1]; }
+                    const sama = r.tipe === 'inventory' && r.kode_persediaan === b.kode;
+                    if (r.tipe !== 'inventory') Object.assign(r, { tipe: 'inventory', kode_coa: '', nominal: '', aset_pilih: '' });
+                    r.kode_persediaan = b.kode;
+                    if (tambahQty) r.kuantiti = String((sama ? (parseFloat(r.kuantiti) || 0) : 0) + Number(tambahQty));
+                },
                 hapus(i) { if (this.rows.length > 1) this.rows.splice(i, 1); },
                 // Mengganti jenis baris berarti membayar kewajiban yang lain, jadi
                 // penautnya ke Perintah Pembayaran ikut dilepas — kalau tidak,

@@ -551,6 +551,8 @@ window.searchSelect = function ({ options = [], value = '' } = {}) {
             this.value = String(v);
             this.open = false;
             this.q = '';
+            // Kabari formulir induk (mis. vendor: Termin → isian hari muncul seketika). 30 Nov 2026.
+            this.$dispatch('pilih', this.value);
         },
         posisikan() {
             const r = this.$refs.btn.getBoundingClientRect();

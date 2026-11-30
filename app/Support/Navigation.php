@@ -170,6 +170,7 @@ final class Navigation
         ['url' => '/penerimaan-barang', 'label' => 'Penerimaan Barang', 'group' => 'WAFI MART', 'sub' => 'Persediaan', 'modul' => 'penerimaan-barang'],
         ['url' => '/transfer-persediaan', 'label' => 'Transfer Antar Gudang', 'group' => 'WAFI MART', 'sub' => 'Persediaan', 'modul' => 'transfer-persediaan'],
         ['url' => '/opname-persediaan', 'label' => 'Stok Opname', 'group' => 'WAFI MART', 'sub' => 'Persediaan', 'modul' => 'opname-persediaan'],
+        ['url' => '/konsinyasi', 'label' => 'Konsinyasi (Titipan)', 'group' => 'WAFI MART', 'sub' => 'Persediaan', 'modul' => 'konsinyasi'],
 
         ['url' => '/pos', 'label' => 'Kasir (POS)', 'group' => 'WAFI MART', 'sub' => 'Transaksi', 'modul' => 'pos'],
         ['url' => '/shift-kasir', 'label' => 'Shift Kasir & Setoran', 'group' => 'WAFI MART', 'sub' => 'Transaksi', 'modul' => 'shift-kasir'],
@@ -320,7 +321,8 @@ final class Navigation
         ['url' => '/laundry/ikhwan', 'label' => 'Papan Laundry Ikhwan', 'group' => 'LAUNDRY', 'modul' => 'laundry-ikhwan'],
         ['url' => '/laundry/akhwat', 'label' => 'Papan Laundry Akhwat', 'group' => 'LAUNDRY', 'modul' => 'laundry-akhwat'],
         ['url' => '/laundry/terima', 'label' => 'Terima Cucian (tap kartu)', 'group' => 'LAUNDRY', 'modulAny' => ['laundry-ikhwan', 'laundry-akhwat']],
-        ['url' => '/laundry/pemeriksaan', 'label' => 'Pemeriksaan Cucian (timbang ulang)', 'group' => 'LAUNDRY', 'modulAny' => ['laundry-ikhwan', 'laundry-akhwat']],
+        ['url' => '/laundry/pemeriksaan', 'label' => 'Pemeriksaan Cucian', 'group' => 'LAUNDRY', 'modulAny' => ['laundry-ikhwan', 'laundry-akhwat']],
+        ['url' => '/laundry/serah-terima', 'label' => 'Serah Terima Antar-Tim', 'group' => 'LAUNDRY', 'modulAny' => ['laundry-ikhwan', 'laundry-akhwat']],
         ['url' => '/laundry/serahkan', 'label' => 'Serahkan Cucian (tap kartu)', 'group' => 'LAUNDRY', 'modulAny' => ['laundry-ikhwan', 'laundry-akhwat']],
         ['url' => '/laundry/riwayat', 'label' => 'Riwayat Laundry', 'group' => 'LAUNDRY', 'modulAny' => ['laundry-ikhwan', 'laundry-akhwat']],
         ['url' => '/laundry/tagihan', 'label' => 'Kuota & Tagihan', 'group' => 'LAUNDRY', 'modul' => 'laundry-tagihan'],

@@ -94,6 +94,7 @@ class PenerimaanBarangService
             if (! $item) {
                 throw new AppException(400, "Baris {$no}: barang {$l['kode_persediaan']} tidak ditemukan.");
             }
+            $item->tolakBilaTitipan("Baris {$no}: ");
             if (! $item->kode_coa) {
                 throw new AppException(422, "Baris {$no}: {$item->nama_persediaan} belum punya Akun Persediaan. Lengkapi dulu di master Persediaan.");
             }

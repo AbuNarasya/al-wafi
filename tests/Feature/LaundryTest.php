@@ -53,10 +53,40 @@ class LaundryTest extends TestCase
         $this->handuk = JenisPakaianLaundry::where('nama', 'Handuk')->value('id');
     }
 
+    /** Petugas laundry ikhwan kedua — penerima serah terima (harus orang lain dari penyerah). */
+    private function petugasLain(): User
+    {
+        $u = User::create(['username' => 'lnd2', 'nama' => 'Tim Proses', 'password_hash' => 'x', 'kode_level' => 'L1', 'is_admin' => false, 'status' => 'aktif'])->fresh();
+        HakAksesModul::create(['id_pengguna' => $u->id_pengguna, 'kode_modul' => 'laundry-ikhwan', 'lihat' => true, 'buat' => true, 'ubah' => true, 'hapus' => false, 'menu' => true]);
+        Akses::lupakan();
+
+        return $u;
+    }
+
     private function terima(array $isi): \Illuminate\Testing\TestResponse
     {
         return $this->actingAs($this->petugas)->post(route('laundry.simpan_terima'), $isi + ['berat' => '3.4',
             'item' => [['id_jenis_pakaian' => $this->gamis, 'jumlah' => 3], ['id_jenis_pakaian' => $this->handuk, 'jumlah' => 1]]]);
+    }
+
+    /** 30 Nov 2026: penimbangan di meja penerimaan — "Timbangan sesuai" memakai berat terima; label punya Kode & Catatan khusus. */
+    public function test_timbangan_sesuai_tanpa_timbang_ulang_dan_isian_tangan_di_label(): void
+    {
+        $this->actingAs($this->petugas)->post(route('laundry.simpan_terima'), ['kartu' => 'KARTU001', 'berat' => '3.4']);
+        $l = Laundry::sole();
+        $item = [['id_jenis_pakaian' => $this->gamis, 'jumlah' => 2]];
+        $this->actingAs($this->petugas)->get(route('laundry.periksa', $l->id))->assertOk()->assertSee('Timbangan sesuai');
+
+        // Tanpa centang dan tanpa berat → ditolak dengan petunjuk.
+        $this->actingAs($this->petugas)->post(route('laundry.simpan_periksa', $l->id), ['item' => $item])
+            ->assertSessionHasErrors(['berat' => 'Isi berat timbang ulang, atau centang "Timbangan sesuai".']);
+        // Dicentang: berat isian (mis. sisa ketikan) diabaikan, berat penerimaan dipakai.
+        $this->actingAs($this->petugas)->post(route('laundry.simpan_periksa', $l->id), ['timbangan_sesuai' => '1', 'berat' => '9', 'item' => $item])
+            ->assertRedirect(route('laundry.pemeriksaan'));
+        $this->assertSame(['diperiksa', '3.40'], [$l->fresh()->status, (string) $l->fresh()->berat]);
+
+        $this->actingAs($this->petugas)->get(route('laundry.label', $l->id))->assertOk()
+            ->assertSee('Kode :')->assertSee('Catatan khusus')->assertSeeInOrder(['Diterima', 'Kode :', 'DAFTAR CUCIAN']);
     }
 
     public function test_alur_lengkap_terima_proses_selesai_serahkan(): void
@@ -112,10 +142,15 @@ class LaundryTest extends TestCase
         // Belum Selesai → tak bisa diserahkan.
         $this->actingAs($this->petugas)->get(route('laundry.serahkan', ['kartu' => 'KARTU001']))->assertSee('Tidak ada cucian yang siap diambil');
 
-        $this->actingAs($this->petugas)->post(route('laundry.majukan'), ['dari' => 'diperiksa', 'id' => [$l->id]])->assertSessionHas('status');
-        $this->actingAs($this->petugas)->post(route('laundry.majukan'), ['dari' => 'diperiksa', 'id' => [$l->id]])
+        // Diperiksa → Diproses kini HANYA lewat serah terima ke tim proses, diterima orang lain (30 Nov 2026).
+        $this->actingAs($this->petugas)->post(route('laundry.majukan'), ['dari' => 'diperiksa', 'id' => [$l->id]])->assertSessionHasErrors('dari');
+        $this->actingAs($this->petugas)->post(route('laundry.serah_terima.store'), ['arah' => 'ke_proses', 'id' => [$l->id]])->assertSessionHas('status');
+        $proses = $this->petugasLain();
+        $this->actingAs($proses)->post(route('laundry.serah_terima.terima', \App\Models\SerahTerimaLaundry::sole()->id), ['id' => [$l->id]])->assertSessionHas('status');
+        $this->assertSame('diproses', $l->refresh()->status);
+        $this->actingAs($this->petugas)->post(route('laundry.majukan'), ['dari' => 'diproses', 'id' => [$l->id]])->assertSessionHas('status');
+        $this->actingAs($this->petugas)->post(route('laundry.majukan'), ['dari' => 'diproses', 'id' => [$l->id]])
             ->assertSessionHas('status', fn ($m) => str_contains($m, '1 dilewati')); // sudah dimajukan petugas lain
-        $this->actingAs($this->petugas)->post(route('laundry.majukan'), ['dari' => 'diproses', 'id' => [$l->id]]);
         $this->assertSame('selesai', $l->refresh()->status);
         $this->assertNotNull($l->diproses_pada);
 

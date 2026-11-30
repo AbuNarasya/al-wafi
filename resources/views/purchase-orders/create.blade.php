@@ -13,6 +13,7 @@
         <a href="{{ route('purchase_orders.index') }}" class="mb-3 inline-block text-sm text-gray-500 hover:text-gray-700">&larr; Kembali</a>
 
         <form method="POST" action="{{ route('purchase_orders.store') }}" x-data="po(@js($initRows), @js($opts))"
+              @inventory-baru.window="barangBaru($event.detail)"
               class="space-y-4 rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
             @csrf
 
@@ -35,6 +36,7 @@
             </div>
             <x-field name="keterangan" label="Keterangan" :value="old('keterangan')" />
 
+            @include('inventory._pindai-dan-cepat', ['bagian' => 'pindai'])
             <div class="overflow-x-auto rounded-lg border border-gray-200">
                 <table class="w-full min-w-[48rem] text-sm">
                     <colgroup><col style="width:34%"><col style="width:28%"><col style="width:11%"><col style="width:13%"><col style="width:12%"><col style="width:2%"></colgroup>
@@ -49,6 +51,10 @@
                                 <td class="space-y-1 px-2 py-1.5"
                                     x-effect="if (row.kode_persediaan) { const it = itemOpts.find(o => o.v === row.kode_persediaan); if (it && it.coa) row.kode_coa = it.coa; }">
                                     <x-search-cell name="`details[${i}][kode_persediaan]`" model="row.kode_persediaan" options="itemOpts" placeholder="— barang (opsional) —" />
+                                    @if (\App\Support\Akses::boleh('inventory', 'buat'))
+                                        <button type="button" x-show="!row.kode_persediaan" @click="$dispatch('buka-inventory-baru', { baris: i, barcode: '' })"
+                                                class="text-[11px] font-semibold text-brand hover:underline">+ Inventory baru</button>
+                                    @endif
                                     <template x-if="!row.kode_persediaan">
                                         <x-search-cell name="`details[${i}][kode_coa]`" model="row.kode_coa" options="coaOpts" placeholder="— pilih akun —" />
                                     </template>
@@ -83,15 +89,43 @@
                         class="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark disabled:opacity-50">Simpan PO</button>
             </div>
         </form>
+        {{-- Di LUAR <form>: isian jendela Inventory baru tak boleh ikut terkirim bersama PO. --}}
+        @include('inventory._pindai-dan-cepat', ['bagian' => 'jendela'])
     </div>
 
     <script>
         function po(initRows, opts) {
+            const kosong = () => ({ kode_persediaan: '', kode_coa: '', keterangan: '', kuantiti: '1', harga_satuan: '' });
             return {
                 rows: initRows.length ? initRows : [{}],
                 coaOpts: opts.coa || [],
                 itemOpts: opts.item || [],
-                tambah() { this.rows.push({ kode_persediaan: '', kode_coa: '', keterangan: '', kuantiti: '1', harga_satuan: '' }); },
+                pesanPindai: '', pesanPindaiGalat: false, barcodeTakDikenal: '',
+                tambah() { this.rows.push(kosong()); },
+                // ---- Pindai barcode & Inventory baru (30 Nov 2026). Qty PO = satuan dasar: barcode dus menambah isi dus. ----
+                async pindai(kode) {
+                    kode = (kode || '').trim();
+                    if (!kode) return;
+                    const h = await cariBarcodeBarang(kode);
+                    if (h.galat) { this.pesanPindai = h.galat; this.pesanPindaiGalat = true; this.barcodeTakDikenal = kode; return; }
+                    this.masukkanBarang(h.barang, h.barang.isi, null);
+                    this.pesanPindai = '+' + h.barang.isi + ' ' + h.barang.satuan_dasar + ' ' + h.barang.nama + (h.barang.isi > 1 ? ' (1 ' + h.barang.satuan + ')' : '');
+                    this.pesanPindaiGalat = false; this.barcodeTakDikenal = '';
+                },
+                barangBaru(d) {
+                    this.masukkanBarang(d, null, d.baris);
+                    this.pesanPindai = d.message; this.pesanPindaiGalat = false; this.barcodeTakDikenal = '';
+                },
+                masukkanBarang(b, tambahQty, baris) {
+                    if (!this.itemOpts.some((o) => o.v === b.kode)) this.itemOpts.push({ v: b.kode, l: b.nama + ' (' + (b.satuan_dasar || b.satuan) + ')', coa: b.coa });
+                    let r = baris !== null && baris !== undefined ? this.rows[baris] : null;
+                    if (!r && tambahQty) r = this.rows.find((x) => x.kode_persediaan === b.kode);
+                    if (!r) r = this.rows.find((x) => !x.kode_persediaan && !x.kode_coa && !x.harga_satuan && !x.keterangan);
+                    if (!r) { this.rows.push(kosong()); r = this.rows[this.rows.length - 1]; }
+                    const sama = r.kode_persediaan === b.kode;
+                    r.kode_persediaan = b.kode; r.kode_coa = b.coa || r.kode_coa;
+                    if (tambahQty) r.kuantiti = String(sama ? (parseFloat(r.kuantiti) || 0) + Number(tambahQty) : Number(tambahQty));
+                },
                 hapus(i) { if (this.rows.length > 1) this.rows.splice(i, 1); },
                 get total() { return this.rows.reduce((s, r) => s + (parseFloat(r.kuantiti) || 0) * (parseFloat(r.harga_satuan) || 0), 0); },
                 fmt(n) { return 'Rp ' + (n || 0).toLocaleString('id-ID'); },

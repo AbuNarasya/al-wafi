@@ -543,6 +543,10 @@ Route::middleware('auth')->group(function () {
 
     Route::post('/inventory/{inventory}/mutasi', [InventoryController::class, 'mutasi'])->name('inventory.mutasi')->middleware('hakakses:inventory,ubah');
     Route::get('/inventory/{inventory}/kartu', [InventoryController::class, 'kartu'])->name('inventory.kartu')->middleware('hakakses:inventory,lihat');
+    // Formulir PO & Kas Keluar (30 Nov 2026): pindai barcode + "Inventory baru" tanpa meninggalkan halaman.
+    Route::get('/inventory-barcode', [InventoryController::class, 'cariBarcode'])->name('inventory.barcode')
+        ->middleware('hakakses:purchase-orders|cash-out|inventory,buat');
+    Route::post('/inventory-cepat', [InventoryController::class, 'simpanCepat'])->name('inventory.cepat')->middleware('hakakses:inventory,buat');
 
     // Dana terikat (wakaf, donasi berperuntukan, beasiswa, bantuan).
     // Laporannya didaftarkan SEBELUM crudModul supaya `/dana/laporan` tak
@@ -958,6 +962,15 @@ Route::middleware('auth')->group(function () {
         Route::get('/serahkan', 'serahkan')->name('serahkan')->middleware('hakakses:laundry-ikhwan|laundry-akhwat,ubah');
         Route::post('/serahkan', 'simpanSerahkan')->name('simpan_serahkan')->middleware('hakakses:laundry-ikhwan|laundry-akhwat,ubah');
         Route::get('/riwayat', 'riwayat')->name('riwayat')->middleware('hakakses:laundry-ikhwan|laundry-akhwat,lihat');
+        // Serah terima antar-tim (30 Nov 2026): penerimaan ↔ tim proses, dua langkah.
+        Route::controller(\App\Http\Controllers\SerahTerimaLaundryController::class)->prefix('serah-terima')->name('serah_terima.')->group(function () {
+            Route::get('/', 'index')->name('index')->middleware('hakakses:laundry-ikhwan|laundry-akhwat,lihat');
+            Route::post('/', 'store')->name('store')->middleware('hakakses:laundry-ikhwan|laundry-akhwat,ubah');
+            Route::get('/{serahTerima}', 'show')->name('show')->middleware('hakakses:laundry-ikhwan|laundry-akhwat,lihat')->whereNumber('serahTerima');
+            Route::get('/{serahTerima}/cetak', 'cetak')->name('cetak')->middleware('hakakses:laundry-ikhwan|laundry-akhwat,lihat')->whereNumber('serahTerima');
+            Route::post('/{serahTerima}/terima', 'terima')->name('terima')->middleware('hakakses:laundry-ikhwan|laundry-akhwat,ubah')->whereNumber('serahTerima');
+            Route::post('/{serahTerima}/batal', 'batal')->name('batal')->middleware('hakakses:laundry-ikhwan|laundry-akhwat,ubah')->whereNumber('serahTerima');
+        });
         Route::get('/jenis-pakaian', 'jenisPakaian')->name('jenis')->middleware('hakakses:laundry-master,lihat');
         Route::post('/jenis-pakaian', 'simpanJenis')->name('jenis.simpan')->middleware('hakakses:laundry-master,buat');
         Route::put('/jenis-pakaian/{id}', 'ubahJenis')->name('jenis.ubah')->middleware('hakakses:laundry-master,ubah')->whereNumber('id');
@@ -1096,6 +1109,19 @@ Route::middleware('auth')->group(function () {
         Route::post('/', [$i, 'store'])->name('store')->middleware('hakakses:invoices,buat');
         Route::get('/{invoice}', [$i, 'show'])->name('show')->middleware('hakakses:invoices,lihat');
         Route::delete('/{invoice}', [$i, 'void'])->name('void')->middleware('hakakses:invoices,hapus');
+    });
+
+    // Konsinyasi Wafi Mart (30 Nov 2026): barang titipan, penerimaan/pengembalian titipan, setoran ke penitip.
+    Route::prefix('konsinyasi')->name('konsinyasi.')->controller(\App\Http\Controllers\KonsinyasiController::class)->group(function () {
+        Route::get('/', 'index')->name('index')->middleware('hakakses:konsinyasi,lihat');
+        Route::get('/dokumen/baru', 'createDokumen')->name('dokumen.create')->middleware('hakakses:konsinyasi,buat');
+        Route::post('/dokumen', 'storeDokumen')->name('dokumen.store')->middleware('hakakses:konsinyasi,buat');
+        Route::get('/dokumen/{dokumen}', 'showDokumen')->name('dokumen')->middleware('hakakses:konsinyasi,lihat')->whereNumber('dokumen');
+        Route::post('/dokumen/{dokumen}/batal', 'batalDokumen')->name('dokumen.batal')->middleware('hakakses:konsinyasi,hapus')->whereNumber('dokumen');
+        Route::post('/setoran', 'susun')->name('susun')->middleware('hakakses:konsinyasi,buat');
+        Route::get('/setoran/{setoran}', 'showSetoran')->name('setoran')->middleware('hakakses:konsinyasi,lihat')->whereNumber('setoran');
+        Route::post('/setoran/{setoran}/terbitkan', 'terbitkan')->name('terbitkan')->middleware('hakakses:konsinyasi,ubah')->whereNumber('setoran');
+        Route::post('/setoran/{setoran}/batal', 'batalSetoran')->name('setoran.batal')->middleware('hakakses:konsinyasi,hapus')->whereNumber('setoran');
     });
 
     // Penyelesaian Uang Muka (Kredit UM; Debit realisasi; selisih via kas).

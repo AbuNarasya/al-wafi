@@ -32,9 +32,10 @@ class Laundry extends Model
 
     /**
      * Langkah berikutnya yang boleh dari papan proses. `diterima` → `diperiksa` HANYA lewat layar pemeriksaan (timbang ulang
-     * + daftar pakaian); diserahkan HANYA lewat penyerahan (tap kartu + cocokkan).
+     * + daftar pakaian); `diperiksa` → `diproses` HANYA lewat serah terima ke tim proses (30 Nov 2026); diserahkan HANYA
+     * lewat penyerahan (tap kartu + cocokkan).
      */
-    public const MAJU = ['diperiksa' => 'diproses', 'diproses' => 'selesai'];
+    public const MAJU = ['diproses' => 'selesai'];
 
     protected function casts(): array
     {
