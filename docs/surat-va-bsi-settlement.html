@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Permohonan Konfirmasi Jadwal dan Mekanisme Settlement Virtual Account BSI</title>
+<style>
+  @page { margin: 22mm 20mm 20mm 22mm; }
+  body { font-family: "DejaVu Serif", serif; font-size: 10.5pt; line-height: 1.5; color: #111; }
+  .kop { text-align: center; border-bottom: 3px double #1f2a44; padding-bottom: 8px; margin-bottom: 14px; }
+  .kop .y { font-size: 16pt; font-weight: bold; letter-spacing: 1px; }
+  .kop .s { font-size: 10pt; margin-top: 2px; }
+  .kop .a { font-size: 8pt; color: #444; margin-top: 2px; }
+  table.meta td { padding: 1px 0; vertical-align: top; }
+  table.meta td.k { width: 80px; }
+  .tgl { text-align: right; margin: 6px 0 12px; }
+  h2 { font-size: 10.5pt; margin: 14px 0 4px; }
+  h3 { font-size: 10.5pt; margin: 10px 0 2px; }
+  p { margin: 0 0 6px; text-align: justify; }
+  ol, ul { margin: 0 0 6px 0; padding-left: 18px; }
+  li { margin-bottom: 3px; text-align: justify; }
+  table.t { width: 100%; border-collapse: collapse; margin: 4px 0 8px; font-size: 9.5pt; }
+  table.t th, table.t td { border: 1px solid #888; padding: 4px 6px; vertical-align: top; text-align: left; }
+  table.t th { background: #eef0f4; }
+  .ttd { margin-top: 26px; width: 100%; }
+  .ttd td { width: 50%; vertical-align: top; }
+</style>
+</head>
+<body>
+
+<div class="kop">
+  <div class="y">YAYASAN AL SUDAIS INDONESIA</div>
+  <div class="s">AL WAFI ISLAMIC BOARDING SCHOOL</div>
+  <div class="a">Jl. Raya Pengasinan RT 003 RW 002, Kel. Pengasinan, Kec. Sawangan, Kota Depok, Jawa Barat 16518 · Telp. +628119153444</div>
+</div>
+
+<table class="meta">
+  <tr><td class="k">Nomor</td><td>: ........../ERP-AW/XI/2026</td></tr>
+  <tr><td class="k">Lampiran</td><td>: –</td></tr>
+  <tr><td class="k">Perihal</td><td>: <b>Permohonan Konfirmasi Jadwal dan Mekanisme Settlement Virtual Account BSI</b></td></tr>
+</table>
+
+<div class="tgl">Depok, 30 November 2026</div>
+
+<p>Yth. Pengelola Layanan Virtual Account BSI<br>(Maja — Client ID BPI3513)<br>di tempat</p>
+
+<p>Dengan hormat,</p>
+
+<p>Al Wafi Islamic Boarding School sedang menyiapkan penerimaan pembayaran tagihan santri melalui <b>Virtual Account BSI</b> yang terhubung dengan sistem ERP kami. Dalam sistem tersebut, setiap pembayaran yang diberitahukan (callback) akan langsung melunasi tagihan santri dan dicatat dalam jurnal akuntansi.</p>
+
+<p>Kami menerima informasi bahwa dana pembayaran Virtual Account <b>tidak masuk ke rekening secara langsung (real time)</b>, melainkan <b>dicairkan (settlement) setiap pukul 00.00</b>. Karena hal ini menentukan cara kami mencatat dana yang belum masuk ke rekening serta cara mencocokkannya dengan mutasi rekening, kami mohon konfirmasi <b>tertulis</b> atas hal-hal berikut.</p>
+
+<h2>1. Jadwal settlement</h2>
+<ol>
+  <li>Apakah benar dana dicairkan ke rekening setiap pukul 00.00? Mohon disebutkan jam pastinya.</li>
+  <li>Kapan batas waktu (<i>cut-off</i>) transaksi untuk settlement hari itu? Contoh: pembayaran pukul 23.50 masuk ke settlement malam itu atau malam berikutnya?</li>
+  <li>Apakah settlement tetap berjalan pada hari Sabtu, Ahad, dan hari libur nasional? Bila tidak, kapan dana pada hari-hari tersebut dicairkan?</li>
+  <li>Apakah pernah terjadi keterlambatan settlement, dan bagaimana kami diberi tahu bila hal itu terjadi?</li>
+</ol>
+
+<h2>2. Bentuk dana yang masuk ke rekening</h2>
+<ol>
+  <li>Apakah dana masuk <b>sekaligus dalam satu transaksi gabungan</b> per hari, atau <b>satu per satu</b> per pembayaran?</li>
+  <li>Keterangan apa yang tertulis pada mutasi rekening (misalnya nomor batch, tanggal transaksi, atau nomor Virtual Account), sehingga dapat kami cocokkan dengan catatan pembayaran?</li>
+  <li>Rekening tujuan settlement mana yang terdaftar untuk Client ID kami?</li>
+</ol>
+
+<h2>3. Biaya layanan</h2>
+<ol>
+  <li>Apakah dana dicairkan secara <b>bruto</b> (penuh) dengan tagihan biaya terpisah, atau <b>neto</b> (sudah dipotong biaya layanan)?</li>
+  <li>Berapa besar biaya per transaksi, dan siapa yang menanggungnya?</li>
+  <li>Bila biaya ditagih terpisah, bagaimana jadwal dan bentuk tagihannya?</li>
+</ol>
+
+<h2>4. Laporan rekonsiliasi</h2>
+<ol>
+  <li>Apakah tersedia <b>laporan settlement harian</b> berisi rincian transaksi yang dicairkan pada setiap batch (nomor Virtual Account, nominal, waktu bayar, nomor referensi, biaya)?</li>
+  <li>Dalam bentuk apa laporan tersebut tersedia (API, berkas CSV/Excel, email, atau dashboard), dan kapan tersedia setiap harinya?</li>
+</ol>
+
+<h2>5. Status pembayaran dan pengecualian</h2>
+<ol>
+  <li>Apakah pemberitahuan pembayaran (callback) dikirim seketika saat wali membayar, dan apakah status tersebut sudah <b>final</b>? Apakah ada kemungkinan pembayaran yang sudah diberitahukan kemudian dibatalkan atau ditolak sebelum settlement?</li>
+  <li>Bagaimana penanganan pembayaran ganda, kelebihan bayar, atau permintaan pengembalian dana (refund)?</li>
+  <li>Apakah tersedia lingkungan uji (sandbox) yang juga mensimulasikan settlement dan laporan rekonsiliasinya?</li>
+</ol>
+
+<h2>6. Rencana pencatatan di sisi kami</h2>
+<p>Sebagai gambaran, bila settlement memang dilakukan di luar waktu pembayaran, ERP kami akan mencatat:</p>
+<table class="t">
+  <tr><th style="width:30%">Waktu</th><th>Pencatatan</th></tr>
+  <tr><td>Saat wali membayar (callback)</td><td>Tagihan santri lunas; dana dicatat di akun penampung "Dana Virtual Account dalam proses settlement".</td></tr>
+  <tr><td>Saat dana masuk rekening (settlement)</td><td>Dana dipindahkan dari akun penampung ke rekening bank, dicocokkan dengan laporan settlement dan mutasi rekening; biaya layanan dicatat sesuai jawaban butir 3.</td></tr>
+</table>
+<p>Oleh karena itu, kepastian atas butir 1 sampai 4 sangat kami perlukan sebelum layanan ini kami aktifkan untuk wali santri. Surat ini juga melengkapi pertanyaan teknis yang telah kami sampaikan sebelumnya.</p>
+
+<h2>7. Penutup</h2>
+<p>Kami mohon jawaban tertulis atas pertanyaan di atas, beserta dokumen pendukung (ketentuan layanan atau contoh laporan settlement) bila tersedia. Atas perhatian dan kerja samanya kami ucapkan terima kasih.</p>
+
+<table class="ttd">
+  <tr>
+    <td></td>
+    <td>
+      Depok, 30 November 2026<br>
+      Pengelola ERP Al Wafi<br><br><br><br>
+      ( ............................................. )
+    </td>
+  </tr>
+</table>
+
+</body>
+</html>

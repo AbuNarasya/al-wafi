@@ -12,11 +12,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Label {{ $l->nomor }}</title>
     <style>
-        /* Kertas termal 80 mm (10 Nov 2026): area cetak printer 80 mm ±72 mm. */
-        @page { size: 80mm auto; margin: 2mm 4mm; }
+        /* Kertas termal 80 mm (10 Nov 2026). Halaman = TEPAT area cetak 72 mm tanpa margin samping (30 Nov 2026):
+           halaman 80 mm + margin 4 mm membuat isi bergeser dari tengah di printer ber-area cetak 576 titik (RawBT). */
+        @page { size: 72mm auto; margin: 2mm 0; }
         * { box-sizing: border-box; }
         body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #000; background: #fff; }
-        .label { width: 72mm; padding: 1mm; text-align: center; }
+        .label { width: 72mm; margin: 0 auto; padding: 1mm 2mm; text-align: center; }
         .bagian { font-size: 10pt; font-weight: 700; letter-spacing: 1px; border: 1px solid #000; display: inline-block; padding: 0 3mm; }
         .nomor { font-size: 20pt; font-weight: 700; margin-top: 1mm; letter-spacing: .3px; }
         .nama { font-size: 14pt; font-weight: 700; line-height: 1.15; }
