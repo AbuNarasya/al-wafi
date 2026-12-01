@@ -67,6 +67,11 @@ class HakTahapLaundryTest extends TestCase
             ->assertSee(route('laundry.terima'))->assertSee('serahkan ke tim pemeriksaan')
             ->assertDontSee(route('laundry.pemeriksaan'))->assertDontSee(route('laundry.serahkan'))->assertDontSee('Periksa &rarr;', false);
 
+        // Menu samping: SATU "Papan Laundry" (1 Des 2026) → papan bagian yang berhak.
+        $this->actingAs($terima)->get('/laundry')->assertRedirect(route('laundry.papan', 'ikhwan'));
+        $this->actingAs($terima)->get(route('laundry.papan', 'ikhwan'))->assertSee('Papan Laundry')
+            ->assertDontSee('Papan Laundry Akhwat')->assertDontSee(route('laundry.papan', 'akhwat'));
+
         // Pemeriksaan: tak bisa menerima cucian, bisa memeriksa; tak bisa menyerahkan ke tim pemeriksaan.
         $this->actingAs($periksa)->get(route('laundry.terima'))->assertForbidden();
         $this->actingAs($periksa)->get(route('laundry.pemeriksaan'))->assertOk();

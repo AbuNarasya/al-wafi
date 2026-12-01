@@ -681,7 +681,7 @@ Berat pemeriksaan inilah yang menjadi berat final, dipakai kuota, dan dilihat wa
 ## Bagaimana memajukan proses cucian di papan laundry?
 kata kunci: papan laundry, proses cucian, cucian selesai, status laundry, diproses, ikhwan, akhwat, majukan status
 
-Buka **LAUNDRY › Papan Laundry Ikhwan** atau **Papan Laundry Akhwat**. Kolomnya: Diterima → (meja Pemeriksaan) → Diperiksa → Diproses → Selesai. Centang kantong di sebuah kolom, lalu tekan tombol **... kantong → Diproses** (atau **→ Selesai**). Kantong yang Selesai diambil lewat menu Serahkan Cucian. Membuka papan butuh hak Laundry Ikhwan/Akhwat (Lihat); memajukan butuh (Ubah). Petugas hanya melihat cucian bagiannya.
+Buka **LAUNDRY › Papan Laundry**, lalu pilih **Ikhwan** atau **Akhwat** di atas papan (pilihan hanya muncul bila Anda berhak atas keduanya). Kolomnya: Diterima → (meja Pemeriksaan) → Diperiksa → Diproses → Selesai. Centang kantong di sebuah kolom, lalu tekan tombol **... kantong → Diproses** (atau **→ Selesai**). Kantong yang Selesai diambil lewat menu Serahkan Cucian. Membuka papan butuh hak Laundry Ikhwan/Akhwat (Lihat); memajukan butuh (Ubah). Petugas hanya melihat cucian bagiannya.
 
 ## Bagaimana menyerahkan cucian bersih ke santri?
 kata kunci: serahkan cucian, ambil laundry, cucian bersih, cocokkan kantong, pakaian kurang, tap kartu serahkan

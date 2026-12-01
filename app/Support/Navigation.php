@@ -318,8 +318,9 @@ final class Navigation
         // yang isinya tersaring menurut hak petugas.
         ['url' => '/laundry/dashboard', 'label' => 'Dashboard Laundry', 'group' => 'LAUNDRY', 'modul' => 'laundry-dashboard'],
         ['url' => '/laundry/monitor', 'label' => 'Monitor Kelebihan Laundry', 'group' => 'LAUNDRY', 'modul' => 'laundry-monitor'],
-        ['url' => '/laundry/ikhwan', 'label' => 'Papan Laundry Ikhwan', 'group' => 'LAUNDRY', 'modul' => 'laundry-ikhwan'],
-        ['url' => '/laundry/akhwat', 'label' => 'Papan Laundry Akhwat', 'group' => 'LAUNDRY', 'modul' => 'laundry-akhwat'],
+        // Satu menu (1 Des 2026, permintaan user): /laundry membuka papan bagian pertama yang berhak; pilihan Ikhwan/Akhwat
+        // ada di dalam halaman dan hanya menampilkan bagian yang berhak (hak tetap per bagian).
+        ['url' => '/laundry', 'label' => 'Papan Laundry', 'group' => 'LAUNDRY', 'modulAny' => ['laundry-ikhwan', 'laundry-akhwat']],
         ['url' => '/laundry/terima', 'label' => 'Terima Cucian (tap kartu)', 'group' => 'LAUNDRY', 'modulAny' => ['laundry-ikhwan', 'laundry-akhwat'], 'tahapLaundry' => 'penerimaan'],
         ['url' => '/laundry/pemeriksaan', 'label' => 'Pemeriksaan Cucian', 'group' => 'LAUNDRY', 'modulAny' => ['laundry-ikhwan', 'laundry-akhwat'], 'tahapLaundry' => 'pemeriksaan'],
         ['url' => '/laundry/serah-terima', 'label' => 'Serah Terima Antar-Tim', 'group' => 'LAUNDRY', 'modulAny' => ['laundry-ikhwan', 'laundry-akhwat']],
