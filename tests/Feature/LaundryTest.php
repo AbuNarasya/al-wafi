@@ -71,12 +71,12 @@ class LaundryTest extends TestCase
         $this->actingAs($this->petugas)->post(route('laundry.simpan_periksa', $l->id), ['item' => $item])
             ->assertSessionHasErrors(['berat' => 'Isi berat timbang ulang, atau centang "Timbangan sesuai".']);
         // Dicentang: berat isian (mis. sisa ketikan) diabaikan, berat penerimaan dipakai.
-        $this->actingAs($this->petugas)->post(route('laundry.simpan_periksa', $l->id), ['timbangan_sesuai' => '1', 'berat' => '9', 'item' => $item])
+        $this->actingAs($this->petugas)->post(route('laundry.simpan_periksa', $l->id), ['timbangan_sesuai' => '1', 'berat' => '9', 'item' => $item, 'catatan' => 'Gamis robek di saku'])
             ->assertRedirect(route('laundry.pemeriksaan'));
         $this->assertSame(['diperiksa', '3.40'], [$l->fresh()->status, (string) $l->fresh()->berat]);
 
         $this->actingAs($this->petugas)->get(route('laundry.label', $l->id))->assertOk()
-            ->assertSee('Kode :')->assertSee('Catatan khusus')->assertSeeInOrder(['Diterima', 'Kode :', 'DAFTAR CUCIAN']);
+            ->assertSee('Kode :')->assertSee('Catatan khusus')->assertSeeInOrder(['Diterima', 'Kode :', 'DAFTAR CUCIAN', 'CATATAN', 'Gamis robek di saku']);
     }
 
     public function test_alur_lengkap_terima_proses_selesai_serahkan(): void
