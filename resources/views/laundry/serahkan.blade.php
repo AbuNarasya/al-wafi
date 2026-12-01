@@ -79,7 +79,7 @@
                             <tbody>
                                 @foreach ($l->item as $it)
                                     <tr class="border-t border-gray-100">
-                                        <td class="py-1.5">{{ $it->nama_pakaian }}</td>
+                                        <td class="py-1.5">{{ $it->nama_pakaian }}@if (filled($it->warna)) <span class="text-xs text-gray-500">· {{ $it->warna }}</span>@endif</td>
                                         <td class="text-end tabular-nums">{{ $it->jumlah }}</td>
                                         <td class="text-end">
                                             <input type="number" name="kembali[{{ $it->id }}]" min="0" max="{{ $it->jumlah }}" value="{{ old('kembali.'.$it->id, $it->jumlah) }}"

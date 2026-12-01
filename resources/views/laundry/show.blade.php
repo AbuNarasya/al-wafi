@@ -37,7 +37,7 @@
                     <tbody>
                         @foreach ($l->item as $it)
                             <tr class="border-t border-gray-100">
-                                <td class="py-1.5">{{ $it->nama_pakaian }}</td>
+                                <td class="py-1.5">{{ $it->nama_pakaian }}@if (filled($it->warna)) <span class="text-xs text-gray-500">· {{ $it->warna }}</span>@endif</td>
                                 <td class="text-end tabular-nums">{{ $it->jumlah }}</td>
                                 @if ($l->status === 'diserahkan')
                                     <td @class(['text-end tabular-nums', 'font-semibold text-red-700' => $it->kurang() > 0])>{{ $it->jumlah_kembali }}@if ($it->kurang() > 0) (kurang {{ $it->kurang() }})@endif</td>

@@ -81,7 +81,7 @@
                 </ol>
                 <details class="mt-2 text-xs text-slate-600">
                     <summary class="cursor-pointer text-brand">{{ __('Daftar pakaian') }}</summary>
-                    <ul class="mt-1 space-y-0.5">@foreach ($l->item as $it)<li>{{ $it->nama_pakaian }} × {{ $it->jumlah }}</li>@endforeach</ul>
+                    <ul class="mt-1 space-y-0.5">@foreach ($l->item as $it)<li>{{ $it->namaLengkap() }} × {{ $it->jumlah }}</li>@endforeach</ul>
                 </details>
             </div>
         @empty
@@ -138,7 +138,7 @@
                     <p class="mt-3 text-xs font-semibold text-slate-700">{{ __('Daftar pakaian') }}</p>
                     <ul class="mt-1 space-y-0.5 text-xs text-slate-600">
                         @foreach ($l->item as $it)
-                            <li>{{ $it->nama_pakaian }} × {{ $it->jumlah }}@if ($it->kurang() > 0) <span class="font-semibold text-red-700">({{ __('kurang :n', ['n' => $it->kurang()]) }})</span>@endif</li>
+                            <li>{{ $it->namaLengkap() }} × {{ $it->jumlah }}@if ($it->kurang() > 0) <span class="font-semibold text-red-700">({{ __('kurang :n', ['n' => $it->kurang()]) }})</span>@endif</li>
                         @endforeach
                     </ul>
                     @if ($l->catatan_serah)<p class="mt-1 text-xs text-red-700">{{ __('Catatan petugas:') }} {{ $l->catatan_serah }}</p>@endif

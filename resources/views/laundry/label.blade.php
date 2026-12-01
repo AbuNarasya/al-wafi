@@ -35,6 +35,8 @@
         .kotak { display: inline-block; width: 4mm; height: 4mm; border: 1px solid #000; }
         .daftar .total { font-size: 11pt; font-weight: 700; margin-top: 1.5mm; display: flex; justify-content: space-between; }
         .daftar .kosong { font-size: 10pt; text-align: center; font-style: italic; }
+        .daftar td .warna { font-size: 9pt; }
+        .lanjut { display: inline-block; margin-left: 8px; }
         .petugas { margin-top: 2mm; font-size: 9pt; text-align: left; }
         .catatan-kantong { margin-top: 2mm; border: 1px solid #000; padding: 1mm 1.5mm; font-size: 10pt; text-align: left; white-space: pre-line; }
         .catatan-kantong b { display: block; font-size: 8pt; }
@@ -43,7 +45,12 @@
     </style>
 </head>
 <body>
-    <div class="alat"><button type="button" onclick="window.print()">Cetak label</button></div>
+    <div class="alat"><button type="button" onclick="window.print()">Cetak label</button>
+        {{-- Datang dari "Sekalian periksa & cetak label" di penerimaan (1 Des 2026). --}}
+        @if (request()->boolean('lanjut'))
+            <a href="{{ route('laundry.terima') }}" class="lanjut">&larr; Terima cucian berikutnya</a>
+        @endif
+    </div>
     <div class="label">
         <span class="bagian">LAUNDRY {{ $akhwat ? 'AKHWAT' : 'IKHWAN' }}</span>
         <div class="nomor">{{ $l->nomor }}</div>
@@ -62,7 +69,7 @@
                 <table>
                     <tr class="kepala"><td class="jml"></td><td></td><td class="cek">Cek</td><td class="catatan">Catatan khusus</td></tr>
                     @foreach ($l->item as $it)
-                        <tr><td class="jml">{{ $it->jumlah }}</td><td>{{ $it->nama_pakaian }}</td><td class="cek"><span class="kotak"></span></td><td class="catatan"></td></tr>
+                        <tr><td class="jml">{{ $it->jumlah }}</td><td>{{ $it->nama_pakaian }}@if (filled($it->warna))<span class="warna"> · {{ $it->warna }}</span>@endif</td><td class="cek"><span class="kotak"></span></td><td class="catatan"></td></tr>
                     @endforeach
                 </table>
                 <div class="total"><span>Total</span><span>{{ $l->jumlahPotong() }} potong</span></div>

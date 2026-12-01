@@ -148,7 +148,7 @@ class LaundryService
                 foreach ($l->item as $it) {
                     $n = array_key_exists($it->id, $kembali) ? (int) $kembali[$it->id] : $it->jumlah;
                     if ($n < 0 || $n > $it->jumlah) {
-                        throw new AppException(422, "Jumlah {$it->nama_pakaian} yang dikembalikan harus antara 0 dan {$it->jumlah}.");
+                        throw new AppException(422, "Jumlah {$it->namaLengkap()} yang dikembalikan harus antara 0 dan {$it->jumlah}.");
                     }
                     $it->update(['jumlah_kembali' => $n]);
                     $kurangDiKantong = $kurangDiKantong || $n < $it->jumlah;
@@ -167,7 +167,7 @@ class LaundryService
             }
             foreach ($kantong as $l) {
                 $l->setRelation('santri', $santri->loadMissing('wali'));
-                $kurang = $l->item->filter(fn ($it) => $it->kurang() > 0)->map(fn ($it) => "{$it->nama_pakaian} {$it->kurang()}")->join(', ');
+                $kurang = $l->item->filter(fn ($it) => $it->kurang() > 0)->map(fn ($it) => "{$it->namaLengkap()} {$it->kurang()}")->join(', ');
                 $this->kabari($l, Teks::k('Cucian :nama sudah diserahkan', ['nama' => $santri->nama]), $kurang === ''
                     ? Teks::k(':nomor sudah diterima santri, lengkap :potong potong.', ['nomor' => $l->nomor, 'potong' => $l->jumlahPotong()])
                     : Teks::k(':nomor sudah diterima santri, tetapi ada pakaian yang kurang: :kurang. Catatan petugas: :catatan',
@@ -312,8 +312,8 @@ class LaundryService
                 throw new AppException(422, "{$kini->nomor} sudah {$kini->labelStatus()} — datanya tak bisa diubah lagi.");
             }
             $baris = $this->rapikanItem($item, wajib: $kini->status !== 'diterima', sudahDipakai: $kini->item->pluck('id_jenis_pakaian')->filter()->all());
-            $daftar = fn ($rows) => collect($rows)->map(fn ($b) => "{$b['nama_pakaian']} {$b['jumlah']}")->implode(', ');
-            $lama = ['berat' => (string) $kini->berat, 'pakaian' => $daftar($kini->item->map->only(['nama_pakaian', 'jumlah'])), 'catatan' => (string) $kini->catatan];
+            $daftar = fn ($rows) => collect($rows)->map(fn ($b) => $b['nama_pakaian'].(filled($b['warna'] ?? null) ? " ({$b['warna']})" : '')." {$b['jumlah']}")->implode(', ');
+            $lama = ['berat' => (string) $kini->berat, 'pakaian' => $daftar($kini->item->map->only(['nama_pakaian', 'warna', 'jumlah'])), 'catatan' => (string) $kini->catatan];
             $sesudah = ['berat' => number_format($baru, 2, '.', ''), 'pakaian' => $daftar($baris), 'catatan' => trim((string) $catatan)];
             $berubah = array_keys(array_filter($sesudah, fn ($v, $k) => $v !== $lama[$k], ARRAY_FILTER_USE_BOTH));
             if ($berubah === []) {
@@ -363,17 +363,21 @@ class LaundryService
      */
     private function rapikanItem(array $item, bool $wajib = true, array $sudahDipakai = []): array
     {
+        // Digabung per (jenis, warna) — warna opsional & diketik bebas (1 Des 2026); "Hitam" = "hitam ".
         $gabung = [];
         foreach ($item as $b) {
             $id = (int) ($b['id_jenis_pakaian'] ?? 0);
             $n = (int) ($b['jumlah'] ?? 0);
+            $warna = mb_substr(preg_replace('/\s+/u', ' ', trim((string) ($b['warna'] ?? ''))), 0, 50);
             if ($id === 0 && $n === 0) {
                 continue; // baris kosong di formulir
             }
             if ($id === 0 || $n < 1 || $n > 200) {
                 throw new AppException(422, 'Setiap baris pakaian butuh jenis dan jumlah (1–200).');
             }
-            $gabung[$id] = ($gabung[$id] ?? 0) + $n;
+            $kunci = $id.'|'.mb_strtolower($warna);
+            $gabung[$kunci] ??= ['id' => $id, 'warna' => $warna === '' ? null : $warna, 'jumlah' => 0];
+            $gabung[$kunci]['jumlah'] += $n;
         }
         if ($gabung === []) {
             if (! $wajib) {
@@ -382,12 +386,13 @@ class LaundryService
             throw new AppException(422, 'Daftar pakaian wajib diisi — catat jenis dan jumlah tiap pakaian.');
         }
         // Jenis nonaktif tetap sah bila memang sudah ada di kantong ini (audit 10 Nov 2026).
-        $jenis = JenisPakaianLaundry::whereIn('id', array_keys($gabung))
+        $idJenis = array_values(array_unique(array_column($gabung, 'id')));
+        $jenis = JenisPakaianLaundry::whereIn('id', $idJenis)
             ->where(fn ($q) => $q->where('aktif', true)->orWhereIn('id', $sudahDipakai ?: [0]))->pluck('nama', 'id');
-        if ($jenis->count() !== count($gabung)) {
+        if ($jenis->count() !== count($idJenis)) {
             throw new AppException(422, 'Ada jenis pakaian yang tidak dikenal atau sudah nonaktif.');
         }
 
-        return array_map(fn ($id) => ['id_jenis_pakaian' => $id, 'nama_pakaian' => $jenis[$id], 'jumlah' => $gabung[$id]], array_keys($gabung));
+        return array_values(array_map(fn ($g) => ['id_jenis_pakaian' => $g['id'], 'nama_pakaian' => $jenis[$g['id']], 'warna' => $g['warna'], 'jumlah' => $g['jumlah']], $gabung));
     }
 }

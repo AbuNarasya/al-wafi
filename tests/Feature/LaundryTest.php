@@ -102,7 +102,9 @@ class LaundryTest extends TestCase
         $this->assertMatchesRegularExpression('#name="kartu" autofocus#', $awal);
 
         // Penerimaan cukup ditimbang (paket 1). Label kantong TIDAK lagi dicetak otomatis — tombol Cetak label (10 Nov 2026).
-        $this->actingAs($this->petugas)->get(route('laundry.terima', ['kartu' => 'KARTU001']))->assertDontSee('+ pakaian');
+        // Isian pakaian hanya ada di dalam pilihan "Sekalian periksa" (1 Des 2026) — tak terkirim selama tak dicentang.
+        $this->actingAs($this->petugas)->get(route('laundry.terima', ['kartu' => 'KARTU001']))
+            ->assertSeeInOrder(['<template x-if="langsung">', '+ pakaian', '</template>'], false);
         $this->actingAs($this->petugas)->post(route('laundry.simpan_terima'), ['kartu' => 'KARTU001', 'berat' => '3.4'])
             ->assertSessionHas('status')->assertSessionHas('cetak_label');
         $this->actingAs($this->petugas)->withSession(['cetak_label' => Laundry::sole()->id])->get(route('laundry.terima'))
@@ -309,5 +311,42 @@ class LaundryTest extends TestCase
 
         // Tanggal ngawur di Riwayat → bawaan, bukan halaman galat.
         $this->actingAs($this->petugas)->get(route('laundry.riwayat', ['dari' => 'kemarin-lusa', 'sampai' => '2026-13-45']))->assertOk();
+    }
+
+    /** 1 Des 2026: terima + periksa + cetak label dalam satu proses (satu petugas); warna pakaian opsional per baris. */
+    public function test_satu_proses_terima_periksa_label_dengan_warna(): void
+    {
+        $this->actingAs($this->petugas)->get(route('laundry.terima', ['kartu' => 'KARTU001']))->assertOk()->assertSee('Sekalian periksa');
+
+        // Daftar pakaian kosong → ditolak, dan TIDAK ada kantong setengah jadi (satu transaksi).
+        $this->actingAs($this->petugas)->post(route('laundry.simpan_terima'), ['kartu' => 'KARTU001', 'berat' => '2.5', 'langsung' => 1])
+            ->assertSessionHas('error', fn ($m) => str_contains($m, 'wajib'));
+        $this->assertSame(0, Laundry::count());
+
+        // Jenis sama + warna sama (beda huruf besar) digabung; warna lain = baris sendiri; tanpa warna = baris sendiri.
+        $this->actingAs($this->petugas)->post(route('laundry.simpan_terima'), ['kartu' => 'KARTU001', 'berat' => '2.5', 'langsung' => 1, 'catatan' => 'Kancing lepas',
+            'item' => [['id_jenis_pakaian' => $this->gamis, 'warna' => 'Hitam', 'jumlah' => 2], ['id_jenis_pakaian' => $this->gamis, 'warna' => ' hitam ', 'jumlah' => 1],
+                ['id_jenis_pakaian' => $this->gamis, 'warna' => 'putih', 'jumlah' => 1], ['id_jenis_pakaian' => $this->handuk, 'jumlah' => 1]]])
+            ->assertRedirect(route('laundry.label', Laundry::sole()->id).'?cetak=1&lanjut=1');
+        $l = Laundry::sole();
+        $this->assertSame(['diperiksa', '2.50', '2.50'], [$l->status, (string) $l->berat, (string) $l->berat_terima]);
+        $this->assertSame([$this->petugas->id_pengguna, $this->petugas->id_pengguna], [(int) $l->diterima_oleh, (int) $l->diperiksa_oleh]);
+        $this->assertSame([['Gamis', 'Hitam', 3], ['Gamis', 'putih', 1], ['Handuk', null, 1]],
+            $l->item()->orderBy('id')->get()->map(fn ($it) => [$it->nama_pakaian, $it->warna, $it->jumlah])->all());
+        $this->assertSame('[Penerimaan · Petugas Laundry] Kancing lepas', $l->catatan);
+
+        // Label: daftar cucian berwarna, nama penerima = pemeriksa, tombol lanjut terima.
+        $this->actingAs($this->petugas)->get(route('laundry.label', $l->id).'?lanjut=1')->assertOk()
+            ->assertSeeInOrder(['Gamis', '· Hitam', 'Gamis', '· putih', 'Handuk'])->assertSee('Terima: Petugas Laundry · Periksa: Petugas Laundry')
+            ->assertSee('Terima cucian berikutnya');
+        $this->actingAs($this->petugas)->get(route('laundry.show', $l->id))->assertOk()->assertSee('· Hitam');
+
+        // Tanpa Tahap Pemeriksaan: pilihan tak tampil & ditolak bila dipaksa.
+        HakAksesModul::where('id_pengguna', $this->petugas->id_pengguna)->where('kode_modul', 'laundry-tahap-pemeriksaan')->delete();
+        Akses::lupakan();
+        $this->actingAs($this->petugas)->get(route('laundry.terima', ['kartu' => 'KARTU001']))->assertOk()->assertDontSee('Sekalian periksa');
+        $this->actingAs($this->petugas)->post(route('laundry.simpan_terima'), ['kartu' => 'KARTU001', 'berat' => '1', 'langsung' => 1,
+            'item' => [['id_jenis_pakaian' => $this->handuk, 'jumlah' => 1]]])->assertSessionHas('error', fn ($m) => str_contains($m, 'Tahap Pemeriksaan'));
+        $this->assertSame(1, Laundry::count());
     }
 }

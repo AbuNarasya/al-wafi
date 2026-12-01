@@ -19,7 +19,7 @@
     @else
         <div class="mt-3 grid gap-4 lg:grid-cols-3">
             <form method="POST" action="{{ route('laundry.simpan_terima') }}" data-no-confirm class="space-y-4 rounded-xl border border-gray-200 bg-white p-4 text-sm shadow-sm lg:col-span-2"
-                  x-data="{ berat: @js(old('berat', '')),
+                  x-data="{ berat: @js(old('berat', '')), langsung: @js((bool) old('langsung', false)),
                             terpakai: @js((float) $kuota['terpakai']), kuota: @js((float) $kuota['kuota']), tarif: @js($kuota['tarif'] !== null ? (float) $kuota['tarif'] : null),
                             get sesudah() { return this.terpakai + (parseFloat(this.berat) || 0) },
                             get lebih() { return Math.max(0, this.sesudah - this.kuota) } }">
@@ -47,12 +47,26 @@
                     <span x-show="lebih <= 0"> · sisa <span x-text="Math.max(0, kuota - sesudah).toLocaleString('id-ID', { maximumFractionDigits: 2 })"></span> kg</span>
                 </div>
 
+                {{-- Satu proses (1 Des 2026, permintaan user): petugas yang memegang Tahap Pemeriksaan boleh sekalian
+                     memeriksa — daftar pakaian diisi di sini, kantong langsung Diperiksa, lalu label tercetak. --}}
+                @if ($bolehLangsung)
+                    <label class="flex items-start gap-2 rounded-lg border border-brand/30 bg-brand-soft px-3 py-2">
+                        <input type="checkbox" name="langsung" value="1" x-model="langsung" class="mt-0.5 rounded border-gray-300">
+                        <span><b>Sekalian periksa &amp; cetak label</b>
+                            <span class="block text-xs text-gray-600">Daftar pakaian diisi sekarang, kantong langsung berstatus Diperiksa atas nama Anda, lalu label (berisi daftar cucian) dicetak.</span></span>
+                    </label>
+                    <template x-if="langsung">
+                        <div class="rounded-lg border border-gray-200 p-3">
+                            @include('laundry._isian-pakaian', ['jenis' => $jenis, 'judul' => 'Jenis, warna & jumlah pakaian * — dicocokkan lagi saat diserahkan'])
+                        </div>
+                    </template>
+                @endif
                 {{-- Paket 1 (3 Nov 2026): di penerimaan cukup DITIMBANG — jenis & jumlah pakaian dicatat di meja pemeriksaan. --}}
-                <p class="rounded-lg bg-sky-50 px-3 py-2 text-xs text-sky-800">Cukup ditimbang. Jenis &amp; jumlah pakaian dicatat di meja <b>Pemeriksaan</b>, sekaligus timbang ulang. Sesudah disimpan, tekan <b>Cetak label</b> untuk mencetak label kantong.</p>
+                <p x-show="! langsung" class="rounded-lg bg-sky-50 px-3 py-2 text-xs text-sky-800">Cukup ditimbang. Jenis &amp; jumlah pakaian dicatat di meja <b>Pemeriksaan</b>, sekaligus timbang ulang. Sesudah disimpan, tekan <b>Cetak label</b> untuk mencetak label kantong.</p>
 
                 <label class="block"><span class="text-xs text-gray-500">Catatan (noda, sobek, pakaian khusus, …)</span>
                     <textarea name="catatan" rows="2" class="w-full rounded-lg border-gray-300 text-sm">{{ old('catatan') }}</textarea></label>
-                <button class="rounded-lg bg-brand px-4 py-2 font-semibold text-white">Simpan &amp; terima</button>
+                <button class="rounded-lg bg-brand px-4 py-2 font-semibold text-white" x-text="langsung ? 'Simpan, periksa & cetak label' : 'Simpan & terima'">Simpan &amp; terima</button>
             </form>
 
             <div class="rounded-xl border border-gray-200 bg-white p-4 text-sm shadow-sm">

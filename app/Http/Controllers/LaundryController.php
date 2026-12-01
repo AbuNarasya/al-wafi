@@ -12,6 +12,7 @@ use App\Support\BagianLaundry;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -63,7 +64,19 @@ class LaundryController extends Controller
             'berjalan' => $santri ? Laundry::where('id_santri', $santri->id)->whereIn('status', Laundry::BERJALAN)->orderBy('diterima_pada')->get() : collect(),
             // Kuota bulan ini (tahap 2) — perkiraan kelebihan dihitung ulang di layar saat berat diketik.
             'kuota' => $santri ? (new \App\Services\Modules\TagihanLaundryService)->ringkas($santri) : null,
+            // Satu proses (1 Des 2026): terima + periksa + cetak label oleh petugas yang sama — hanya bagi pemegang
+            // Tahap Pemeriksaan & hak Ubah bagian santri ini.
+            'bolehLangsung' => $santri !== null && $this->bolehLangsungPeriksa($santri),
+            'jenis' => $santri ? $this->jenisAktif() : collect(),
         ]);
+    }
+
+    private function bolehLangsungPeriksa(\App\Models\Santri $santri): bool
+    {
+        $bagian = BagianLaundry::dariJk($santri->jenis_kelamin);
+
+        return $bagian !== null && \App\Support\TahapLaundry::boleh('pemeriksaan')
+            && \App\Support\Akses::boleh(BagianLaundry::BAGIAN[$bagian]['modul'], 'ubah');
     }
 
     public function simpanTerima(Request $request): RedirectResponse
@@ -72,15 +85,33 @@ class LaundryController extends Controller
             'berat' => ['required', 'numeric', 'gt:0', 'max:'.LaundryService::BERAT_MAKS],
             'catatan' => ['nullable', 'string', 'max:1000'],
             'item' => ['nullable', 'array', 'max:60'], 'item.*.id_jenis_pakaian' => ['nullable', 'integer'], 'item.*.jumlah' => ['nullable', 'integer', 'min:0', 'max:200'],
+            'item.*.warna' => ['nullable', 'string', 'max:50'],
+            'langsung' => ['nullable', 'boolean'],
         ]);
         [$santri, $cara, $galat] = $this->kenali($request, 'buat');
         if (! $santri) {
             return redirect()->route('laundry.terima')->with('error', $galat ?? 'Santri tidak dikenali — tap ulang kartunya.');
         }
+        $langsung = $request->boolean('langsung');
+        if ($langsung && ! $this->bolehLangsungPeriksa($santri)) {
+            return back()->withInput()->with('error', \App\Support\TahapLaundry::pesanTolak('pemeriksaan'));
+        }
+        $id = $request->user()->id_pengguna;
         try {
-            $l = $this->svc->terima($santri, (string) $d['berat'], $d['item'] ?? [], $d['catatan'] ?? null, $cara, $request->user()->id_pengguna);
+            // Satu proses: terima lalu periksa dalam SATU transaksi — daftar pakaian kosong/salah membatalkan keduanya.
+            // Berat penerimaan = berat final (seperti "Timbangan sesuai"); catatan ditandai tahap Penerimaan.
+            $l = DB::transaction(function () use ($santri, $d, $cara, $id, $langsung) {
+                $l = $this->svc->terima($santri, (string) $d['berat'], $langsung ? [] : ($d['item'] ?? []), $d['catatan'] ?? null, $cara, $id);
+
+                return $langsung ? $this->svc->periksa($l, (string) $l->berat, $d['item'] ?? [], null, $id) : $l;
+            });
         } catch (AppException $e) {
             return back()->withInput()->with('error', $e->getMessage());
+        }
+
+        if ($langsung) {
+            // Langsung ke label (dialog cetak terbuka sendiri); tombol "Terima cucian berikutnya" di sana.
+            return redirect()->to(route('laundry.label', $l->id).'?cetak=1&lanjut=1');
         }
 
         // Label kantong dicetak lewat tombol "Cetak label" (`cetak_label`) — tidak otomatis sejak 10 Nov 2026.
@@ -186,6 +217,7 @@ class LaundryController extends Controller
             'berat' => ['required', 'numeric', 'gt:0', 'max:'.LaundryService::BERAT_MAKS],
             'catatan' => ['nullable', 'string', 'max:1000'], 'alasan' => ['required', 'string', 'max:500'],
             'item' => ['nullable', 'array', 'max:60'], 'item.*.id_jenis_pakaian' => ['nullable', 'integer'], 'item.*.jumlah' => ['nullable', 'integer', 'min:0', 'max:200'],
+            'item.*.warna' => ['nullable', 'string', 'max:50'],
         ], ['alasan.required' => 'Tulis alasan perubahan data.']);
         try {
             $this->svc->ubah($laundry, (string) $d['berat'], $d['item'] ?? [], $d['catatan'] ?? null, $d['alasan'], $request->user()->id_pengguna);
@@ -250,6 +282,7 @@ class LaundryController extends Controller
             'timbangan_sesuai' => ['nullable', 'boolean'],
             'berat' => ['exclude_if:timbangan_sesuai,1', 'required', 'numeric', 'gt:0', 'max:'.LaundryService::BERAT_MAKS], 'catatan' => ['nullable', 'string', 'max:1000'],
             'item' => ['required', 'array', 'max:60'], 'item.*.id_jenis_pakaian' => ['nullable', 'integer'], 'item.*.jumlah' => ['nullable', 'integer', 'min:0', 'max:200'],
+            'item.*.warna' => ['nullable', 'string', 'max:50'],
         ], ['berat.required' => 'Isi berat timbang ulang, atau centang "Timbangan sesuai".']);
         $berat = $request->boolean('timbangan_sesuai') ? (string) $laundry->berat : (string) $d['berat'];
         try {

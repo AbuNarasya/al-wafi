@@ -1,14 +1,15 @@
 {{--
-  Daftar pakaian (jenis + jumlah) dengan PENCARIAN: jenis diketik, saran muncul di DROPDOWN tepat di bawah isian
+  Daftar pakaian (jenis + warna opsional + jumlah) dengan PENCARIAN: jenis diketik, saran muncul di DROPDOWN tepat di bawah isian
   (1 Des 2026 — dulu <datalist>, yang di Chrome Android tampil di bilah atas papan ketik, jauh dari isiannya).
   Yang terkirim tetap id jenisnya (hidden), dicocokkan dari nama.
   Pakai: @include('laundry._isian-pakaian', ['jenis' => $jenis, 'awal' => $l->item ?? collect()])
 --}}
 @php
     $namaDari = $jenis->pluck('nama', 'id');
-    $awal = collect(old('item', ($awal ?? collect())->map(fn ($it) => ['id_jenis_pakaian' => $it->id_jenis_pakaian, 'jumlah' => $it->jumlah])->all()))
-        ->map(fn ($b) => ['nama' => $namaDari[(int) ($b['id_jenis_pakaian'] ?? 0)] ?? '', 'jumlah' => $b['jumlah'] ?? ''])
-        ->filter(fn ($b) => $b['nama'] !== '' || $b['jumlah'] !== '')->values()->all() ?: [['nama' => '', 'jumlah' => '']];
+    // Warna opsional, diketik bebas (1 Des 2026).
+    $awal = collect(old('item', ($awal ?? collect())->map(fn ($it) => ['id_jenis_pakaian' => $it->id_jenis_pakaian, 'warna' => $it->warna, 'jumlah' => $it->jumlah])->all()))
+        ->map(fn ($b) => ['nama' => $namaDari[(int) ($b['id_jenis_pakaian'] ?? 0)] ?? '', 'warna' => (string) ($b['warna'] ?? ''), 'jumlah' => $b['jumlah'] ?? ''])
+        ->filter(fn ($b) => $b['nama'] !== '' || $b['jumlah'] !== '')->values()->all() ?: [['nama' => '', 'warna' => '', 'jumlah' => '']];
     $idDariNama = $jenis->mapWithKeys(fn ($j) => [mb_strtolower(trim($j->nama)) => $j->id]);
 @endphp
 <div x-data="{ item: @js(array_map(fn ($b) => $b + ['buka' => false], $awal)), peta: @js($idDariNama), nama: @js($jenis->pluck('nama')->values()),
@@ -48,7 +49,8 @@
                     </div>
                 </div>
                 <input type="hidden" :name="`item[${i}][id_jenis_pakaian]`" :value="idDari(b.nama)">
-                <div class="flex shrink-0 items-center gap-1.5">
+                <input type="text" :name="`item[${i}][warna]`" x-model="b.warna" maxlength="50" autocomplete="off" placeholder="warna (opsional)"
+                       class="w-32 shrink-0 rounded-lg border-gray-300 text-sm">                <div class="flex shrink-0 items-center gap-1.5">
                     <button type="button" @click="ubahJumlah(b, -1)" :disabled="(parseInt(b.jumlah) || 0) <= 1"
                             class="h-8 w-8 rounded-full bg-gray-100 font-bold text-gray-700 disabled:opacity-40" aria-label="Kurangi">−</button>
                     <input :name="`item[${i}][jumlah]`" x-model="b.jumlah" type="number" min="1" max="200" placeholder="0" inputmode="numeric" data-bukan-rupiah
@@ -61,5 +63,5 @@
             <p x-show="b.nama && ! idDari(b.nama) && ! b.buka" x-cloak class="mt-0.5 text-[11px] text-red-600">Jenis tidak ada di daftar — pilih dari saran, atau tambahkan di master Jenis Pakaian.</p>
         </div>
     </template>
-    <button type="button" @click="item.push({ nama: '', jumlah: '', buka: false })" class="mt-1 text-xs text-brand hover:underline">+ pakaian</button>
+    <button type="button" @click="item.push({ nama: '', warna: '', jumlah: '', buka: false })" class="mt-1 text-xs text-brand hover:underline">+ pakaian</button>
 </div>
