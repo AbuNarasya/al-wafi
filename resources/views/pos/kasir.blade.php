@@ -64,9 +64,11 @@
                                 </td>
                                 <td class="px-3 py-2" data-label="Jumlah">
                                     <div class="flex items-center gap-1 sm:justify-center">
-                                        <button type="button" @click="ubahQty(r, -1)" class="h-8 w-8 rounded bg-gray-100 text-lg leading-none hover:bg-gray-200">−</button>
-                                        <input type="number" min="1" step="1" x-model.number="r.qty" class="w-14 rounded border-gray-300 py-1 text-center text-sm">
-                                        <button type="button" @click="ubahQty(r, 1)" class="h-8 w-8 rounded bg-gray-100 text-lg leading-none hover:bg-gray-200">+</button>
+                                        {{-- Sesudah ubah jumlah, kursor kembali ke kotak scan (1 Des 2026): Enter berikutnya = Bayar,
+                                             bukan menekan "+" lagi. Di isian jumlah: Enter = selesai, kembali ke kotak scan. --}}
+                                        <button type="button" @click="ubahQty(r, -1); fokus()" class="h-8 w-8 rounded bg-gray-100 text-lg leading-none hover:bg-gray-200">−</button>
+                                        <input type="number" min="1" step="1" x-model.number="r.qty" @keydown.enter.prevent="fokus()" class="w-14 rounded border-gray-300 py-1 text-center text-sm">
+                                        <button type="button" @click="ubahQty(r, 1); fokus()" class="h-8 w-8 rounded bg-gray-100 text-lg leading-none hover:bg-gray-200">+</button>
                                     </div>
                                 </td>
                                 <td class="px-3 py-2 text-right tabular-nums" data-label="Harga">
@@ -82,7 +84,7 @@
                                         <button type="button" x-show="!r.bukaDiskon && !r.diskon" @click="r.bukaDiskon = true" class="text-gray-400 hover:text-brand">+ diskon</button>
                                         <span x-show="r.diskon > 0" class="text-rose-600" x-text="'− ' + rp(r.diskon)"></span>
                                         <input x-show="r.bukaDiskon" type="text" inputmode="numeric" :value="fmtRupiah(r.diskon)" @input="r.diskon = parseInt(ketikRupiah($event) || 0, 10)"
-                                               @keydown.enter.prevent="r.bukaDiskon = false" @blur="r.bukaDiskon = false" placeholder="nominal"
+                                               @keydown.enter.prevent="r.bukaDiskon = false; fokus()" @blur="r.bukaDiskon = false" placeholder="nominal"
                                                class="mt-0.5 w-24 rounded border-gray-300 py-0.5 text-right text-xs">
                                     </div>
                                 </td>
@@ -118,9 +120,10 @@
                 <label class="block text-xs font-medium text-gray-700">Uang diterima</label>
                 <input x-ref="bayar" type="text" inputmode="numeric" :value="fmtRupiah(bayar)" @input="bayar = ketikRupiah($event)" @keydown.enter.prevent="simpan()"
                        placeholder="0" class="w-full rounded-lg border-gray-300 py-1.5 text-right text-xl tabular-nums">
-                <div class="grid grid-cols-4 gap-1.5 text-xs">
+                {{-- Pecahan 5rb & 10rb ditambah 1 Des 2026 (permintaan user). --}}
+                <div class="grid grid-cols-3 gap-1.5 text-xs">
                     <button type="button" @click="bayar = String(total)" class="rounded-lg bg-gray-100 py-1.5 hover:bg-gray-200">Pas</button>
-                    <template x-for="n in [20000, 50000, 100000]" :key="n">
+                    <template x-for="n in [5000, 10000, 20000, 50000, 100000]" :key="n">
                         <button type="button" @click="bayar = String(n)" class="rounded-lg bg-gray-100 py-1.5 tabular-nums hover:bg-gray-200" x-text="(n / 1000) + 'rb'"></button>
                     </template>
                 </div>
@@ -164,9 +167,9 @@
                     <input x-ref="bayarJendela" type="text" inputmode="numeric" :value="fmtRupiah(bayar)" @input="bayar = ketikRupiah($event)"
                            @keydown.enter.prevent="simpan()" placeholder="Uang diterima"
                            class="w-full rounded-lg border-gray-300 text-right text-2xl tabular-nums">
-                    <div class="grid grid-cols-4 gap-1.5 text-sm">
+                    <div class="grid grid-cols-3 gap-1.5 text-sm">
                         <button type="button" @click="bayar = String(total); $refs.bayarJendela.focus()" class="rounded-lg bg-gray-100 py-1.5 hover:bg-gray-200">Pas</button>
-                        <template x-for="n in [20000, 50000, 100000]" :key="n">
+                        <template x-for="n in [5000, 10000, 20000, 50000, 100000]" :key="n">
                             <button type="button" @click="bayar = String(n); $refs.bayarJendela.focus()" class="rounded-lg bg-gray-100 py-1.5 tabular-nums hover:bg-gray-200" x-text="(n / 1000) + 'rb'"></button>
                         </template>
                     </div>
@@ -340,10 +343,18 @@
                 // Ketikan/pindaian saat fokus TIDAK di kotak isian (mis. sesudah mengeklik tombol) dialihkan ke kotak
                 // cari — huruf yang sedang diketik ikut mendarat di sana karena fokus dipindah sebelum huruf ditulis.
                 alihkanKetikan(e) {
-                    if (e.ctrlKey || e.altKey || e.metaKey || e.key.length !== 1) return;
+                    if (e.ctrlKey || e.altKey || e.metaKey) return;
                     if (this.bayarBuka || this.kartuBuka || this.minta) return;
                     const t = e.target;
                     if (t && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName))) return;
+                    // Enter saat fokus di luar isian (1 Des 2026): diperlakukan seperti Enter di kotak scan — kosong = Bayar.
+                    // Juga bila fokus tertinggal di tombol keranjang (+, −, diskon, hasil cari): Enter tak menekan tombol itu.
+                    // Tombol lain (hasil cari, Bayar, panel Bantuan) tetap bekerja seperti biasa.
+                    if (e.key === 'Enter') {
+                        if (t && t !== document.body && ! (t.closest && t.closest('table'))) return;
+                        e.preventDefault(); this.$refs.cari.focus(); this.enter(); return;
+                    }
+                    if (e.key.length !== 1) return;
                     this.$refs.cari.focus();
                 },
 
