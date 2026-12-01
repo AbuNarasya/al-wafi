@@ -54,7 +54,7 @@ class LaundryService
             $base = DocNumber::docBase($awalan, now());
             $l = Laundry::create([
                 'nomor' => DocNumber::nextDocNumber($base, Laundry::where('nomor', 'like', $base.'%')->orderByDesc('nomor')->value('nomor')),
-                'id_santri' => $santri->id, 'berat' => $berat, 'berat_terima' => $berat, 'catatan' => trim((string) $catatan) ?: null,
+                'id_santri' => $santri->id, 'berat' => $berat, 'berat_terima' => $berat, 'catatan' => self::tandaiCatatan('Penerimaan', $catatan, $idPengguna),
                 'status' => 'diterima', 'cara_terima' => $cara, 'diterima_pada' => now(), 'diterima_oleh' => $idPengguna,
             ]);
             foreach ($baris as $b) {
@@ -248,6 +248,21 @@ class LaundryService
      *
      * @param  list<array{id_jenis_pakaian:int|string, jumlah:int|string}>  $item
      */
+    /**
+     * Catatan kantong diawali tahap & nama penulisnya (1 Des 2026, permintaan user): "[Pemeriksaan · Budi] Gamis robek".
+     * Catatan penerimaan & pemeriksaan digabung dalam satu kolom, jadi tanpa awalan ini penulisnya tak terlacak.
+     */
+    public static function tandaiCatatan(string $tahap, ?string $catatan, int $idPengguna): ?string
+    {
+        $isi = trim((string) $catatan);
+        if ($isi === '') {
+            return null;
+        }
+        $nama = \App\Models\User::whereKey($idPengguna)->value('nama');
+
+        return '['.$tahap.($nama ? ' · '.$nama : '').'] '.$isi;
+    }
+
     public function periksa(Laundry $l, string $berat, array $item, ?string $catatan, int $idPengguna): Laundry
     {
         $baru = $this->beratSah($berat);
@@ -269,7 +284,7 @@ class LaundryService
             foreach ($baris as $b) {
                 $kini->item()->create($b);
             }
-            $tambahan = trim((string) $catatan);
+            $tambahan = (string) self::tandaiCatatan('Pemeriksaan', $catatan, $idPengguna);
             $kini->update(['berat' => $baru, 'status' => 'diperiksa', 'diperiksa_pada' => now(), 'diperiksa_oleh' => $idPengguna,
                 'catatan' => $tambahan === '' ? $kini->catatan : trim(($kini->catatan ? $kini->catatan."\n" : '').$tambahan)]);
             $this->kabariKuota($kini->santri, $sebelum, $kuota->ringkas($kini->santri, $periode, hanyaDiperiksa: true));

@@ -115,6 +115,10 @@ class SerahTerimaLaundryTest extends TestCase
         $this->assertSame([true, false], SerahTerimaLaundry::sole()->detail->pluck('diterima')->all());
         $this->actingAs($this->penerimaan)->get(route('laundry.papan', 'ikhwan'))->assertSee('sudah di tim pemeriksaan');
         $this->serahkan($this->penerimaan, 'ke_pemeriksaan', [$a->id])->assertSessionHas('error', fn ($m) => str_contains($m, 'sudah diterima tim pemeriksaan'));
+        // Detail kantong mencatat siapa menyerahkan & menerima (1 Des 2026); B tercatat "Tidak diterima".
+        $this->actingAs($this->pemeriksa)->get(route('laundry.show', $a->id))->assertOk()
+            ->assertSeeInOrder(['Serah terima antar-tim', $st->nomor, 'Diserahkan Terima', 'Diterima Periksa']);
+        $this->actingAs($this->pemeriksa)->get(route('laundry.show', $b->id))->assertOk()->assertSee('Tidak diterima Periksa');
 
         // Diperiksa → Diproses → Selesai tetap lewat papan.
         $this->periksa($this->pemeriksa, $a);

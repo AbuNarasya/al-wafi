@@ -35,6 +35,7 @@
         .kotak { display: inline-block; width: 4mm; height: 4mm; border: 1px solid #000; }
         .daftar .total { font-size: 11pt; font-weight: 700; margin-top: 1.5mm; display: flex; justify-content: space-between; }
         .daftar .kosong { font-size: 10pt; text-align: center; font-style: italic; }
+        .petugas { margin-top: 2mm; font-size: 9pt; text-align: left; }
         .catatan-kantong { margin-top: 2mm; border: 1px solid #000; padding: 1mm 1.5mm; font-size: 10pt; text-align: left; white-space: pre-line; }
         .catatan-kantong b { display: block; font-size: 8pt; }
         .alat { margin: 12px; font-size: 14px; }
@@ -69,6 +70,9 @@
                 <div class="kosong">Daftar cucian diisi di meja Pemeriksaan — cetak ulang label sesudahnya untuk cek packing.</div>
             @endif
         </div>
+        @if ($penerima || $pemeriksa)
+            <div class="petugas">Terima: {{ $penerima ?? '—' }} · Periksa: {{ $pemeriksa ?? '—' }}</div>
+        @endif
         {{-- Catatan kantong (1 Des 2026): dari penerimaan & meja Pemeriksaan — dulu tersimpan tapi tak tercetak. --}}
         @if (filled($l->catatan))
             <div class="catatan-kantong"><b>CATATAN</b>{{ $l->catatan }}</div>

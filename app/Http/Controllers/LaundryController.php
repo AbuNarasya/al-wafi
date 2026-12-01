@@ -157,7 +157,12 @@ class LaundryController extends Controller
         return view('laundry.show', ['l' => $laundry, 'jenis' => $this->jenisAktif($laundry),
             'terkunci' => (new \App\Services\Modules\TagihanLaundryService)->terkunci($laundry->id_santri, $laundry->diterima_pada->format('Y-m')),
             'petugas' => \App\Models\User::whereIn('id_pengguna', array_filter(array_map(fn ($s) => $laundry->{"{$s}_oleh"}, [...array_keys(Laundry::LANGKAH), 'dibatalkan'])))
-                ->pluck('nama', 'id_pengguna')]);
+                ->pluck('nama', 'id_pengguna'),
+            // 1 Des 2026 (permintaan user): siapa menyerahkan/menerima antar-tim & siapa mengubah data, tampil di detail kantong.
+            'serahTerima' => \App\Models\SerahTerimaLaundryDetail::with(['serahTerima.pembuat', 'serahTerima.pemutus'])
+                ->where('id_laundry', $laundry->id)->orderBy('id')->get()->filter(fn ($d) => $d->serahTerima),
+            'riwayatUbah' => \App\Models\ActivityLog::with('user')->where('aksi', 'ubah_laundry')->where('ref_jenis', 'Laundry')
+                ->where('ref_id', (string) $laundry->id)->orderBy('id')->get()]);
     }
 
     public function batal(Request $request, Laundry $laundry): RedirectResponse
@@ -263,7 +268,11 @@ class LaundryController extends Controller
     {
         $this->pastikanBagian($laundry, 'lihat');
 
-        return view('laundry.label', ['l' => $laundry->load(['santri.kelas', 'santri.jenjang', 'item'])]);
+        // Nama penerima & pemeriksa dicetak di label (1 Des 2026, permintaan user — langkah lain tidak).
+        $nama = \App\Models\User::whereIn('id_pengguna', array_filter([$laundry->diterima_oleh, $laundry->diperiksa_oleh]))->pluck('nama', 'id_pengguna');
+
+        return view('laundry.label', ['l' => $laundry->load(['santri.kelas', 'santri.jenjang', 'item']),
+            'penerima' => $nama[$laundry->diterima_oleh] ?? null, 'pemeriksa' => $nama[$laundry->diperiksa_oleh] ?? null]);
     }
 
     /** @return \Illuminate\Support\Collection<int,JenisPakaianLaundry> */

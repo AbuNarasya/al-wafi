@@ -66,8 +66,47 @@
                         <li class="text-xs text-red-700">Alasan: {{ $l->alasan_batal }}</li>
                     @endif
                 </ol>
+                @if ($serahTerima->isNotEmpty())
+                    <p class="mt-3 border-t border-gray-100 pt-2 text-xs font-semibold text-gray-700">Serah terima antar-tim</p>
+                    <ul class="mt-1 space-y-1.5 text-xs">
+                        @foreach ($serahTerima as $d)
+                            @php $st = $d->serahTerima; @endphp
+                            <li><a href="{{ route('laundry.serah_terima.show', $st->id) }}" class="font-mono text-brand hover:underline">{{ $st->nomor }}</a>
+                                · {{ $st->labelArah() }}<br>
+                                <span class="text-gray-500">Diserahkan {{ $st->pembuat?->nama ?? '—' }} · {{ $st->dibuat_pada?->timezone('Asia/Jakarta')->format('d/m/Y H:i') }}</span><br>
+                                @if ($st->status === 'dibatalkan')
+                                    <span class="text-gray-500">Dibatalkan {{ $st->pemutus?->nama }}</span>
+                                @elseif ($st->status === 'menunggu')
+                                    <span class="text-amber-700">Menunggu diterima</span>
+                                @else
+                                    <span @class(['text-emerald-700' => $d->diterima, 'text-red-600' => ! $d->diterima])>{{ $d->diterima ? 'Diterima' : 'Tidak diterima' }} {{ $st->pemutus?->nama }} · {{ $st->diputus_pada?->timezone('Asia/Jakarta')->format('d/m/Y H:i') }}</span>
+                                @endif
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
                 <p class="mt-3 text-xs text-gray-500">Dikenali saat diterima: {{ $l->cara_terima === 'kartu' ? 'tap kartu' : 'pencarian manual' }}@if ($l->cara_serah) · saat diserahkan: {{ $l->cara_serah === 'kartu' ? 'tap kartu' : 'pencarian manual' }}@endif</p>
             </div>
+
+            @if ($riwayatUbah->isNotEmpty())
+                <div class="rounded-xl border border-gray-200 bg-white p-4 text-sm shadow-sm">
+                    <p class="mb-2 font-semibold text-gray-900">Riwayat ubah data</p>
+                    <ul class="space-y-2 text-xs">
+                        @foreach ($riwayatUbah as $j)
+                            @php $isi = json_decode((string) $j->detail, true) ?: []; @endphp
+                            <li class="border-b border-gray-100 pb-2 last:border-0 last:pb-0">
+                                <p class="font-medium text-gray-800">{{ $j->user?->nama ?? '—' }} · {{ $j->created_at?->timezone('Asia/Jakarta')->format('d/m/Y H:i') }}</p>
+                                @if (! empty($isi['alasan']))<p class="text-gray-600">Alasan: {{ $isi['alasan'] }}</p>@endif
+                                @foreach (['berat' => 'Berat', 'pakaian' => 'Pakaian', 'catatan' => 'Catatan'] as $k => $lbl)
+                                    @if (isset($isi[$k]))
+                                        <p class="whitespace-pre-line text-gray-500">{{ $lbl }}: <span class="line-through">{{ $isi[$k]['lama'] ?? '' ?: '(kosong)' }}</span> → <span class="text-gray-800">{{ $isi[$k]['baru'] ?? '' ?: '(kosong)' }}</span></p>
+                                    @endif
+                                @endforeach
+                            </li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
 
             @if (in_array($l->status, \App\Models\Laundry::BERJALAN, true) && $bolehUbah)
                 {{-- Paket 1 (3 Nov 2026): ubah data — berat, daftar pakaian, catatan; alasan wajib, tercatat di jejak audit. --}}

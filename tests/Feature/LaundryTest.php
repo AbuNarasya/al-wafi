@@ -76,7 +76,8 @@ class LaundryTest extends TestCase
         $this->assertSame(['diperiksa', '3.40'], [$l->fresh()->status, (string) $l->fresh()->berat]);
 
         $this->actingAs($this->petugas)->get(route('laundry.label', $l->id))->assertOk()
-            ->assertSee('Kode :')->assertSee('Catatan khusus')->assertSeeInOrder(['Diterima', 'Kode :', 'DAFTAR CUCIAN', 'CATATAN', 'Gamis robek di saku']);
+            ->assertSee('Kode :')->assertSee('Catatan khusus')->assertSeeInOrder(['Diterima', 'Kode :', 'DAFTAR CUCIAN', 'Terima: Petugas Laundry · Periksa: Petugas Laundry', 'CATATAN', '[Pemeriksaan · Petugas Laundry] Gamis robek di saku']);
+        $this->assertSame('[Pemeriksaan · Petugas Laundry] Gamis robek di saku', $l->fresh()->catatan);
     }
 
     public function test_alur_lengkap_terima_proses_selesai_serahkan(): void
@@ -124,7 +125,7 @@ class LaundryTest extends TestCase
             ->assertSee('DAFTAR CUCIAN')->assertSeeInOrder(['>3<', 'Gamis', '>1<', 'Handuk'], false)->assertSee('4 potong')
             ->assertDontSee('Daftar cucian diisi di meja Pemeriksaan');
         $l->refresh();
-        $this->assertSame(['diperiksa', '3.10', '3.40', 4, 'Noda di gamis'], [$l->status, (string) $l->berat, (string) $l->berat_terima, $l->jumlahPotong(), $l->catatan]);
+        $this->assertSame(['diperiksa', '3.10', '3.40', 4, '[Pemeriksaan · Petugas Laundry] Noda di gamis'], [$l->status, (string) $l->berat, (string) $l->berat_terima, $l->jumlahPotong(), $l->catatan]);
         $this->assertSame($this->petugas->id_pengguna, (int) $l->diperiksa_oleh);
         $this->actingAs($this->petugas)->post(route('laundry.simpan_periksa', $l->id), ['berat' => '3', 'item' => [['id_jenis_pakaian' => $this->gamis, 'jumlah' => 1]]])
             ->assertSessionHas('error'); // sudah diperiksa
@@ -255,6 +256,9 @@ class LaundryTest extends TestCase
         $jejak = \Illuminate\Support\Facades\DB::table('activity_log')->where('aksi', 'ubah_laundry')->sole();
         $this->assertStringContainsString('Salah input petugas', $jejak->detail);
         $this->assertStringContainsString('Gamis 3', $jejak->detail);
+        // Detail kantong menampilkan riwayat ubah data: siapa, alasan, lama → baru (1 Des 2026).
+        $this->actingAs($this->petugas)->get(route('laundry.show', $l->id))->assertOk()
+            ->assertSeeInOrder(['Riwayat ubah data', 'Petugas Laundry', 'Alasan: Salah input petugas', 'Catatan:', 'Salah timbang']);
         $this->actingAs($this->petugas)->put(route('laundry.ubah', $l->id), $isi + ['alasan' => 'lagi'])
             ->assertSessionHas('error', fn ($m) => str_contains($m, 'Tidak ada data yang berubah'));
 
