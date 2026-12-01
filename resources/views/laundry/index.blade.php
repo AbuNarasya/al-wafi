@@ -51,22 +51,33 @@
                 $bisaMaju = $bolehUbah && ($arah !== null || isset(\App\Models\Laundry::MAJU[$status]));
                 $bisaPilih = fn ($l) => ! isset($tertahan[$l->id]) && ! isset($sudahSampai[$l->id]);
                 $dapatDipilih = $daftar->filter($bisaPilih);
+                // Teks pencarian per kartu (1 Des 2026): nama, NIS, kelas, nomor kantong.
+                $teksCari = fn ($l) => mb_strtolower(trim($l->santri?->nama.' '.$l->santri?->nis.' '.$l->santri?->kelas?->nama.' '.$l->nomor));
             @endphp
             {{-- Tanpa dialog konfirmasi: dipakai puluhan kali sehari, dan langkahnya ringan (tak menyentuh uang). --}}
             <form method="POST" action="{{ $arah ? route('laundry.serah_terima.store') : route('laundry.majukan') }}" data-no-confirm class="flex flex-col rounded-xl border border-gray-200 bg-gray-50 shadow-sm"
-                  x-data="{ pilih: [], semua: @js($dapatDipilih->pluck('id')->values()->all()) }">
+                  {{-- Kotak cari per kolom (1 Des 2026, permintaan user): menyaring kartu di kolom ini saja; "semua" mencentang yang tampil. --}}
+                  x-data="{ pilih: [], q: '', semua: @js($dapatDipilih->map(fn ($l) => ['id' => $l->id, 'cari' => $teksCari($l)])->values()->all()),
+                            cocok(t) { const s = this.q.trim().toLowerCase(); return ! s || t.includes(s); },
+                            get tampil() { return this.semua.filter(k => this.cocok(k.cari)).map(k => k.id); } }">
                 @csrf
                 @if ($arah)<input type="hidden" name="arah" value="{{ $arah }}">@else<input type="hidden" name="dari" value="{{ $status }}">@endif
                 <div class="flex items-center justify-between border-b border-gray-200 px-4 py-3">
                     <p class="font-semibold text-gray-900">{{ \App\Models\Laundry::LABEL[$status] }} <span class="ms-1 rounded-full bg-white px-2 text-xs text-gray-600 ring-1 ring-gray-200">{{ $daftar->count() }}</span></p>
                     @if ($bisaMaju && $dapatDipilih->isNotEmpty())
                         <label class="flex items-center gap-1 text-xs text-gray-500">
-                            <input type="checkbox" class="rounded border-gray-300" @change="pilih = $event.target.checked ? [...semua] : []"> semua</label>
+                            <input type="checkbox" class="rounded border-gray-300" @change="pilih = $event.target.checked ? [...tampil] : []"> semua</label>
                     @endif
                 </div>
+                @if ($daftar->isNotEmpty())
+                    <div class="border-b border-gray-200 px-3 py-2">
+                        <input type="search" x-model="q" @keydown.enter.prevent autocomplete="off" placeholder="Cari nama / NIS / kelas / nomor…"
+                               class="w-full rounded-lg border-gray-300 py-1.5 text-sm">
+                    </div>
+                @endif
                 <div class="max-h-[60vh] flex-1 space-y-2 overflow-y-auto p-3">
                     @forelse ($daftar as $l)
-                        <div class="rounded-lg bg-white p-3 text-sm ring-1 ring-gray-200">
+                        <div class="rounded-lg bg-white p-3 text-sm ring-1 ring-gray-200" data-cari="{{ $teksCari($l) }}" x-show="cocok($el.dataset.cari)">
                             <div class="flex items-start gap-2">
                                 @if ($bisaMaju)<input type="checkbox" name="id[]" value="{{ $l->id }}" x-model.number="pilih" @disabled(! $bisaPilih($l)) class="mt-0.5 rounded border-gray-300 disabled:opacity-30">@endif
                                 <a href="{{ route('laundry.show', $l->id) }}" class="min-w-0 flex-1 hover:underline">
@@ -88,6 +99,10 @@
                     @empty
                         <p class="py-6 text-center text-sm text-gray-400">Kosong</p>
                     @endforelse
+                    @if ($daftar->isNotEmpty())
+                        <p x-show="q.trim() && ! [...$el.parentElement.querySelectorAll('[data-cari]')].some(d => cocok(d.dataset.cari))" x-cloak
+                           class="py-6 text-center text-sm text-gray-400">Tidak ada yang cocok.</p>
+                    @endif
                 </div>
                 @if ($bisaMaju && $dapatDipilih->isNotEmpty())
                     <div class="border-t border-gray-200 p-3">
