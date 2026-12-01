@@ -46,9 +46,11 @@
             <button class="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark">Simpan Hak Akses</button>
         </div>
 
-        <div class="overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-sm">
+        {{-- Judul kolom menempel saat digulir (1 Des 2026): tabel punya area gulir sendiri setinggi layar — sticky tak bisa
+             menempel ke gulir halaman karena pembungkusnya overflow (untuk gulir samping di ponsel). --}}
+        <div class="max-h-[calc(100vh-7rem)] overflow-auto rounded-xl border border-gray-200 bg-white shadow-sm">
             <table data-matriks class="min-w-full text-sm">
-                <thead class="bg-gray-50 text-xs font-semibold uppercase tracking-wide text-gray-500">
+                <thead class="sticky top-0 z-10 bg-gray-50 text-xs font-semibold uppercase tracking-wide text-gray-500 shadow-[0_1px_0_0_rgb(229_231_235)]">
                     <tr>
                         <th class="px-4 py-3 text-left">Modul</th>
                         <th class="px-3 py-3 text-center" title="Boleh membaca seluruh datanya">Lihat</th>
