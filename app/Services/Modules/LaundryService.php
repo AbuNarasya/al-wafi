@@ -184,7 +184,8 @@ class LaundryService
             throw new AppException(422, 'Tulis alasan pembatalan.');
         }
         DB::transaction(function () use ($l, $alasan, $idPengguna) {
-            $kini = Laundry::whereKey($l->id)->lockForUpdate()->first();
+            $kini = Laundry::whereKey($l->id)->lockForUpdate()->first()
+                ?? throw new AppException(404, 'Kantong tidak ditemukan — mungkin sudah dihapus.');
             if (! in_array($kini->status, ['diterima', 'diperiksa'], true)) {
                 throw new AppException(422, 'Hanya kantong yang belum dicuci (Diterima / Diperiksa) yang bisa dibatalkan.');
             }
@@ -378,6 +379,12 @@ class LaundryService
             $kunci = $id.'|'.mb_strtolower($warna);
             $gabung[$kunci] ??= ['id' => $id, 'warna' => $warna === '' ? null : $warna, 'jumlah' => 0];
             $gabung[$kunci]['jumlah'] += $n;
+        }
+        // Batas 1–200 juga berlaku SESUDAH digabung (audit 1 Des 2026: 150 + 100 baris kembar dulu lolos jadi 250).
+        foreach ($gabung as $g) {
+            if ($g['jumlah'] > 200) {
+                throw new AppException(422, 'Jumlah satu jenis pakaian (dengan warna yang sama) paling banyak 200.');
+            }
         }
         if ($gabung === []) {
             if (! $wajib) {

@@ -152,6 +152,33 @@ class TagihanLaundryTest extends TestCase
         $this->assertSame(1, TagihanSantri::count());
     }
 
+    /** Audit 1 Des 2026: rute yang belum pernah diuji — tombol Susun draf, tarik pengecualian, master jenis pakaian. */
+    public function test_tombol_susun_tarik_pengecualian_dan_master_jenis_pakaian(): void
+    {
+        $this->setor($this->smp, '25');
+        Carbon::setTestNow('2026-11-02 09:00:00');
+        $this->actingAs($this->keu)->post(route('laundry.tagihan.susun'), ['periode' => '2026-10'])
+            ->assertSessionHas('status', fn ($m) => str_contains($m, '1 santri'));
+        $this->actingAs($this->keu)->post(route('laundry.tagihan.susun'), ['periode' => '2026-11'])
+            ->assertSessionHas('error', fn ($m) => str_contains($m, 'bulan yang sudah lewat'));
+        $draf = TagihanLaundry::sole();
+
+        // Kecualikan → tarik kembali → jadi draf lagi; menarik dua kali ditolak.
+        $this->actingAs($this->keu)->post(route('laundry.tagihan.kecualikan', $draf->id), ['alasan' => 'Salah hitung'])->assertSessionHas('status');
+        $this->assertSame('dikecualikan', $draf->fresh()->status);
+        $this->actingAs($this->keu)->post(route('laundry.tagihan.batal_kecuali', $draf->id))->assertSessionHas('status');
+        $this->assertSame(['draf', null], [$draf->fresh()->status, $draf->fresh()->alasan_kecuali]);
+        $this->actingAs($this->keu)->post(route('laundry.tagihan.batal_kecuali', $draf->id))->assertSessionHas('error');
+
+        // Master jenis pakaian: tambah, nama ganda ditolak, ubah nama & nonaktifkan.
+        $this->actingAs($this->keu)->get(route('laundry.jenis'))->assertOk();
+        $this->actingAs($this->keu)->post(route('laundry.jenis.simpan'), ['nama' => '  Sarung Bantal Uji  '])->assertSessionHas('status');
+        $j = JenisPakaianLaundry::where('nama', 'Sarung Bantal Uji')->sole();
+        $this->actingAs($this->keu)->post(route('laundry.jenis.simpan'), ['nama' => 'Sarung Bantal Uji'])->assertSessionHasErrors('nama');
+        $this->actingAs($this->keu)->put(route('laundry.jenis.ubah', $j->id), ['nama' => 'Sarung Bantal Uji 2'])->assertSessionHas('status');
+        $this->assertSame(['Sarung Bantal Uji 2', false], [$j->fresh()->nama, (bool) $j->fresh()->aktif]);
+    }
+
     public function test_kecualikan_dan_bulan_tertagih_terkunci(): void
     {
         $a = $this->setor($this->smp, '25');

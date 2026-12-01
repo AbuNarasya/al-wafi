@@ -334,6 +334,10 @@ class LaundryTest extends TestCase
         $this->assertSame([['Gamis', 'Hitam', 3], ['Gamis', 'putih', 1], ['Handuk', null, 1]],
             $l->item()->orderBy('id')->get()->map(fn ($it) => [$it->nama_pakaian, $it->warna, $it->jumlah])->all());
         $this->assertSame('[Penerimaan · Petugas Laundry] Kancing lepas', $l->catatan);
+        // Batas 200 berlaku sesudah baris kembar digabung (audit 1 Des 2026).
+        $this->actingAs($this->petugas)->put(route('laundry.ubah', $l->id), ['berat' => '2.5', 'alasan' => 'uji',
+            'item' => [['id_jenis_pakaian' => $this->gamis, 'warna' => 'hitam', 'jumlah' => 150], ['id_jenis_pakaian' => $this->gamis, 'warna' => 'Hitam', 'jumlah' => 100]]])
+            ->assertSessionHas('error', fn ($m) => str_contains($m, 'paling banyak 200'));
 
         // Label: daftar cucian berwarna, nama penerima = pemeriksa, tombol lanjut terima.
         $this->actingAs($this->petugas)->get(route('laundry.label', $l->id).'?lanjut=1')->assertOk()
