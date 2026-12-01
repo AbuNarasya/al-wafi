@@ -28,6 +28,10 @@
         </div>
         <div class="flex items-center gap-3 text-sm">
             @yield('aksi')
+            @if (\App\Services\PortalWali\AsistenWali::aktifStaf())
+                <button type="button" onclick="window.dispatchEvent(new CustomEvent('buka-bantuan'))"
+                        class="rounded border border-white/30 px-2 py-1 text-xs hover:bg-white/10" title="Tanya cara memakai kasir">? Bantuan</button>
+            @endif
             <span class="hidden text-white/70 sm:inline">{{ auth()->user()->nama }}</span>
             <a href="{{ route('beranda') }}" class="rounded border border-white/30 px-2 py-1 text-xs hover:bg-white/10">Keluar ke ERP</a>
         </div>
@@ -44,5 +48,9 @@
         @yield('content')
     </main>
 </div>
+{{-- Asisten bantuan staf di layar kasir (1 Des 2026, permintaan user) — dibuka dari tombol "? Bantuan" di kepala layar. --}}
+@if (\App\Services\PortalWali\AsistenWali::aktifStaf())
+    @include('partials.bantuan-staf', ['judulHalaman' => 'Kasir Wafi Mart — '.trim($__env->yieldContent('title')), 'tombolKepala' => true])
+@endif
 </body>
 </html>

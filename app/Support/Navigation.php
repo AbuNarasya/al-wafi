@@ -320,10 +320,10 @@ final class Navigation
         ['url' => '/laundry/monitor', 'label' => 'Monitor Kelebihan Laundry', 'group' => 'LAUNDRY', 'modul' => 'laundry-monitor'],
         ['url' => '/laundry/ikhwan', 'label' => 'Papan Laundry Ikhwan', 'group' => 'LAUNDRY', 'modul' => 'laundry-ikhwan'],
         ['url' => '/laundry/akhwat', 'label' => 'Papan Laundry Akhwat', 'group' => 'LAUNDRY', 'modul' => 'laundry-akhwat'],
-        ['url' => '/laundry/terima', 'label' => 'Terima Cucian (tap kartu)', 'group' => 'LAUNDRY', 'modulAny' => ['laundry-ikhwan', 'laundry-akhwat']],
-        ['url' => '/laundry/pemeriksaan', 'label' => 'Pemeriksaan Cucian', 'group' => 'LAUNDRY', 'modulAny' => ['laundry-ikhwan', 'laundry-akhwat']],
+        ['url' => '/laundry/terima', 'label' => 'Terima Cucian (tap kartu)', 'group' => 'LAUNDRY', 'modulAny' => ['laundry-ikhwan', 'laundry-akhwat'], 'tahapLaundry' => 'penerimaan'],
+        ['url' => '/laundry/pemeriksaan', 'label' => 'Pemeriksaan Cucian', 'group' => 'LAUNDRY', 'modulAny' => ['laundry-ikhwan', 'laundry-akhwat'], 'tahapLaundry' => 'pemeriksaan'],
         ['url' => '/laundry/serah-terima', 'label' => 'Serah Terima Antar-Tim', 'group' => 'LAUNDRY', 'modulAny' => ['laundry-ikhwan', 'laundry-akhwat']],
-        ['url' => '/laundry/serahkan', 'label' => 'Serahkan Cucian (tap kartu)', 'group' => 'LAUNDRY', 'modulAny' => ['laundry-ikhwan', 'laundry-akhwat']],
+        ['url' => '/laundry/serahkan', 'label' => 'Serahkan Cucian (tap kartu)', 'group' => 'LAUNDRY', 'modulAny' => ['laundry-ikhwan', 'laundry-akhwat'], 'tahapLaundry' => 'penyerahan'],
         ['url' => '/laundry/riwayat', 'label' => 'Riwayat Laundry', 'group' => 'LAUNDRY', 'modulAny' => ['laundry-ikhwan', 'laundry-akhwat']],
         ['url' => '/laundry/tagihan', 'label' => 'Kuota & Tagihan', 'group' => 'LAUNDRY', 'modul' => 'laundry-tagihan'],
         ['url' => '/laundry/jenis-pakaian', 'label' => 'Jenis Pakaian', 'group' => 'LAUNDRY', 'modul' => 'laundry-master'],
@@ -504,6 +504,10 @@ final class Navigation
         // jalurnya sendiri (Input Anggaran, simpan langsung). Admin yang MEMANG
         // berperan mengajukan tetap melihatnya lewat pemeriksaan ini.
         if (($n['staffOrMudirBagian'] ?? false) && ! $user->berperanPengajuan('boleh_ajukan_anggaran')) {
+            return false;
+        }
+        // Menu tahap laundry (1 Des 2026): selain hak bagian, butuh hak tahapnya (App\Support\TahapLaundry).
+        if (! empty($n['tahapLaundry']) && ! \App\Support\TahapLaundry::boleh($n['tahapLaundry'], $user)) {
             return false;
         }
         // Menu yang isinya beberapa bagian berhak-akses sendiri (mis. Dashboard

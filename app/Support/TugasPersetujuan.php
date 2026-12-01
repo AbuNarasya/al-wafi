@@ -195,12 +195,17 @@ final class TugasPersetujuan
     {
         $hasil = [];
         if (($jk = BagianLaundry::jkBoleh('ubah')) !== []) {
-            $hasil[] = ['/laundry/pemeriksaan', Laundry::where('status', 'diterima')->whereHas('santri', fn ($s) => $s->whereIn('jenis_kelamin', $jk))->count(),
-                'kantong laundry menunggu diperiksa', self::LAYANAN];
+            // Hak per tahap (1 Des 2026): antrean pemeriksaan hanya untuk tim pemeriksaan; serah terima hanya untuk tim TUJUAN arahnya.
+            if (TahapLaundry::boleh('pemeriksaan', $user)) {
+                $hasil[] = ['/laundry/pemeriksaan', Laundry::where('status', 'diterima')->whereHas('santri', fn ($s) => $s->whereIn('jenis_kelamin', $jk))->count(),
+                    'kantong laundry menunggu diperiksa', self::LAYANAN];
+            }
             // Serah terima antar-tim (30 Nov 2026): diterima ORANG LAIN dari penyerahnya (admin boleh semua).
-            $hasil[] = ['/laundry/serah-terima', SerahTerimaLaundry::where('status', 'menunggu')->whereIn('bagian', BagianLaundry::boleh('ubah'))
-                ->when(! $user->is_admin, fn ($q) => $q->where('dibuat_oleh', '!=', $user->id_pengguna))->count(),
-                'serah terima laundry menunggu diterima', self::LAYANAN];
+            if (($arah = TahapLaundry::arahBolehTerima($user)) !== []) {
+                $hasil[] = ['/laundry/serah-terima', SerahTerimaLaundry::where('status', 'menunggu')->whereIn('bagian', BagianLaundry::boleh('ubah'))
+                    ->whereIn('arah', $arah)->when(! $user->is_admin, fn ($q) => $q->where('dibuat_oleh', '!=', $user->id_pengguna))->count(),
+                    'serah terima laundry menunggu diterima', self::LAYANAN];
+            }
         }
         if (Akses::boleh('laundry-tagihan', 'buat')) {
             $hasil[] = ['/laundry/tagihan', TagihanLaundry::where('status', 'draf')->count(), 'draf tagihan laundry menunggu diterbitkan', self::LAYANAN];

@@ -41,6 +41,7 @@ class LaundryTest extends TestCase
         $this->petugas = User::create(['username' => 'lnd', 'nama' => 'Petugas Laundry', 'password_hash' => 'x', 'kode_level' => 'L1', 'is_admin' => false, 'status' => 'aktif'])->fresh();
         // Petugas laundry IKHWAN (santri uji di sini berjenis kelamin L) — 3 Nov 2026.
         HakAksesModul::create(['id_pengguna' => $this->petugas->id_pengguna, 'kode_modul' => 'laundry-ikhwan', 'lihat' => true, 'buat' => true, 'ubah' => true, 'hapus' => true, 'menu' => true]);
+        $this->beriSemuaTahap($this->petugas);
         Akses::lupakan();
         Jenjang::create(['kode' => 'J002', 'nama' => 'SMP', 'urutan' => 2, 'jumlah_tingkat' => 3]);
         $w = Wali::create(['kontak_utama' => 'ibu', 'nama_ibu' => 'Ibu', 'telepon_ibu' => '0811', 'nama' => 'Ibu', 'telepon' => '0811', 'status' => 'aktif']);
@@ -51,6 +52,15 @@ class LaundryTest extends TestCase
         KartuSantri::create(['uid' => 'KARTU001', 'id_santri' => $this->ahmad->id, 'status' => 'aktif']);
         $this->gamis = JenisPakaianLaundry::where('nama', 'Gamis')->value('id');
         $this->handuk = JenisPakaianLaundry::where('nama', 'Handuk')->value('id');
+    }
+
+    /** Hak per tahap (1 Des 2026): petugas uji di sini mengerjakan semua tahap. */
+    private function beriSemuaTahap(User $u, array $tahap = ['penerimaan', 'pemeriksaan', 'proses', 'penyerahan']): void
+    {
+        foreach ($tahap as $t) {
+            HakAksesModul::create(['id_pengguna' => $u->id_pengguna, 'kode_modul' => \App\Support\TahapLaundry::modul($t), 'lihat' => true, 'menu' => true]);
+        }
+        Akses::lupakan();
     }
 
     private function terima(array $isi): \Illuminate\Testing\TestResponse
@@ -206,6 +216,7 @@ class LaundryTest extends TestCase
         KartuSantri::create(['uid' => 'KARTUP01', 'id_santri' => $siti->id, 'status' => 'aktif']);
         $petugasAkhwat = User::create(['username' => 'lnda', 'nama' => 'Petugas Akhwat', 'password_hash' => 'x', 'kode_level' => 'L1', 'is_admin' => false, 'status' => 'aktif'])->fresh();
         HakAksesModul::create(['id_pengguna' => $petugasAkhwat->id_pengguna, 'kode_modul' => 'laundry-akhwat', 'lihat' => true, 'buat' => true, 'ubah' => true, 'hapus' => true, 'menu' => true]);
+        $this->beriSemuaTahap($petugasAkhwat);
         Akses::lupakan();
 
         // Ikhwan menge-tap kartu akhwat → ditolak; namanya tak muncul di pencarian.

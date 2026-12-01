@@ -48,7 +48,8 @@ class TagihanLaundryTest extends TestCase
         Carbon::setTestNow('2026-10-10 09:00:00');
         Level::create(['kode_level' => 'L1', 'nama_level' => 'Staf', 'max_transaksi' => null]);
         $this->keu = User::create(['username' => 'keu', 'nama' => 'Keuangan', 'password_hash' => 'x', 'kode_level' => 'L1', 'is_admin' => false, 'status' => 'aktif'])->fresh();
-        foreach (['laundry-ikhwan', 'laundry-akhwat', 'laundry-tagihan', 'laundry-master', 'laundry-dashboard'] as $m) {
+        foreach (['laundry-ikhwan', 'laundry-akhwat', 'laundry-tagihan', 'laundry-master', 'laundry-dashboard',
+            'laundry-tahap-penerimaan', 'laundry-tahap-pemeriksaan', 'laundry-tahap-proses', 'laundry-tahap-penyerahan'] as $m) {
             HakAksesModul::create(['id_pengguna' => $this->keu->id_pengguna, 'kode_modul' => $m, 'lihat' => true, 'buat' => true, 'ubah' => true, 'hapus' => true, 'menu' => true]);
         }
         Akses::lupakan();

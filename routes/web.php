@@ -955,21 +955,24 @@ Route::middleware('auth')->group(function () {
         Route::get('/dashboard', [\App\Http\Controllers\LaundryDashboardController::class, 'index'])->name('dashboard')->middleware('hakakses:laundry-dashboard,lihat');
         Route::get('/monitor', [\App\Http\Controllers\LaundryMonitorController::class, 'index'])->name('monitor')->middleware('hakakses:laundry-monitor,lihat');
         Route::get('/{bagian}', 'papan')->name('papan')->middleware('hakakses:laundry-ikhwan|laundry-akhwat,lihat')->whereIn('bagian', ['ikhwan', 'akhwat']);
-        Route::get('/terima', 'terima')->name('terima')->middleware('hakakses:laundry-ikhwan|laundry-akhwat,buat');
-        Route::post('/terima', 'simpanTerima')->name('simpan_terima')->middleware('hakakses:laundry-ikhwan|laundry-akhwat,buat');
-        Route::get('/pemeriksaan', 'pemeriksaan')->name('pemeriksaan')->middleware('hakakses:laundry-ikhwan|laundry-akhwat,ubah');
-        Route::post('/majukan', 'majukan')->name('majukan')->middleware('hakakses:laundry-ikhwan|laundry-akhwat,ubah');
-        Route::get('/serahkan', 'serahkan')->name('serahkan')->middleware('hakakses:laundry-ikhwan|laundry-akhwat,ubah');
-        Route::post('/serahkan', 'simpanSerahkan')->name('simpan_serahkan')->middleware('hakakses:laundry-ikhwan|laundry-akhwat,ubah');
+        // Hak per TAHAP (1 Des 2026, App\Support\TahapLaundry) menyertai hak bagian.
+        $tahap = fn (string $t) => \App\Support\TahapLaundry::middleware($t);
+        Route::get('/terima', 'terima')->name('terima')->middleware(['hakakses:laundry-ikhwan|laundry-akhwat,buat', $tahap('penerimaan')]);
+        Route::post('/terima', 'simpanTerima')->name('simpan_terima')->middleware(['hakakses:laundry-ikhwan|laundry-akhwat,buat', $tahap('penerimaan')]);
+        Route::get('/pemeriksaan', 'pemeriksaan')->name('pemeriksaan')->middleware(['hakakses:laundry-ikhwan|laundry-akhwat,ubah', $tahap('pemeriksaan')]);
+        Route::post('/majukan', 'majukan')->name('majukan')->middleware(['hakakses:laundry-ikhwan|laundry-akhwat,ubah', $tahap('proses')]);
+        Route::get('/serahkan', 'serahkan')->name('serahkan')->middleware(['hakakses:laundry-ikhwan|laundry-akhwat,ubah', $tahap('penyerahan')]);
+        Route::post('/serahkan', 'simpanSerahkan')->name('simpan_serahkan')->middleware(['hakakses:laundry-ikhwan|laundry-akhwat,ubah', $tahap('penyerahan')]);
         Route::get('/riwayat', 'riwayat')->name('riwayat')->middleware('hakakses:laundry-ikhwan|laundry-akhwat,lihat');
         // Serah terima antar-tim (30 Nov 2026): penerimaan ↔ tim proses, dua langkah.
         Route::controller(\App\Http\Controllers\SerahTerimaLaundryController::class)->prefix('serah-terima')->name('serah_terima.')->group(function () {
             Route::get('/', 'index')->name('index')->middleware('hakakses:laundry-ikhwan|laundry-akhwat,lihat');
-            Route::post('/', 'store')->name('store')->middleware('hakakses:laundry-ikhwan|laundry-akhwat,ubah');
+            // Menyerahkan / mengonfirmasi: hak bagian & tahap sesuai arah diperiksa di controller (penerimaan cukup hak Buat).
+            Route::post('/', 'store')->name('store')->middleware('hakakses:laundry-ikhwan|laundry-akhwat,lihat');
             Route::get('/{serahTerima}', 'show')->name('show')->middleware('hakakses:laundry-ikhwan|laundry-akhwat,lihat')->whereNumber('serahTerima');
             Route::get('/{serahTerima}/cetak', 'cetak')->name('cetak')->middleware('hakakses:laundry-ikhwan|laundry-akhwat,lihat')->whereNumber('serahTerima');
-            Route::post('/{serahTerima}/terima', 'terima')->name('terima')->middleware('hakakses:laundry-ikhwan|laundry-akhwat,ubah')->whereNumber('serahTerima');
-            Route::post('/{serahTerima}/batal', 'batal')->name('batal')->middleware('hakakses:laundry-ikhwan|laundry-akhwat,ubah')->whereNumber('serahTerima');
+            Route::post('/{serahTerima}/terima', 'terima')->name('terima')->middleware('hakakses:laundry-ikhwan|laundry-akhwat,lihat')->whereNumber('serahTerima');
+            Route::post('/{serahTerima}/batal', 'batal')->name('batal')->middleware('hakakses:laundry-ikhwan|laundry-akhwat,lihat')->whereNumber('serahTerima');
         });
         Route::get('/jenis-pakaian', 'jenisPakaian')->name('jenis')->middleware('hakakses:laundry-master,lihat');
         Route::post('/jenis-pakaian', 'simpanJenis')->name('jenis.simpan')->middleware('hakakses:laundry-master,buat');
@@ -978,8 +981,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/{laundry}/batal', 'batal')->name('batal')->middleware('hakakses:laundry-ikhwan|laundry-akhwat,hapus')->whereNumber('laundry');
         // Paket 1 (3 Nov 2026): ubah data kantong, meja pemeriksaan (timbang ulang + daftar pakaian), label kantong ber-QR.
         Route::put('/{laundry}', 'ubah')->name('ubah')->middleware('hakakses:laundry-ikhwan|laundry-akhwat,ubah')->whereNumber('laundry');
-        Route::get('/{laundry}/periksa', 'formPeriksa')->name('periksa')->middleware('hakakses:laundry-ikhwan|laundry-akhwat,ubah')->whereNumber('laundry');
-        Route::post('/{laundry}/periksa', 'simpanPeriksa')->name('simpan_periksa')->middleware('hakakses:laundry-ikhwan|laundry-akhwat,ubah')->whereNumber('laundry');
+        Route::get('/{laundry}/periksa', 'formPeriksa')->name('periksa')->middleware(['hakakses:laundry-ikhwan|laundry-akhwat,ubah', $tahap('pemeriksaan')])->whereNumber('laundry');
+        Route::post('/{laundry}/periksa', 'simpanPeriksa')->name('simpan_periksa')->middleware(['hakakses:laundry-ikhwan|laundry-akhwat,ubah', $tahap('pemeriksaan')])->whereNumber('laundry');
         Route::get('/{laundry}/label', 'label')->name('label')->middleware('hakakses:laundry-ikhwan|laundry-akhwat,lihat')->whereNumber('laundry');
     });
     // Laundry tahap 2: kuota bulanan, tagihan kelebihan (keuangan), pengaturan tarif & kuota.

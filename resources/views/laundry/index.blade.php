@@ -17,14 +17,21 @@
             <input name="cari" value="{{ $cari }}" placeholder="Cari nama / NIS / nomor" class="w-64 rounded-lg border-gray-300 text-sm">
             <button class="rounded-lg border border-gray-300 px-3 py-1.5 text-sm hover:bg-gray-50">Cari</button>
         </form>
-        <div class="flex gap-2">
-            @if (\App\Support\Akses::boleh(\App\Support\BagianLaundry::BAGIAN[$bagian]['modul'], 'buat'))
+        {{-- Tombol per tahap (1 Des 2026): hak bagian + hak tahap (App\Support\TahapLaundry). --}}
+        @php
+            $modulBagian = \App\Support\BagianLaundry::BAGIAN[$bagian]['modul'];
+            $bolehTahap = fn (string $t) => \App\Support\TahapLaundry::boleh($t) && \App\Support\Akses::boleh($modulBagian, \App\Support\TahapLaundry::aksiBagian($t));
+        @endphp
+        <div class="flex flex-wrap gap-2">
+            @if ($bolehTahap('penerimaan'))
                 <a href="{{ route('laundry.terima') }}" class="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white">+ Terima cucian</a>
             @endif
-            @if (\App\Support\Akses::boleh(\App\Support\BagianLaundry::BAGIAN[$bagian]['modul'], 'ubah'))
+            @if ($bolehTahap('pemeriksaan'))
                 <a href="{{ route('laundry.pemeriksaan') }}" class="rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white">Pemeriksaan</a>
-                <a href="{{ route('laundry.serah_terima.index') }}" class="rounded-lg bg-amber-500 px-4 py-2 text-sm font-semibold text-white">Serah Terima
-                    @if (count($tertahan))<span class="ms-1 rounded-full bg-white/90 px-1.5 text-xs text-amber-800">{{ count(array_unique($tertahan)) }}</span>@endif</a>
+            @endif
+            <a href="{{ route('laundry.serah_terima.index') }}" class="rounded-lg bg-amber-500 px-4 py-2 text-sm font-semibold text-white">Serah Terima
+                @if (count($tertahan))<span class="ms-1 rounded-full bg-white/90 px-1.5 text-xs text-amber-800">{{ count(array_unique($tertahan)) }}</span>@endif</a>
+            @if ($bolehTahap('penyerahan'))
                 <a href="{{ route('laundry.serahkan') }}" class="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white">Serahkan cucian</a>
             @endif
         </div>
@@ -36,7 +43,8 @@
     <div class="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         @foreach ($kolom as $status => $daftar)
             @php
-                $bolehUbah = \App\Support\Akses::boleh(\App\Support\BagianLaundry::BAGIAN[$bagian]['modul'], 'ubah');
+                // Kolom Diterima digerakkan tahap Penerimaan; Diperiksa, Diproses, Selesai oleh tahap Proses (1 Des 2026).
+                $bolehUbah = $bolehTahap(\App\Support\TahapLaundry::KOLOM[$status] ?? 'proses');
                 // Serah terima antar-tim (koreksi user 30 Nov 2026): Diterima → tim pemeriksaan, Selesai → tim penyerahan ke santri.
                 // Hanya mencatat — tidak mengunci Periksa maupun penyerahan. Diperiksa → Diproses → Selesai tetap langsung.
                 $arah = ['diterima' => 'ke_pemeriksaan', 'selesai' => 'ke_penyerahan'][$status] ?? null;
@@ -75,7 +83,7 @@
                                     {{ $sampai ? 'sudah di '.\App\Models\SerahTerimaLaundry::ARAH[$arah]['tujuan'] : ($status === 'diterima' ? 'masih di tim penerima' : 'masih di tim proses') }}</p>
                             @endif
                             <p class="mt-1 flex justify-between text-xs text-gray-400"><span>{{ \App\Models\Laundry::LABEL[$status] }} {{ $l->{"{$status}_pada"}?->timezone('Asia/Jakarta')->format('d/m H:i') }}</span>
-                                @if ($status === 'diterima' && \App\Support\Akses::boleh(\App\Support\BagianLaundry::BAGIAN[$bagian]['modul'], 'ubah'))<a href="{{ route('laundry.periksa', $l->id) }}" class="font-semibold text-sky-700 hover:underline">Periksa &rarr;</a>@endif</p>
+                                @if ($status === 'diterima' && $bolehTahap('pemeriksaan'))<a href="{{ route('laundry.periksa', $l->id) }}" class="font-semibold text-sky-700 hover:underline">Periksa &rarr;</a>@endif</p>
                         </div>
                     @empty
                         <p class="py-6 text-center text-sm text-gray-400">Kosong</p>

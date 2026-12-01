@@ -10,11 +10,15 @@
         \App\Support\Navigation::labelUrl(\App\Support\Navigation::activeUrl()),
     ])->filter()->unique()->implode(' › ') ?: ($judulHalaman ?? '');
 @endphp
+{{-- $tombolKepala (1 Des 2026, layar kasir Wafi Mart): tanpa tombol melayang (menutupi panel Bayar) — dibuka dari tombol
+     "Bantuan" di kepala layar lewat event buka-bantuan. --}}
 <div x-data="bantuanStaf({ layar: @js($layarAktif), alamat: @js(route('bantuan_staf.tanya')), muat: @js(route('bantuan_staf.percakapan')) })"
-     @keydown.escape.window="buka = false" class="print:hidden">
-    <button type="button" @click="bukaPanel()" x-show="! buka"
-            class="fixed bottom-4 right-4 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-brand text-xl font-bold text-white shadow-lg ring-4 ring-white hover:bg-brand-dark"
-            aria-label="Bantuan" title="Bantuan — tanya cara memakai aplikasi">?</button>
+     @keydown.escape.window="buka = false" @buka-bantuan.window="bukaPanel()" class="print:hidden">
+    @if (empty($tombolKepala))
+        <button type="button" @click="bukaPanel()" x-show="! buka"
+                class="fixed bottom-4 right-4 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-brand text-xl font-bold text-white shadow-lg ring-4 ring-white hover:bg-brand-dark"
+                aria-label="Bantuan" title="Bantuan — tanya cara memakai aplikasi">?</button>
+    @endif
 
     <div x-show="buka" x-cloak x-transition.opacity class="fixed inset-0 z-40 bg-slate-900/30 sm:bg-transparent sm:pointer-events-none" @click="buka = false"></div>
     <aside x-show="buka" x-cloak x-transition
@@ -29,7 +33,7 @@
 
         <div x-ref="gulir" class="flex-1 space-y-3 overflow-y-auto px-4 py-4">
             <div class="max-w-[90%] rounded-2xl rounded-tl-sm bg-gray-100 px-3 py-2 text-sm text-gray-800">
-                Tanyakan cara memakai aplikasi, misalnya "bagaimana cara menerbitkan SPP?" atau "tombol di layar ini untuk apa?". Asisten tidak bisa melihat data dan tidak bisa mengubah apa pun.
+                Tanyakan cara memakai aplikasi, misalnya {{ \App\Support\Instans::adalah('wafimart') ?'"bagaimana cara retur barang?"' : '"bagaimana cara menerbitkan SPP?"' }} atau "tombol di layar ini untuk apa?". Asisten tidak bisa melihat data dan tidak bisa mengubah apa pun.
             </div>
             <template x-for="(p, i) in pesan" :key="i">
                 <div :class="p.dari === 'saya' ? 'flex justify-end' : ''">

@@ -241,6 +241,11 @@ class AsistenWaliTest extends TestCase
         $this->atur(['aktif_staf' => true, 'batas_harian_staf' => 2]);
         $this->actingAs($staf)->get('/beranda')->assertSee('bantuanStaf(', false);
         $this->assertFalse(AsistenWali::aktif(), 'saklar staf tak menyalakan portal wali');
+        // Layar kasir Wafi Mart (1 Des 2026): tombol "? Bantuan" di kepala layar, tanpa tombol melayang (menutupi panel Bayar).
+        $kasir = \Illuminate\Support\Facades\Blade::render("@extends('layouts.pos') @section('title', 'Kasir') @section('content') isi @endsection");
+        $this->assertStringContainsString("new CustomEvent('buka-bantuan')", $kasir);
+        $this->assertStringContainsString('bantuanStaf(', $kasir);
+        $this->assertStringNotContainsString('aria-label="Bantuan"', $kasir);
 
         Http::fake(['api.groq.com/*' => Http::response(['choices' => [['message' => ['content' => 'Buka menu SPP.']]]])]);
         $this->actingAs($staf)->postJson('/bantuan/tanya', ['pertanyaan' => 'cara terbitkan spp bayar?', 'layar' => 'KEPENDIDIKAN › Administrasi › SPP'])

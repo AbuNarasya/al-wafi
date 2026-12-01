@@ -27,7 +27,7 @@
                     @if ($l->berat_terima !== null && (float) $l->berat_terima !== (float) $l->berat)<span class="text-xs text-gray-500">(saat diterima {{ $l->berat_terima }} kg)</span>@endif</p>
                 <div class="mt-2 flex flex-wrap gap-3 text-sm">
                     <a href="{{ route('laundry.label', $l->id) }}?cetak=1" target="_blank" class="text-brand hover:underline">Cetak label kantong</a>
-                    @if ($l->status === 'diterima' && $bolehUbah)<a href="{{ route('laundry.periksa', $l->id) }}" class="font-semibold text-brand hover:underline">Periksa sekarang (timbang ulang)</a>@endif
+                    @if ($l->status === 'diterima' && $bolehUbah && \App\Support\TahapLaundry::boleh('pemeriksaan'))<a href="{{ route('laundry.periksa', $l->id) }}" class="font-semibold text-brand hover:underline">Periksa sekarang (timbang ulang)</a>@endif
                 </div>
                 @if ($l->catatan)<p class="mt-1 text-gray-600">Catatan: {{ $l->catatan }}</p>@endif
 

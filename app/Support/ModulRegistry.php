@@ -164,6 +164,11 @@ final class ModulRegistry
         // proses & menyerahkan, hapus = membatalkan kantong yang masih Diterima.
         ['kode' => 'laundry-ikhwan', 'nama' => 'Laundry Ikhwan (terima, proses, serahkan — santri putra)', 'grup' => 'LAUNDRY'],
         ['kode' => 'laundry-akhwat', 'nama' => 'Laundry Akhwat (terima, proses, serahkan — santri putri)', 'grup' => 'LAUNDRY'],
+        // Hak per TAHAP (1 Des 2026, App\Support\TahapLaundry): menyertai hak bagian di atas; centang Lihat.
+        ['kode' => 'laundry-tahap-penerimaan', 'nama' => 'Laundry · Tahap Penerimaan (terima cucian, serahkan ke tim pemeriksaan — centang Lihat)', 'grup' => 'LAUNDRY'],
+        ['kode' => 'laundry-tahap-pemeriksaan', 'nama' => 'Laundry · Tahap Pemeriksaan (meja pemeriksaan, konfirmasi serah terima dari penerimaan — centang Lihat)', 'grup' => 'LAUNDRY'],
+        ['kode' => 'laundry-tahap-proses', 'nama' => 'Laundry · Tahap Proses (Diproses → Selesai, serahkan ke tim penyerahan — centang Lihat)', 'grup' => 'LAUNDRY'],
+        ['kode' => 'laundry-tahap-penyerahan', 'nama' => 'Laundry · Tahap Penyerahan (serahkan ke santri, konfirmasi serah terima dari tim proses — centang Lihat)', 'grup' => 'LAUNDRY'],
         // Dashboard: grafik & angka 12 bulan, termasuk nilai tagihan — hak sendiri, bukan ikut papan.
         ['kode' => 'laundry-dashboard', 'nama' => 'Laundry — Dashboard (pemakaian & tagihan 12 bulan)', 'grup' => 'LAUNDRY'],
         ['kode' => 'laundry-izin', 'nama' => 'Laundry — Izin mengambil cucian tertahan (mendesak, centang Ubah)', 'grup' => 'LAUNDRY'],

@@ -8,6 +8,7 @@ use App\Models\SerahTerimaLaundry;
 use App\Services\Modules\SerahTerimaLaundryService;
 use App\Support\Akses;
 use App\Support\BagianLaundry;
+use App\Support\TahapLaundry;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -33,9 +34,14 @@ class SerahTerimaLaundryController extends Controller
     {
         $d = $request->validate(['arah' => ['required', Rule::in(array_keys(SerahTerimaLaundry::ARAH))], 'id' => ['required', 'array', 'min:1', 'max:300'],
             'id.*' => ['integer'], 'catatan' => ['nullable', 'string', 'max:1000']], ['id.required' => 'Pilih minimal satu kantong.']);
+        // Hak tahap (1 Des 2026): ke tim pemeriksaan diserahkan petugas Penerimaan, ke tim penyerahan oleh petugas Proses.
+        $tahap = TahapLaundry::ARAH[$d['arah']]['penyerah'];
+        if (! TahapLaundry::boleh($tahap)) {
+            return back()->with('error', TahapLaundry::pesanTolak($tahap));
+        }
         try {
             foreach (Laundry::with('santri')->whereIn('id', $d['id'])->get() as $l) {
-                BagianLaundry::pastikan($l->santri, 'ubah');
+                BagianLaundry::pastikan($l->santri, TahapLaundry::aksiBagian($tahap));
             }
             $st = $this->svc->buat($d['arah'], $d['id'], $d['catatan'] ?? null, $request->user()->id_pengguna);
         } catch (AppException $e) {
@@ -54,7 +60,7 @@ class SerahTerimaLaundryController extends Controller
 
         return view('laundry.serah-terima.show', [
             'st' => $serahTerima,
-            'bisaTerima' => $serahTerima->status === 'menunggu' && Akses::boleh(BagianLaundry::BAGIAN[$serahTerima->bagian]['modul'], 'ubah')
+            'bisaTerima' => $serahTerima->status === 'menunggu' && $this->bolehTerima($serahTerima)
                 && ($user->is_admin || (int) $serahTerima->dibuat_oleh !== $user->id_pengguna),
             'bisaBatal' => $serahTerima->status === 'menunggu' && ($user->is_admin || (int) $serahTerima->dibuat_oleh === $user->id_pengguna),
         ]);
@@ -62,7 +68,12 @@ class SerahTerimaLaundryController extends Controller
 
     public function terima(Request $request, SerahTerimaLaundry $serahTerima): RedirectResponse
     {
-        $this->pastikanBagian($serahTerima, 'ubah');
+        $this->pastikanBagian($serahTerima, 'lihat');
+        if (! $this->bolehTerima($serahTerima)) {
+            $tahap = TahapLaundry::ARAH[$serahTerima->arah]['penerima'] ?? null;
+
+            return back()->with('error', $tahap ? TahapLaundry::pesanTolak($tahap) : 'Serah terima jenis lama ini tidak bisa dikonfirmasi lagi.');
+        }
         $d = $request->validate(['id' => ['nullable', 'array'], 'id.*' => ['integer'], 'catatan_terima' => ['nullable', 'string', 'max:1000']]);
         try {
             $h = $this->svc->putuskan($serahTerima, $d['id'] ?? [], $d['catatan_terima'] ?? null, $request->user()->id_pengguna, (bool) $request->user()->is_admin);
@@ -76,7 +87,8 @@ class SerahTerimaLaundryController extends Controller
 
     public function batal(Request $request, SerahTerimaLaundry $serahTerima): RedirectResponse
     {
-        $this->pastikanBagian($serahTerima, 'ubah');
+        // Hanya penyerahnya (dijaga service) — cukup hak lihat bagiannya; penyerah penerimaan hanya punya hak Buat.
+        $this->pastikanBagian($serahTerima, 'lihat');
         try {
             $this->svc->batalkan($serahTerima, $request->user()->id_pengguna, (bool) $request->user()->is_admin);
         } catch (AppException $e) {
@@ -93,6 +105,15 @@ class SerahTerimaLaundryController extends Controller
         $serahTerima->load(['detail.laundry.santri:id,nama,nis', 'detail.laundry.item', 'pembuat:id_pengguna,nama', 'pemutus:id_pengguna,nama']);
 
         return view('laundry.serah-terima.cetak', ['st' => $serahTerima]);
+    }
+
+    /** Mengonfirmasi = tahap tujuan arahnya (Pemeriksaan / Penyerahan) + hak Ubah bagiannya. */
+    private function bolehTerima(SerahTerimaLaundry $st): bool
+    {
+        $tahap = TahapLaundry::ARAH[$st->arah]['penerima'] ?? null;
+
+        return $tahap !== null && TahapLaundry::boleh($tahap)
+            && Akses::boleh(BagianLaundry::BAGIAN[$st->bagian]['modul'], TahapLaundry::aksiBagian($tahap));
     }
 
     private function pastikanBagian(SerahTerimaLaundry $st, string $aksi): void
