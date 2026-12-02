@@ -136,6 +136,10 @@
             const s = L / 576, k = document.createElement('canvas'); k.width = L; k.height = 3000;
             const g = k.getContext('2d'), px = (n) => Math.round(n * s), kiri = px(10), kanan = L - px(10);
             g.fillStyle = '#fff'; g.fillRect(0, 0, L, k.height); g.fillStyle = '#000'; g.strokeStyle = '#000';
+            // Garis titik-titik dari kotak HITAM PEKAT yang pas di petak piksel (2 Des 2026): garis 1 px berantialias jadi
+            // abu-abu dan hilang saat diubah ke hitam-putih — dulu pemisah baris & kolom Catatan khusus tak tercetak.
+            const titikDatar = (x1, y0, x2, tebal = 2) => { y0 = Math.round(y0); for (let x = Math.round(x1); x < x2; x += 7) g.fillRect(x, y0, Math.min(4, x2 - x), tebal); };
+            const titikTegak = (x0, y1, y2) => { x0 = Math.round(x0); for (let yy = Math.round(y1); yy < y2; yy += 7) g.fillRect(x0, yy, 2, Math.min(4, y2 - yy)); };
             const huruf = (uk, tebal) => { g.font = `${tebal ? 'bold ' : ''}${px(uk)}px Arial, Roboto, sans-serif`; };
             // Huruf mengecil sampai muat satu baris (nomor & nama panjang).
             const pas = (t, uk, tebal, lebar) => { let u = uk; huruf(u, tebal); while (u > 14 && g.measureText(t).width > lebar) { u -= 2; huruf(u, tebal); } return u; };
@@ -162,9 +166,8 @@
             g.fillText(D.diterima, L / 2, y); y += px(36);
             g.textAlign = 'left'; huruf(24, false); g.fillText('Kode :', kiri, y);
             const xk = kiri + g.measureText('Kode : ').width;
-            g.setLineDash([px(3), px(4)]); g.lineWidth = Math.max(2, px(2));
-            g.beginPath(); g.moveTo(xk, y + px(26)); g.lineTo(kanan, y + px(26)); g.stroke(); y += px(40);
-            g.beginPath(); g.moveTo(kiri, y); g.lineTo(kanan, y); g.stroke(); g.setLineDash([]); y += px(10);
+            titikDatar(xk, y + px(26), kanan); y += px(40);
+            titikDatar(kiri, y, kanan); y += px(10);
 
             if (D.item.length) {
                 g.textAlign = 'center'; huruf(22, true); g.fillText(D.judul, L / 2, y); y += px(32);
@@ -175,9 +178,8 @@
                     huruf(24, true); g.textAlign = 'right'; g.fillText(String(it.n), xJml, y + px(4));
                     huruf(24, false); g.textAlign = 'left'; baris.forEach((b, i) => g.fillText(b, xJml + px(10), y + px(4) + i * px(28)));
                     g.lineWidth = Math.max(2, px(2)); g.strokeRect(xCek, y + px(6), px(22), px(22));
-                    g.setLineDash([px(2), px(3)]); g.lineWidth = 1;
-                    g.beginPath(); g.moveTo(xCat, y); g.lineTo(xCat, y + tinggi); g.stroke();
-                    g.beginPath(); g.moveTo(kiri, y + tinggi); g.lineTo(kanan, y + tinggi); g.stroke(); g.setLineDash([]);
+                    titikTegak(xCat, y, y + tinggi);
+                    titikDatar(kiri, y + tinggi - 1, kanan);
                     y += tinggi;
                 }
                 y += px(8); huruf(24, true); g.textAlign = 'left'; g.fillText('Total', kiri, y);
