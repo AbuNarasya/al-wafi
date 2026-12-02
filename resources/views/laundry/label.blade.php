@@ -36,7 +36,10 @@
         .daftar .total { font-size: 11pt; font-weight: 700; margin-top: 1.5mm; display: flex; justify-content: space-between; }
         .daftar .kosong { font-size: 10pt; text-align: center; font-style: italic; }
         .daftar td .warna { font-size: 9pt; }
-        .lanjut { display: inline-block; margin-left: 8px; }
+        /* Tombol layar sentuh (2 Des 2026): dulu tombol polos 83×21 px — sulit diketuk di tablet. */
+        .alat .tombol { display: inline-block; padding: 12px 22px; border-radius: 10px; border: 0; background: #1e3a8a; color: #fff;
+            font-size: 17px; font-weight: 700; text-decoration: none; cursor: pointer; }
+        .lanjut { display: inline-block; margin: 8px 0 0 4px; padding: 10px 4px; font-size: 16px; color: #1e3a8a; }
         .petugas { margin-top: 2mm; font-size: 9pt; text-align: left; }
         .catatan-kantong { margin-top: 2mm; border: 1px solid #000; padding: 1mm 1.5mm; font-size: 10pt; text-align: left; white-space: pre-line; }
         .catatan-kantong b { display: block; font-size: 8pt; }
@@ -45,7 +48,9 @@
     </style>
 </head>
 <body>
-    <div class="alat"><button type="button" onclick="window.print()">Cetak label</button>
+    {{-- "Cetak label" memuat ULANG halaman dengan ?cetak=1 (2 Des 2026): Chrome Android diam-diam mengabaikan dialog cetak
+         yang dipanggil berulang dari halaman yang sama (sesudah dialog otomatis ditutup), sehingga tombol terasa mati. --}}
+    <div class="alat"><a class="tombol" href="{{ request()->fullUrlWithQuery(['cetak' => 1, 'ulang' => now()->timestamp]) }}">Cetak label</a>
         {{-- Datang dari "Sekalian periksa & cetak label" di penerimaan (1 Des 2026). --}}
         @if (request()->boolean('lanjut'))
             <a href="{{ route('laundry.terima') }}" class="lanjut">&larr; Terima cucian berikutnya</a>
