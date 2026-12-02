@@ -44,6 +44,13 @@
         .catatan-kantong { margin-top: 2mm; border: 1px solid #000; padding: 1mm 1.5mm; font-size: 10pt; text-align: left; white-space: pre-line; }
         .catatan-kantong b { display: block; font-size: 8pt; }
         .alat { margin: 12px; font-size: 14px; }
+        /* Cetak langsung ke printer USB (2 Des 2026). */
+        [hidden] { display: none !important; }   /* .tombol ber-display sendiri — tanpa ini atribut hidden tak berlaku */
+        .alat .tombol.usb { background: #047857; margin-left: 6px; }
+        .alat .usb-atur { margin-top: 8px; font-size: 13px; color: #374151; }
+        .alat .usb-atur summary { cursor: pointer; color: #1e3a8a; padding: 6px 0; }
+        .alat .usb-atur select, .alat .usb-atur button { font-size: 14px; padding: 6px 8px; margin: 4px 6px 4px 0; }
+        .alat .pesan-usb { margin-top: 8px; font-size: 14px; font-weight: 700; }
         @media print { .alat { display: none; } }
     </style>
 </head>
@@ -52,9 +59,20 @@
          yang dipanggil berulang dari halaman yang sama (sesudah dialog otomatis ditutup), sehingga tombol terasa mati. --}}
     <div class="alat"><a class="tombol" href="{{ request()->fullUrlWithQuery(['cetak' => 1, 'ulang' => now()->timestamp]) }}">Cetak label</a>
         {{-- Datang dari "Sekalian periksa & cetak label" di penerimaan (1 Des 2026). --}}
+        {{-- Cetak LANGSUNG ke printer USB (WebUSB, 2 Des 2026): label digambar ulang di kanvas lalu dikirim sebagai gambar.
+             Tombol & pengaturan hanya tampil di peramban yang mendukung (Chrome / aplikasi ERP terpasang di Android). --}}
+        <button type="button" class="tombol usb" id="usbCetak" hidden>Cetak langsung (USB)</button>
         @if (request()->boolean('lanjut'))
             <a href="{{ route('laundry.terima') }}" class="lanjut">&larr; Terima cucian berikutnya</a>
         @endif
+        <div class="pesan-usb" id="usbPesan" hidden></div>
+        <details class="usb-atur" id="usbAtur" hidden>
+            <summary>Pengaturan printer USB — <span id="usbStatus">belum tersambung</span></summary>
+            <button type="button" id="usbSambung">Sambungkan printer USB</button>
+            <label>Lebar <select id="usbLebar"><option value="512">512 titik (printer 80 mm umum)</option><option value="576">576 titik</option><option value="384">384 titik (58 mm)</option></select></label>
+            <label>Cara <select id="usbCara"><option value="potong">A · per potongan</option><option value="utuh">B · sekaligus</option><option value="lama">C · cara lama</option></select></label>
+            <label><input type="checkbox" id="usbPotong"> Potong kertas</label>
+        </details>
     </div>
     <div class="label">
         <span class="bagian">LAUNDRY {{ $akhwat ? 'AKHWAT' : 'IKHWAN' }}</span>
@@ -90,8 +108,142 @@
             <div class="catatan-kantong"><b>CATATAN</b>{{ $l->catatan }}</div>
         @endif
     </div>
-    @if (request()->boolean('cetak'))
-        <script>window.addEventListener('load', () => setTimeout(() => window.print(), 200));</script>
-    @endif
+    @php
+        // Isi label untuk versi gambar (cetak langsung USB) — sama dengan tampilan HTML di atas.
+        $kgTeks = fn ($kg) => rtrim(rtrim(number_format((float) $kg, 2, ',', '.'), '0'), ',');
+        $isiLabel = [
+            'bagian' => 'LAUNDRY '.($akhwat ? 'AKHWAT' : 'IKHWAN'),
+            'nomor' => $l->nomor,
+            'nama' => (string) $s?->nama,
+            'sub' => trim($s?->nis.($s?->kelas ? ' · '.$s->kelas->nama : ($s?->jenjang ? ' · '.$s->jenjang->nama : ''))),
+            'diterima' => 'Diterima '.$l->diterima_pada?->timezone('Asia/Jakarta')->format('d/m/Y H:i').' · '.$kgTeks($l->berat_terima ?? $l->berat).' kg',
+            'judul' => 'DAFTAR CUCIAN'.($l->diperiksa_pada ? ' · '.$kgTeks($l->berat).' kg' : ''),
+            'item' => $l->item->map(fn ($it) => ['n' => (int) $it->jumlah, 'nama' => $it->nama_pakaian.(filled($it->warna) ? ' · '.$it->warna : '')])->values()->all(),
+            'potong' => $l->jumlahPotong(),
+            'kosong' => $l->item->isEmpty() ? 'Daftar cucian diisi di meja Pemeriksaan — cetak ulang label sesudahnya untuk cek packing.' : '',
+            'petugas' => ($penerima || $pemeriksa) ? 'Terima: '.($penerima ?? '—').' · Periksa: '.($pemeriksa ?? '—') : '',
+            'catatan' => (string) $l->catatan,
+        ];
+    @endphp
+    @include('partials.printer-usb-js')
+    <script>
+    (() => {
+        const D = @js($isiLabel), $ = (id) => document.getElementById(id);
+        const otomatis = @js(request()->boolean('cetak'));
+
+        // Label → kanvas selebar kertas printer (skala dari tata letak 576 titik).
+        function gambarLabel(L) {
+            const s = L / 576, k = document.createElement('canvas'); k.width = L; k.height = 3000;
+            const g = k.getContext('2d'), px = (n) => Math.round(n * s), kiri = px(10), kanan = L - px(10);
+            g.fillStyle = '#fff'; g.fillRect(0, 0, L, k.height); g.fillStyle = '#000'; g.strokeStyle = '#000';
+            const huruf = (uk, tebal) => { g.font = `${tebal ? 'bold ' : ''}${px(uk)}px Arial, Roboto, sans-serif`; };
+            // Huruf mengecil sampai muat satu baris (nomor & nama panjang).
+            const pas = (t, uk, tebal, lebar) => { let u = uk; huruf(u, tebal); while (u > 14 && g.measureText(t).width > lebar) { u -= 2; huruf(u, tebal); } return u; };
+            const bungkus = (t, lebar) => {
+                const hasil = [];
+                for (const par of String(t).split('\n')) {
+                    let baris = '';
+                    for (const kata of par.split(' ')) {
+                        const coba = baris ? baris + ' ' + kata : kata;
+                        if (g.measureText(coba).width > lebar && baris) { hasil.push(baris); baris = kata; } else baris = coba;
+                    }
+                    hasil.push(baris);
+                }
+                return hasil;
+            };
+            let y = px(6);
+            g.textAlign = 'center'; g.textBaseline = 'top';
+            huruf(22, true); const wb = g.measureText(D.bagian).width + px(24);
+            g.lineWidth = Math.max(2, px(2)); g.strokeRect((L - wb) / 2, y, wb, px(32)); g.fillText(D.bagian, L / 2, y + px(5)); y += px(40);
+            const uN = pas(D.nomor, 60, true, kanan - kiri); g.fillText(D.nomor, L / 2, y); y += px(uN + 6);
+            const uM = pas(D.nama, 38, true, kanan - kiri); g.fillText(D.nama, L / 2, y); y += px(uM + 8);
+            huruf(22, false);
+            if (D.sub) { g.fillText(D.sub, L / 2, y); y += px(28); }
+            g.fillText(D.diterima, L / 2, y); y += px(36);
+            g.textAlign = 'left'; huruf(24, false); g.fillText('Kode :', kiri, y);
+            const xk = kiri + g.measureText('Kode : ').width;
+            g.setLineDash([px(3), px(4)]); g.lineWidth = Math.max(2, px(2));
+            g.beginPath(); g.moveTo(xk, y + px(26)); g.lineTo(kanan, y + px(26)); g.stroke(); y += px(40);
+            g.beginPath(); g.moveTo(kiri, y); g.lineTo(kanan, y); g.stroke(); g.setLineDash([]); y += px(10);
+
+            if (D.item.length) {
+                g.textAlign = 'center'; huruf(22, true); g.fillText(D.judul, L / 2, y); y += px(32);
+                const xJml = kiri + px(44), xCek = kanan - px(168), xCat = kanan - px(128);
+                g.textAlign = 'left'; huruf(15, true); g.fillText('Cek', xCek - px(4), y); g.fillText('Catatan khusus', xCat + px(6), y); y += px(22);
+                for (const it of D.item) {
+                    huruf(24, false); const baris = bungkus(it.nama, xCek - xJml - px(14)); const tinggi = Math.max(1, baris.length) * px(28) + px(8);
+                    huruf(24, true); g.textAlign = 'right'; g.fillText(String(it.n), xJml, y + px(4));
+                    huruf(24, false); g.textAlign = 'left'; baris.forEach((b, i) => g.fillText(b, xJml + px(10), y + px(4) + i * px(28)));
+                    g.lineWidth = Math.max(2, px(2)); g.strokeRect(xCek, y + px(6), px(22), px(22));
+                    g.setLineDash([px(2), px(3)]); g.lineWidth = 1;
+                    g.beginPath(); g.moveTo(xCat, y); g.lineTo(xCat, y + tinggi); g.stroke();
+                    g.beginPath(); g.moveTo(kiri, y + tinggi); g.lineTo(kanan, y + tinggi); g.stroke(); g.setLineDash([]);
+                    y += tinggi;
+                }
+                y += px(8); huruf(24, true); g.textAlign = 'left'; g.fillText('Total', kiri, y);
+                g.textAlign = 'right'; g.fillText(D.potong + ' potong', kanan, y); y += px(36);
+            } else {
+                g.textAlign = 'center'; huruf(20, false); g.font = 'italic ' + g.font;
+                for (const b of bungkus(D.kosong, kanan - kiri)) { g.fillText(b, L / 2, y); y += px(26); }
+                y += px(6);
+            }
+            g.textAlign = 'left';
+            if (D.petugas) { huruf(20, false); for (const b of bungkus(D.petugas, kanan - kiri)) { g.fillText(b, kiri, y); y += px(26); } y += px(4); }
+            if (D.catatan) {
+                huruf(22, false); const baris = bungkus(D.catatan, kanan - kiri - px(16)); const tinggi = px(30) + baris.length * px(28) + px(8);
+                g.lineWidth = Math.max(2, px(2)); g.strokeRect(kiri, y, kanan - kiri, tinggi);
+                huruf(16, true); g.fillText('CATATAN', kiri + px(8), y + px(6));
+                huruf(22, false); baris.forEach((b, i) => g.fillText(b, kiri + px(8), y + px(30) + i * px(28)));
+                y += tinggi + px(6);
+            }
+            // Potong kanvas setinggi isi (kelipatan 8).
+            const T = Math.ceil((y + px(10)) / 8) * 8, h = document.createElement('canvas'); h.width = L; h.height = T;
+            h.getContext('2d').drawImage(k, 0, 0); return h;
+        }
+
+        window.gambarLabelLaundry = gambarLabel;   // untuk pratinjau/diagnosis dari konsol
+        const P = window.PrinterUsb;
+        const pesan =(t, ok) => { $('usbPesan').hidden = false; $('usbPesan').textContent = t; $('usbPesan').style.color = ok ? '#047857' : '#b91c1c'; };
+        const status = () => { $('usbStatus').textContent = P.nama() ? 'tersambung: ' + P.nama() : 'belum tersambung'; };
+        async function cetakUsb() {
+            $('usbCetak').disabled = true;
+            try {
+                await P.cetakKanvas(gambarLabel(P.setelan().lebar));
+                pesan('Tercetak ke printer USB.', true);
+                return true;
+            } catch (e) {
+                pesan('Gagal cetak USB: ' + e.message, false);
+                return false;
+            } finally { $('usbCetak').disabled = false; status(); }
+        }
+
+        if (! P.dukung) {
+            // Peramban tanpa WebUSB: perilaku lama (dialog cetak).
+            if (otomatis) window.addEventListener('load', () => setTimeout(() => window.print(), 200));
+            return;
+        }
+        $('usbAtur').hidden = false;
+        const st = P.setelan();
+        $('usbLebar').value = st.lebar; $('usbCara').value = st.cara; $('usbPotong').checked = st.potong;
+        $('usbLebar').onchange = () => P.simpanSetelan({ lebar: parseInt($('usbLebar').value, 10) });
+        $('usbCara').onchange = () => P.simpanSetelan({ cara: $('usbCara').value });
+        $('usbPotong').onchange = () => P.simpanSetelan({ potong: $('usbPotong').checked });
+        $('usbSambung').onclick = async () => {
+            try { await P.sambungkan(); $('usbCetak').hidden = false; pesan('Printer USB tersambung.', true); }
+            catch (e) { pesan(e.name === 'NotFoundError' ? 'Tidak ada printer yang dipilih — periksa kabel OTG & printer menyala.' : 'Gagal menyambung: ' + e.message, false); }
+            status();
+        };
+        $('usbCetak').onclick = cetakUsb;
+
+        // Printer USB yang pernah diizinkan: tombol tampil; ?cetak=1 langsung dicetak ke USB, gagal → dialog cetak biasa.
+        P.siap().then(async (ok) => {
+            status();
+            $('usbCetak').hidden = ! ok;
+            if (! otomatis) return;
+            if (ok && await cetakUsb()) return;
+            setTimeout(() => window.print(), 200);
+        });
+    })();
+    </script>
 </body>
 </html>

@@ -342,7 +342,10 @@ class LaundryTest extends TestCase
         // Label: daftar cucian berwarna, nama penerima = pemeriksa, tombol lanjut terima.
         $this->actingAs($this->petugas)->get(route('laundry.label', $l->id).'?lanjut=1')->assertOk()
             ->assertSeeInOrder(['Gamis', '· Hitam', 'Gamis', '· putih', 'Handuk'])->assertSee('Terima: Petugas Laundry · Periksa: Petugas Laundry')
-            ->assertSee('Terima cucian berikutnya');
+            ->assertSee('Terima cucian berikutnya')
+            // Cetak langsung USB (2 Des 2026): tombol, pengaturan, modul WebUSB, dan isi label versi gambar (dengan warna).
+            ->assertSee('Cetak langsung (USB)')->assertSee('Pengaturan printer USB')->assertSee('window.PrinterUsb', false)
+            ->assertSee('Gamis · Hitam', false);
         $this->actingAs($this->petugas)->get(route('laundry.show', $l->id))->assertOk()->assertSee('· Hitam');
 
         // Tanpa Tahap Pemeriksaan: pilihan tak tampil & ditolak bila dipaksa.
