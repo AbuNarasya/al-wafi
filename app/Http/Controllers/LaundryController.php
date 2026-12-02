@@ -301,11 +301,64 @@ class LaundryController extends Controller
     {
         $this->pastikanBagian($laundry, 'lihat');
 
-        // Nama penerima & pemeriksa dicetak di label (1 Des 2026, permintaan user — langkah lain tidak).
-        $nama = \App\Models\User::whereIn('id_pengguna', array_filter([$laundry->diterima_oleh, $laundry->diperiksa_oleh]))->pluck('nama', 'id_pengguna');
+        return view('laundry.label', ['label' => $this->dataLabel(collect([$laundry])), 'massal' => false]);
+    }
 
-        return view('laundry.label', ['l' => $laundry->load(['santri.kelas', 'santri.jenjang', 'item']),
-            'penerima' => $nama[$laundry->diterima_oleh] ?? null, 'pemeriksa' => $nama[$laundry->diperiksa_oleh] ?? null]);
+    /** Batas satu kali cetak massal — tablet menggambar tiap label & printer struk mengantre (2 Des 2026). */
+    public const LABEL_MASSAL_MAKS = 50;
+
+    /**
+     * Cetak label MASSAL dari papan (2 Des 2026, permintaan user): kantong yang dicentang di mode "Pilih untuk cetak
+     * label". Hanya mencetak — tak mengubah data. Urutan mengikuti pilihan; kantong di luar bagian petugas → 403.
+     */
+    public function labelMassal(Request $request): View
+    {
+        $ids = $request->validate(['id' => ['required', 'array', 'min:1', 'max:'.self::LABEL_MASSAL_MAKS], 'id.*' => ['integer']],
+            ['id.max' => 'Paling banyak '.self::LABEL_MASSAL_MAKS.' label sekali cetak.', 'id.required' => 'Pilih kantong yang labelnya dicetak.'])['id'];
+        $urut = array_flip(array_values(array_unique(array_map('intval', $ids))));
+        $kantong = Laundry::whereIn('id', array_keys($urut))->get()->sortBy(fn ($l) => $urut[$l->id])->values();
+        abort_if($kantong->isEmpty(), 404, 'Kantong tidak ditemukan.');
+        foreach ($kantong as $l) {
+            $this->pastikanBagian($l, 'lihat');
+        }
+
+        return view('laundry.label', ['label' => $this->dataLabel($kantong), 'massal' => true]);
+    }
+
+    /**
+     * Isi tiap label: model + nama penerima/pemeriksa (dicetak di label, 1 Des 2026) + bagian + isi versi gambar
+     * (cetak langsung USB) yang SAMA dengan tampilan HTML-nya.
+     *
+     * @param  \Illuminate\Support\Collection<int,Laundry>  $kantong
+     * @return list<array{l:Laundry, penerima:?string, pemeriksa:?string, akhwat:bool, isi:array<string,mixed>}>
+     */
+    private function dataLabel(\Illuminate\Support\Collection $kantong): array
+    {
+        $kantong = (new \Illuminate\Database\Eloquent\Collection($kantong->values()->all()))->load(['santri.kelas', 'santri.jenjang', 'item']);
+        $nama = \App\Models\User::whereIn('id_pengguna', $kantong->flatMap(fn ($l) => [$l->diterima_oleh, $l->diperiksa_oleh])->filter()->unique())
+            ->pluck('nama', 'id_pengguna');
+        $kg = fn ($v) => rtrim(rtrim(number_format((float) $v, 2, ',', '.'), '0'), ',');
+
+        return $kantong->map(function (Laundry $l) use ($nama, $kg) {
+            $s = $l->santri;
+            $akhwat = BagianLaundry::dariJk($s?->jenis_kelamin) === 'akhwat';
+            $penerima = $nama[$l->diterima_oleh] ?? null;
+            $pemeriksa = $nama[$l->diperiksa_oleh] ?? null;
+
+            return ['l' => $l, 'penerima' => $penerima, 'pemeriksa' => $pemeriksa, 'akhwat' => $akhwat, 'isi' => [
+                'bagian' => 'LAUNDRY '.($akhwat ? 'AKHWAT' : 'IKHWAN'),
+                'nomor' => $l->nomor,
+                'nama' => (string) $s?->nama,
+                'sub' => trim($s?->nis.($s?->kelas ? ' · '.$s->kelas->nama : ($s?->jenjang ? ' · '.$s->jenjang->nama : ''))),
+                'diterima' => 'Diterima '.$l->diterima_pada?->timezone('Asia/Jakarta')->format('d/m/Y H:i').' · '.$kg($l->berat_terima ?? $l->berat).' kg',
+                'judul' => 'DAFTAR CUCIAN'.($l->diperiksa_pada ? ' · '.$kg($l->berat).' kg' : ''),
+                'item' => $l->item->map(fn ($it) => ['n' => (int) $it->jumlah, 'nama' => $it->nama_pakaian.(filled($it->warna) ? ' · '.$it->warna : '')])->values()->all(),
+                'potong' => $l->jumlahPotong(),
+                'kosong' => $l->item->isEmpty() ? 'Daftar cucian diisi di meja Pemeriksaan — cetak ulang label sesudahnya untuk cek packing.' : '',
+                'petugas' => ($penerima || $pemeriksa) ? 'Terima: '.($penerima ?? '—').' · Periksa: '.($pemeriksa ?? '—') : '',
+                'catatan' => (string) $l->catatan,
+            ]];
+        })->all();
     }
 
     /** @return \Illuminate\Support\Collection<int,JenisPakaianLaundry> */

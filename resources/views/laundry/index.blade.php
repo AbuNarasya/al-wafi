@@ -39,8 +39,38 @@
     <p class="mt-2 text-xs text-gray-500">Diserahkan hari ini: <b>{{ $diserahkanHariIni }}</b> kantong.
         Kantong yang Selesai diserahkan lewat <b>Serahkan cucian</b> (tap kartu santri &amp; cocokkan pakaian).</p>
 
+    {{-- CETAK LABEL MASSAL (2 Des 2026, permintaan user): mode pilih → centang khusus cetak di SETIAP kartu (terpisah dari
+         centang memajukan status), "Pilih semua" = semua kartu yang tampil (ikut kotak cari kolom), lalu Cetak label (N).
+         Hanya mencetak — siapa pun yang bisa melihat papan. --}}
+    @php $maksCetak = \App\Http\Controllers\LaundryController::LABEL_MASSAL_MAKS; @endphp
+    <div x-data="{ modeCetak: false, cetak: [], maks: @js($maksCetak), dasar: @js(route('laundry.label_massal')),
+                  tampil() { return [...this.$root.querySelectorAll('[data-cetak]')].filter(el => el.style.display !== 'none').map(el => Number(el.dataset.cetak)); },
+                  pilihSemua() { this.cetak = this.tampil(); },
+                  get url() { return this.dasar + '?' + this.cetak.map(i => 'id[]=' + i).join('&') + '&cetak=1'; } }">
+    <div class="mt-4 flex flex-wrap items-center gap-2 text-sm">
+        <button type="button" @click="modeCetak = ! modeCetak; if (! modeCetak) cetak = []"
+                class="rounded-lg border border-gray-300 bg-white px-3 py-2 font-semibold text-gray-700 hover:bg-gray-50"
+                x-text="modeCetak ? 'Batal pilih' : 'Pilih untuk cetak label'">Pilih untuk cetak label</button>
+        <template x-if="modeCetak">
+            <div class="flex flex-wrap items-center gap-2">
+                <button type="button" @click="pilihSemua()" class="rounded-lg border border-brand px-3 py-2 font-semibold text-brand hover:bg-brand-soft">Pilih semua</button>
+                <button type="button" @click="cetak = []" x-show="cetak.length" class="px-2 py-2 text-gray-500 hover:text-red-600">Kosongkan</button>
+                <span class="text-xs text-gray-500">Centang kartu yang labelnya dicetak (maks. {{ $maksCetak }}).</span>
+            </div>
+        </template>
+    </div>
+    {{-- Bilah cetak menempel di bawah layar selama mode pilih. --}}
+    <div x-show="modeCetak" x-cloak class="fixed inset-x-0 bottom-0 z-30 border-t border-gray-200 bg-white/95 px-4 py-3 shadow-lg backdrop-blur">
+        <div class="mx-auto flex max-w-3xl items-center justify-between gap-3">
+            <p class="text-sm text-gray-700"><b x-text="cetak.length"></b> kantong dipilih
+                <span x-show="cetak.length > maks" class="font-semibold text-red-600">— paling banyak {{ $maksCetak }} sekali cetak</span></p>
+            <a :href="url" :class="(cetak.length === 0 || cetak.length > maks) ? 'pointer-events-none opacity-40' : ''"
+               class="rounded-lg bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-emerald-700">Cetak label (<span x-text="cetak.length"></span>)</a>
+        </div>
+    </div>
+
     {{-- Empat kolom (paket 1): Diterima → (meja pemeriksaan) → Diperiksa → Diproses → Selesai. --}}
-    <div class="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+    <div class="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-4" :class="modeCetak ? 'pb-20' : ''">
         @foreach ($kolom as $status => $daftar)
             @php
                 // Kolom Diterima digerakkan tahap Penerimaan; Diperiksa, Diproses, Selesai oleh tahap Proses (1 Des 2026).
@@ -77,9 +107,13 @@
                 @endif
                 <div class="max-h-[60vh] flex-1 space-y-2 overflow-y-auto p-3">
                     @forelse ($daftar as $l)
-                        <div class="rounded-lg bg-white p-3 text-sm ring-1 ring-gray-200" data-cari="{{ $teksCari($l) }}" x-show="cocok($el.dataset.cari)">
+                        <div class="rounded-lg bg-white p-3 text-sm ring-1 ring-gray-200" data-cari="{{ $teksCari($l) }}" data-cetak="{{ $l->id }}" x-show="cocok($el.dataset.cari)"
+                             :class="modeCetak && cetak.includes({{ $l->id }}) ? 'ring-2 ring-emerald-500' : ''">
                             <div class="flex items-start gap-2">
-                                @if ($bisaMaju)<input type="checkbox" name="id[]" value="{{ $l->id }}" x-model.number="pilih" @disabled(! $bisaPilih($l)) class="mt-0.5 rounded border-gray-300 disabled:opacity-30">@endif
+                                {{-- Centang CETAK (mode pilih) menggantikan centang memajukan selama mode itu — tanpa `name`, tak ikut terkirim. --}}
+                                <input type="checkbox" x-show="modeCetak" x-cloak :value="{{ $l->id }}" x-model.number="cetak" aria-label="Pilih untuk cetak label"
+                                       class="mt-0.5 h-5 w-5 rounded border-emerald-500 text-emerald-600">
+                                @if ($bisaMaju)<input type="checkbox" name="id[]" value="{{ $l->id }}" x-model.number="pilih" x-show="! modeCetak" @disabled(! $bisaPilih($l)) class="mt-0.5 rounded border-gray-300 disabled:opacity-30">@endif
                                 <a href="{{ route('laundry.show', $l->id) }}" class="min-w-0 flex-1 hover:underline">
                                     <p class="truncate font-medium text-gray-900">{{ $l->santri?->nama }}</p>
                                     <p class="text-xs text-gray-500">{{ $l->santri?->kelas?->nama ?? $l->santri?->nis }} · {{ $l->nomor }}</p>
@@ -112,5 +146,6 @@
                 @endif
             </form>
         @endforeach
+    </div>
     </div>
 @endsection

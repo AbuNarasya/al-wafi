@@ -968,6 +968,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/serahkan', 'serahkan')->name('serahkan')->middleware(['hakakses:laundry-ikhwan|laundry-akhwat,ubah', $tahap('penyerahan')]);
         Route::post('/serahkan', 'simpanSerahkan')->name('simpan_serahkan')->middleware(['hakakses:laundry-ikhwan|laundry-akhwat,ubah', $tahap('penyerahan')]);
         Route::get('/riwayat', 'riwayat')->name('riwayat')->middleware('hakakses:laundry-ikhwan|laundry-akhwat,lihat');
+        // Cetak label massal dari papan (2 Des 2026) — hanya mencetak; bagian tiap kantong diperiksa di controller.
+        Route::get('/label-massal', 'labelMassal')->name('label_massal')->middleware('hakakses:laundry-ikhwan|laundry-akhwat,lihat');
         // Serah terima antar-tim (30 Nov 2026): penerimaan ↔ tim proses, dua langkah.
         Route::controller(\App\Http\Controllers\SerahTerimaLaundryController::class)->prefix('serah-terima')->name('serah_terima.')->group(function () {
             Route::get('/', 'index')->name('index')->middleware('hakakses:laundry-ikhwan|laundry-akhwat,lihat');

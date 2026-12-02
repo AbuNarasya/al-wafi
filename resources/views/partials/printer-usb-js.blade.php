@@ -21,7 +21,7 @@ window.PrinterUsb = (() => {
         // pakai: tablet ini MEMAKAI printer USB (2 Des 2026) — bila printer terputus, label tak membuka dialog cetak PDF
         // melainkan tombol "Sambungkan ulang & cetak" (izin USB hilang tiap kabel dicabut: printer tanpa nomor seri).
         return { lebar: [384, 512, 576].includes(s.lebar) ? s.lebar : 512, cara: ['potong', 'utuh', 'lama'].includes(s.cara) ? s.cara : 'potong',
-            potong: s.potong !== false, pakai: s.pakai === true };
+            potong: s.potong !== false, pakai: s.pakai === true, pakaiDiatur: typeof s.pakai === 'boolean' };
     }
     function simpanSetelan(baru) {
         try { localStorage.setItem(KUNCI, JSON.stringify({ ...setelan(), ...baru })); } catch (e) {}

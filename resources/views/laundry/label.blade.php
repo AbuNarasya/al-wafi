@@ -1,16 +1,19 @@
 {{-- Label kantong laundry — kertas termal 80 mm sejak 10 Nov 2026 (dulu 58 mm; paket 1, 3 Nov 2026) — ditempel/diikat di kantong sejak diterima sampai diserahkan.
      TANPA QR sejak 10 Nov 2026 (permintaan user): cukup nomor kantong, data santri, dan rincian cucian. Pemeriksaan &
-     penyerahan memakai ketik nomor/nama/NIS dan tombol Cocok manual. ?cetak=1 → dialog cetak terbuka sendiri. --}}
+     penyerahan memakai ketik nomor/nama/NIS dan tombol Cocok manual. ?cetak=1 → langsung dicetak.
+     SATU halaman untuk SATU atau BANYAK label (cetak massal dari papan, 2 Des 2026): `$label` = daftar dari
+     LaundryController::dataLabel(), `$massal` = datang dari papan. Dialog cetak: satu label per halaman kertas. --}}
 @php
-    $s = $l->santri;
-    $akhwat = \App\Support\BagianLaundry::dariJk($s?->jenis_kelamin) === 'akhwat';
+    $pertama = $label[0];
+    $jumlah = count($label);
+    $papan = route('laundry.papan', $pertama['akhwat'] ? 'akhwat' : 'ikhwan');
 @endphp
 <!doctype html>
 <html lang="id">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Label {{ $l->nomor }}</title>
+    <title>{{ $massal ? "Label {$jumlah} kantong" : 'Label '.$pertama['l']->nomor }}</title>
     <style>
         /* Kertas termal 80 mm (10 Nov 2026). Halaman = TEPAT area cetak 72 mm tanpa margin samping (30 Nov 2026):
            halaman 80 mm + margin 4 mm membuat isi bergeser dari tengah di printer ber-area cetak 576 titik (RawBT). */
@@ -18,6 +21,9 @@
         * { box-sizing: border-box; }
         body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #000; background: #fff; }
         .label { width: 72mm; margin: 0 auto; padding: 1mm 2mm; text-align: center; }
+        /* Banyak label: dipisah di layar, satu label per halaman saat dicetak lewat dialog. */
+        .label + .label { margin-top: 6mm; border-top: 2px dashed #999; padding-top: 5mm; }
+        @media print { .label + .label { break-before: page; page-break-before: always; margin-top: 0; border-top: 0; padding-top: 1mm; } }
         .bagian { font-size: 10pt; font-weight: 700; letter-spacing: 1px; border: 1px solid #000; display: inline-block; padding: 0 3mm; }
         .nomor { font-size: 20pt; font-weight: 700; margin-top: 1mm; letter-spacing: .3px; }
         .nama { font-size: 14pt; font-weight: 700; line-height: 1.15; }
@@ -36,19 +42,19 @@
         .daftar .total { font-size: 11pt; font-weight: 700; margin-top: 1.5mm; display: flex; justify-content: space-between; }
         .daftar .kosong { font-size: 10pt; text-align: center; font-style: italic; }
         .daftar td .warna { font-size: 9pt; }
-        /* Tombol layar sentuh (2 Des 2026): dulu tombol polos 83×21 px — sulit diketuk di tablet. */
-        .alat .tombol { display: inline-block; padding: 12px 22px; border-radius: 10px; border: 0; background: #1e3a8a; color: #fff;
-            font-size: 17px; font-weight: 700; text-decoration: none; cursor: pointer; }
-        .lanjut { display: inline-block; margin: 8px 0 0 4px; padding: 10px 4px; font-size: 16px; color: #1e3a8a; }
         .petugas { margin-top: 2mm; font-size: 9pt; text-align: left; }
         .catatan-kantong { margin-top: 2mm; border: 1px solid #000; padding: 1mm 1.5mm; font-size: 10pt; text-align: left; white-space: pre-line; }
         .catatan-kantong b { display: block; font-size: 8pt; }
+        /* Tombol layar sentuh (2 Des 2026): dulu tombol polos 83×21 px — sulit diketuk di tablet. */
         .alat { margin: 12px; font-size: 14px; }
-        /* Cetak langsung ke printer USB (2 Des 2026). */
+        .alat .tombol { display: inline-block; padding: 12px 22px; border-radius: 10px; border: 0; background: #1e3a8a; color: #fff;
+            font-size: 17px; font-weight: 700; text-decoration: none; cursor: pointer; margin: 0 6px 6px 0; }
+        .lanjut { display: inline-block; margin: 8px 0 0 4px; padding: 10px 4px; font-size: 16px; color: #1e3a8a; }
         .alat.navigasi { margin-bottom: 0; font-size: 16px; }
         .alat.navigasi a { display: inline-block; padding: 8px 2px; color: #1e3a8a; text-decoration: none; font-weight: 600; }
         [hidden] { display: none !important; }   /* .tombol ber-display sendiri — tanpa ini atribut hidden tak berlaku */
-        .alat .tombol.usb { background: #047857; margin-left: 6px; }
+        /* Cetak langsung ke printer USB (2 Des 2026). */
+        .alat .tombol.usb { background: #047857; }
         .alat .usb-atur { margin-top: 8px; font-size: 13px; color: #374151; }
         .alat .usb-atur summary { cursor: pointer; color: #1e3a8a; padding: 6px 0; }
         .alat .usb-atur select, .alat .usb-atur button { font-size: 14px; padding: 6px 8px; margin: 4px 6px 4px 0; }
@@ -57,19 +63,23 @@
     </style>
 </head>
 <body>
-    {{-- "Cetak label" memuat ULANG halaman dengan ?cetak=1 (2 Des 2026): Chrome Android diam-diam mengabaikan dialog cetak
-         yang dipanggil berulang dari halaman yang sama (sesudah dialog otomatis ditutup), sehingga tombol terasa mati. --}}
     {{-- Jalan pulang (2 Des 2026): halaman ini tanpa menu, dan aplikasi ERP terpasang tak punya tombol kembali peramban. --}}
-    <div class="alat navigasi"><a href="{{ route('laundry.show', $l->id) }}">&larr; Detail kantong</a> · <a href="{{ route('laundry.index') }}">Papan Laundry</a></div>
-    <div class="alat"><a class="tombol" href="{{ request()->fullUrlWithQuery(['cetak' => 1, 'ulang' => now()->timestamp]) }}">Cetak label</a>
-        {{-- Datang dari "Sekalian periksa & cetak label" di penerimaan (1 Des 2026). --}}
+    <div class="alat navigasi">
+        @unless ($massal)<a href="{{ route('laundry.show', $pertama['l']->id) }}">&larr; Detail kantong</a> · @endunless
+        <a href="{{ $papan }}">{{ $massal ? '← ' : '' }}Papan Laundry</a>
+        @if ($massal) <span style="color:#6b7280;font-weight:400"> · {{ $jumlah }} label</span>@endif
+    </div>
+    {{-- "Cetak" memuat ULANG halaman dengan ?cetak=1 (2 Des 2026): Chrome Android diam-diam mengabaikan dialog cetak
+         yang dipanggil berulang dari halaman yang sama (sesudah dialog otomatis ditutup), sehingga tombol terasa mati. --}}
+    <div class="alat"><a class="tombol" href="{{ request()->fullUrlWithQuery(['cetak' => 1, 'ulang' => now()->timestamp]) }}">{{ $massal ? "Cetak {$jumlah} label" : 'Cetak label' }}</a>
         {{-- Cetak LANGSUNG ke printer USB (WebUSB, 2 Des 2026): label digambar ulang di kanvas lalu dikirim sebagai gambar.
              Tombol & pengaturan hanya tampil di peramban yang mendukung (Chrome / aplikasi ERP terpasang di Android). --}}
-        <button type="button" class="tombol usb" id="usbCetak" hidden>Cetak langsung (USB)</button>
+        <button type="button" class="tombol usb" id="usbCetak" hidden>{{ $massal ? "Cetak {$jumlah} label langsung (USB)" : 'Cetak langsung (USB)' }}</button>
         {{-- Tablet yang memakai printer USB tapi printernya terputus (kabel dicabut → izin USB hilang): satu ketukan
              menyambung ulang lalu langsung mencetak, tanpa membuka Pengaturan (2 Des 2026). --}}
         <button type="button" class="tombol usb" id="usbUlang" hidden>Sambungkan ulang &amp; cetak (USB)</button>
-        @if (request()->boolean('lanjut'))
+        {{-- Datang dari "Sekalian periksa & cetak label" di penerimaan (1 Des 2026). --}}
+        @if (! $massal && request()->boolean('lanjut'))
             <a href="{{ route('laundry.terima') }}" class="lanjut">&larr; Terima cucian berikutnya</a>
         @endif
         <div class="pesan-usb" id="usbPesan" hidden></div>
@@ -82,65 +92,64 @@
             <label><input type="checkbox" id="usbPakai"> Pakai printer USB di tablet ini (bila terputus, tak membuka dialog cetak)</label>
         </details>
     </div>
-    <div class="label">
-        <span class="bagian">LAUNDRY {{ $akhwat ? 'AKHWAT' : 'IKHWAN' }}</span>
-        <div class="nomor">{{ $l->nomor }}</div>
-        <div class="nama" style="margin-top:1.5mm">{{ $s?->nama }}</div>
-        <div class="kecil">{{ $s?->nis }}{{ $s?->kelas ? ' · '.$s->kelas->nama : ($s?->jenjang ? ' · '.$s->jenjang->nama : '') }}</div>
-        <div class="kecil">Diterima {{ $l->diterima_pada?->timezone('Asia/Jakarta')->format('d/m/Y H:i') }} · {{ rtrim(rtrim(number_format((float) ($l->berat_terima ?? $l->berat), 2, ',', '.'), '0'), ',') }} kg</div>
-        {{-- Diisi tangan oleh petugas (30 Nov 2026). --}}
-        <div class="kode">Kode : <span class="garis"></span></div>
 
-        {{-- Daftar cucian (10 Nov 2026): alat cek saat packing cucian yang sudah selesai. Daftarnya baru ada sesudah
-             meja Pemeriksaan — label yang dicetak saat penerimaan memberi tahu hal itu. --}}
-        <div class="daftar">
-            @if ($l->item->isNotEmpty())
-                <div class="judul">DAFTAR CUCIAN{{ $l->diperiksa_pada ? ' · '.rtrim(rtrim(number_format((float) $l->berat, 2, ',', '.'), '0'), ',').' kg' : '' }}</div>
-                {{-- Kolom Catatan khusus (30 Nov 2026): kosong, ditulis tangan saat cek packing. --}}
-                <table>
-                    <tr class="kepala"><td class="jml"></td><td></td><td class="cek">Cek</td><td class="catatan">Catatan khusus</td></tr>
-                    @foreach ($l->item as $it)
-                        <tr><td class="jml">{{ $it->jumlah }}</td><td>{{ $it->nama_pakaian }}@if (filled($it->warna))<span class="warna"> · {{ $it->warna }}</span>@endif</td><td class="cek"><span class="kotak"></span></td><td class="catatan"></td></tr>
-                    @endforeach
-                </table>
-                <div class="total"><span>Total</span><span>{{ $l->jumlahPotong() }} potong</span></div>
-            @else
-                <div class="kosong">Daftar cucian diisi di meja Pemeriksaan — cetak ulang label sesudahnya untuk cek packing.</div>
+    @foreach ($label as $x)
+        @php $l = $x['l']; $s = $l->santri; @endphp
+        <div class="label">
+            <span class="bagian">LAUNDRY {{ $x['akhwat'] ? 'AKHWAT' : 'IKHWAN' }}</span>
+            <div class="nomor">{{ $l->nomor }}</div>
+            <div class="nama" style="margin-top:1.5mm">{{ $s?->nama }}</div>
+            <div class="kecil">{{ $s?->nis }}{{ $s?->kelas ? ' · '.$s->kelas->nama : ($s?->jenjang ? ' · '.$s->jenjang->nama : '') }}</div>
+            <div class="kecil">Diterima {{ $l->diterima_pada?->timezone('Asia/Jakarta')->format('d/m/Y H:i') }} · {{ rtrim(rtrim(number_format((float) ($l->berat_terima ?? $l->berat), 2, ',', '.'), '0'), ',') }} kg</div>
+            {{-- Diisi tangan oleh petugas (30 Nov 2026). --}}
+            <div class="kode">Kode : <span class="garis"></span></div>
+
+            {{-- Daftar cucian (10 Nov 2026): alat cek saat packing cucian yang sudah selesai. Daftarnya baru ada sesudah
+                 meja Pemeriksaan — label yang dicetak saat penerimaan memberi tahu hal itu. --}}
+            <div class="daftar">
+                @if ($l->item->isNotEmpty())
+                    <div class="judul">DAFTAR CUCIAN{{ $l->diperiksa_pada ? ' · '.rtrim(rtrim(number_format((float) $l->berat, 2, ',', '.'), '0'), ',').' kg' : '' }}</div>
+                    {{-- Kolom Catatan khusus (30 Nov 2026): kosong, ditulis tangan saat cek packing. --}}
+                    <table>
+                        <tr class="kepala"><td class="jml"></td><td></td><td class="cek">Cek</td><td class="catatan">Catatan khusus</td></tr>
+                        @foreach ($l->item as $it)
+                            <tr><td class="jml">{{ $it->jumlah }}</td><td>{{ $it->nama_pakaian }}@if (filled($it->warna))<span class="warna"> · {{ $it->warna }}</span>@endif</td><td class="cek"><span class="kotak"></span></td><td class="catatan"></td></tr>
+                        @endforeach
+                    </table>
+                    <div class="total"><span>Total</span><span>{{ $l->jumlahPotong() }} potong</span></div>
+                @else
+                    <div class="kosong">Daftar cucian diisi di meja Pemeriksaan — cetak ulang label sesudahnya untuk cek packing.</div>
+                @endif
+            </div>
+            @if ($x['penerima'] || $x['pemeriksa'])
+                <div class="petugas">Terima: {{ $x['penerima'] ?? '—' }} · Periksa: {{ $x['pemeriksa'] ?? '—' }}</div>
+            @endif
+            {{-- Catatan kantong (1 Des 2026): dari penerimaan & meja Pemeriksaan — dulu tersimpan tapi tak tercetak. --}}
+            @if (filled($l->catatan))
+                <div class="catatan-kantong"><b>CATATAN</b>{{ $l->catatan }}</div>
             @endif
         </div>
-        @if ($penerima || $pemeriksa)
-            <div class="petugas">Terima: {{ $penerima ?? '—' }} · Periksa: {{ $pemeriksa ?? '—' }}</div>
-        @endif
-        {{-- Catatan kantong (1 Des 2026): dari penerimaan & meja Pemeriksaan — dulu tersimpan tapi tak tercetak. --}}
-        @if (filled($l->catatan))
-            <div class="catatan-kantong"><b>CATATAN</b>{{ $l->catatan }}</div>
-        @endif
-    </div>
-    @php
-        // Isi label untuk versi gambar (cetak langsung USB) — sama dengan tampilan HTML di atas.
-        $kgTeks = fn ($kg) => rtrim(rtrim(number_format((float) $kg, 2, ',', '.'), '0'), ',');
-        $isiLabel = [
-            'bagian' => 'LAUNDRY '.($akhwat ? 'AKHWAT' : 'IKHWAN'),
-            'nomor' => $l->nomor,
-            'nama' => (string) $s?->nama,
-            'sub' => trim($s?->nis.($s?->kelas ? ' · '.$s->kelas->nama : ($s?->jenjang ? ' · '.$s->jenjang->nama : ''))),
-            'diterima' => 'Diterima '.$l->diterima_pada?->timezone('Asia/Jakarta')->format('d/m/Y H:i').' · '.$kgTeks($l->berat_terima ?? $l->berat).' kg',
-            'judul' => 'DAFTAR CUCIAN'.($l->diperiksa_pada ? ' · '.$kgTeks($l->berat).' kg' : ''),
-            'item' => $l->item->map(fn ($it) => ['n' => (int) $it->jumlah, 'nama' => $it->nama_pakaian.(filled($it->warna) ? ' · '.$it->warna : '')])->values()->all(),
-            'potong' => $l->jumlahPotong(),
-            'kosong' => $l->item->isEmpty() ? 'Daftar cucian diisi di meja Pemeriksaan — cetak ulang label sesudahnya untuk cek packing.' : '',
-            'petugas' => ($penerima || $pemeriksa) ? 'Terima: '.($penerima ?? '—').' · Periksa: '.($pemeriksa ?? '—') : '',
-            'catatan' => (string) $l->catatan,
-        ];
-    @endphp
+    @endforeach
+
     @include('partials.printer-usb-js')
     <script>
     (() => {
-        const D = @js($isiLabel), $ = (id) => document.getElementById(id);
+        const DAFTAR = @js(array_column($label, 'isi')), $ = (id) => document.getElementById(id);
         const otomatis = @js(request()->boolean('cetak'));
 
-        // Label → kanvas selebar kertas printer (skala dari tata letak 576 titik).
-        function gambarLabel(L) {
+        // Tombol KEMBALI perangkat (◀ Android) → Papan Laundry bagian santri ini (2 Des 2026, permintaan user): halaman
+        // label tanpa menu, dan di aplikasi terpasang tombol kembali dulu keluar / balik ke formulir. CloseWatcher
+        // (Chrome 120+) memang menangkap tombol kembali; Chrome lama → entri riwayat tambahan + popstate.
+        const papan = @js($papan);
+        if ('CloseWatcher' in window) {
+            new CloseWatcher().onclose = () => location.replace(papan);
+        } else {
+            history.pushState({ label: true }, '');
+            window.addEventListener('popstate', () => location.replace(papan));
+        }
+
+        // Satu label → kanvas selebar kertas printer (skala dari tata letak 576 titik).
+        function gambarLabel(D, L) {
             const s = L / 576, k = document.createElement('canvas'); k.width = L; k.height = 3000;
             const g = k.getContext('2d'), px = (n) => Math.round(n * s), kiri = px(10), kanan = L - px(10);
             g.fillStyle = '#fff'; g.fillRect(0, 0, L, k.height); g.fillStyle = '#000'; g.strokeStyle = '#000';
@@ -211,20 +220,30 @@
             h.getContext('2d').drawImage(k, 0, 0); return h;
         }
 
-        window.gambarLabelLaundry = gambarLabel;   // untuk pratinjau/diagnosis dari konsol
+        window.gambarLabelLaundry = (L, i = 0) => gambarLabel(DAFTAR[i], L);   // untuk pratinjau/diagnosis dari konsol
         const P = window.PrinterUsb;
-        const pesan =(t, ok) => { $('usbPesan').hidden = false; $('usbPesan').textContent = t; $('usbPesan').style.color = ok ? '#047857' : '#b91c1c'; };
+        const pesan = (t, ok) => { $('usbPesan').hidden = false; $('usbPesan').textContent = t; $('usbPesan').style.color = ok ? '#047857' : '#b91c1c'; };
         const status = () => { $('usbStatus').textContent = P.nama() ? 'tersambung: ' + P.nama() : 'belum tersambung'; };
+
+        // Cetak SEMUA label berurutan (satu label = satu potongan kertas). Gagal di tengah → berhenti & beri tahu urutan
+        // yang sudah keluar, supaya petugas tak mencetak ganda yang sudah ada.
+        let sudah = 0;
         async function cetakUsb() {
-            $('usbCetak').disabled = true;
+            $('usbCetak').disabled = $('usbUlang').disabled = true;
             try {
-                await P.cetakKanvas(gambarLabel(P.setelan().lebar));
-                pesan('Tercetak ke printer USB.', true);
+                for (let i = sudah; i < DAFTAR.length; i++) {
+                    if (DAFTAR.length > 1) pesan(`Mencetak ${i + 1} dari ${DAFTAR.length}…`, true);
+                    await P.cetakKanvas(gambarLabel(DAFTAR[i], P.setelan().lebar));
+                    sudah = i + 1;
+                }
+                pesan(DAFTAR.length > 1 ? `${DAFTAR.length} label tercetak ke printer USB.` : 'Tercetak ke printer USB.', true);
+                sudah = 0;   // cetak lagi = dari awal
+                tandaiPemakai();
                 return true;
             } catch (e) {
-                pesan('Gagal cetak USB: ' + e.message, false);
+                pesan(`Gagal cetak USB${DAFTAR.length > 1 ? ` (${sudah} dari ${DAFTAR.length} sudah keluar; ketuk lagi untuk melanjutkan sisanya)` : ''}: ` + e.message, false);
                 return false;
-            } finally { $('usbCetak').disabled = false; status(); }
+            } finally { $('usbCetak').disabled = $('usbUlang').disabled = false; status(); }
         }
 
         if (! P.dukung) {
@@ -240,6 +259,15 @@
         $('usbPotong').onchange = () => P.simpanSetelan({ potong: $('usbPotong').checked });
         $('usbPakai').checked = st.pakai;
         $('usbPakai').onchange = () => { P.simpanSetelan({ pakai: $('usbPakai').checked }); tampil(!! P.nama()); };
+
+        // Tablet yang sudah memakai printer USB tercatat sendiri (2 Des 2026) — dulu hanya lewat tombol Sambungkan di
+        // Pengaturan, sehingga tablet yang tersambung sebelum fitur ini tetap jatuh ke dialog PDF saat kabel dicabut.
+        // Centang yang SENGAJA dimatikan petugas (pakai=false tersimpan) tidak ditimpa.
+        function tandaiPemakai() {
+            if (P.setelan().pakaiDiatur) return;
+            P.simpanSetelan({ pakai: true });
+            $('usbPakai').checked = true;
+        }
 
         // Tombol menurut keadaan: tersambung → "Cetak langsung"; tablet pemakai USB tapi terputus → "Sambungkan ulang & cetak".
         let belumTercetak = otomatis;
@@ -270,6 +298,7 @@
         // ?cetak=1: tersambung → cetak USB. Tablet pemakai USB tapi terputus → JANGAN buka dialog PDF, tunggu tombol
         // "Sambungkan ulang & cetak". Tablet lain → dialog cetak biasa (RawBT / printer Bluetooth).
         P.siap().then(async (ok) => {
+            if (ok) tandaiPemakai();
             tampil(ok);
             if (! otomatis) return;
             if (ok && await cetakUsb()) { belumTercetak = false; return; }

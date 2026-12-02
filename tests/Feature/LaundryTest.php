@@ -313,6 +313,31 @@ class LaundryTest extends TestCase
         $this->actingAs($this->petugas)->get(route('laundry.riwayat', ['dari' => 'kemarin-lusa', 'sampai' => '2026-13-45']))->assertOk();
     }
 
+    /** 2 Des 2026: cetak label MASSAL dari papan — urutan sesuai pilihan, bagian lain ditolak, batas sekali cetak. */
+    public function test_cetak_label_massal_dari_papan(): void
+    {
+        $svc = new \App\Services\Modules\LaundryService;
+        $a = $svc->terima($this->ahmad, '2', [], null, 'manual', $this->petugas->id_pengguna);
+        $b = $svc->terima($this->budi, '3', [], null, 'manual', $this->petugas->id_pengguna);
+
+        $this->actingAs($this->petugas)->get(route('laundry.papan', 'ikhwan'))->assertOk()
+            ->assertSee('Pilih untuk cetak label')->assertSee('data-cetak="'.$a->id.'"', false)->assertSee('laundry\/label-massal', false);
+
+        // Urutan mengikuti pilihan (B lalu A); satu halaman berisi keduanya + tombol cetak massal.
+        $this->actingAs($this->petugas)->get(route('laundry.label_massal', ['id' => [$b->id, $a->id]]))->assertOk()
+            ->assertSee('Label 2 kantong')->assertSee('Cetak 2 label')->assertSeeInOrder([$b->nomor, $a->nomor])
+            ->assertSee('Cetak 2 label langsung (USB)')->assertDontSee('Detail kantong');
+
+        // Tanpa pilihan / melebihi batas → galat validasi; kantong bagian akhwat → 403 bagi petugas ikhwan.
+        $this->actingAs($this->petugas)->get(route('laundry.label_massal'))->assertSessionHasErrors('id');
+        $this->actingAs($this->petugas)->get(route('laundry.label_massal', ['id' => range(1, \App\Http\Controllers\LaundryController::LABEL_MASSAL_MAKS + 1)]))
+            ->assertSessionHasErrors('id');
+        $siti = Santri::create(['no_pendaftaran' => 'L-P9', 'nis' => '9009', 'id_wali' => $this->ahmad->id_wali, 'nama' => 'Siti', 'jenis_kelamin' => 'P',
+            'kode_jenjang' => 'J002', 'tingkat' => 1, 'status' => 'aktif']);
+        $p = $svc->terima($siti, '1', [], null, 'manual', $this->petugas->id_pengguna);
+        $this->actingAs($this->petugas)->get(route('laundry.label_massal', ['id' => [$a->id, $p->id]]))->assertForbidden();
+    }
+
     /** 1 Des 2026: terima + periksa + cetak label dalam satu proses (satu petugas); warna pakaian opsional per baris. */
     public function test_satu_proses_terima_periksa_label_dengan_warna(): void
     {
