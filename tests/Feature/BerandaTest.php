@@ -51,7 +51,8 @@ class BerandaTest extends TestCase
         $u = $this->pengguna('zzbr_c');
         $this->hak($u, 'perizinan');
 
-        $this->actingAs($u)->get(route('dashboard'))->assertForbidden();
+        // Aplikasi terpasang membuka /dashboard (2 Des 2026): tanpa hak → diarahkan ke Beranda, bukan 403.
+        $this->actingAs($u)->get(route('dashboard'))->assertRedirect(route('beranda'));
         $this->actingAs($u)->get(route('beranda'))->assertOk()
             ->assertSee('Siti zzbr_c')->assertSee('Tugas Saya')->assertSee('Menu Saya')
             ->assertSee('href="'.url('/kesantrian/perizinan').'"', false)

@@ -360,7 +360,8 @@ class DashboardPpsbTest extends TestCase
             'kode_level' => 'L1', 'is_admin' => false, 'status' => 'aktif',
         ]);
 
-        $this->actingAs($orang)->get('/dashboard')->assertForbidden();
+        // Diarahkan ke Beranda, bukan 403 (2 Des 2026): /dashboard = alamat awal aplikasi terpasang.
+        $this->actingAs($orang)->get('/dashboard')->assertRedirect(route('beranda'));
     }
 
     /** "Lihat detail" pada kartu → daftar santri penyumbang angkanya. */

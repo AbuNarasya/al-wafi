@@ -468,6 +468,10 @@ Route::middleware('auth')->group(function () {
         // — jejak yang bisa dihapus dari dalam aplikasi berhenti jadi jejak.
         Route::get('/jejak-audit', [JejakAuditController::class, 'index'])->name('jejak_audit.index');
 
+        // Uji coba cetak langsung ke printer USB lewat WebUSB (2 Des 2026) — tanpa RawBT/dialog cetak. Halaman uji saja:
+        // tak menyentuh data. Bila berhasil di tablet + printer Senor, baru dipasang di label laundry.
+        Route::view('/uji-cetak-usb', 'uji.cetak-usb')->name('uji_cetak_usb');
+
         Route::get('/hak-akses', [HakAksesController::class, 'index'])->name('hak_akses.index');
         Route::get('/hak-akses/{user}', [HakAksesController::class, 'edit'])->name('hak_akses.edit');
         Route::put('/hak-akses/{user}', [HakAksesController::class, 'update'])->name('hak_akses.update');

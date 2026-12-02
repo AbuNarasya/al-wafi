@@ -38,7 +38,7 @@ class DashboardController extends Controller
 
     public function __construct(private DashboardService $svc = new DashboardService) {}
 
-    public function index(Request $request): View
+    public function index(Request $request): View|\Illuminate\Http\RedirectResponse
     {
         // Pemicu cadangan rilis batch tagihan. Ditaruh di dashboard karena inilah
         // halaman yang paling pasti dibuka orang tiap hari — dan jaring pengaman
@@ -54,7 +54,12 @@ class DashboardController extends Controller
             'ppsb' => Akses::boleh('dashboard-ppsb', 'lihat') ? 'PPSB' : null,
             'kesantrian' => Akses::boleh('dashboard-kesantrian', 'lihat') ? 'Tagihan Santri Aktif' : null,
         ]);
-        abort_if($tabs === [], 403, 'Anda belum diberi akses ke dashboard mana pun.');
+        // Tanpa hak dashboard → Beranda, bukan 403 (2 Des 2026): /dashboard adalah alamat awal APLIKASI TERPASANG
+        // (manifest start_url — tak diganti karena manifest tanpa `id` memakai start_url sebagai identitas aplikasi),
+        // jadi staf seperti petugas laundry dulu disambut halaman 403 tiap membuka aplikasinya.
+        if ($tabs === []) {
+            return redirect()->route('beranda');
+        }
 
         // Tab yang diminta tapi tak berhak → jatuh ke tab pertama yang boleh,
         // bukan 403: pengguna hanya salah menekan tautan, bukan menyusup.
