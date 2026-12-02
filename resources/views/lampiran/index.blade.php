@@ -6,12 +6,16 @@
     {{-- `berkasPreview` dipakai ulang dari layar Berkas Santri: modal + PDF.js
          yang sama, supaya pratinjau lampiran berperilaku persis sama. --}}
     <div class="mx-auto max-w-4xl" x-data="berkasPreview">
-        <a href="{{ $urlKembali }}" class="mb-3 inline-block text-sm text-gray-500 hover:text-gray-700">&larr; Kembali ke {{ $label }}</a>
+        <a href="{{ $urlKembali }}" class="mb-3 inline-block text-sm text-gray-500 hover:text-gray-700">&larr; Kembali ke {{ $judul }}</a>
 
         <div class="mb-4 rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-            <h2 class="text-base font-semibold text-gray-900">Lampiran {{ $label }} {{ $nomor }}</h2>
+            <h2 class="text-base font-semibold text-gray-900">Lampiran {{ $judul }} {{ $nomor }}</h2>
             <p class="mt-1 text-xs text-gray-500">
-                Dokumen pendukung: invoice, penawaran, nota, kwitansi, bukti transfer.
+                @if (count($bagian) > 1)
+                    Unggah {{ collect($bagian)->pluck('label')->map(fn ($l) => strtolower($l))->join(', ', ' dan ') }} di halaman ini.
+                @else
+                    Dokumen pendukung: invoice, penawaran, nota, kwitansi, bukti transfer.
+                @endif
                 Berkas hanya bisa dibuka oleh yang berhak atas modul ini.
             </p>
             @unless ($terbuka)
@@ -22,11 +26,25 @@
             @endunless
         </div>
 
-        @if ($terbuka && $bolehUnggah)
-            <div class="mb-4 rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-                <h3 class="mb-3 text-sm font-semibold text-gray-800">Unggah Lampiran</h3>
+        @foreach ($bagian as $b)
+        @php
+            $jenis = $b['jenis'];
+            $rows = $b['rows'];
+            $bolehHapus = $b['bolehHapus'];
+            // Galat validasi hanya ditampilkan di bagian yang formulirnya dikirim.
+            $bagianIni = old('bagian', $bagian[0]['jenis']) === $jenis;
+        @endphp
+        <section id="{{ $jenis }}" class="mb-6 scroll-mt-20">
+        @if (count($bagian) > 1)
+            <h3 class="mb-2 flex items-center gap-2 text-sm font-semibold text-gray-900">{{ $loop->iteration }}. {{ $b['label'] }}
+                <span @class(['rounded-full px-2 py-0.5 text-[11px] font-semibold', 'bg-emerald-100 text-emerald-800' => $rows->isNotEmpty(), 'bg-amber-100 text-amber-800' => $rows->isEmpty()])>{{ $rows->isNotEmpty() ? 'sudah ada' : 'belum ada' }}</span></h3>
+        @endif
+        @if ($terbuka && $b['bolehUnggah'])
+            <div class="mb-3 rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+                <h3 class="mb-3 text-sm font-semibold text-gray-800">Unggah {{ count($bagian) > 1 ? $b['label'] : 'Lampiran' }}</h3>
                 <form method="POST" action="{{ route('lampiran.store', [$jenis, $idDokumen]) }}" enctype="multipart/form-data" class="space-y-3">
                     @csrf
+                    <input type="hidden" name="bagian" value="{{ $jenis }}">
                     @if ($kembali)<input type="hidden" name="kembali" value="{{ $kembali }}">@endif
                     <div>
                         <label class="mb-1 block text-sm font-medium text-gray-700">
@@ -34,10 +52,10 @@
                         </label>
                         <input type="file" name="berkas" accept=".pdf,.jpg,.jpeg,.png,.webp" required
                                class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
-                        @error('berkas')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+                        @if ($bagianIni)@error('berkas')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror @endif
                     </div>
-                    <x-field name="keterangan" label="Keterangan" :value="old('keterangan')"
-                             placeholder="mis. Invoice CV Berkah no. 118" />
+                    <x-field name="keterangan" label="Keterangan" :value="$bagianIni ? old('keterangan') : ''"
+                             placeholder="{{ count($bagian) > 1 ? 'opsional' : 'mis. Invoice CV Berkah no. 118' }}" />
                     <div class="flex justify-end">
                         <button class="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark">Unggah</button>
                     </div>
@@ -89,6 +107,8 @@
                 </tbody>
             </table>
         </div>
+        </section>
+        @endforeach
 
         {{-- Modal pratinjau — markup sama dengan layar Berkas Santri. --}}
         <div x-show="open" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"

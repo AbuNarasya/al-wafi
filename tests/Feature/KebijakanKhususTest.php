@@ -351,12 +351,21 @@ class KebijakanKhususTest extends TestCase
         $this->actingAs($admin)->get(route('kebijakan_khusus.index', ['status' => 'diajukan']))
             ->assertSee(e(route('lampiran.index', ['jenis' => $jenis, 'id' => $k->id, 'kembali' => route('kebijakan_khusus.index', ['status' => 'diajukan'])])), false);
 
+        // Kedua surat diunggah di SATU halaman (2 Des 2026): dua formulir, masing-masing dengan status sudah/belum ada.
         $this->actingAs($admin)->get(route('lampiran.index', [$jenis, $k->id, 'kembali' => $daftar]))->assertOk()
-            ->assertSee('href="'.e($daftar).'"', false);
+            ->assertSee('href="'.e($daftar).'"', false)
+            ->assertSeeInOrder(['Surat Permohonan Wali', 'belum ada', 'Surat Persetujuan Yayasan', 'belum ada'])
+            ->assertSee(route('lampiran.store', [SumberLampiran::KEBIJAKAN_PERSETUJUAN, $k->id]), false);
 
         $this->actingAs($admin)->post(route('lampiran.store', [$jenis, $k->id]), [
             'berkas' => \Illuminate\Http\UploadedFile::fake()->create('surat.pdf', 50, 'application/pdf'), 'kembali' => $daftar,
-        ])->assertRedirect(route('lampiran.index', [$jenis, $k->id, 'kembali' => $daftar]));
+        ])->assertRedirect(route('lampiran.index', [$jenis, $k->id, 'kembali' => $daftar]).'#'.$jenis);
+        // Surat kedua dari halaman yang sama → kembali ke halaman yang sama (bagian persetujuan); keduanya kini ada.
+        $setuju = SumberLampiran::KEBIJAKAN_PERSETUJUAN;
+        $this->actingAs($admin)->post(route('lampiran.store', [$setuju, $k->id]), [
+            'berkas' => \Illuminate\Http\UploadedFile::fake()->create('setuju.pdf', 50, 'application/pdf'), 'kembali' => $daftar, 'bagian' => $setuju,
+        ])->assertRedirect(route('lampiran.index', [$setuju, $k->id, 'kembali' => $daftar]).'#'.$setuju);
+        $this->actingAs($admin)->get(route('lampiran.index', [$jenis, $k->id]))->assertSee('surat.pdf')->assertSee('setuju.pdf')->assertDontSee('belum ada');
 
         // Alamat di luar daftar asal (situs lain / halaman lain) diabaikan → kembali ke daftar polos.
         foreach (['https://jahat.example/kebijakan', route('dashboard')] as $liar) {

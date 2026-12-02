@@ -33,20 +33,23 @@ class LampiranController extends Controller
     {
         $dokumen = $this->dokumen($jenis, $id, 'lihat');
         $urlKembali = self::kembaliAman($request->query('kembali'), SumberLampiran::urlKembali($jenis, $id));
+        $grup = SumberLampiran::sehalaman($jenis);
 
         return view('lampiran.index', [
-            'jenis' => $jenis,
             'idDokumen' => $id,
-            'label' => SumberLampiran::label($jenis),
+            'judul' => $grup['judul'],
             'nomor' => SumberLampiran::nomor($jenis, $dokumen),
             'status' => $dokumen->status,
             'terbuka' => SumberLampiran::terbuka($jenis, $dokumen),
-            'rows' => $this->service->daftar($jenis, $id),
+            // Satu bagian per jenis dalam grupnya (2 Des 2026: kedua surat Kebijakan Khusus di satu halaman).
+            'bagian' => array_map(fn ($j) => [
+                'jenis' => $j, 'label' => SumberLampiran::label($j), 'rows' => $this->service->daftar($j, $id),
+                'bolehUnggah' => Akses::boleh(SumberLampiran::modul($j), 'buat'),
+                'bolehHapus' => Akses::boleh(SumberLampiran::modul($j), 'hapus'),
+            ], $grup['jenis']),
             'urlKembali' => $urlKembali,
             // Dibawa formulir unggah/hapus supaya tombol Kembali tetap ke daftar yang tersaring.
             'kembali' => $urlKembali !== SumberLampiran::urlKembali($jenis, $id) ? $urlKembali : null,
-            'bolehUnggah' => Akses::boleh(SumberLampiran::modul($jenis), 'buat'),
-            'bolehHapus' => Akses::boleh(SumberLampiran::modul($jenis), 'hapus'),
             'maksLabel' => Unggahan::maksLabel(),
         ]);
     }
@@ -69,8 +72,8 @@ class LampiranController extends Controller
             return back()->with('error', $e->getMessage());
         }
 
-        return redirect()->route('lampiran.index', array_filter([$jenis, $id, 'kembali' => $request->input('kembali')]))
-            ->with('status', 'Lampiran berhasil diunggah.');
+        return redirect()->to(self::kembaliKeHalaman($jenis, $id, $request->input('kembali')))
+            ->with('status', SumberLampiran::label($jenis).' berhasil diunggah.');
     }
 
     public function destroy(Request $request, int $lampiran): RedirectResponse
@@ -84,8 +87,16 @@ class LampiranController extends Controller
             return back()->with('error', $e->getMessage());
         }
 
-        return redirect()->route('lampiran.index', array_filter([$row->jenis_dokumen, $row->id_dokumen, 'kembali' => $request->input('kembali')]))
+        return redirect()->to(self::kembaliKeHalaman($row->jenis_dokumen, (string) $row->id_dokumen, $request->input('kembali')))
             ->with('status', 'Lampiran dihapus.');
+    }
+
+    /** Halaman lampiran sesudah unggah/hapus; halaman berisi beberapa bagian digulir ke bagian yang baru disentuh. */
+    private static function kembaliKeHalaman(string $jenis, string $id, mixed $kembali): string
+    {
+        $url = route('lampiran.index', array_filter([$jenis, $id, 'kembali' => $kembali]));
+
+        return count(SumberLampiran::sehalaman($jenis)['jenis']) > 1 ? $url.'#'.$jenis : $url;
     }
 
     /**

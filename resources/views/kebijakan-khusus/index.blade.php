@@ -107,11 +107,11 @@
                             </div>
                         </td>
                         <td class="px-3 py-2">
-                            {{-- Dua surat, dua tautan terpisah: hanya begitu sistem bisa
-                                 tahu mana yang sudah ada dan mana yang belum. --}}
-                            {{-- `kembali` = daftar ini beserta saringannya, supaya sesudah unggah surat tak perlu menyaring ulang. --}}
-                            <a href="{{ route('lampiran.index', ['jenis' => $jenisPermohonan, 'id' => $k->id, 'kembali' => request()->fullUrl()]) }}" class="text-brand hover:underline">Permohonan wali</a><br>
-                            <a href="{{ route('lampiran.index', ['jenis' => $jenisPersetujuan, 'id' => $k->id, 'kembali' => request()->fullUrl()]) }}" class="text-brand hover:underline">Persetujuan yayasan</a>
+                            {{-- Dua surat tetap dua jenis lampiran (agar tahu mana yang belum ada), tetapi diunggah di SATU
+                                 halaman (2 Des 2026, permintaan user). `kembali` = daftar ini beserta saringannya. --}}
+                            @php $suratKe = fn ($jenis) => route('lampiran.index', ['jenis' => $jenisPermohonan, 'id' => $k->id, 'kembali' => request()->fullUrl()]).'#'.$jenis; @endphp
+                            <a href="{{ $suratKe($jenisPermohonan) }}" class="text-brand hover:underline">Permohonan wali</a><br>
+                            <a href="{{ $suratKe($jenisPersetujuan) }}" class="text-brand hover:underline">Persetujuan yayasan</a>
                             @if ($kurang !== [] && $k->status === 'diajukan')
                                 <div class="mt-0.5 text-[11px] text-amber-700">belum ada: {{ implode(', ', $kurang) }}</div>
                             @endif

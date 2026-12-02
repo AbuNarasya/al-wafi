@@ -99,6 +99,28 @@ final class SumberLampiran
         ],
     ];
 
+    /**
+     * Jenis yang diunggah dalam SATU HALAMAN (2 Des 2026, permintaan user): kedua surat Kebijakan Khusus tak perlu
+     * bolak-balik. Tetap dua jenis terpisah (lihat catatan KEBIJAKAN_*), hanya tampilannya yang digabung.
+     *
+     * @var list<array{judul:string, jenis:list<string>}>
+     */
+    public const SEHALAMAN = [
+        ['judul' => 'Kebijakan Khusus', 'jenis' => [self::KEBIJAKAN_PERMOHONAN, self::KEBIJAKAN_PERSETUJUAN]],
+    ];
+
+    /** @return array{judul:string, jenis:list<string>} grup halaman jenis ini (sendirian bila tak berpasangan) */
+    public static function sehalaman(string $jenis): array
+    {
+        foreach (self::SEHALAMAN as $g) {
+            if (in_array($jenis, $g['jenis'], true)) {
+                return $g;
+            }
+        }
+
+        return ['judul' => self::label($jenis), 'jenis' => [$jenis]];
+    }
+
     public static function dikenal(string $jenis): bool
     {
         return isset(self::SUMBER[$jenis]);
