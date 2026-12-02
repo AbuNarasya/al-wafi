@@ -338,6 +338,38 @@ class LaundryTest extends TestCase
         $this->actingAs($this->petugas)->get(route('laundry.label_massal', ['id' => [$a->id, $p->id]]))->assertForbidden();
     }
 
+    /** 2 Des 2026 (keputusan user B): status cetak label — dicatat, bertambah saat cetak ulang, usang bila diperiksa sesudahnya. */
+    public function test_status_cetak_label(): void
+    {
+        $svc = new \App\Services\Modules\LaundryService;
+        $a = $svc->terima($this->ahmad, '2', [], null, 'manual', $this->petugas->id_pengguna);
+        $this->assertSame('belum', $a->fresh()->statusCetakLabel());
+        $this->actingAs($this->petugas)->get(route('laundry.papan', 'ikhwan'))->assertSee('Label belum dicetak')->assertSee('data-label="belum"', false)
+            ->assertSee('Pilih yang belum dicetak');
+        // Halaman label membawa alamat pencatat & pertanyaan sesudah dialog cetak.
+        $this->actingAs($this->petugas)->get(route('laundry.label', $a->id))->assertSee('sudah tercetak?')->assertSee('label-dicetak', false);
+
+        $this->actingAs($this->petugas)->postJson(route('laundry.label_dicetak'), ['id' => [$a->id]])->assertOk()->assertJsonPath('ditandai', 1);
+        $this->actingAs($this->petugas)->postJson(route('laundry.label_dicetak'), ['id' => [$a->id]])->assertOk();
+        $a->refresh();
+        $this->assertSame(['sudah', 2, $this->petugas->id_pengguna], [$a->statusCetakLabel(), (int) $a->label_dicetak_kali, (int) $a->label_dicetak_oleh]);
+        $this->actingAs($this->petugas)->get(route('laundry.papan', 'ikhwan'))->assertSee('Label ✓ 2×');
+        $this->actingAs($this->petugas)->get(route('laundry.show', $a->id))->assertSee('label dicetak 2×')->assertSee('oleh Petugas Laundry');
+
+        // Diperiksa SESUDAH dicetak → label lama belum berisi daftar cucian → perlu cetak ulang.
+        $this->travel(1)->minutes();
+        $svc->periksa($a, '2', [['id_jenis_pakaian' => $this->gamis, 'jumlah' => 1]], null, $this->petugas->id_pengguna);
+        $this->assertSame('usang', $a->fresh()->statusCetakLabel());
+        $this->actingAs($this->petugas)->get(route('laundry.papan', 'ikhwan'))->assertSee('Label perlu dicetak ulang');
+
+        // Kantong bagian lain tak bisa ditandai; tanpa id → 422.
+        $siti = Santri::create(['no_pendaftaran' => 'L-P8', 'nis' => '9008', 'id_wali' => $this->ahmad->id_wali, 'nama' => 'Siti', 'jenis_kelamin' => 'P',
+            'kode_jenjang' => 'J002', 'tingkat' => 1, 'status' => 'aktif']);
+        $p = $svc->terima($siti, '1', [], null, 'manual', $this->petugas->id_pengguna);
+        $this->actingAs($this->petugas)->postJson(route('laundry.label_dicetak'), ['id' => [$p->id]])->assertForbidden();
+        $this->actingAs($this->petugas)->postJson(route('laundry.label_dicetak'), [])->assertStatus(422);
+    }
+
     /** 1 Des 2026: terima + periksa + cetak label dalam satu proses (satu petugas); warna pakaian opsional per baris. */
     public function test_satu_proses_terima_periksa_label_dengan_warna(): void
     {

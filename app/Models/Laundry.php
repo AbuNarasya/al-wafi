@@ -42,8 +42,21 @@ class Laundry extends Model
         return [
             'berat' => 'decimal:2', 'berat_terima' => 'decimal:2', 'ada_kurang' => 'boolean',
             'diterima_pada' => 'datetime', 'diperiksa_pada' => 'datetime', 'diproses_pada' => 'datetime', 'selesai_pada' => 'datetime',
-            'diserahkan_pada' => 'datetime', 'dibatalkan_pada' => 'datetime',
+            'diserahkan_pada' => 'datetime', 'dibatalkan_pada' => 'datetime', 'label_dicetak_pada' => 'datetime',
         ];
+    }
+
+    /**
+     * Status cetak label (2 Des 2026): `belum` — tak pernah dicetak; `usang` — dicetak SEBELUM kantong diperiksa (label
+     * itu belum berisi daftar cucian, perlu cetak ulang); `sudah`.
+     */
+    public function statusCetakLabel(): string
+    {
+        if (! $this->label_dicetak_pada) {
+            return 'belum';
+        }
+
+        return $this->diperiksa_pada && $this->label_dicetak_pada->lt($this->diperiksa_pada) ? 'usang' : 'sudah';
     }
 
     public function santri(): BelongsTo

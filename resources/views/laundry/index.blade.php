@@ -46,6 +46,8 @@
     <div x-data="{ modeCetak: false, cetak: [], maks: @js($maksCetak), dasar: @js(route('laundry.label_massal')),
                   tampil() { return [...this.$root.querySelectorAll('[data-cetak]')].filter(el => el.style.display !== 'none').map(el => Number(el.dataset.cetak)); },
                   pilihSemua() { this.cetak = this.tampil(); },
+                  {{-- Status cetak label (2 Des 2026): yang belum dicetak / perlu cetak ulang saja — cetak massal bertahap tanpa ganda. --}}
+                  pilihBelum() { this.cetak = this.tampil().filter(id => this.$root.querySelector(`[data-cetak='${id}']`)?.dataset.label !== 'sudah').slice(0, this.maks); },
                   get url() { return this.dasar + '?' + this.cetak.map(i => 'id[]=' + i).join('&') + '&cetak=1'; } }">
     <div class="mt-4 flex flex-wrap items-center gap-2 text-sm">
         <button type="button" @click="modeCetak = ! modeCetak; if (! modeCetak) cetak = []"
@@ -53,6 +55,7 @@
                 x-text="modeCetak ? 'Batal pilih' : 'Pilih untuk cetak label'">Pilih untuk cetak label</button>
         <template x-if="modeCetak">
             <div class="flex flex-wrap items-center gap-2">
+                <button type="button" @click="pilihBelum()" class="rounded-lg bg-brand px-3 py-2 font-semibold text-white">Pilih yang belum dicetak</button>
                 <button type="button" @click="pilihSemua()" class="rounded-lg border border-brand px-3 py-2 font-semibold text-brand hover:bg-brand-soft">Pilih semua</button>
                 <button type="button" @click="cetak = []" x-show="cetak.length" class="px-2 py-2 text-gray-500 hover:text-red-600">Kosongkan</button>
                 <span class="text-xs text-gray-500">Centang kartu yang labelnya dicetak (maks. {{ $maksCetak }}).</span>
@@ -107,7 +110,7 @@
                 @endif
                 <div class="max-h-[60vh] flex-1 space-y-2 overflow-y-auto p-3">
                     @forelse ($daftar as $l)
-                        <div class="rounded-lg bg-white p-3 text-sm ring-1 ring-gray-200" data-cari="{{ $teksCari($l) }}" data-cetak="{{ $l->id }}" x-show="cocok($el.dataset.cari)"
+                        <div class="rounded-lg bg-white p-3 text-sm ring-1 ring-gray-200" data-cari="{{ $teksCari($l) }}" data-cetak="{{ $l->id }}" data-label="{{ $l->statusCetakLabel() }}" x-show="cocok($el.dataset.cari)"
                              :class="modeCetak && cetak.includes({{ $l->id }}) ? 'ring-2 ring-emerald-500' : ''">
                             <div class="flex items-start gap-2">
                                 {{-- Centang CETAK (mode pilih) menggantikan centang memajukan selama mode itu — tanpa `name`, tak ikut terkirim. --}}
@@ -127,6 +130,10 @@
                                 <p class="mt-1 text-[11px] font-medium {{ $sampai ? 'text-emerald-700' : 'text-gray-400' }}">
                                     {{ $sampai ? 'sudah di '.\App\Models\SerahTerimaLaundry::ARAH[$arah]['tujuan'] : ($status === 'diterima' ? 'masih di tim penerima' : 'masih di tim proses') }}</p>
                             @endif
+                            @php $cetakLabel = $l->statusCetakLabel(); @endphp
+                            <p @class(['mt-1 text-[11px] font-medium', 'text-gray-400' => $cetakLabel === 'belum', 'text-amber-700' => $cetakLabel === 'usang', 'text-emerald-700' => $cetakLabel === 'sudah'])>
+                                {{ match ($cetakLabel) { 'belum' => 'Label belum dicetak', 'usang' => 'Label perlu dicetak ulang (sesudah diperiksa)',
+                                    default => 'Label ✓ '.$l->label_dicetak_kali.'×' } }}</p>
                             <p class="mt-1 flex justify-between text-xs text-gray-400"><span>{{ \App\Models\Laundry::LABEL[$status] }} {{ $l->{"{$status}_pada"}?->timezone('Asia/Jakarta')->format('d/m H:i') }}</span>
                                 @if ($status === 'diterima' && $bolehTahap('pemeriksaan'))<a href="{{ route('laundry.periksa', $l->id) }}" class="font-semibold text-sky-700 hover:underline">Periksa &rarr;</a>@endif</p>
                         </div>

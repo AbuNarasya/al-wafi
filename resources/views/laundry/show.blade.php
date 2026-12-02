@@ -27,6 +27,14 @@
                     @if ($l->berat_terima !== null && (float) $l->berat_terima !== (float) $l->berat)<span class="text-xs text-gray-500">(saat diterima {{ $l->berat_terima }} kg)</span>@endif</p>
                 <div class="mt-2 flex flex-wrap gap-3 text-sm">
                     <a href="{{ route('laundry.label', $l->id) }}?cetak=1" target="_blank" class="text-brand hover:underline">Cetak label kantong</a>
+                    {{-- Status cetak label (2 Des 2026). --}}
+                    @php $cetakLabel = $l->statusCetakLabel(); @endphp
+                    <span @class(['text-xs', 'text-gray-400' => $cetakLabel === 'belum', 'text-amber-700' => $cetakLabel === 'usang', 'text-emerald-700' => $cetakLabel === 'sudah'])>
+                        @if ($cetakLabel === 'belum') label belum dicetak
+                        @else label dicetak {{ $l->label_dicetak_kali }}× · terakhir {{ $l->label_dicetak_pada->timezone('Asia/Jakarta')->format('d/m/Y H:i') }}
+                            {{ ($n = \App\Models\User::whereKey($l->label_dicetak_oleh)->value('nama')) ? 'oleh '.$n : '' }}{{ $cetakLabel === 'usang' ? ' — perlu cetak ulang (sesudah diperiksa)' : '' }}
+                        @endif
+                    </span>
                     @if ($l->status === 'diterima' && $bolehUbah && \App\Support\TahapLaundry::boleh('pemeriksaan'))<a href="{{ route('laundry.periksa', $l->id) }}" class="font-semibold text-brand hover:underline">Periksa sekarang (timbang ulang)</a>@endif
                 </div>
                 @if ($l->catatan)<p class="mt-1 text-gray-600">Catatan: {{ $l->catatan }}</p>@endif

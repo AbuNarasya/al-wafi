@@ -326,6 +326,30 @@ class LaundryController extends Controller
     }
 
     /**
+     * Catat label SUDAH DICETAK (2 Des 2026, keputusan user B): printer USB memanggilnya per label yang terkirim;
+     * dialog cetak sesudah petugas menjawab "Ya, sudah tercetak". Cetak ulang = jumlah bertambah. JSON (dipanggil fetch).
+     */
+    public function tandaiLabelDicetak(Request $request): \Illuminate\Http\JsonResponse
+    {
+        // Galat validasi dijawab JSON 422 sendiri — aplikasi ini hanya otomatis menjawab JSON untuk api/* (bootstrap/app.php).
+        try {
+            $d = $request->validate(['id' => ['required', 'array', 'min:1', 'max:'.self::LABEL_MASSAL_MAKS], 'id.*' => ['integer']]);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            return response()->json(['message' => $e->getMessage(), 'errors' => $e->errors()], 422);
+        }
+        $kantong = Laundry::with('santri:id,nama,jenis_kelamin')->whereIn('id', array_unique(array_map('intval', $d['id'])))->get();
+        foreach ($kantong as $l) {
+            $this->pastikanBagian($l, 'lihat');
+        }
+        Laundry::whereIn('id', $kantong->pluck('id'))->update([
+            'label_dicetak_pada' => now(), 'label_dicetak_oleh' => $request->user()->id_pengguna,
+            'label_dicetak_kali' => DB::raw('label_dicetak_kali + 1'),
+        ]);
+
+        return response()->json(['ditandai' => $kantong->count()]);
+    }
+
+    /**
      * Isi tiap label: model + nama penerima/pemeriksa (dicetak di label, 1 Des 2026) + bagian + isi versi gambar
      * (cetak langsung USB) yang SAMA dengan tampilan HTML-nya.
      *
@@ -346,6 +370,7 @@ class LaundryController extends Controller
             $pemeriksa = $nama[$l->diperiksa_oleh] ?? null;
 
             return ['l' => $l, 'penerima' => $penerima, 'pemeriksa' => $pemeriksa, 'akhwat' => $akhwat, 'isi' => [
+                'id' => $l->id,
                 'bagian' => 'LAUNDRY '.($akhwat ? 'AKHWAT' : 'IKHWAN'),
                 'nomor' => $l->nomor,
                 'nama' => (string) $s?->nama,

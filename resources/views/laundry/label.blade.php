@@ -59,6 +59,9 @@
         .alat .usb-atur summary { cursor: pointer; color: #1e3a8a; padding: 6px 0; }
         .alat .usb-atur select, .alat .usb-atur button { font-size: 14px; padding: 6px 8px; margin: 4px 6px 4px 0; }
         .alat .pesan-usb { margin-top: 8px; font-size: 14px; font-weight: 700; }
+        .alat .tanya-cetak { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: #fef3c7; font-size: 15px; }
+        .alat .tanya-cetak b { display: block; margin-bottom: 8px; }
+        .alat .tombol.abu { background: #6b7280; }
         @media print { .alat { display: none; } }
     </style>
 </head>
@@ -83,6 +86,13 @@
             <a href="{{ route('laundry.terima') }}" class="lanjut">&larr; Terima cucian berikutnya</a>
         @endif
         <div class="pesan-usb" id="usbPesan" hidden></div>
+        {{-- Sesudah dialog cetak ditutup (2 Des 2026, keputusan user B): Chrome tak memberi tahu apakah benar dicetak,
+             jadi petugas yang menjawab — baru dicatat sebagai sudah dicetak bila "Ya". --}}
+        <div class="tanya-cetak" id="tanyaCetak" hidden>
+            <b>{{ $massal ? "Ke-{$jumlah} label itu" : 'Labelnya' }} sudah tercetak?</b>
+            <button type="button" class="tombol" id="cetakYa">Ya, sudah</button>
+            <button type="button" class="tombol abu" id="cetakBelum">Belum</button>
+        </div>
         <details class="usb-atur" id="usbAtur" hidden>
             <summary>Pengaturan printer USB — <span id="usbStatus">belum tersambung</span></summary>
             <button type="button" id="usbSambung">Sambungkan printer USB</button>
@@ -221,6 +231,24 @@
         }
 
         window.gambarLabelLaundry = (L, i = 0) => gambarLabel(DAFTAR[i], L);   // untuk pratinjau/diagnosis dari konsol
+        // Status cetak label (2 Des 2026): dicatat di server — USB per label terkirim, dialog sesudah dijawab "Ya".
+        const alamatTanda = @js(route('laundry.label_dicetak')), token = @js(csrf_token());
+        async function tandai(ids) {
+            try {
+                await fetch(alamatTanda, { method: 'POST', credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': token },
+                    body: JSON.stringify({ id: ids }) });
+            } catch (e) { /* gagal mencatat tak menggagalkan cetak */ }
+        }
+        window.addEventListener('afterprint', () => { $('tanyaCetak').hidden = false; });
+        $('cetakYa').onclick = async () => {
+            await tandai(DAFTAR.map(d => d.id));
+            $('tanyaCetak').hidden = true;
+            $('usbPesan').hidden = false; $('usbPesan').style.color = '#047857';
+            $('usbPesan').textContent = DAFTAR.length > 1 ? `${DAFTAR.length} label dicatat sudah dicetak.` : 'Label dicatat sudah dicetak.';
+        };
+        $('cetakBelum').onclick = () => { $('tanyaCetak').hidden = true; };
+
         const P = window.PrinterUsb;
         const pesan = (t, ok) => { $('usbPesan').hidden = false; $('usbPesan').textContent = t; $('usbPesan').style.color = ok ? '#047857' : '#b91c1c'; };
         const status = () => { $('usbStatus').textContent = P.nama() ? 'tersambung: ' + P.nama() : 'belum tersambung'; };
@@ -234,6 +262,7 @@
                 for (let i = sudah; i < DAFTAR.length; i++) {
                     if (DAFTAR.length > 1) pesan(`Mencetak ${i + 1} dari ${DAFTAR.length}…`, true);
                     await P.cetakKanvas(gambarLabel(DAFTAR[i], P.setelan().lebar));
+                    tandai([DAFTAR[i].id]);   // per label yang benar-benar terkirim — gagal di tengah tetap akurat
                     sudah = i + 1;
                 }
                 pesan(DAFTAR.length > 1 ? `${DAFTAR.length} label tercetak ke printer USB.` : 'Tercetak ke printer USB.', true);
