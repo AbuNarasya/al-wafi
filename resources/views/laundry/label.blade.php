@@ -45,6 +45,8 @@
         .catatan-kantong b { display: block; font-size: 8pt; }
         .alat { margin: 12px; font-size: 14px; }
         /* Cetak langsung ke printer USB (2 Des 2026). */
+        .alat.navigasi { margin-bottom: 0; font-size: 16px; }
+        .alat.navigasi a { display: inline-block; padding: 8px 2px; color: #1e3a8a; text-decoration: none; font-weight: 600; }
         [hidden] { display: none !important; }   /* .tombol ber-display sendiri — tanpa ini atribut hidden tak berlaku */
         .alat .tombol.usb { background: #047857; margin-left: 6px; }
         .alat .usb-atur { margin-top: 8px; font-size: 13px; color: #374151; }
@@ -57,11 +59,16 @@
 <body>
     {{-- "Cetak label" memuat ULANG halaman dengan ?cetak=1 (2 Des 2026): Chrome Android diam-diam mengabaikan dialog cetak
          yang dipanggil berulang dari halaman yang sama (sesudah dialog otomatis ditutup), sehingga tombol terasa mati. --}}
+    {{-- Jalan pulang (2 Des 2026): halaman ini tanpa menu, dan aplikasi ERP terpasang tak punya tombol kembali peramban. --}}
+    <div class="alat navigasi"><a href="{{ route('laundry.show', $l->id) }}">&larr; Detail kantong</a> · <a href="{{ route('laundry.index') }}">Papan Laundry</a></div>
     <div class="alat"><a class="tombol" href="{{ request()->fullUrlWithQuery(['cetak' => 1, 'ulang' => now()->timestamp]) }}">Cetak label</a>
         {{-- Datang dari "Sekalian periksa & cetak label" di penerimaan (1 Des 2026). --}}
         {{-- Cetak LANGSUNG ke printer USB (WebUSB, 2 Des 2026): label digambar ulang di kanvas lalu dikirim sebagai gambar.
              Tombol & pengaturan hanya tampil di peramban yang mendukung (Chrome / aplikasi ERP terpasang di Android). --}}
         <button type="button" class="tombol usb" id="usbCetak" hidden>Cetak langsung (USB)</button>
+        {{-- Tablet yang memakai printer USB tapi printernya terputus (kabel dicabut → izin USB hilang): satu ketukan
+             menyambung ulang lalu langsung mencetak, tanpa membuka Pengaturan (2 Des 2026). --}}
+        <button type="button" class="tombol usb" id="usbUlang" hidden>Sambungkan ulang &amp; cetak (USB)</button>
         @if (request()->boolean('lanjut'))
             <a href="{{ route('laundry.terima') }}" class="lanjut">&larr; Terima cucian berikutnya</a>
         @endif
@@ -72,6 +79,7 @@
             <label>Lebar <select id="usbLebar"><option value="512">512 titik (printer 80 mm umum)</option><option value="576">576 titik</option><option value="384">384 titik (58 mm)</option></select></label>
             <label>Cara <select id="usbCara"><option value="potong">A · per potongan</option><option value="utuh">B · sekaligus</option><option value="lama">C · cara lama</option></select></label>
             <label><input type="checkbox" id="usbPotong"> Potong kertas</label>
+            <label><input type="checkbox" id="usbPakai"> Pakai printer USB di tablet ini (bila terputus, tak membuka dialog cetak)</label>
         </details>
     </div>
     <div class="label">
@@ -230,19 +238,45 @@
         $('usbLebar').onchange = () => P.simpanSetelan({ lebar: parseInt($('usbLebar').value, 10) });
         $('usbCara').onchange = () => P.simpanSetelan({ cara: $('usbCara').value });
         $('usbPotong').onchange = () => P.simpanSetelan({ potong: $('usbPotong').checked });
-        $('usbSambung').onclick = async () => {
-            try { await P.sambungkan(); $('usbCetak').hidden = false; pesan('Printer USB tersambung.', true); }
-            catch (e) { pesan(e.name === 'NotFoundError' ? 'Tidak ada printer yang dipilih — periksa kabel OTG & printer menyala.' : 'Gagal menyambung: ' + e.message, false); }
-            status();
-        };
-        $('usbCetak').onclick = cetakUsb;
+        $('usbPakai').checked = st.pakai;
+        $('usbPakai').onchange = () => { P.simpanSetelan({ pakai: $('usbPakai').checked }); tampil(!! P.nama()); };
 
-        // Printer USB yang pernah diizinkan: tombol tampil; ?cetak=1 langsung dicetak ke USB, gagal → dialog cetak biasa.
-        P.siap().then(async (ok) => {
+        // Tombol menurut keadaan: tersambung → "Cetak langsung"; tablet pemakai USB tapi terputus → "Sambungkan ulang & cetak".
+        let belumTercetak = otomatis;
+        function tampil(tersambung) {
             status();
-            $('usbCetak').hidden = ! ok;
+            $('usbCetak').hidden = ! tersambung;
+            $('usbUlang').hidden = tersambung || ! P.setelan().pakai;
+        }
+        const galatSambung = (e) => pesan(e.name === 'NotFoundError'
+            ? 'Tidak ada printer yang dipilih — periksa kabel OTG terpasang & printer menyala.' : 'Gagal menyambung: ' + e.message, false);
+        $('usbSambung').onclick = async () => {
+            try { await P.sambungkan(); $('usbPakai').checked = true; pesan('Printer USB tersambung.', true); } catch (e) { galatSambung(e); }
+            tampil(!! P.nama());
+        };
+        $('usbUlang').onclick = async () => {
+            try { await P.sambungkan(); } catch (e) { galatSambung(e); tampil(false); return; }
+            tampil(true);
+            if (await cetakUsb()) belumTercetak = false;
+        };
+        $('usbCetak').onclick = async () => { if (await cetakUsb()) belumTercetak = false; };
+
+        // Printer dicolok lagi & izinnya masih diingat Chrome → tersambung sendiri; label yang menunggu langsung tercetak.
+        P.saatTersambung(async () => {
+            tampil(true);
+            if (belumTercetak && await cetakUsb()) belumTercetak = false;
+        });
+
+        // ?cetak=1: tersambung → cetak USB. Tablet pemakai USB tapi terputus → JANGAN buka dialog PDF, tunggu tombol
+        // "Sambungkan ulang & cetak". Tablet lain → dialog cetak biasa (RawBT / printer Bluetooth).
+        P.siap().then(async (ok) => {
+            tampil(ok);
             if (! otomatis) return;
-            if (ok && await cetakUsb()) return;
+            if (ok && await cetakUsb()) { belumTercetak = false; return; }
+            if (P.setelan().pakai) {
+                pesan('Printer USB belum tersambung — colokkan kabelnya, lalu ketuk "Sambungkan ulang & cetak".', false);
+                return;
+            }
             setTimeout(() => window.print(), 200);
         });
     })();

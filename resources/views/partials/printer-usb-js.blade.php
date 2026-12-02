@@ -18,8 +18,10 @@ window.PrinterUsb = (() => {
     function setelan() {
         let s = {};
         try { s = JSON.parse(localStorage.getItem(KUNCI) || '{}') || {}; } catch (e) {}
+        // pakai: tablet ini MEMAKAI printer USB (2 Des 2026) — bila printer terputus, label tak membuka dialog cetak PDF
+        // melainkan tombol "Sambungkan ulang & cetak" (izin USB hilang tiap kabel dicabut: printer tanpa nomor seri).
         return { lebar: [384, 512, 576].includes(s.lebar) ? s.lebar : 512, cara: ['potong', 'utuh', 'lama'].includes(s.cara) ? s.cara : 'potong',
-            potong: s.potong !== false };
+            potong: s.potong !== false, pakai: s.pakai === true };
     }
     function simpanSetelan(baru) {
         try { localStorage.setItem(KUNCI, JSON.stringify({ ...setelan(), ...baru })); } catch (e) {}
@@ -53,8 +55,17 @@ window.PrinterUsb = (() => {
 
     async function sambungkan() {
         const d = await navigator.usb.requestDevice({ filters: [] });
-        return buka(d);
+        await buka(d);
+        simpanSetelan({ pakai: true });
+        return true;
     }
+
+    // Printer dicolok lagi & Chrome masih mengingat izinnya → langsung tersambung tanpa memilih (printer bernomor seri).
+    const pendengar = [];
+    function saatTersambung(fn) { pendengar.push(fn); }
+    if (dukung) navigator.usb.addEventListener('connect', async () => {
+        if (await siap()) pendengar.forEach(fn => { try { fn(); } catch (e) {} });
+    });
 
     async function kirim(bytes) {
         if (! (await siap())) throw new Error('Printer USB belum tersambung.');
@@ -104,6 +115,6 @@ window.PrinterUsb = (() => {
 
     if (dukung) navigator.usb.addEventListener('disconnect', (ev) => { if (ev.device === alat) alat = null; });
 
-    return { dukung, siap, sambungkan, cetakKanvas, setelan, simpanSetelan, nama: () => alat?.productName || (alat ? 'Printer USB' : null) };
+    return { dukung, siap, sambungkan, cetakKanvas, setelan, simpanSetelan, saatTersambung, nama: () => alat?.productName || (alat ? 'Printer USB' : null) };
 })();
 </script>
