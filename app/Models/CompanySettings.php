@@ -38,6 +38,10 @@ class CompanySettings extends Model
         'kode_coa_kartu_santri',
         'kode_coa_hutang_mitra',
         'kode_coa_hutang_konsinyasi',
+        // Kasir (3 Des 2026): penampung QRIS, piutang tempo (cadangan), titipan saldo pelanggan.
+        'kode_coa_qris',
+        'kode_coa_piutang_tempo',
+        'kode_coa_saldo_pelanggan',
         'batas_hari_pencairan_toko',
         'batas_jajan_harian',
         'kode_unit_wafimart',

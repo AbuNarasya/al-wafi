@@ -11,7 +11,8 @@
 @endsection
 
 @section('content')
-    <div x-data="kasir(@js(['cari' => route('pos.cari'), 'jual' => route('pos.jual'), 'kartu' => route('pos.kartu'), 'pastikan' => route('pos.kartu_pastikan', ['permintaan' => '__ID__'])]), @js($ringkas))"
+    <div x-data="kasir(@js(['cari' => route('pos.cari'), 'jual' => route('pos.jual'), 'kartu' => route('pos.kartu'), 'pastikan' => route('pos.kartu_pastikan', ['permintaan' => '__ID__']),
+                              'cekSaldo' => route('pos.cek_saldo'), 'topup' => route('pos.topup')]), @js($ringkas))"
          @keydown.window.f2.prevent="$refs.cari.focus()"
          @keydown.window.f9.prevent="bayarBuka ? simpan() : bukaBayar()"
          @keydown.window.f8.prevent="bayarBuka = false; bukaKartu()"
@@ -137,10 +138,30 @@
                 </button>
                 <button type="button" @click="bukaKartu()" :disabled="sibuk || !keranjang.length"
                         class="w-full rounded-xl bg-sky-600 py-2.5 text-sm font-bold text-white shadow hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-40">
-                    BAYAR KARTU SANTRI  (F8)
+                    BAYAR KARTU  (F8)
                 </button>
+                @if ($qrisAktif || $pelangganTempo)
+                    <div class="grid grid-cols-2 gap-1.5">
+                        @if ($qrisAktif)
+                            <button type="button" @click="bukaQris()" :disabled="sibuk || !keranjang.length"
+                                    class="rounded-xl bg-violet-600 py-2 text-sm font-bold text-white shadow hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-40">QRIS</button>
+                        @endif
+                        @if ($pelangganTempo)
+                            <button type="button" @click="bukaTempo()" :disabled="sibuk || !keranjang.length"
+                                    class="rounded-xl bg-amber-600 py-2 text-sm font-bold text-white shadow hover:bg-amber-700 disabled:cursor-not-allowed disabled:opacity-40">TEMPO</button>
+                        @endif
+                    </div>
+                @endif
                 <button type="button" x-show="keranjang.length" @click="if (confirm('Kosongkan keranjang?')) { keranjang = []; bayar = ''; kunci = null; fokus(); }"
                         class="w-full text-xs text-gray-500 hover:text-red-600">Kosongkan keranjang</button>
+            </div>
+
+            {{-- Cek saldo kartu (tanpa PIN, keputusan user 3 Des 2026) & top-up tunai kartu saldo karyawan. --}}
+            <div class="grid gap-1.5 {{ $saldoAktif ? 'grid-cols-2' : 'grid-cols-1' }}">
+                <button type="button" @click="bukaCekSaldo()" class="rounded-xl border border-sky-300 bg-white py-2 text-xs font-semibold text-sky-700 hover:bg-sky-50">Cek Saldo Kartu</button>
+                @if ($saldoAktif)
+                    <button type="button" @click="bukaTopup()" class="rounded-xl border border-emerald-300 bg-white py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-50">Top-up Kartu (tunai)</button>
+                @endif
             </div>
 
             <div x-show="terakhir" x-cloak class="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm">
@@ -182,7 +203,19 @@
                             x-text="sibuk ? 'Menyimpan…' : 'BAYAR TUNAI  (Enter)'"></button>
                 </div>
                 <button type="button" @click="bayarBuka = false; bukaKartu()" :disabled="sibuk"
-                        class="w-full rounded-xl bg-sky-600 py-3 text-base font-bold text-white hover:bg-sky-700">TAP KARTU SANTRI  (F8)</button>
+                        class="w-full rounded-xl bg-sky-600 py-3 text-base font-bold text-white hover:bg-sky-700">TAP KARTU — santri / karyawan  (F8)</button>
+                @if ($qrisAktif || $pelangganTempo)
+                    <div class="grid grid-cols-2 gap-2">
+                        @if ($qrisAktif)
+                            <button type="button" @click="bayarBuka = false; bukaQris()" :disabled="sibuk"
+                                    class="rounded-xl bg-violet-600 py-3 text-base font-bold text-white hover:bg-violet-700">QRIS</button>
+                        @endif
+                        @if ($pelangganTempo)
+                            <button type="button" @click="bayarBuka = false; bukaTempo()" :disabled="sibuk"
+                                    class="rounded-xl bg-amber-600 py-3 text-base font-bold text-white hover:bg-amber-700">TEMPO</button>
+                        @endif
+                    </div>
+                @endif
                 <button type="button" @click="bayarBuka = false; fokus()" class="w-full text-center text-xs text-gray-500 hover:text-gray-700">Kembali ke keranjang (Esc)</button>
             </div>
         </div>
@@ -191,18 +224,26 @@
              batas harian santri mengetik PIN belanjanya. Saldo sengaja tak ditampilkan ke kasir. --}}
         <div x-show="kartuBuka" x-cloak class="fixed inset-0 z-40 flex items-center justify-center bg-slate-900/50 p-4" @keydown.escape.window="if (!tertunda) kartuBuka = false">
             <form @submit.prevent="info ? bayarKartu() : cekKartu()" class="w-full max-w-sm space-y-3 rounded-xl bg-white p-5 shadow-xl">
-                <div class="font-semibold text-gray-900">Bayar dengan kartu santri</div>
+                <div class="font-semibold text-gray-900">Bayar dengan kartu</div>
                 <div class="text-sm text-gray-600">Total <b class="tabular-nums" x-text="rp(total)"></b></div>
                 <input x-ref="uid" type="password" x-model="uid" :readonly="!!info" autocomplete="off" placeholder="Tempelkan kartu ke pembaca…"
                        class="w-full rounded-lg border-gray-300 text-center font-mono">
                 <template x-if="info">
                     <div class="space-y-2 rounded-lg bg-sky-50 p-3 text-sm">
                         <div class="text-base font-semibold text-sky-900" x-text="info.nama"></div>
-                        <div class="text-xs text-sky-800" x-text="'NIS ' + (info.nis || '-') + ' · sisa batas hari ini ' + rp(info.sisa_batas)"></div>
+                        {{-- Kartu saldo karyawan: saldonya milik Wafi Mart & boleh tampil (cek saldo tanpa PIN, 3 Des 2026). --}}
+                        <template x-if="info.jenis === 'saldo'">
+                            <div class="text-xs text-sky-800">
+                                <span x-text="info.keterangan + ' · saldo ' + rp(info.saldo)"></span>
+                                <span x-show="info.sisa_batas !== null" x-text="' · sisa batas hari ini ' + rp(info.sisa_batas)"></span>
+                                <div x-show="!info.cukup" class="mt-1 font-semibold text-red-700">Saldo tidak cukup — top-up dulu atau bayar cara lain.</div>
+                            </div>
+                        </template>
+                        <div x-show="info.jenis !== 'saldo'" class="text-xs text-sky-800" x-text="'NIS ' + (info.nis || '-') + ' · sisa batas hari ini ' + rp(info.sisa_batas)"></div>
                         <template x-if="info.perlu_pin">
                             <div class="space-y-1">
-                                <div class="text-xs font-medium text-amber-800" x-text="info.punya_pin ? 'Melewati batas harian — santri mengetik PIN belanjanya.' : 'Melewati batas harian, dan wali belum memasang PIN belanja — kurangi belanja atau bayar tunai.'"></div>
-                                <input x-show="info.punya_pin" x-ref="pinSantri" type="password" inputmode="numeric" x-model="pinSantri" maxlength="6" autocomplete="off" placeholder="PIN santri"
+                                <div class="text-xs font-medium text-amber-800" x-text="info.punya_pin ? 'Melewati batas harian — pemilik kartu mengetik PIN-nya.' : (info.jenis === 'saldo' ? 'Melewati batas harian, dan PIN kartu ini belum dipasang — kurangi belanja atau bayar cara lain.' : 'Melewati batas harian, dan wali belum memasang PIN belanja — kurangi belanja atau bayar tunai.')"></div>
+                                <input x-show="info.punya_pin" x-ref="pinSantri" type="password" inputmode="numeric" x-model="pinSantri" maxlength="6" autocomplete="off" placeholder="PIN kartu"
                                        class="w-full rounded-lg border-gray-300 text-center text-lg tracking-widest">
                             </div>
                         </template>
@@ -240,6 +281,101 @@
             </form>
         </div>
 
+        {{-- QRIS statis (3 Des 2026): pembeli memindai stiker QRIS, kasir mencocokkan notifikasi di aplikasi merchant
+             lalu mengetik nomor referensinya. JANGAN menerima bukti dari layar HP pembeli. --}}
+        <div x-show="qrisBuka" x-cloak class="fixed inset-0 z-40 flex items-center justify-center bg-slate-900/50 p-4" @keydown.escape.window="if (qrisBuka) { qrisBuka = false; fokus(); }">
+            <form @submit.prevent="bayarLain({ metode: 'qris', ref_qris: refQris })" class="w-full max-w-sm space-y-3 rounded-xl bg-white p-5 shadow-xl">
+                <div class="font-semibold text-gray-900">Bayar QRIS</div>
+                <div class="rounded-lg bg-violet-700 px-4 py-3 text-white"><div class="text-xs text-white/70">Total</div><div class="text-3xl font-bold tabular-nums" x-text="rp(total)"></div></div>
+                <ol class="list-decimal space-y-0.5 pl-5 text-xs text-gray-600">
+                    <li>Pembeli memindai QRIS toko dan membayar <b x-text="rp(total)"></b>.</li>
+                    <li>Cocokkan <b>notifikasi masuk di aplikasi merchant</b> — bukan layar HP pembeli.</li>
+                    <li>Ketik nomor referensinya di bawah.</li>
+                </ol>
+                <input x-ref="refQris" type="text" x-model="refQris" required maxlength="64" autocomplete="off" placeholder="Nomor referensi QRIS"
+                       class="w-full rounded-lg border-gray-300 text-center font-mono">
+                <p x-show="lainGalat" class="text-sm text-red-600" x-text="lainGalat"></p>
+                <div class="flex gap-2">
+                    <button type="button" @click="qrisBuka = false; fokus()" class="flex-1 rounded-lg border border-gray-300 py-2 text-sm">Batal</button>
+                    <button class="flex-1 rounded-lg bg-violet-600 py-2 text-sm font-semibold text-white hover:bg-violet-700" :disabled="sibuk || !refQris.trim()">Simpan</button>
+                </div>
+            </form>
+        </div>
+
+        {{-- TEMPO (3 Des 2026): barang diambil sekarang, ditagih bulanan ke pelanggan (mis. unit Al Wafi). --}}
+        <div x-show="tempoBuka" x-cloak class="fixed inset-0 z-40 flex items-center justify-center bg-slate-900/50 p-4" @keydown.escape.window="if (tempoBuka) { tempoBuka = false; fokus(); }">
+            <form @submit.prevent="bayarLain({ metode: 'tempo', kode_customer: kodeCustomer, pengambil })" class="w-full max-w-sm space-y-3 rounded-xl bg-white p-5 shadow-xl">
+                <div class="font-semibold text-gray-900">Tempo — ditagih bulanan</div>
+                <div class="text-sm text-gray-600">Total <b class="tabular-nums" x-text="rp(total)"></b></div>
+                <select x-ref="kodeCustomer" x-model="kodeCustomer" required class="w-full rounded-lg border-gray-300 text-sm">
+                    <option value="">— pilih pelanggan —</option>
+                    @foreach ($pelangganTempo as $p)<option value="{{ $p['kode'] }}">{{ $p['nama'] }}</option>@endforeach
+                </select>
+                <input type="text" x-model="pengambil" required maxlength="255" placeholder="Nama orang yang mengambil barang" class="w-full rounded-lg border-gray-300 text-sm">
+                <p class="text-xs text-gray-500">Struk dicetak dengan kolom tanda tangan penerima barang.</p>
+                <p x-show="lainGalat" class="text-sm text-red-600" x-text="lainGalat"></p>
+                <div class="flex gap-2">
+                    <button type="button" @click="tempoBuka = false; fokus()" class="flex-1 rounded-lg border border-gray-300 py-2 text-sm">Batal</button>
+                    <button class="flex-1 rounded-lg bg-amber-600 py-2 text-sm font-semibold text-white hover:bg-amber-700" :disabled="sibuk || !kodeCustomer || !pengambil.trim()">Simpan</button>
+                </div>
+            </form>
+        </div>
+
+        {{-- CEK SALDO kartu santri / karyawan — tanpa PIN (keputusan user 3 Des 2026). --}}
+        <div x-show="saldoBuka" x-cloak class="fixed inset-0 z-40 flex items-center justify-center bg-slate-900/50 p-4" @keydown.escape.window="if (saldoBuka) { saldoBuka = false; fokus(); }">
+            <form @submit.prevent="cekSaldo()" class="w-full max-w-sm space-y-3 rounded-xl bg-white p-5 shadow-xl">
+                <div class="font-semibold text-gray-900">Cek saldo kartu</div>
+                <input x-ref="cekUid" type="password" x-model="cekUid" autocomplete="off" placeholder="Tempelkan kartu ke pembaca…"
+                       class="w-full rounded-lg border-gray-300 text-center font-mono">
+                <template x-if="cekInfo">
+                    <div class="space-y-1 rounded-lg bg-sky-50 p-3 text-sm">
+                        <div class="text-base font-semibold text-sky-900" x-text="cekInfo.nama"></div>
+                        <div class="text-xs text-sky-800" x-text="cekInfo.jenis + (cekInfo.nis ? ' · NIS ' + cekInfo.nis : '')"></div>
+                        <div class="pt-1 text-2xl font-bold tabular-nums text-sky-900" x-text="rp(cekInfo.saldo)"></div>
+                        <div x-show="cekInfo.sisa_batas !== null && cekInfo.sisa_batas !== undefined" class="text-xs text-sky-800" x-text="'Sisa batas belanja hari ini ' + rp(cekInfo.sisa_batas)"></div>
+                        <div x-show="cekInfo.catatan" class="text-xs font-semibold text-red-700" x-text="cekInfo.catatan"></div>
+                    </div>
+                </template>
+                <p x-show="cekGalat" class="text-sm text-red-600" x-text="cekGalat"></p>
+                <div class="flex gap-2">
+                    <button type="button" @click="saldoBuka = false; fokus()" class="flex-1 rounded-lg border border-gray-300 py-2 text-sm">Tutup</button>
+                    <button class="flex-1 rounded-lg bg-sky-600 py-2 text-sm font-semibold text-white hover:bg-sky-700" :disabled="sibuk" x-text="cekInfo ? 'Cek kartu lain' : 'Baca kartu'"></button>
+                </div>
+            </form>
+        </div>
+
+        @if ($saldoAktif)
+            {{-- TOP-UP TUNAI kartu saldo karyawan: uang masuk laci shift ini (bukan omzet). --}}
+            <div x-show="topupBuka" x-cloak class="fixed inset-0 z-40 flex items-center justify-center bg-slate-900/50 p-4" @keydown.escape.window="if (topupBuka) { topupBuka = false; fokus(); }">
+                <form @submit.prevent="topupInfo ? kirimTopup() : bacaTopup()" class="w-full max-w-sm space-y-3 rounded-xl bg-white p-5 shadow-xl">
+                    <div class="font-semibold text-gray-900">Top-up kartu saldo (tunai)</div>
+                    <input x-ref="topupUid" type="password" x-model="topupUid" :readonly="!!topupInfo" autocomplete="off" placeholder="Tempelkan kartu ke pembaca…"
+                           class="w-full rounded-lg border-gray-300 text-center font-mono">
+                    <template x-if="topupInfo">
+                        <div class="space-y-2">
+                            <div class="rounded-lg bg-emerald-50 p-3 text-sm">
+                                <div class="font-semibold text-emerald-900" x-text="topupInfo.nama"></div>
+                                <div class="text-xs text-emerald-800" x-text="'Saldo sekarang ' + rp(topupInfo.saldo)"></div>
+                            </div>
+                            <input x-ref="topupNominal" type="text" inputmode="numeric" :value="fmtRupiah(topupNominal)" @input="topupNominal = ketikRupiah($event)"
+                                   placeholder="Uang diterima" class="w-full rounded-lg border-gray-300 text-right text-2xl tabular-nums">
+                            <div class="grid grid-cols-4 gap-1.5 text-xs">
+                                <template x-for="n in [10000, 20000, 50000, 100000]" :key="n">
+                                    <button type="button" @click="topupNominal = String(n)" class="rounded-lg bg-gray-100 py-1.5 tabular-nums hover:bg-gray-200" x-text="(n / 1000) + 'rb'"></button>
+                                </template>
+                            </div>
+                        </div>
+                    </template>
+                    <p x-show="topupGalat" class="text-sm text-red-600" x-text="topupGalat"></p>
+                    <div class="flex gap-2">
+                        <button type="button" @click="topupBuka = false; fokus()" class="flex-1 rounded-lg border border-gray-300 py-2 text-sm">Batal</button>
+                        <button class="flex-1 rounded-lg bg-emerald-600 py-2 text-sm font-semibold text-white hover:bg-emerald-700" :disabled="sibuk || (topupInfo && !(parseInt(topupNominal || 0, 10) > 0))"
+                                x-text="topupInfo ? 'Simpan top-up ' + rp(parseInt(topupNominal || 0, 10)) : 'Baca kartu'"></button>
+                    </div>
+                </form>
+            </div>
+        @endif
+
         {{-- Persetujuan pengawas (diskon manual) — PIN diketik pengawas di perangkat ini. --}}
         <div x-show="minta" x-cloak class="fixed inset-0 z-40 flex items-center justify-center bg-slate-900/50 p-4" @keydown.escape.window="minta = false">
             <form @submit.prevent="setujui()" class="w-full max-w-sm space-y-3 rounded-xl bg-white p-5 shadow-xl">
@@ -276,7 +412,12 @@
                 diskonStruk: 0, minta: false, idPengawas: '', pin: '', alasanDiskon: '',
                 kartuBuka: false, uid: '', info: null, pinSantri: '', kartuGalat: '', tertunda: null, kunci: null,
                 bayarBuka: false,
+                // Cara bayar 3 Des 2026 + cek saldo + top-up.
+                qrisBuka: false, refQris: '', tempoBuka: false, kodeCustomer: '', pengambil: '', lain: null, lainGalat: '',
+                saldoBuka: false, cekUid: '', cekInfo: null, cekGalat: '',
+                topupBuka: false, topupUid: '', topupInfo: null, topupNominal: '', topupGalat: '',
 
+                get adaJendela() { return this.bayarBuka || this.kartuBuka || this.minta || this.qrisBuka || this.tempoBuka || this.saldoBuka || this.topupBuka; },
                 get totalDiskon() { return this.keranjang.reduce((s, r) => s + (r.diskon || 0), 0) + (this.diskonStruk || 0); },
                 get adaDiskon() { return this.totalDiskon > 0; },
                 get total() { return Math.max(0, this.keranjang.reduce((s, r) => s + r.harga * (r.qty || 0) - (r.diskon || 0), 0) - (this.diskonStruk || 0)); },
@@ -334,7 +475,7 @@
 
                 // Jendela Bayar: pilihan tunai atau tap kartu dalam satu layar.
                 bukaBayar() {
-                    if (this.sibuk || !this.keranjang.length || this.kartuBuka || this.minta) return;
+                    if (this.sibuk || !this.keranjang.length || this.adaJendela) return;
                     if (this.tertunda) { this.kartuBuka = true; return; }
                     this.hasil = [];
                     this.bayarBuka = true;
@@ -344,7 +485,7 @@
                 // cari — huruf yang sedang diketik ikut mendarat di sana karena fokus dipindah sebelum huruf ditulis.
                 alihkanKetikan(e) {
                     if (e.ctrlKey || e.altKey || e.metaKey) return;
-                    if (this.bayarBuka || this.kartuBuka || this.minta) return;
+                    if (this.adaJendela) return;
                     const t = e.target;
                     if (t && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName))) return;
                     // Enter saat fokus di luar isian (1 Des 2026): diperlakukan seperti Enter di kotak scan — kosong = Bayar.
@@ -367,7 +508,83 @@
                     if (this.adaDiskon) { this.pin = ''; this.minta = true; this.$nextTick(() => this.$refs.pin.focus()); return; }
                     this.kirim();
                 },
-                setujui() { this.minta = false; this.kirim(); },
+                setujui() { this.minta = false; const lain = this.lain; this.lain = null; this.kirim(lain ? { lain } : {}); },
+
+                // ---- QRIS & Tempo (3 Des 2026) ----
+                bukaQris() {
+                    if (this.sibuk || !this.keranjang.length) return;
+                    if (this.tertunda) { this.kartuBuka = true; return; }
+                    this.refQris = ''; this.lainGalat = ''; this.qrisBuka = true;
+                    this.$nextTick(() => this.$refs.refQris.focus());
+                },
+                bukaTempo() {
+                    if (this.sibuk || !this.keranjang.length) return;
+                    if (this.tertunda) { this.kartuBuka = true; return; }
+                    this.lainGalat = ''; this.tempoBuka = true;
+                    this.$nextTick(() => this.$refs.kodeCustomer.focus());
+                },
+                // Ada diskon → PIN pengawas dulu (jendela QRIS/Tempo ditutup sementara), lalu kirim dengan cara bayar ini.
+                bayarLain(lain) {
+                    if (this.sibuk) return;
+                    this.lainGalat = '';
+                    if (this.adaDiskon) { this.lain = lain; this.qrisBuka = false; this.tempoBuka = false; this.pin = ''; this.minta = true; this.$nextTick(() => this.$refs.pin.focus()); return; }
+                    this.kirim({ lain });
+                },
+
+                // ---- Cek saldo kartu (tanpa PIN) ----
+                bukaCekSaldo() {
+                    this.cekUid = ''; this.cekInfo = null; this.cekGalat = ''; this.saldoBuka = true;
+                    this.$nextTick(() => this.$refs.cekUid.focus());
+                },
+                async ambilSaldo(uid) {
+                    const r = await fetch(url.cekSaldo + '?' + new URLSearchParams({ uid }), { headers: { Accept: 'application/json' } });
+                    const data = await r.json().catch(() => ({}));
+                    if (!r.ok) throw new Error(data.message || 'Kartu tak terbaca.');
+                    return data;
+                },
+                async cekSaldo() {
+                    if (this.cekInfo) { this.cekUid = ''; this.cekInfo = null; this.cekGalat = ''; this.$refs.cekUid.focus(); return; }
+                    this.cekGalat = ''; this.sibuk = true;
+                    try { this.cekInfo = await this.ambilSaldo(this.cekUid); }
+                    catch (e) { this.cekGalat = e.message; this.cekUid = ''; this.$refs.cekUid.focus(); }
+                    finally { this.sibuk = false; this.cekUid = this.cekInfo ? this.cekUid : ''; }
+                },
+
+                // ---- Top-up tunai kartu saldo ----
+                bukaTopup() {
+                    this.topupUid = ''; this.topupInfo = null; this.topupNominal = ''; this.topupGalat = ''; this.topupBuka = true;
+                    this.$nextTick(() => this.$refs.topupUid.focus());
+                },
+                async bacaTopup() {
+                    this.topupGalat = ''; this.sibuk = true;
+                    try {
+                        const d = await this.ambilSaldo(this.topupUid);
+                        if (!d.kartu_saldo) throw new Error('Ini kartu santri — uang saku santri diisi lewat Al Wafi, bukan di kasir.');
+                        if (d.catatan) throw new Error(d.catatan);
+                        this.topupInfo = d;
+                        this.$nextTick(() => this.$refs.topupNominal.focus());
+                    } catch (e) { this.topupGalat = e.message; this.topupUid = ''; this.$refs.topupUid.focus(); }
+                    finally { this.sibuk = false; }
+                },
+                async kirimTopup() {
+                    const nominal = parseInt(this.topupNominal || 0, 10);
+                    if (!(nominal > 0) || this.sibuk) return;
+                    if (!confirm('Terima uang tunai ' + this.rp(nominal) + ' untuk top-up kartu ' + this.topupInfo.nama + '?')) return;
+                    this.sibuk = true; this.topupGalat = '';
+                    try {
+                        const r = await fetch(url.topup, { method: 'POST',
+                            headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content },
+                            body: JSON.stringify({ uid: this.topupUid, nominal }) });
+                        const data = await r.json().catch(() => ({}));
+                        if (!r.ok) { this.topupGalat = data.message || 'Top-up gagal.'; return; }
+                        this.topupBuka = false;
+                        this.beri('Top-up ' + data.nomor + ' tersimpan — saldo ' + data.nama + ' kini ' + this.rp(data.saldo) + '.', 'peringatan');
+                        this.cetak(data.struk);
+                        this.fokus();
+                    } catch (e) {
+                        this.topupGalat = 'Koneksi bermasalah — cek saldo kartu dulu sebelum mengulang, supaya top-up tak tercatat dua kali.';
+                    } finally { this.sibuk = false; }
+                },
 
                 // ---- Bayar kartu ----
                 bukaKartu() {
@@ -431,7 +648,11 @@
                             headers: { 'Content-Type': 'application/json', Accept: 'application/json',
                                 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content },
                             body: JSON.stringify({
-                                bayar: opsi.kartu ? this.total : parseInt(this.bayar || 0, 10),
+                                bayar: (opsi.kartu || opsi.lain) ? this.total : parseInt(this.bayar || 0, 10),
+                                metode: opsi.lain ? opsi.lain.metode : null,
+                                ref_qris: opsi.lain ? (opsi.lain.ref_qris || null) : null,
+                                kode_customer: opsi.lain ? (opsi.lain.kode_customer || null) : null,
+                                pengambil: opsi.lain ? (opsi.lain.pengambil || null) : null,
                                 kartu_uid: opsi.kartu ? this.uid : null,
                                 pin_santri: opsi.kartu ? this.pinSantri : null,
                                 permintaan_kartu: opsi.kartu ? this.tertunda : null,
@@ -450,9 +671,11 @@
                             // 409 = kiriman lama sudah jadi struk dengan isi lain: keranjang ini dibayar dengan kunci BARU.
                             if (data.kode === 409 && (data.message || '').includes('isi keranjang kini berbeda')) this.kunci = null;
                             if (opsi.kartu) this.kartuGalat = data.message || 'Gagal menyimpan.';
+                            else if (opsi.lain && (this.qrisBuka || this.tempoBuka)) this.lainGalat = data.message || 'Gagal menyimpan.';
                             else this.beri(data.message || 'Gagal menyimpan.');
                             return false;
                         }
+                        this.qrisBuka = false; this.tempoBuka = false; this.refQris = ''; this.pengambil = ''; this.lainGalat = '';
                         this.terakhir = data; this.ringkas = data.ringkas;
                         this.keranjang = []; this.bayar = ''; this.diskonStruk = 0; this.alasanDiskon = ''; this.idPengawas = '';
                         this.uid = ''; this.info = null; this.tertunda = null; this.kartuGalat = ''; this.kunci = null;
@@ -463,7 +686,7 @@
                         // Putus/bukan JSON: server MUNGKIN sudah menyimpan. Jangan terima tunai lain — ulangi saja;
                         // kunci yang sama membuat struknya tak tersimpan dua kali.
                         const pesan = 'Koneksi bermasalah — status struk BELUM PASTI. Tekan bayar lagi (aman: tidak akan tersimpan atau terpotong dua kali).';
-                        if (opsi.kartu) this.kartuGalat = pesan; else this.beri(pesan);
+                        if (opsi.kartu) this.kartuGalat = pesan; else if (opsi.lain && (this.qrisBuka || this.tempoBuka)) this.lainGalat = pesan; else this.beri(pesan);
                         return false;
                     } finally {
                         this.sibuk = false;

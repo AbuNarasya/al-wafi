@@ -75,6 +75,8 @@ final class SumberModul
         // Wafi Mart menerima (D Bank / K Piutang ke Al Wafi).
         'PencairanToko',
         'PenerimaanAlWafi',
+        // Kasir Wafi Mart (3 Des 2026): pelunasan tagihan tempo bulanan (D Kas/Bank / K Piutang Tempo).
+        'TagihanTempo',
     ];
 
     public static function isValid(string $v): bool

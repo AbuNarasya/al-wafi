@@ -26,7 +26,24 @@ class Customer extends Model
         'telepon',
         'email',
         'status',
+        // Kasir Wafi Mart (3 Des 2026): tempo & kartu saldo. `saldo`, `pin_hash`, `pin_gagal` sengaja TAK fillable —
+        // hanya diubah lewat SaldoPelangganService (di bawah kunci baris).
+        'boleh_tempo',
+        'batas_tempo',
+        'uid_kartu',
+        'kartu_diblokir',
+        'batas_harian',
     ];
+
+    protected $hidden = ['pin_hash'];
+
+    protected function casts(): array
+    {
+        return [
+            'boleh_tempo' => 'boolean', 'kartu_diblokir' => 'boolean', 'batas_tempo' => 'decimal:2',
+            'saldo' => 'decimal:2', 'batas_harian' => 'decimal:2', 'pin_terkunci_sampai' => 'datetime',
+        ];
+    }
 
     public function jenis(): BelongsTo
     {

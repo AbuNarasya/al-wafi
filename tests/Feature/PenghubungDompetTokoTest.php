@@ -93,6 +93,15 @@ class PenghubungDompetTokoTest extends TestCase
         $this->kirim('POST', '/api/dompet-toko/v1/kartu', ['uid' => 'TAK-ADA'])->assertNotFound();
     }
 
+    /** Cek saldo dari kasir Wafi Mart (keputusan user 3 Des 2026: tanpa PIN) — jalur tersendiri, bukan /kartu. */
+    public function test_cek_saldo_kartu_tanpa_pin(): void
+    {
+        $this->kirim('POST', '/api/dompet-toko/v1/saldo', ['uid' => self::UID])->assertOk()
+            ->assertJson(['nama' => 'AHMAD', 'saldo' => '100000.00', 'sisa_batas' => '30000.00']);
+        $this->kirim('POST', '/api/dompet-toko/v1/saldo', ['uid' => 'TAK-ADA'])->assertNotFound();
+        $this->kirim('POST', '/api/dompet-toko/v1/saldo', ['uid' => self::UID], 'kunci-salah')->assertStatus(401);
+    }
+
     public function test_potong_idempoten_dan_nomor_bentrok_ditolak(): void
     {
         $r = $this->potong('WM-JL-1', 20000)->assertOk();

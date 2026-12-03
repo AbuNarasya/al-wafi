@@ -12,7 +12,7 @@
 @section('content')
     @php
         $rp = fn ($v) => 'Rp '.number_format((float) $v, 0, ',', '.');
-        $seharusnya = (float) $shift->modal_awal + (float) $shift->total_tunai - (float) $shift->total_retur;
+        $seharusnya = (float) $shift->modal_awal + (float) $shift->total_tunai + (float) $shift->total_topup - (float) $shift->total_retur;
     @endphp
     <div class="mx-auto max-w-md space-y-4">
         <div class="rounded-xl border border-gray-200 bg-white p-5 text-sm shadow-sm">
@@ -28,6 +28,18 @@
                 <dt class="text-gray-500">Penjualan tunai</dt><dd class="text-right">{{ $rp($shift->total_tunai) }}</dd>
                 @if ((float) $shift->total_dompet > 0)
                     <dt class="text-gray-500">Penjualan kartu <span class="text-xs">(tak masuk laci)</span></dt><dd class="text-right text-gray-500">{{ $rp($shift->total_dompet) }}</dd>
+                @endif
+                @if ((float) $shift->total_qris > 0)
+                    <dt class="text-gray-500">Penjualan QRIS <span class="text-xs">(tak masuk laci)</span></dt><dd class="text-right text-gray-500">{{ $rp($shift->total_qris) }}</dd>
+                @endif
+                @if ((float) $shift->total_tempo > 0)
+                    <dt class="text-gray-500">Penjualan tempo <span class="text-xs">(ditagih bulanan)</span></dt><dd class="text-right text-gray-500">{{ $rp($shift->total_tempo) }}</dd>
+                @endif
+                @if ((float) $shift->total_saldo > 0)
+                    <dt class="text-gray-500">Penjualan kartu saldo <span class="text-xs">(tak masuk laci)</span></dt><dd class="text-right text-gray-500">{{ $rp($shift->total_saldo) }}</dd>
+                @endif
+                @if ((float) $shift->total_topup > 0)
+                    <dt class="text-gray-500">Top-up kartu saldo <span class="text-xs">(tunai, bukan omzet)</span></dt><dd class="text-right">{{ $rp($shift->total_topup) }}</dd>
                 @endif
                 @if ((float) $shift->total_retur > 0)
                     <dt class="text-gray-500">Uang retur dikembalikan</dt><dd class="text-right">− {{ $rp($shift->total_retur) }}</dd>

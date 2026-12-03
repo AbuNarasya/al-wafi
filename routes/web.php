@@ -232,6 +232,7 @@ Route::prefix('wali/online')->name('portal.online.')->middleware('portal.wali')-
 Route::prefix('api/dompet-toko/v1')->middleware([\App\Http\Middleware\TandaTanganToko::class, 'throttle:240,1'])
     ->controller(\App\Http\Controllers\Api\DompetTokoController::class)->group(function () {
         Route::post('/kartu', 'kartu');
+        Route::post('/saldo', 'saldo');
         Route::post('/potong', 'potong');
         Route::post('/kembalikan', 'kembalikan');
         Route::post('/pastikan', 'pastikan');
@@ -924,11 +925,16 @@ Route::middleware('auth')->group(function () {
         Route::post('/jual', [$k, 'jual'])->name('jual')->middleware('hakakses:pos,buat');
         Route::get('/kartu', [$k, 'kartu'])->name('kartu')->middleware(['hakakses:pos,buat', 'throttle:60,1']);
         Route::post('/kartu/pastikan/{permintaan}', [$k, 'pastikanKartu'])->name('kartu_pastikan')->middleware(['hakakses:pos,buat', 'throttle:30,1'])->whereNumber('permintaan');
+        // Kartu saldo pelanggan & cek saldo (3 Des 2026).
+        Route::get('/cek-saldo', [$k, 'cekSaldo'])->name('cek_saldo')->middleware(['hakakses:pos,buat', 'throttle:60,1']);
+        Route::post('/topup', [$k, 'topup'])->name('topup')->middleware('hakakses:pos,buat');
+        Route::get('/topup/{mutasi}/struk', [$k, 'strukTopup'])->name('struk_topup')->whereNumber('mutasi');
         Route::get('/riwayat', [$k, 'riwayat'])->name('riwayat')->middleware('hakakses:pos,lihat');
-        Route::get('/struk/{penjualan}', [$k, 'struk'])->name('struk')->middleware('hakakses:pos,lihat')->whereNumber('penjualan');
+        // Struk & struk retur: dibuka kasirnya (hak pos) ATAU pengawas (hak shift-kasir, cetak ulang) — diperiksa di controller.
+        Route::get('/struk/{penjualan}', [$k, 'struk'])->name('struk')->whereNumber('penjualan');
         Route::get('/retur', [$k, 'formRetur'])->name('retur')->middleware('hakakses:pos,buat');
         Route::post('/retur', [$k, 'retur'])->name('retur.simpan')->middleware('hakakses:pos,buat');
-        Route::get('/retur/{retur}/struk', [$k, 'strukRetur'])->name('struk_retur')->middleware('hakakses:pos,lihat')->whereNumber('retur');
+        Route::get('/retur/{retur}/struk', [$k, 'strukRetur'])->name('struk_retur')->whereNumber('retur');
         Route::get('/tutup', [$k, 'formTutup'])->name('tutup')->middleware('hakakses:pos,buat');
         Route::post('/tutup', [$k, 'tutup'])->name('tutup.simpan')->middleware('hakakses:pos,buat');
         // Tanpa middleware hak: dibuka kasirnya (hak pos) ATAU pengawas (hak shift-kasir) — diperiksa di controller.
@@ -1095,6 +1101,7 @@ Route::middleware('auth')->group(function () {
     Route::prefix('shift-kasir')->name('shift_kasir.')->group(function () {
         $s = ShiftKasirController::class;
         Route::get('/', [$s, 'index'])->name('index')->middleware('hakakses:shift-kasir,lihat');
+        Route::get('/rekap-pelanggan', [$s, 'rekapPelanggan'])->name('rekap_pelanggan')->middleware('hakakses:shift-kasir,lihat');
         Route::get('/{shift}', [$s, 'show'])->name('show')->middleware('hakakses:shift-kasir,lihat')->whereNumber('shift');
         Route::post('/{shift}/tutup', [$s, 'tutup'])->name('tutup')->middleware('hakakses:shift-kasir,ubah')->whereNumber('shift');
         Route::post('/{shift}/serah', [$s, 'serah'])->name('serah')->middleware('hakakses:shift-kasir,ubah')->whereNumber('shift');
@@ -1122,6 +1129,16 @@ Route::middleware('auth')->group(function () {
     });
 
     // Konsinyasi Wafi Mart (30 Nov 2026): barang titipan, penerimaan/pengembalian titipan, setoran ke penitip.
+    // Tagihan tempo pelanggan (3 Des 2026) — struk tempo kasir ditagih bulanan, pelunasan boleh dicicil.
+    Route::prefix('tagihan-tempo')->name('tagihan_tempo.')->controller(\App\Http\Controllers\TagihanTempoController::class)->group(function () {
+        Route::get('/', 'index')->name('index')->middleware('hakakses:tagihan-tempo,lihat');
+        Route::post('/', 'store')->name('store')->middleware('hakakses:tagihan-tempo,buat');
+        Route::get('/{tagihan}', 'show')->name('show')->middleware('hakakses:tagihan-tempo,lihat')->whereNumber('tagihan');
+        Route::get('/{tagihan}/cetak', 'cetak')->name('cetak')->middleware('hakakses:tagihan-tempo,lihat')->whereNumber('tagihan');
+        Route::post('/{tagihan}/bayar', 'bayar')->name('bayar')->middleware('hakakses:tagihan-tempo,ubah')->whereNumber('tagihan');
+        Route::post('/{tagihan}/batal', 'batal')->name('batal')->middleware('hakakses:tagihan-tempo,hapus')->whereNumber('tagihan');
+    });
+
     Route::prefix('konsinyasi')->name('konsinyasi.')->controller(\App\Http\Controllers\KonsinyasiController::class)->group(function () {
         Route::get('/', 'index')->name('index')->middleware('hakakses:konsinyasi,lihat');
         Route::get('/dokumen/baru', 'createDokumen')->name('dokumen.create')->middleware('hakakses:konsinyasi,buat');

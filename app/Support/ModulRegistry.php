@@ -108,6 +108,8 @@ final class ModulRegistry
         // Konsinyasi Wafi Mart (30 Nov 2026): buat = penerimaan/pengembalian titipan & susun setoran,
         // ubah = terbitkan setoran jadi invoice, hapus = membatalkan dokumen/draf setoran.
         ['kode' => 'konsinyasi', 'nama' => 'Konsinyasi (barang titipan & setoran ke penitip)', 'grup' => 'KEUANGAN', 'sub' => 'Transaksi'],
+        // Belanja tempo kasir (3 Des 2026): buat = terbitkan tagihan bulanan, ubah = catat pelunasan, hapus = batalkan tagihan.
+        ['kode' => 'tagihan-tempo', 'nama' => 'Tagihan Tempo Pelanggan (belanja kasir ditagih bulanan)', 'grup' => 'KEUANGAN', 'sub' => 'Transaksi'],
         // Perintah Pembayaran mendahului Kas Keluar dalam urutan kerja: rencana
         // dulu, realisasi kemudian. Urutan menu mengikuti urutan itu.
         ['kode' => 'perintah-pembayaran', 'nama' => 'Perintah Pembayaran', 'grup' => 'KEUANGAN', 'sub' => 'Transaksi'],

@@ -171,4 +171,42 @@ class ShiftKasirTest extends TestCase
         $this->actingAs($lain)->get(route('pos.laporan', $shift->id_shift))->assertForbidden();
         $this->actingAs($lain)->get(route('shift_kasir.index'))->assertForbidden();
     }
+
+    public function test_pengawas_mencetak_ulang_struk_shift_tertutup_dan_rekap_per_pelanggan(): void
+    {
+        $shift = $this->shiftBerjualan();
+        (new KasirService)->tutupShift($shift->id_shift, null, 128000, null, $this->kasir->id_pengguna);
+        $struk = Penjualan::where('id_shift', $shift->id_shift)->orderBy('id_penjualan')->first();
+
+        $this->actingAs($this->pengawas)->get(route('shift_kasir.show', $shift->id_shift))->assertOk()
+            ->assertSee('Cetak ulang')->assertSee('Rekap per pelanggan shift ini')->assertSee('Pembeli umum (tunai)');
+        $this->actingAs($this->pengawas)->get(route('pos.struk', ['penjualan' => $struk->id_penjualan, 'cetak' => 1, 'ulang' => 1]))
+            ->assertOk()->assertSee($struk->nomor)->assertSee('CETAK ULANG');
+        // Tanpa ?ulang tak bertanda cetak ulang (struk pertama dari layar kasir).
+        $this->actingAs($this->kasir)->get(route('pos.struk', $struk->id_penjualan))->assertOk()->assertDontSee('CETAK ULANG');
+
+        $this->actingAs($this->pengawas)->get(route('shift_kasir.rekap_pelanggan', ['dari' => today()->toDateString(), 'sampai' => today()->toDateString()]))
+            ->assertOk()->assertSee('Pembeli umum (tunai)')->assertSee('Rp 28.000');
+
+        // Kasir lain tanpa hak pengawas tak boleh membuka struk orang lain.
+        $lain = $this->pengguna('kasir3', ['pos' => ['buat']]);
+        $this->actingAs($lain)->get(route('pos.struk', $struk->id_penjualan))->assertForbidden();
+        $this->actingAs($lain)->get(route('shift_kasir.rekap_pelanggan'))->assertForbidden();
+    }
+
+    public function test_rekap_pelanggan_memisahkan_santri_dan_mengurangi_retur(): void
+    {
+        $struk = [
+            new Penjualan(['metode' => 'dompet', 'uid_kartu' => 'A1', 'nama_kartu' => 'Ahmad', 'total' => 15000, 'status' => 'selesai']),
+            new Penjualan(['metode' => 'dompet', 'uid_kartu' => 'A1', 'nama_kartu' => 'Ahmad', 'total' => 5000, 'status' => 'selesai']),
+            new Penjualan(['metode' => 'dompet', 'uid_kartu' => 'B2', 'nama_kartu' => 'Budi', 'total' => 30000, 'status' => 'batal']),
+            new Penjualan(['metode' => 'tunai', 'total' => 7000, 'status' => 'selesai']),
+        ];
+        $retur = new \App\Models\ReturPenjualan(['total' => 2000]);
+        $retur->setRelation('penjualan', $struk[0]);
+
+        $rekap = Penjualan::rekapPelanggan($struk, [$retur]);
+        $this->assertSame([['Ahmad', 'Santri', 2, 20000.0, 2000.0, 18000.0], ['Pembeli umum (tunai)', 'Umum', 1, 7000.0, 0.0, 7000.0]],
+            array_map(fn ($b) => [$b['nama'], $b['jenis'], $b['struk'], $b['total'], $b['retur'], $b['bersih']], $rekap));
+    }
 }

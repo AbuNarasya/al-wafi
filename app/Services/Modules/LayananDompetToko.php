@@ -45,6 +45,22 @@ class LayananDompetToko
     }
 
     /**
+     * CEK SALDO di kasir Wafi Mart (keputusan user 3 Des 2026: TANPA PIN) — membalik keputusan lama "saldo tak
+     * dikirim ke kasir". Hanya nama, saldo uang saku, dan sisa batas belanja hari ini; tak ada riwayat.
+     */
+    public function cekSaldo(?string $uid): array
+    {
+        $santri = $this->santriKartu($uid);
+
+        return [
+            'nama' => $santri->nama,
+            'nis' => $santri->nis,
+            'saldo' => Money::of(\App\Models\DompetSantri::where('id_santri', $santri->id)->value('saldo') ?? 0),
+            'sisa_batas' => DompetBelanja::sisaBatas($santri->id, 'mart'),
+        ];
+    }
+
+    /**
      * @param  array{nomor:string, uid:string, nominal:string|int|float, pin?:?string, kode_toko?:?string, nama_toko?:?string, keterangan?:?string, rincian?:?array}  $d
      */
     public function potong(array $d): array

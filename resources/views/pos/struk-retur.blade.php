@@ -26,6 +26,7 @@
     <div>{{ $retur->nomor }}</div>
     <div>{{ $retur->waktu->format('d/m/Y H:i') }} · {{ $retur->kasir?->nama }}</div>
     <div>Struk asal: {{ $retur->penjualan->nomor }}</div>
+    @if ($ulang ?? false)<div class="tengah">** CETAK ULANG {{ now()->format('d/m/Y H:i') }} **</div>@endif
     <div class="garis"></div>
     <table>
         @foreach ($retur->details as $d)

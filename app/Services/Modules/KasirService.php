@@ -167,7 +167,12 @@ class KasirService
      *         Diskon manual (nominal per baris di `$baris[*]['diskon']`, per struk di `struk`) SELALU
      *         butuh PIN pengawas — keputusan user 19 Okt 2026. Promo terjadwal tak butuh apa pun.
      */
-    public function jual(int $idShift, array $baris, string|int|float $bayar, int $idKasir, array $diskon = [], ?array $kartu = null, ?string $kunci = null): Penjualan
+    /**
+     * @param  array{metode?:string, ref?:?string, kode_customer?:?string, pengambil?:?string}|null  $lain
+     *         Cara bayar lain (3 Des 2026): `qris` + `ref` (nomor referensi notifikasi merchant) atau
+     *         `tempo` + `kode_customer` + `pengambil`. Kartu SALDO pelanggan (karyawan) lewat `$kartu` biasa.
+     */
+    public function jual(int $idShift, array $baris, string|int|float $bayar, int $idKasir, array $diskon = [], ?array $kartu = null, ?string $kunci = null, ?array $lain = null): Penjualan
     {
         // Kunci klien (audit 21 Okt 2026, Paket 3): kiriman ULANG keranjang yang sama — koneksi putus sesudah server
         // menyimpan — mengembalikan struk yang sudah ada, bukan struk/potongan kartu kedua.
@@ -237,6 +242,53 @@ class KasirService
             $penyetuju = (new PinPengawasService)->verifikasi($diskon['id_pengawas'] ?? null, $diskon['pin'] ?? null, $idKasir);
         }
 
+        // ---- Kartu SALDO PELANGGAN (karyawan, 3 Des 2026): dicari lebih dulu di Wafi Mart sendiri; UID yang bukan
+        // miliknya diteruskan sebagai kartu santri. PIN diperiksa DI LUAR transaksi (hitungan salah PIN tak tergulung).
+        $metodeLain = $lain['metode'] ?? null;
+        if ($kartu !== null && $metodeLain !== null) {
+            throw new AppException(422, 'Pilih satu cara bayar saja.');
+        }
+        if ($kartu !== null && empty($kartu['permintaan']) && ($pk = SaldoPelangganService::cariKartu($kartu['uid'] ?? null))) {
+            SaldoPelangganService::kartuAktif($pk);
+            if (! \App\Models\CompanySettings::query()->value('kode_coa_saldo_pelanggan')) {
+                throw new AppException(422, 'Akun Titipan Saldo Pelanggan belum diatur di Pengaturan Perusahaan.');
+            }
+            if (Money::lt(Money::of($pk->saldo), $total)) {
+                throw new AppException(422, "Saldo kartu {$pk->nama_customer} tidak cukup.");
+            }
+            if (SaldoPelangganService::lewatBatas($pk, $total)) {
+                (new SaldoPelangganService)->periksaPin($pk->kode_customer, $kartu['pin'] ?? null);
+            }
+            $kartu = null;
+            $lain = ['metode' => $metodeLain = 'saldo', 'kode_customer' => $pk->kode_customer];
+        }
+        if ($metodeLain === 'qris') {
+            if (! \App\Models\CompanySettings::query()->value('kode_coa_qris')) {
+                throw new AppException(422, 'Akun penampung QRIS belum diatur di Pengaturan Perusahaan.');
+            }
+            $lain['ref'] = mb_substr(trim((string) ($lain['ref'] ?? '')), 0, 64);
+            if ($lain['ref'] === '') {
+                throw new AppException(422, 'Ketik nomor referensi QRIS dari notifikasi aplikasi merchant.');
+            }
+            // Satu notifikasi QRIS = satu struk: nomor referensi yang sama dua kali biasanya bukti yang dipakai ulang.
+            if ($dobel = Penjualan::where('metode', 'qris')->where('ref_bayar', $lain['ref'])->where('status', 'selesai')->value('nomor')) {
+                throw new AppException(422, "Nomor referensi QRIS {$lain['ref']} sudah dipakai struk {$dobel}.");
+            }
+        } elseif ($metodeLain === 'tempo') {
+            $lain['pengambil'] = mb_substr(trim((string) ($lain['pengambil'] ?? '')), 0, 255);
+            if (trim((string) ($lain['kode_customer'] ?? '')) === '') {
+                throw new AppException(422, 'Pilih pelanggan tempo.');
+            }
+            if ($lain['pengambil'] === '') {
+                throw new AppException(422, 'Tulis nama orang yang mengambil barang.');
+            }
+        } elseif ($metodeLain !== null && $metodeLain !== 'saldo') {
+            throw new AppException(422, 'Cara bayar tidak dikenal.');
+        }
+        if ($metodeLain !== null) {
+            $bayar = $total;   // QRIS/tempo/saldo membayar persis totalnya
+        }
+
         // ---- Bayar KARTU (dompet santri) atau TUNAI ----
         $santri = null;
         $pinBenar = false;
@@ -276,7 +328,7 @@ class KasirService
 
         try {
             return $this->simpanJual($shift, $rincian, $total, $bayar, $idKasir, $diskonStruk, $penyetuju, $adaDiskon, $alasan,
-                $santri, $pinBenar, $kartu, $kartuJauh, $permintaan, $dipotong, $kunci);
+                $santri, $pinBenar, $kartu, $kartuJauh, $permintaan, $dipotong, $kunci, $lain ?? []);
         } catch (PenghubungTakPasti) {
             // Jawaban hilang di jalan — tanyakan nasib nomornya; berhasil → simpan struk tanpa memotong lagi.
             return $this->setelahDipastikan($permintaan,
@@ -297,12 +349,17 @@ class KasirService
 
     private function simpanJual(ShiftKasir $shift, array $rincian, string $total, string $bayar, int $idKasir, string $diskonStruk,
         $penyetuju, bool $adaDiskon, string $alasan, $santri, bool $pinBenar, ?array $kartu, bool $kartuJauh,
-        ?PermintaanKartu $permintaan, ?array &$dipotong, ?string $kunci = null): Penjualan
+        ?PermintaanKartu $permintaan, ?array &$dipotong, ?string $kunci = null, array $lain = []): Penjualan
     {
-        return DB::transaction(function () use ($shift, $rincian, $total, $bayar, $idKasir, $diskonStruk, $penyetuju, $adaDiskon, $alasan, $santri, $pinBenar, $kartu, $kartuJauh, $permintaan, &$dipotong, $kunci) {
+        return DB::transaction(function () use ($shift, $rincian, $total, $bayar, $idKasir, $diskonStruk, $penyetuju, $adaDiskon, $alasan, $santri, $pinBenar, $kartu, $kartuJauh, $permintaan, &$dipotong, $kunci, $lain) {
             // Shift dikunci: struk tak boleh tersimpan ke shift yang baru saja ditutup (paksa) — stoknya keluar
             // tetapi pendapatannya tak pernah dijurnal (audit 21 Okt 2026).
             $this->kunciShift($shift->id_shift, ['buka'], 'Shift sudah ditutup — muat ulang halaman.');
+            $metodeLain = $lain['metode'] ?? null;
+            if ($metodeLain === 'tempo') {
+                // Dikunci per pelanggan: dua struk tempo bersamaan tak boleh sama-sama lolos dari batas piutang.
+                TempoService::periksaPelanggan($lain['kode_customer'] ?? null, $total);
+            }
             // Nomor struk harian per toko; kunci advisori supaya dua kasir yang menyimpan
             // bersamaan tak berebut nomor yang sama.
             DB::statement('SELECT pg_advisory_xact_lock(?)', [crc32('penjualan-nomor')]);
@@ -315,7 +372,10 @@ class KasirService
                 'id_shift' => $shift->id_shift,
                 'kode_lokasi' => $shift->kode_lokasi,
                 'waktu' => now(),
-                'metode' => ($santri || $kartuJauh) ? 'dompet' : 'tunai',
+                'metode' => $metodeLain ?? (($santri || $kartuJauh) ? 'dompet' : 'tunai'),
+                'ref_bayar' => $metodeLain === 'qris' ? $lain['ref'] : null,
+                'kode_customer' => in_array($metodeLain, ['tempo', 'saldo'], true) ? $lain['kode_customer'] : null,
+                'nama_pengambil' => $metodeLain === 'tempo' ? $lain['pengambil'] : null,
                 'id_santri' => $santri?->id,
                 'uid_kartu' => ($santri || $kartuJauh) ? KartuSantriService::bersihkanUid($kartu['uid']) : null,
                 'total' => $total,
@@ -359,6 +419,15 @@ class KasirService
                 $hpp = Money::add($hpp, $keluar->nilai);
             }
             $jual->update(['hpp' => $hpp]);
+
+            if ($metodeLain === 'saldo') {
+                // Saldo diperiksa ULANG di bawah kunci baris pemilik kartu (dua tempelan bersamaan).
+                $m = (new SaldoPelangganService)->mutasi($lain['kode_customer'], 'belanja', Money::sub('0', $total), [
+                    'id_shift' => $shift->id_shift, 'id_penjualan' => $jual->id_penjualan, 'id_pengguna' => $idKasir,
+                    'keterangan' => "Belanja struk {$jual->nomor}",
+                ]);
+                $jual->update(['id_mutasi_saldo' => $m->id, 'sisa_saldo_kartu' => $m->saldo_setelah]);
+            }
 
             if ($santri) {
                 // Dihitung ULANG di bawah kunci saldo: dua tempelan kartu yang nyaris bersamaan
@@ -587,6 +656,10 @@ class KasirService
         if ($jual->id_kasir === $idPenyetuju && ! User::find($idPenyetuju)?->is_admin) {
             throw new AppException(403, 'Pembatalan struk harus disetujui orang lain, bukan kasirnya sendiri.');
         }
+        // QRIS (keputusan 3 Des 2026): uangnya sudah masuk rekening — tak dibatalkan, melainkan diretur (uang kembali tunai).
+        if ($jual->metode === 'qris') {
+            throw new AppException(409, "Struk {$jual->nomor} dibayar QRIS — uangnya sudah masuk rekening. Pakai Retur (uang dikembalikan tunai dari laci).");
+        }
 
         return DB::transaction(function () use ($jual, $alasan, $idPenyetuju) {
             // Dikunci & diperiksa ULANG (audit 21 Okt 2026): dua kiriman batal bersamaan dulu sama-sama lolos →
@@ -609,6 +682,12 @@ class KasirService
                 $ref = 'WM-BATAL-'.$jual->ref_dompet;
                 self::kembalikanPasti(fn () => app(KlienDompetToko::class)->kembalikan($ref, $jual->ref_dompet, Money::of($jual->total), "Batal struk Wafi Mart {$jual->nomor}"));
                 $jual->ref_dompet_batal = $ref;
+            } elseif ($jual->metode === 'saldo' && $jual->kode_customer) {
+                // Kartu saldo pelanggan: uangnya kembali ke saldo kartu.
+                (new SaldoPelangganService)->mutasi($jual->kode_customer, 'batal', Money::of($jual->total), [
+                    'id_shift' => $jual->id_shift, 'id_penjualan' => $jual->id_penjualan, 'id_pengguna' => $idPenyetuju,
+                    'keterangan' => "Batal struk {$jual->nomor}",
+                ]);
             }
             $jual->update(['status' => 'batal', 'alasan_batal' => $alasan, 'dibatalkan_oleh' => $idPenyetuju, 'dibatalkan_pada' => now()]);
 
@@ -661,16 +740,36 @@ class KasirService
             // menerbitkan DUA jurnal shift. Struk & retur baru pun menunggu kunci ini (simpanJual/retur).
             $shift = $this->kunciShift($shift->id_shift, ['buka'], "Shift {$shift->nomor} sudah ditutup.");
             $jual = Penjualan::with('details.persediaan')->where('id_shift', $shift->id_shift)->where('status', 'selesai')->get();
-            $retur = ReturPenjualan::with('details.persediaan')->where('id_shift', $shift->id_shift)->get();
+            $retur = ReturPenjualan::with(['details.persediaan', 'penjualan:id_penjualan,kode_customer'])->where('id_shift', $shift->id_shift)->get();
             $tunai = Money::of($jual->where('metode', 'tunai')->sum('total'));
             $dompet = Money::of($jual->where('metode', 'dompet')->sum('total'));
             $hpp = Money::of($jual->sum('hpp'));
             // Hanya retur TUNAI yang keluar dari laci shift ini (walau struk asalnya dari shift lain);
             // retur struk kartu kembali ke dompet santri.
             $totalRetur = Money::of($retur->where('metode', 'tunai')->sum('total'));
-            $selisih = Money::sub($uang, Money::sub(Money::add($shift->modal_awal, $tunai), $totalRetur));
+            // Cara bayar 3 Des 2026: QRIS (ke penampung), tempo (piutang per akun pelanggan), kartu saldo, dan TOP-UP
+            // tunai kartu saldo — top-up masuk laci, jadi ikut "seharusnya di laci".
+            $qris = Money::of($jual->where('metode', 'qris')->sum('total'));
+            $saldo = Money::of($jual->where('metode', 'saldo')->sum('total'));
+            $topupMutasi = \App\Models\MutasiSaldoPelanggan::where('id_shift', $shift->id_shift)->where('jenis', 'topup')->get();
+            $topup = Money::of($topupMutasi->sum('nominal'));
+            $pelanggan = \App\Models\Customer::whereIn('kode_customer', $jual->where('metode', 'tempo')->pluck('kode_customer')
+                ->merge($retur->where('metode', 'tempo')->map(fn ($r) => $r->penjualan?->kode_customer))->filter()->unique())->get()->keyBy('kode_customer');
+            $perAkun = function ($baris, $kodeCustomer) use ($pelanggan) {
+                $hasil = [];
+                foreach ($baris as $b) {
+                    $akun = TempoService::akunPiutang($pelanggan[$kodeCustomer($b)] ?? null);
+                    $hasil[$akun] = Money::add($hasil[$akun] ?? '0', Money::of($b->total));
+                }
 
-            $entry = $this->jurnalShift($shift, $jual, $tunai, $hpp, $selisih, $idPengguna, $retur, $dompet);
+                return $hasil;
+            };
+            $tempo = $perAkun($jual->where('metode', 'tempo'), fn ($j) => $j->kode_customer);
+            $returTempo = $perAkun($retur->where('metode', 'tempo'), fn ($r) => $r->penjualan?->kode_customer);
+            $selisih = Money::sub($uang, Money::sub(Money::add(Money::add($shift->modal_awal, $tunai), $topup), $totalRetur));
+
+            $entry = $this->jurnalShift($shift, $jual, $tunai, $hpp, $selisih, $idPengguna, $retur, $dompet,
+                ['qris' => $qris, 'tempo' => $tempo, 'retur_tempo' => $returTempo, 'saldo' => $saldo, 'topup' => $topup]);
 
             if ($entry) {
                 MutasiPersediaan::where(fn ($q) => $q
@@ -681,6 +780,9 @@ class KasirService
                 // Mutasi dompet kartu (belanja, batal, retur) ikut menunjuk jurnal ringkas ini.
                 MutasiDompet::whereIn('id', $jual->pluck('id_mutasi_dompet')->merge($retur->pluck('id_mutasi_dompet'))->filter())
                     ->whereNull('journal_entry_id')->update(['journal_entry_id' => $entry->id]);
+                // Mutasi kartu saldo (top-up, belanja, retur) ikut menunjuk jurnal ringkas ini.
+                \App\Models\MutasiSaldoPelanggan::whereIn('id', $topupMutasi->pluck('id')->merge($jual->pluck('id_mutasi_saldo'))->merge($retur->pluck('id_mutasi_saldo'))->filter())
+                    ->whereNull('journal_entry_id')->update(['journal_entry_id' => $entry->id]);
             }
 
             $shift->update([
@@ -689,6 +791,10 @@ class KasirService
                 'jumlah_transaksi' => $jual->count(),
                 'total_tunai' => $tunai,
                 'total_dompet' => $dompet,
+                'total_qris' => $qris,
+                'total_tempo' => Money::of($jual->where('metode', 'tempo')->sum('total')),
+                'total_saldo' => $saldo,
+                'total_topup' => $topup,
                 'total_retur' => $totalRetur,
                 'total_hpp' => $hpp,
                 'uang_dihitung' => $uang,
@@ -785,6 +891,9 @@ class KasirService
         if (trim($alasan) === '') {
             throw new AppException(422, 'Tulis alasan retur.');
         }
+        if ($jual->metode === 'tempo' && $jual->id_tagihan_tempo) {
+            throw new AppException(422, "Struk tempo {$jual->nomor} sudah masuk tagihan bulanan — retur tak bisa lagi lewat kasir.");
+        }
 
         // Yang sudah pernah diretur per baris struk.
         $sudah = ReturPenjualanDetail::whereIn('id_penjualan_detail', $jual->details->pluck('id'))
@@ -840,8 +949,12 @@ class KasirService
             // Dikunci & diperiksa ULANG (audit 21 Okt 2026): dua retur bersamaan atas struk yang sama dulu sama-sama
             // melihat sisa penuh → uang & stok kembali dua kali. Urutan kunci: shift, lalu struk.
             $shift = $this->kunciShift($shift->id_shift, ['buka'], 'Shift sudah ditutup — muat ulang halaman.');
-            if (Penjualan::lockForUpdate()->whereKey($jual->id_penjualan)->value('status') !== 'selesai') {
+            $kiniJual = Penjualan::lockForUpdate()->whereKey($jual->id_penjualan)->first(['status', 'id_tagihan_tempo']);
+            if ($kiniJual->status !== 'selesai') {
                 throw new AppException(409, "Struk {$jual->nomor} baru saja dibatalkan — tak bisa diretur.");
+            }
+            if ($jual->metode === 'tempo' && $kiniJual->id_tagihan_tempo) {
+                throw new AppException(409, "Struk tempo {$jual->nomor} baru saja masuk tagihan bulanan — retur tak bisa lagi lewat kasir.");
             }
             $kini = ReturPenjualanDetail::whereIn('id_penjualan_detail', $jual->details->pluck('id'))->groupBy('id_penjualan_detail')
                 ->selectRaw('id_penjualan_detail, SUM(kuantiti_input) AS qty')->pluck('qty', 'id_penjualan_detail');
@@ -858,8 +971,9 @@ class KasirService
                 'nomor' => $nomor, 'id_penjualan' => $jual->id_penjualan, 'id_shift' => $shift->id_shift,
                 'kode_lokasi' => $shift->kode_lokasi, 'waktu' => now(), 'total' => $total, 'alasan' => trim($alasan),
                 'id_kasir' => $idKasir, 'disetujui_oleh' => $pengawas->id_pengguna,
-                // Struk kartu → uang kembali ke DOMPET santri, bukan dari laci.
-                'metode' => $jual->metode === 'dompet' ? 'dompet' : 'tunai',
+                // Struk kartu → uang kembali ke DOMPET santri, bukan dari laci. Kartu saldo → ke saldo kartu;
+                // tempo → mengurangi piutang; QRIS & tunai → uang tunai dari laci (keputusan 3 Des 2026).
+                'metode' => in_array($jual->metode, ['dompet', 'saldo', 'tempo'], true) ? $jual->metode : 'tunai',
             ]);
 
             $hppKembali = '0';
@@ -883,7 +997,13 @@ class KasirService
             }
             $retur->update(['hpp_kembali' => $hppKembali]);
 
-            if ($retur->metode === 'dompet' && $jual->id_santri) {
+            if ($retur->metode === 'saldo' && $jual->kode_customer) {
+                $m = (new SaldoPelangganService)->mutasi($jual->kode_customer, 'retur', $total, [
+                    'id_shift' => $shift->id_shift, 'id_penjualan' => $jual->id_penjualan, 'id_retur' => $retur->id_retur,
+                    'id_pengguna' => $idKasir, 'keterangan' => "Retur {$nomor} dari {$jual->nomor}",
+                ]);
+                $retur->update(['id_mutasi_saldo' => $m->id]);
+            } elseif ($retur->metode === 'dompet' && $jual->id_santri) {
                 $m = $this->kembalikanDompet($jual->id_santri, $total, "Retur {$nomor} dari {$jual->nomor}", $idKasir);
                 $retur->update(['id_mutasi_dompet' => $m->id]);
             } elseif ($retur->metode === 'dompet' && $jual->ref_dompet) {
@@ -910,7 +1030,11 @@ class KasirService
 
     // ---- Bagian dalam ----
 
-    private function jurnalShift(ShiftKasir $shift, $jual, string $tunai, string $hpp, string $selisih, int $idPengguna, $retur = null, string $dompet = '0')
+    /**
+     * @param  array{qris?:string, tempo?:array<string,string>, retur_tempo?:array<string,string>, saldo?:string, topup?:string}  $lain
+     *         Cara bayar 3 Des 2026; `tempo`/`retur_tempo` = [akun piutang => nilai].
+     */
+    private function jurnalShift(ShiftKasir $shift, $jual, string $tunai, string $hpp, string $selisih, int $idPengguna, $retur = null, string $dompet = '0', array $lain = [])
     {
         $l = $shift->lokasi;
         $ket = "Penjualan kasir {$shift->nomor} — {$l->nama} ({$jual->count()} struk)";
@@ -931,12 +1055,57 @@ class KasirService
             $lines[] = ['kode_coa' => $l->kode_coa_pendapatan, 'debet' => '0', 'kredit' => $dompet, 'keterangan' => $ketKartu, 'kode_bagian' => $l->kode_bagian];
         }
 
-        foreach (['tunai' => $l->kode_coa_kas, 'dompet' => $titipanSantri] as $metode => $akunKembali) {
+        // ---- Cara bayar 3 Des 2026 ----
+        $pengaturan = \App\Models\CompanySettings::query()->first(['kode_coa_qris', 'kode_coa_saldo_pelanggan']);
+        $akunSaldo = $pengaturan?->kode_coa_saldo_pelanggan;
+        $wajib = fn (?string $akun, string $nama) => $akun ?: throw new AppException(422, "Akun {$nama} belum diatur di Pengaturan Perusahaan — shift belum bisa dijurnal.");
+        $pendapatan = fn (string $nilai, string $ket) => ['kode_coa' => $l->kode_coa_pendapatan, 'debet' => '0', 'kredit' => $nilai, 'keterangan' => $ket, 'kode_bagian' => $l->kode_bagian];
+        // QRIS: uang belum di laci — penampung QRIS sampai dana masuk rekening (dipindahkan keuangan).
+        if (Money::gtZero($lain['qris'] ?? '0')) {
+            $ketQris = "Penjualan QRIS {$shift->nomor} — {$l->nama}";
+            $lines[] = ['kode_coa' => $wajib($pengaturan?->kode_coa_qris, 'Penampung QRIS'), 'debet' => $lain['qris'], 'kredit' => '0', 'keterangan' => $ketQris];
+            $lines[] = $pendapatan($lain['qris'], $ketQris);
+        }
+        // TEMPO: piutang per akun pelanggan.
+        foreach ($lain['tempo'] ?? [] as $akun => $nilai) {
+            if (Money::gtZero($nilai)) {
+                $ketTempo = "Penjualan tempo {$shift->nomor} — {$l->nama}";
+                $lines[] = ['kode_coa' => $akun, 'debet' => $nilai, 'kredit' => '0', 'keterangan' => $ketTempo];
+                $lines[] = $pendapatan($nilai, $ketTempo);
+            }
+        }
+        // KARTU SALDO: titipan saldo pelanggan berkurang, pendapatan bertambah.
+        if (Money::gtZero($lain['saldo'] ?? '0')) {
+            $ketSaldo = "Belanja kartu saldo {$shift->nomor} — {$l->nama}";
+            $lines[] = ['kode_coa' => $wajib($akunSaldo, 'Titipan Saldo Pelanggan'), 'debet' => $lain['saldo'], 'kredit' => '0', 'keterangan' => $ketSaldo];
+            $lines[] = $pendapatan($lain['saldo'], $ketSaldo);
+        }
+        // TOP-UP tunai kartu saldo: kas laci bertambah, titipan (kewajiban) bertambah — BUKAN omzet.
+        if (Money::gtZero($lain['topup'] ?? '0')) {
+            $ketTopup = "Top-up kartu saldo {$shift->nomor} — {$l->nama}";
+            $lines[] = ['kode_coa' => $l->kode_coa_kas, 'debet' => $lain['topup'], 'kredit' => '0', 'keterangan' => $ketTopup];
+            $lines[] = ['kode_coa' => $wajib($akunSaldo, 'Titipan Saldo Pelanggan'), 'debet' => '0', 'kredit' => $lain['topup'], 'keterangan' => $ketTopup];
+        }
+
+        $akunRetur = ['tunai' => $l->kode_coa_kas, 'dompet' => $titipanSantri];
+        if ($retur->where('metode', 'saldo')->isNotEmpty()) {
+            $akunRetur['saldo'] = $wajib($akunSaldo, 'Titipan Saldo Pelanggan');
+        }
+        $labelRetur = ['tunai' => 'tunai', 'dompet' => 'ke dompet santri', 'saldo' => 'ke kartu saldo'];
+        foreach ($akunRetur as $metode => $akunKembali) {
             $nilai = Money::of($retur->where('metode', $metode)->sum('total'));
             if (Money::gtZero($nilai)) {
-                $ketRetur = "Retur penjualan {$shift->nomor} — {$l->nama} (".($metode === 'tunai' ? 'tunai' : 'ke dompet santri').')';
+                $ketRetur = "Retur penjualan {$shift->nomor} — {$l->nama} ({$labelRetur[$metode]})";
                 $lines[] = ['kode_coa' => $l->kode_coa_pendapatan, 'debet' => $nilai, 'kredit' => '0', 'keterangan' => $ketRetur, 'kode_bagian' => $l->kode_bagian];
                 $lines[] = ['kode_coa' => $akunKembali, 'debet' => '0', 'kredit' => $nilai, 'keterangan' => $ketRetur];
+            }
+        }
+        // Retur struk tempo: piutang pelanggan berkurang.
+        foreach ($lain['retur_tempo'] ?? [] as $akun => $nilai) {
+            if (Money::gtZero($nilai)) {
+                $ketRetur = "Retur penjualan {$shift->nomor} — {$l->nama} (mengurangi piutang tempo)";
+                $lines[] = ['kode_coa' => $l->kode_coa_pendapatan, 'debet' => $nilai, 'kredit' => '0', 'keterangan' => $ketRetur, 'kode_bagian' => $l->kode_bagian];
+                $lines[] = ['kode_coa' => $akun, 'debet' => '0', 'kredit' => $nilai, 'keterangan' => $ketRetur];
             }
         }
         $kembali = [];

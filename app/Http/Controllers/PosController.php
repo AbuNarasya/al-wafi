@@ -46,10 +46,17 @@ class PosController extends Controller
             ]);
         }
 
+        $setelan = CompanySettings::query()->first(['kode_coa_qris', 'kode_coa_saldo_pelanggan']);
+
         return view('pos.kasir', [
             'shift' => $shift->load('lokasi'),
             'ringkas' => $this->ringkas($shift),
             'pengawas' => $this->pengawas($request),
+            // Cara bayar 3 Des 2026 — tombolnya hanya tampil bila akunnya sudah diatur / ada pelanggannya.
+            'qrisAktif' => (bool) $setelan?->kode_coa_qris,
+            'saldoAktif' => (bool) $setelan?->kode_coa_saldo_pelanggan,
+            'pelangganTempo' => \App\Models\Customer::where('status', 'aktif')->where('boleh_tempo', true)->orderBy('nama_customer')
+                ->get(['kode_customer', 'nama_customer'])->map(fn ($c) => ['kode' => $c->kode_customer, 'nama' => $c->nama_customer])->all(),
         ]);
     }
 
@@ -140,6 +147,11 @@ class PosController extends Controller
             'permintaan_kartu' => ['nullable', 'integer'],
             // Kunci acak per keranjang dari layar — kiriman ulang sesudah koneksi putus tak menggandakan struk.
             'kunci' => ['nullable', 'string', 'max:64'],
+            // Cara bayar lain (3 Des 2026): qris + nomor referensi, atau tempo + pelanggan + pengambil.
+            'metode' => ['nullable', 'in:qris,tempo'],
+            'ref_qris' => ['nullable', 'string', 'max:64'],
+            'kode_customer' => ['nullable', 'string', 'max:50'],
+            'pengambil' => ['nullable', 'string', 'max:255'],
         ]);
         $shift = $this->shiftTerbuka($request);
         if (! $shift) {
@@ -160,7 +172,9 @@ class PosController extends Controller
                 'id_pengawas' => $data['id_pengawas'] ?? null,
                 'pin' => $data['pin'] ?? null,
             ], ($data['kartu_uid'] ?? '') !== '' ? ['uid' => $data['kartu_uid'], 'pin' => $data['pin_santri'] ?? null,
-                'permintaan' => $data['permintaan_kartu'] ?? null] : null, $data['kunci'] ?? null);
+                'permintaan' => $data['permintaan_kartu'] ?? null] : null, $data['kunci'] ?? null,
+                ($data['metode'] ?? null) ? ['metode' => $data['metode'], 'ref' => $data['ref_qris'] ?? null,
+                    'kode_customer' => $data['kode_customer'] ?? null, 'pengambil' => $data['pengambil'] ?? null] : null);
         } catch (\App\Services\Penghubung\PermintaanKartuTertunda $e) {
             // Kartu belum pasti / sudah terpotong tanpa struk: layar menahan keranjang & menawarkan "Cek lagi".
             return response()->json(['message' => $e->getMessage(), 'kode' => $e->status, 'tertunda' => $e->idPermintaan], 422);
@@ -179,6 +193,65 @@ class PosController extends Controller
         ]);
     }
 
+    /**
+     * CEK SALDO kartu (3 Des 2026, TANPA PIN — keputusan user): kartu saldo pelanggan dibaca di sini; kartu santri
+     * ditanyakan ke ERP Al Wafi lewat penghubung (mode lokal: dompet santri langsung).
+     */
+    public function cekSaldo(Request $request): JsonResponse
+    {
+        abort_unless($this->shiftTerbuka($request), 409, 'Belum ada shift terbuka.');
+        $uid = (string) $request->query('uid');
+        if ($pk = \App\Services\Modules\SaldoPelangganService::cariKartu($uid)) {
+            return response()->json(['kartu_saldo' => true, 'jenis' => $pk->jenis?->nama ?? 'Kartu saldo', 'nama' => $pk->nama_customer, 'saldo' => (float) $pk->saldo,
+                'sisa_batas' => ($s = \App\Services\Modules\SaldoPelangganService::sisaBatas($pk)) === null ? null : (float) $s,
+                'catatan' => $pk->kartu_diblokir ? 'Kartu DIBLOKIR' : null]);
+        }
+        try {
+            if (KasirService::lewatPenghubung()) {
+                $h = app(\App\Services\Penghubung\KlienDompetToko::class)->cekSaldo($uid);
+            } else {
+                $h = app(\App\Services\Modules\LayananDompetToko::class)->cekSaldo($uid);
+            }
+        } catch (AppException $e) {
+            return response()->json(['message' => $e->getMessage()], $e->status);
+        }
+
+        return response()->json(['kartu_saldo' => false, 'jenis' => 'Santri', 'nama' => $h['nama'] ?? null, 'nis' => $h['nis'] ?? null,
+            'saldo' => (float) ($h['saldo'] ?? 0), 'sisa_batas' => isset($h['sisa_batas']) ? (float) $h['sisa_batas'] : null]);
+    }
+
+    /** TOP-UP TUNAI kartu saldo pelanggan — uang masuk laci shift ini. */
+    public function topup(Request $request): JsonResponse
+    {
+        $d = $request->validate(['uid' => ['required', 'string', 'max:80'], 'nominal' => ['required', 'numeric', 'gt:0', 'max:10000000']]);
+        $shift = $this->shiftTerbuka($request);
+        if (! $shift) {
+            return response()->json(['message' => 'Shift sudah ditutup — muat ulang halaman.'], 409);
+        }
+        try {
+            $m = (new \App\Services\Modules\SaldoPelangganService)->topup($shift->id_shift, $d['uid'], $d['nominal'], $request->user()->id_pengguna);
+        } catch (AppException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+        $m->load('customer');
+
+        return response()->json([
+            'nomor' => $m->nomor, 'nama' => $m->customer->nama_customer, 'nominal' => (float) $m->nominal, 'saldo' => (float) $m->saldo_setelah,
+            'struk' => route('pos.struk_topup', ['mutasi' => $m->id, 'cetak' => 1]),
+        ]);
+    }
+
+    /** Struk top-up 58 mm — kasirnya sendiri atau pengawas. */
+    public function strukTopup(Request $request, \App\Models\MutasiSaldoPelanggan $mutasi): View
+    {
+        abort_unless($mutasi->jenis === 'topup', 404);
+        abort_unless(($mutasi->id_pengguna === $request->user()->id_pengguna && \App\Support\Akses::boleh('pos', 'lihat'))
+            || $request->user()->is_admin || \App\Support\Akses::boleh('shift-kasir', 'lihat'), 403);
+
+        return view('pos.struk-topup', ['m' => $mutasi->load(['customer', 'shift.lokasi', 'pengguna']), 'perusahaan' => CompanySettings::find(1),
+            'cetak' => $request->boolean('cetak'), 'ulang' => $request->boolean('ulang')]);
+    }
+
     /** "Cek lagi" atas pembayaran kartu yang belum pasti: {status: berhasil|gagal|belum_pasti, sudah_struk}. */
     public function pastikanKartu(Request $request, int $permintaan): JsonResponse
     {
@@ -188,8 +261,10 @@ class PosController extends Controller
     /** Struk 58 mm. Kasir hanya bisa membuka struk shift-nya sendiri; pemegang hak lihat lain (admin) semua. */
     public function struk(Request $request, Penjualan $penjualan): View
     {
-        $penjualan->load(['details.persediaan', 'kasir', 'shift.lokasi', 'penyetuju']);
-        abort_unless($penjualan->id_kasir === $request->user()->id_pengguna || $request->user()->is_admin, 403);
+        $penjualan->load(['details.persediaan', 'kasir', 'shift.lokasi', 'penyetuju', 'customer']);
+        // Pengawas kasir (hak shift-kasir lihat) boleh membuka & mencetak ulang struk shift mana pun dari Riwayat Shift.
+        abort_unless(($penjualan->id_kasir === $request->user()->id_pengguna && \App\Support\Akses::boleh('pos', 'lihat'))
+            || $request->user()->is_admin || \App\Support\Akses::boleh('shift-kasir', 'lihat'), 403);
 
         return view('pos.struk', [
             'jual' => $penjualan->load('santri:id,nama'),
@@ -200,6 +275,7 @@ class PosController extends Controller
                 : $penjualan->sisa_saldo_kartu,
             'perusahaan' => CompanySettings::find(1),
             'cetak' => $request->boolean('cetak'),
+            'ulang' => $request->boolean('ulang'),
         ]);
     }
 
@@ -268,6 +344,24 @@ class PosController extends Controller
     public function kartu(Request $request): JsonResponse
     {
         abort_unless($this->shiftTerbuka($request), 409, 'Belum ada shift terbuka.');
+        // Kartu SALDO pelanggan (karyawan, 3 Des 2026) dikenali lebih dulu — milik Wafi Mart sendiri.
+        if ($pk = \App\Services\Modules\SaldoPelangganService::cariKartu((string) $request->query('uid'))) {
+            try {
+                \App\Services\Modules\SaldoPelangganService::kartuAktif($pk);
+            } catch (AppException $e) {
+                return response()->json(['message' => $e->getMessage()], $e->status);
+            }
+            $total = Money::of($request->query('total', 0));
+            $sisaBatas = \App\Services\Modules\SaldoPelangganService::sisaBatas($pk);
+
+            return response()->json([
+                'jenis' => 'saldo', 'nama' => $pk->nama_customer, 'nis' => null, 'keterangan' => $pk->jenis?->nama ?? 'Kartu saldo',
+                'saldo' => (float) $pk->saldo, 'cukup' => Money::gte(Money::of($pk->saldo), $total),
+                'sisa_batas' => $sisaBatas === null ? null : (float) $sisaBatas,
+                'perlu_pin' => \App\Services\Modules\SaldoPelangganService::lewatBatas($pk, $total),
+                'punya_pin' => (bool) $pk->pin_hash,
+            ]);
+        }
         if (KasirService::lewatPenghubung()) {
             // Instans Wafi Mart: tanya ERP Al Wafi; bentuk jawabannya disamakan dengan mode lokal.
             try {
@@ -356,9 +450,10 @@ class PosController extends Controller
     public function strukRetur(Request $request, \App\Models\ReturPenjualan $retur): View
     {
         $retur->load(['details.persediaan', 'details.baris', 'penjualan', 'kasir', 'penyetuju', 'shift.lokasi']);
-        abort_unless($retur->id_kasir === $request->user()->id_pengguna || \App\Support\Akses::boleh('shift-kasir', 'lihat'), 403);
+        abort_unless(($retur->id_kasir === $request->user()->id_pengguna && \App\Support\Akses::boleh('pos', 'lihat'))
+            || $request->user()->is_admin || \App\Support\Akses::boleh('shift-kasir', 'lihat'), 403);
 
-        return view('pos.struk-retur', ['retur' => $retur, 'perusahaan' => CompanySettings::find(1), 'cetak' => $request->boolean('cetak')]);
+        return view('pos.struk-retur', ['retur' => $retur, 'perusahaan' => CompanySettings::find(1), 'cetak' => $request->boolean('cetak'), 'ulang' => $request->boolean('ulang')]);
     }
 
     /**

@@ -75,14 +75,41 @@ class ShiftKasirController extends Controller
         ]);
     }
 
+    /**
+     * Rekap belanja per pelanggan (santri pemegang kartu, pembeli umum) dalam rentang tanggal struk —
+     * struk batal dilewati, retur atas struk dalam rentang itu mengurangi.
+     */
+    public function rekapPelanggan(Request $request): View
+    {
+        $dari = $request->query('dari') ?: now()->startOfMonth()->toDateString();
+        $sampai = $request->query('sampai') ?: now()->toDateString();
+        $lokasi = (string) $request->query('lokasi', '');
+
+        $struk = Penjualan::with(['santri:id,nama', 'customer.jenis'])->where('status', 'selesai')
+            ->whereDate('waktu', '>=', $dari)->whereDate('waktu', '<=', $sampai)
+            ->when($lokasi !== '', fn ($q) => $q->where('kode_lokasi', $lokasi))
+            ->get(['id_penjualan', 'metode', 'total', 'status', 'id_santri', 'uid_kartu', 'nama_kartu', 'kode_customer']);
+        $retur = \App\Models\ReturPenjualan::with(['penjualan.santri:id,nama', 'penjualan.customer.jenis'])->whereIn('id_penjualan', $struk->pluck('id_penjualan'))->get();
+
+        return view('shift-kasir.rekap-pelanggan', [
+            'rekap' => Penjualan::rekapPelanggan($struk, $retur),
+            'filter' => compact('dari', 'sampai', 'lokasi'),
+            'lokasiOptions' => LokasiPersediaan::where('jenis', 'toko')->orderBy('urutan')->pluck('nama', 'kode')->all(),
+        ]);
+    }
+
     public function show(ShiftKasir $shift): View
     {
         $shift->load(['lokasi', 'kasir', 'penerima']);
+        $struk = Penjualan::with(['details.persediaan', 'santri:id,nama', 'customer.jenis'])->where('id_shift', $shift->id_shift)->orderByDesc('id_penjualan')->get();
+        $retur = \App\Models\ReturPenjualan::with(['details.persediaan', 'penjualan.santri:id,nama', 'penjualan.customer.jenis', 'penyetuju'])->where('id_shift', $shift->id_shift)->orderByDesc('id_retur')->get();
 
         return view('shift-kasir.show', [
             'shift' => $shift,
-            'struk' => Penjualan::with('details.persediaan')->where('id_shift', $shift->id_shift)->orderByDesc('id_penjualan')->get(),
-            'retur' => \App\Models\ReturPenjualan::with(['details.persediaan', 'penjualan', 'penyetuju'])->where('id_shift', $shift->id_shift)->orderByDesc('id_retur')->get(),
+            'struk' => $struk,
+            'retur' => $retur,
+            'rekapPelanggan' => Penjualan::rekapPelanggan($struk, $retur),
+            'topup' => \App\Models\MutasiSaldoPelanggan::with('customer')->where('id_shift', $shift->id_shift)->where('jenis', 'topup')->orderBy('id')->get(),
             'kasOptions' => BankAccount::where('status', 'aktif')->where('kode_coa', '!=', $shift->lokasi->kode_coa_kas)
                 ->orderBy('kode_coa')->get()->mapWithKeys(fn ($b) => [$b->kode_coa => "{$b->kode_coa} — {$b->nama_rekening}"])->all(),
         ]);

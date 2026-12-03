@@ -93,6 +93,22 @@
                 </div>
             @endif
 
+            @if ($akunKasir !== null)
+                {{-- Cara bayar kasir (3 Des 2026): kosong = tombolnya tak tampil di layar kasir. --}}
+                <div class="space-y-3 rounded-lg border border-gray-200 bg-gray-50 p-4">
+                    <div class="text-sm font-semibold text-gray-800">Akun cara bayar kasir</div>
+                    <x-field name="kode_coa_qris" label="Akun Penampung QRIS" :value="$s->kode_coa_qris" :options="['' => '— belum ditetapkan (QRIS mati) —'] + $akunKasir['aset']" />
+                    <x-field name="kode_coa_piutang_tempo" label="Akun Piutang Tempo (bila pelanggan tak punya akun piutang sendiri)" :value="$s->kode_coa_piutang_tempo"
+                             :options="['' => '— belum ditetapkan —'] + $akunKasir['aset']" />
+                    <x-field name="kode_coa_saldo_pelanggan" label="Akun Titipan Saldo Pelanggan (kartu saldo karyawan)" :value="$s->kode_coa_saldo_pelanggan"
+                             :options="['' => '— belum ditetapkan (kartu saldo mati) —'] + $akunKasir['kewajiban']" />
+                    <p class="text-xs text-gray-500">
+                        QRIS didebet saat shift ditutup dan dikosongkan saat dana masuk rekening. Piutang tempo dilunasi lewat <b>Tagihan Tempo Pelanggan</b>.
+                        Titipan saldo bertambah saat top-up tunai di kasir dan berkurang saat kartu dipakai belanja.
+                    </p>
+                </div>
+            @endif
+
             @if ($isianSantri)
             <div class="rounded-lg border border-gray-200 bg-gray-50 p-4">
                 <label class="mb-1 block text-sm font-medium text-gray-700">Batas belanja kartu harian (bawaan)</label>

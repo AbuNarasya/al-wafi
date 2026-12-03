@@ -26,6 +26,12 @@ class KlienDompetToko
         return $this->kirim('POST', '/api/dompet-toko/v1/kartu', array_filter(['uid' => $uid, 'total' => $total, 'asal' => $asal], fn ($v) => $v !== null));
     }
 
+    /** Cek saldo kartu santri (3 Des 2026): {nama, nis, saldo, sisa_batas}. ERP Al Wafi lama tanpa jalur ini → 404. */
+    public function cekSaldo(string $uid): array
+    {
+        return $this->kirim('POST', '/api/dompet-toko/v1/saldo', ['uid' => $uid]);
+    }
+
     /** `$rincian` = daftar barang untuk portal wali ([[App\Services\Modules\RincianBelanja]]). `$asal` lihat cekKartu. */
     public function potong(string $nomor, string $uid, string $nominal, ?string $pin, ?string $kodeToko, ?string $namaToko, ?array $rincian = null, ?string $asal = null): array
     {

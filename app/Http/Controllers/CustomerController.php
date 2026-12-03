@@ -33,9 +33,56 @@ class CustomerController extends Controller
 
     public function store(CustomerRequest $request): RedirectResponse
     {
-        Customer::create($request->tersimpan());
+        $data = $request->tersimpan();
+        if ($galat = $this->kartuBentrokSantri($data['uid_kartu'] ?? null)) {
+            return back()->withInput($request->except('pin'))->withErrors(['uid_kartu' => $galat]);
+        }
+        $c = Customer::create($data);
+        $this->simpanPin($request, $c->kode_customer);
 
         return redirect()->route('customers.index')->with('status', 'Customer berhasil ditambahkan.');
+    }
+
+    /**
+     * Kartu saldo pelanggan tak boleh memakai kartu yang terdaftar sebagai kartu SANTRI (3 Des 2026): kasir mengenali
+     * kartu pelanggan lebih dulu, jadi kartu santri itu akan diam-diam memotong saldo orang lain. Di instans Wafi Mart
+     * kartu santri ada di ERP Al Wafi → ditanyakan lewat penghubung.
+     */
+    private function kartuBentrokSantri(?string $uid): ?string
+    {
+        if (! $uid) {
+            return null;
+        }
+        if (\App\Models\KartuSantri::where('uid', $uid)->where('status', '!=', 'dilepas')->exists()) {
+            return 'Kartu ini terdaftar sebagai kartu santri — pakai kartu lain.';
+        }
+        if (\App\Services\Modules\KasirService::lewatPenghubung()) {
+            try {
+                app(\App\Services\Penghubung\KlienDompetToko::class)->cekKartu($uid, '0');
+
+                return 'Kartu ini terdaftar sebagai kartu santri di ERP Al Wafi — pakai kartu lain.';
+            } catch (\App\Exceptions\AppException $e) {
+                if ($e->status === 404) {
+                    return null;   // bukan kartu santri
+                }
+
+                return 'Belum bisa memastikan kartu ini bukan kartu santri (penghubung ERP Al Wafi tak menjawab) — coba lagi sebentar lagi.';
+            }
+        }
+
+        return null;
+    }
+
+    private function simpanPin(CustomerRequest $request, string $kode): void
+    {
+        if (! $request->has('isian_kasir')) {
+            return;
+        }
+        if ($request->boolean('hapus_pin')) {
+            (new \App\Services\Modules\SaldoPelangganService)->aturPin($kode, null);
+        } elseif ($request->filled('pin')) {
+            (new \App\Services\Modules\SaldoPelangganService)->aturPin($kode, $request->input('pin'));
+        }
     }
 
     public function edit(Customer $customer): View
@@ -45,7 +92,13 @@ class CustomerController extends Controller
 
     public function update(CustomerRequest $request, Customer $customer): RedirectResponse
     {
-        $customer->update($request->tersimpan());
+        $data = $request->tersimpan();
+        if (array_key_exists('uid_kartu', $data) && $data['uid_kartu'] !== $customer->uid_kartu
+            && ($galat = $this->kartuBentrokSantri($data['uid_kartu']))) {
+            return back()->withInput($request->except('pin'))->withErrors(['uid_kartu' => $galat]);
+        }
+        $customer->update($data);
+        $this->simpanPin($request, $customer->kode_customer);
 
         return redirect()->route('customers.index')->with('status', 'Customer berhasil diperbarui.');
     }

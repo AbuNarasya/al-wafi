@@ -34,6 +34,8 @@
                 @foreach (\App\Models\ShiftKasir::STATUS as $k => $l)<option value="{{ $k }}" @selected($filter['status'] === $k)>{{ $l }}</option>@endforeach
             </select></div>
         <button class="rounded-lg bg-brand px-3 py-2 font-semibold text-white hover:bg-brand-dark">Tampilkan</button>
+        <a href="{{ route('shift_kasir.rekap_pelanggan', ['dari' => $filter['dari'], 'sampai' => $filter['sampai'], 'lokasi' => $filter['lokasi']]) }}"
+           class="rounded-lg border border-gray-300 px-3 py-2 hover:bg-gray-50">Rekap per pelanggan</a>
     </form>
 
     <div class="mb-6 overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-sm">

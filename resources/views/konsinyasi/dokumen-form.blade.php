@@ -23,6 +23,13 @@
                     Barang titipan yang tidak laku dikembalikan ke penitip — stok berkurang, <b>tanpa jurnal</b>.
                 @endif
             </p>
+            @if (empty($penitip))
+                <div class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+                    <b>Belum ada barang titipan.</b> Daftar penitip dan barang diambil dari barang persediaan yang aktif dan bertanda
+                    <b>"Barang titipan (konsinyasi)"</b>. Buka <a href="{{ route('inventory.index') }}" class="font-semibold underline">Persediaan</a>,
+                    tambah atau ubah barangnya, centang <b>Barang titipan</b>, lalu isi penitip dan harga titipnya. Sesudah itu kembali ke sini.
+                </div>
+            @endif
             <div class="grid gap-4 sm:grid-cols-3">
                 <div>
                     <label class="mb-1 block text-sm font-medium text-gray-700">Penitip <span class="text-red-500">*</span></label>

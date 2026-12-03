@@ -26,7 +26,80 @@ class Penjualan extends Model
         'id_santri', 'uid_kartu', 'id_mutasi_dompet',
         // Kartu lewat penghubung (instans Wafi Mart): snapshot dari ERP Al Wafi.
         'nama_kartu', 'ref_dompet', 'sisa_saldo_kartu', 'ref_dompet_batal', 'kunci_klien',
+        // 3 Des 2026: QRIS (nomor referensi), tempo (pelanggan + pengambil + tagihan), saldo pelanggan (karyawan).
+        'ref_bayar', 'kode_customer', 'nama_pengambil', 'id_tagihan_tempo', 'id_mutasi_saldo',
     ];
+
+    /** Label cara bayar untuk layar & struk. */
+    public const METODE = ['tunai' => 'Tunai', 'dompet' => 'Kartu santri', 'qris' => 'QRIS', 'tempo' => 'Tempo', 'saldo' => 'Kartu saldo'];
+
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class, 'kode_customer', 'kode_customer');
+    }
+
+    public function retur(): HasMany
+    {
+        return $this->hasMany(ReturPenjualan::class, 'id_penjualan', 'id_penjualan');
+    }
+
+    /**
+     * Siapa pembelinya, untuk rekap per pelanggan: santri (kartu) dikenali dari uid kartunya, sisanya
+     * "pembeli umum". Butuh relasi `santri` dimuat bila struknya dari kartu mode lokal.
+     *
+     * @return array{kunci:string, nama:string, jenis:string}
+     */
+    public function pelanggan(): array
+    {
+        if ($this->metode === 'dompet') {
+            $nama = $this->santri?->nama ?? $this->nama_kartu;
+
+            return ['kunci' => 'santri:'.($this->id_santri ?: $this->uid_kartu), 'nama' => $nama ?: 'Kartu '.$this->uid_kartu, 'jenis' => 'Santri'];
+        }
+        if ($this->kode_customer) {
+            // Pelanggan terdaftar (kartu saldo karyawan / tempo): jenisnya dari jenis customer.
+            $c = $this->customer;
+
+            return ['kunci' => 'customer:'.$this->kode_customer, 'nama' => $c?->nama_customer ?? $this->kode_customer,
+                'jenis' => $c?->jenis?->nama ?? 'Pelanggan'];
+        }
+
+        return ['kunci' => 'umum', 'nama' => 'Pembeli umum (tunai)', 'jenis' => 'Umum'];
+    }
+
+    /**
+     * Rekap per pelanggan dari sekumpulan struk (yang batal dilewati) dan retur atasnya.
+     *
+     * @param  iterable<Penjualan>  $struk
+     * @param  iterable<ReturPenjualan>  $retur  retur dengan relasi `penjualan` dimuat
+     * @return list<array{nama:string, jenis:string, struk:int, total:float, retur:float, bersih:float}>
+     */
+    public static function rekapPelanggan(iterable $struk, iterable $retur = []): array
+    {
+        $rekap = [];
+        foreach ($struk as $j) {
+            if ($j->status === 'batal') {
+                continue;
+            }
+            $p = $j->pelanggan();
+            $rekap[$p['kunci']] ??= ['nama' => $p['nama'], 'jenis' => $p['jenis'], 'struk' => 0, 'total' => 0.0, 'retur' => 0.0];
+            $rekap[$p['kunci']]['struk']++;
+            $rekap[$p['kunci']]['total'] += (float) $j->total;
+        }
+        foreach ($retur as $r) {
+            if (! $r->penjualan) {
+                continue;
+            }
+            $p = $r->penjualan->pelanggan();
+            $rekap[$p['kunci']] ??= ['nama' => $p['nama'], 'jenis' => $p['jenis'], 'struk' => 0, 'total' => 0.0, 'retur' => 0.0];
+            $rekap[$p['kunci']]['retur'] += (float) $r->total;
+        }
+        $rekap = array_map(fn ($b) => $b + ['bersih' => $b['total'] - $b['retur']], array_values($rekap));
+        // Pembeli umum di bawah; sisanya menurut nilai belanja terbesar.
+        usort($rekap, fn ($a, $b) => [$a['jenis'] === 'Umum', -$a['bersih'], $a['nama']] <=> [$b['jenis'] === 'Umum', -$b['bersih'], $b['nama']]);
+
+        return $rekap;
+    }
 
     public function santri(): BelongsTo
     {

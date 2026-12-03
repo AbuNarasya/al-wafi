@@ -39,6 +39,13 @@ class CompanySettingsController extends Controller
                 ? CoaDetail::where('status', 'aktif')->where('kode_coa', 'like', '2%')->orderBy('kode_coa')->get()
                     ->mapWithKeys(fn ($c) => [$c->kode_coa => "{$c->kode_coa} — {$c->nama_coa}"])->all()
                 : null,
+            // Akun cara bayar kasir (3 Des 2026): aset (QRIS, piutang tempo) & kewajiban (saldo pelanggan).
+            'akunKasir' => \App\Support\Instans::modulHidup('pos') ? [
+                'aset' => CoaDetail::where('status', 'aktif')->where('kode_coa', 'like', '1%')->orderBy('kode_coa')->get()
+                    ->mapWithKeys(fn ($c) => [$c->kode_coa => "{$c->kode_coa} — {$c->nama_coa}"])->all(),
+                'kewajiban' => CoaDetail::where('status', 'aktif')->where('kode_coa', 'like', '2%')->orderBy('kode_coa')->get()
+                    ->mapWithKeys(fn ($c) => [$c->kode_coa => "{$c->kode_coa} — {$c->nama_coa}"])->all(),
+            ] : null,
             // Wafi Mart saja: Piutang ke Al Wafi (akun aset, kelompok 1) — 11 Nov 2026.
             'opsiPiutangAlWafi' => \App\Support\Instans::adalah('wafimart')
                 ? CoaDetail::where('status', 'aktif')->where('kode_coa', 'like', '1%')->orderBy('kode_coa')->get()
@@ -64,6 +71,9 @@ class CompanySettingsController extends Controller
             'kode_coa_grni' => ['nullable', 'string', 'exists:coa_detail,kode_coa'],
             'kode_coa_kartu_santri' => ['nullable', 'string', 'exists:coa_detail,kode_coa'],
             'kode_coa_hutang_toko' => ['nullable', 'string', 'exists:coa_detail,kode_coa'],
+            'kode_coa_qris' => ['nullable', 'string', 'exists:coa_detail,kode_coa'],
+            'kode_coa_piutang_tempo' => ['nullable', 'string', 'exists:coa_detail,kode_coa'],
+            'kode_coa_saldo_pelanggan' => ['nullable', 'string', 'exists:coa_detail,kode_coa'],
             'batas_jajan_harian' => ['nullable', 'numeric', 'min:0'],
             'kode_unit_wafimart' => ['nullable', 'string', 'exists:business_units,kode_unit'],
             'keterangan' => ['nullable', 'string'],
@@ -84,6 +94,14 @@ class CompanySettingsController extends Controller
             $data['kode_coa_hutang_toko'] = ($data['kode_coa_hutang_toko'] ?? null) ?: null;
         } else {
             unset($data['kode_coa_hutang_toko']);
+        }
+        // Akun kasir (3 Des 2026) — isiannya hanya tampil bila modul kasir hidup; tak terkirim = biarkan.
+        foreach (['kode_coa_qris', 'kode_coa_piutang_tempo', 'kode_coa_saldo_pelanggan'] as $kolom) {
+            if ($request->has($kolom)) {
+                $data[$kolom] = ($data[$kolom] ?? null) ?: null;
+            } else {
+                unset($data[$kolom]);
+            }
         }
         // Tak terkirim (formulir lama) = biarkan nilai tersimpan; jangan diam-diam jadi nol.
         if (($data['batas_jajan_harian'] ?? null) === null) {

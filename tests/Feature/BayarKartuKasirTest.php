@@ -225,7 +225,7 @@ class BayarKartuKasirTest extends TestCase
 
     public function test_layar_kasir_kartu(): void
     {
-        $this->actingAs($this->kasir)->get(route('pos.index'))->assertOk()->assertSee('BAYAR KARTU SANTRI');
+        $this->actingAs($this->kasir)->get(route('pos.index'))->assertOk()->assertSee('BAYAR KARTU  (F8)');
 
         $this->actingAs($this->kasir)->getJson(route('pos.kartu', ['uid' => '00 1234 5678', 'total' => 24000]))->assertOk()
             ->assertJson(['nama' => 'AHMAD', 'sisa_batas' => 20000, 'perlu_pin' => true, 'punya_pin' => true])

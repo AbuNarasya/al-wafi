@@ -174,6 +174,7 @@ final class Navigation
 
         ['url' => '/pos', 'label' => 'Kasir (POS)', 'group' => 'WAFI MART', 'sub' => 'Transaksi', 'modul' => 'pos'],
         ['url' => '/shift-kasir', 'label' => 'Shift Kasir & Setoran', 'group' => 'WAFI MART', 'sub' => 'Transaksi', 'modul' => 'shift-kasir'],
+        ['url' => '/tagihan-tempo', 'label' => 'Tagihan Tempo Pelanggan', 'group' => 'WAFI MART', 'sub' => 'Transaksi', 'modul' => 'tagihan-tempo'],
         ['url' => '/rekonsiliasi-kartu', 'label' => 'Rekonsiliasi Kartu Santri', 'group' => 'WAFI MART', 'sub' => 'Transaksi', 'modul' => 'rekonsiliasi-kartu'],
         ['url' => '/mitra-kantin', 'label' => 'Mitra Kantin', 'group' => 'WAFI MART', 'sub' => 'Transaksi', 'modul' => 'mitra-kantin'],
         ['url' => '/penerimaan-al-wafi', 'label' => 'Penerimaan dari Al Wafi', 'group' => 'WAFI MART', 'sub' => 'Transaksi', 'modul' => 'penerimaan-al-wafi'],

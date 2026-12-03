@@ -40,7 +40,7 @@ return [
             // Konsinyasi (30 Nov 2026) milik Wafi Mart — tak dipakai pesantren.
             'modul_mati' => ['rekonsiliasi-kartu', 'penerimaan-al-wafi', 'mitra-kantin', 'konsinyasi'],
             // Berlaku hanya bila `wafimart_terpisah` menyala.
-            'modul_mati_bila_toko_terpisah' => ['pos', 'shift-kasir', 'laporan-toko', 'kategori-barang', 'merk-barang'],
+            'modul_mati_bila_toko_terpisah' => ['pos', 'shift-kasir', 'laporan-toko', 'kategori-barang', 'merk-barang', 'tagihan-tempo'],
             'grup_menu_sembunyi_bila_toko_terpisah' => ['WAFI MART'],
             'alamat_mati' => ['mitra'],
             'menu_sembunyi' => [],

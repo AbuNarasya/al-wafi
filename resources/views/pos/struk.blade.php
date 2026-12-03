@@ -28,6 +28,7 @@
     <div>{{ $jual->nomor }}</div>
     <div>{{ $jual->waktu->format('d/m/Y H:i') }} · {{ $jual->kasir?->nama }}</div>
     @if ($jual->status === 'batal')<div class="batal">DIBATALKAN</div>@endif
+    @if ($ulang ?? false)<div class="tengah">** CETAK ULANG {{ now()->format('d/m/Y H:i') }} **</div>@endif
     <div class="garis"></div>
     <table>
         @foreach ($jual->details as $d)
@@ -51,7 +52,20 @@
     <div class="garis"></div>
     <table>
         <tr class="besar"><td>TOTAL</td><td class="kanan">{{ $rp($jual->total) }}</td></tr>
-        @if ($jual->metode === 'dompet')
+        @if ($jual->metode === 'qris')
+            <tr><td>QRIS</td><td class="kanan">{{ $rp($jual->bayar) }}</td></tr>
+            <tr><td colspan="2">Ref: {{ $jual->ref_bayar }}</td></tr>
+        @elseif ($jual->metode === 'tempo')
+            <tr><td>TEMPO (ditagih)</td><td class="kanan">{{ $rp($jual->total) }}</td></tr>
+            <tr><td colspan="2">{{ $jual->customer?->nama_customer }}</td></tr>
+            <tr><td colspan="2">Diambil: {{ $jual->nama_pengambil }}</td></tr>
+        @elseif ($jual->metode === 'saldo')
+            <tr><td>Kartu saldo</td><td class="kanan">{{ $rp($jual->bayar) }}</td></tr>
+            <tr><td colspan="2">{{ $jual->customer?->nama_customer }}</td></tr>
+            @if ($jual->sisa_saldo_kartu !== null)
+                <tr><td>Sisa saldo</td><td class="kanan">{{ $rp($jual->sisa_saldo_kartu) }}</td></tr>
+            @endif
+        @elseif ($jual->metode === 'dompet')
             <tr><td>Kartu</td><td class="kanan">{{ $rp($jual->bayar) }}</td></tr>
             <tr><td colspan="2">{{ $jual->santri?->nama ?? $jual->nama_kartu }}</td></tr>
             @if ($sisaSaldo !== null)
@@ -62,6 +76,9 @@
             <tr><td>Kembali</td><td class="kanan">{{ $rp($jual->kembalian) }}</td></tr>
         @endif
     </table>
+    @if ($jual->metode === 'tempo')
+        <div style="margin-top:14px">Penerima barang,<br><br><br>( {{ $jual->nama_pengambil }} )</div>
+    @endif
     @if ($jual->disetujui_oleh)
         <div>Diskon disetujui: {{ $jual->penyetuju?->nama }}</div>
     @endif

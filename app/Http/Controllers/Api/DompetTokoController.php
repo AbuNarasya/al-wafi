@@ -24,6 +24,14 @@ class DompetTokoController extends Controller
         return response()->json($this->layanan->cekKartu($d['uid'], $d['total'] ?? 0, $d['asal'] ?? null));
     }
 
+    /** Cek saldo kartu santri dari kasir Wafi Mart (3 Des 2026, tanpa PIN). */
+    public function saldo(Request $request): JsonResponse
+    {
+        $d = $request->validate(['uid' => ['required', 'string', 'max:100']]);
+
+        return response()->json($this->layanan->cekSaldo($d['uid']));
+    }
+
     public function potong(Request $request): JsonResponse
     {
         $d = $request->validate([

@@ -73,6 +73,21 @@ class KonsinyasiTest extends TestCase
         return number_format((float) $l->s, 2, '.', '');
     }
 
+    public function test_form_terima_titipan_memberi_petunjuk_saat_belum_ada_barang_titipan(): void
+    {
+        $this->actingAs($this->admin)->get(route('konsinyasi.dokumen.create'))
+            ->assertOk()->assertSee('Belum ada barang titipan.');
+
+        $this->actingAs($this->admin)->post(route('inventory.store'), [
+            'nama_persediaan' => 'Kue Lapis', 'satuan' => 'pcs', 'harga_perolehan' => 0, 'dijual_di_toko' => 1, 'harga_jual' => 6000,
+            'kode_coa' => '1.ZZKN.PRS', 'kode_coa_beban' => '5.ZZKN.BBN', 'kode_coa_selisih' => '5.ZZKN.SLS', 'status' => 'aktif',
+            'konsinyasi' => 1, 'kode_vendor_penitip' => 'V001', 'harga_titip' => 4000,
+        ])->assertSessionHasNoErrors();
+
+        $this->actingAs($this->admin)->get(route('konsinyasi.dokumen.create'))
+            ->assertOk()->assertDontSee('Belum ada barang titipan.')->assertSee('<option value="V001">Bu Siti (Kue)</option>', false);
+    }
+
     public function test_alur_titipan_jual_hilang_kembali_setoran_dan_void(): void
     {
         // Barang titipan dari formulir: akun persediaan dipaksa Hutang Konsinyasi.

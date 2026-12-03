@@ -24,6 +24,11 @@
             <div><div class="text-xs text-gray-400">Modal awal</div><div class="tabular-nums">{{ $rp($shift->modal_awal) }}</div></div>
             @if ($shift->status !== 'buka')
                 <div><div class="text-xs text-gray-400">Penjualan tunai</div><div class="tabular-nums">{{ $rp($shift->total_tunai) }}</div></div>
+                @foreach (['total_dompet' => 'Kartu santri', 'total_qris' => 'QRIS', 'total_tempo' => 'Tempo', 'total_saldo' => 'Kartu saldo', 'total_topup' => 'Top-up kartu (tunai)'] as $kolom => $label)
+                    @if ((float) $shift->{$kolom} > 0)
+                        <div><div class="text-xs text-gray-400">{{ $label }}</div><div class="tabular-nums">{{ $rp($shift->{$kolom}) }}</div></div>
+                    @endif
+                @endforeach
                 <div><div class="text-xs text-gray-400">Uang dihitung</div><div class="tabular-nums">{{ $rp($shift->uang_dihitung) }}</div></div>
                 <div><div class="text-xs text-gray-400">Selisih</div><div class="font-semibold tabular-nums {{ (float) $shift->selisih < 0 ? 'text-red-600' : '' }}">{{ $rp($shift->selisih) }}</div></div>
             @endif
@@ -68,6 +73,32 @@
             </form>
         @endif
 
+        @include('shift-kasir._rekap-pelanggan', ['rekap' => $rekapPelanggan, 'judul' => 'Rekap per pelanggan shift ini'])
+
+        @if ($topup->isNotEmpty())
+            <div class="overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-sm">
+                <div class="border-b border-gray-100 px-4 py-2.5 text-sm font-semibold text-gray-800">Top-up kartu saldo ({{ $topup->count() }}) — uang tunai masuk laci, bukan omzet</div>
+                <table class="min-w-full divide-y divide-gray-200 text-sm">
+                    <thead class="bg-gray-50 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
+                        <tr><th class="px-4 py-2">Nomor</th><th class="px-4 py-2">Jam</th><th class="px-4 py-2">Pemilik kartu</th><th class="px-4 py-2 text-right">Nominal</th><th class="px-4 py-2 text-right">Saldo sesudah</th><th></th></tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100">
+                        @foreach ($topup as $t)
+                            <tr>
+                                <td class="px-4 py-2 font-mono">{{ $t->nomor }}</td>
+                                <td class="px-4 py-2">{{ $t->waktu->format('H:i') }}</td>
+                                <td class="px-4 py-2">{{ $t->customer?->nama_customer }}</td>
+                                <td class="px-4 py-2 text-right tabular-nums">{{ $rp($t->nominal) }}</td>
+                                <td class="px-4 py-2 text-right tabular-nums text-gray-500">{{ $rp($t->saldo_setelah) }}</td>
+                                <td class="px-4 py-2"><a href="{{ route('pos.struk_topup', ['mutasi' => $t->id, 'cetak' => 1, 'ulang' => 1]) }}" target="_blank" rel="noopener"
+                                       class="text-xs font-medium text-brand hover:underline">Cetak ulang</a></td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @endif
+
         @if ($retur->isNotEmpty())
             <div class="overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-sm">
                 <div class="border-b border-gray-100 px-4 py-2.5 text-sm font-semibold text-gray-800">Retur ({{ $retur->count() }}) — uangnya keluar dari laci shift ini</div>
@@ -87,7 +118,9 @@
                                     <div class="text-gray-500">{{ $r->alasan }}</div>
                                 </td>
                                 <td class="px-4 py-2 text-right tabular-nums">{{ $rp($r->total) }}</td>
-                                <td class="px-4 py-2">{{ $r->penyetuju?->nama }}</td>
+                                <td class="px-4 py-2">{{ $r->penyetuju?->nama }}
+                                    <a href="{{ route('pos.struk_retur', ['retur' => $r->id_retur, 'cetak' => 1, 'ulang' => 1]) }}" target="_blank" rel="noopener"
+                                       class="ml-2 text-xs font-medium text-brand hover:underline">Cetak ulang</a></td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -99,13 +132,17 @@
             <div class="border-b border-gray-100 px-4 py-2.5 text-sm font-semibold text-gray-800">Struk ({{ $struk->count() }})</div>
             <table class="min-w-full divide-y divide-gray-200 text-sm">
                 <thead class="bg-gray-50 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    <tr><th class="px-4 py-2">Nomor</th><th class="px-4 py-2">Jam</th><th class="px-4 py-2">Barang</th><th class="px-4 py-2 text-right">Total</th><th class="px-4 py-2 text-right">HPP</th><th class="px-4 py-2">Status</th></tr>
+                    <tr><th class="px-4 py-2">Nomor</th><th class="px-4 py-2">Jam</th><th class="px-4 py-2">Pembeli</th><th class="px-4 py-2">Barang</th><th class="px-4 py-2 text-right">Total</th><th class="px-4 py-2 text-right">HPP</th><th class="px-4 py-2">Status</th></tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100">
                     @forelse ($struk as $j)
                         <tr class="{{ $j->status === 'batal' ? 'text-gray-400' : '' }}">
-                            <td class="px-4 py-2 font-mono">{{ $j->nomor }}</td>
+                            <td class="px-4 py-2 font-mono">{{ $j->nomor }}
+                                <a href="{{ route('pos.struk', ['penjualan' => $j->id_penjualan, 'cetak' => 1, 'ulang' => 1]) }}" target="_blank" rel="noopener"
+                                   class="block font-sans text-xs font-medium text-brand hover:underline">Cetak ulang</a></td>
                             <td class="px-4 py-2">{{ $j->waktu->format('H:i') }}</td>
+                            <td class="px-4 py-2 text-xs">{{ $j->pelanggan()['nama'] }}
+                                <div class="text-gray-400">{{ \App\Models\Penjualan::METODE[$j->metode] ?? $j->metode }}{{ $j->ref_bayar ? ' · '.$j->ref_bayar : '' }}{{ $j->nama_pengambil ? ' · diambil '.$j->nama_pengambil : '' }}</div></td>
                             <td class="px-4 py-2 text-xs">
                                 @foreach ($j->details as $d)
                                     <div>{{ $angka($d->kuantiti_input) }} {{ $d->satuan }} {{ $d->persediaan?->nama_persediaan }}</div>
@@ -132,7 +169,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="6" class="px-4 py-8 text-center text-gray-400">Belum ada struk.</td></tr>
+                        <tr><td colspan="7" class="px-4 py-8 text-center text-gray-400">Belum ada struk.</td></tr>
                     @endforelse
                 </tbody>
             </table>
