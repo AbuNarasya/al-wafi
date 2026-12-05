@@ -467,7 +467,15 @@ class LaundryController extends Controller
     private function kenali(Request $request, string $aksi): array
     {
         $hasil = collect();
-        $bagian = function (Santri $s) use ($aksi): ?string {
+        // Jenjang yang centang laundry-nya dilepas (5 Des 2026) hanya dihalangi saat MENERIMA cucian baru — kantong
+        // lama santrinya tetap bisa diserahkan.
+        $tanpaLaundry = $aksi === 'buat' ? (new \App\Services\Modules\TagihanLaundryService)->jenjangTanpaLaundry() : [];
+        $bagian = function (Santri $s) use ($aksi, $tanpaLaundry): ?string {
+            if ($s->kode_jenjang && in_array($s->kode_jenjang, $tanpaLaundry, true)) {
+                $jenjang = \App\Models\Jenjang::find($s->kode_jenjang)?->nama ?? $s->kode_jenjang;
+
+                return "{$s->nama} di jenjang {$jenjang}, yang tidak memakai fasilitas laundry.";
+            }
             try {
                 BagianLaundry::pastikan($s, $aksi);
 
@@ -502,6 +510,7 @@ class LaundryController extends Controller
         $cari = trim((string) $request->query('cari', ''));
         if (mb_strlen($cari) >= 3) {
             $hasil = Santri::with('kelas:id,nama')->where('status', 'aktif')->whereIn('jenis_kelamin', BagianLaundry::jkBoleh($aksi))
+                ->when($tanpaLaundry, fn ($q) => $q->where(fn ($w) => $w->whereNull('kode_jenjang')->orWhereNotIn('kode_jenjang', $tanpaLaundry)))
                 ->where(fn ($w) => $w->where('nama', 'ilike', "%{$cari}%")->orWhere('nis', 'ilike', "%{$cari}%"))
                 ->orderBy('nama')->limit(15)->get(['id', 'nama', 'nis', 'id_kelas']);
         }

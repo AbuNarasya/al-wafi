@@ -181,6 +181,28 @@ class LaundryTest extends TestCase
         $this->assertSame('selesai', $milikBudi->refresh()->status);
     }
 
+    /** 5 Des 2026: jenjang yang centang laundry-nya dilepas (SDTQ) — santrinya tak muncul & ditolak saat menerima. */
+    public function test_jenjang_tanpa_laundry_tak_muncul_dan_ditolak_di_penerimaan(): void
+    {
+        Jenjang::create(['kode' => 'J001', 'nama' => 'SDTQ', 'urutan' => 1, 'jumlah_tingkat' => 6]);
+        \Illuminate\Support\Facades\DB::table('pengaturan_laundry_jenjang')->insert(['kode_jenjang' => 'J001', 'aktif' => false]);
+        $kecil = Santri::create(['no_pendaftaran' => 'L-SD1', 'nis' => '242507050', 'id_wali' => $this->ahmad->id_wali, 'nama' => 'Bilal Kecil',
+            'jenis_kelamin' => 'L', 'kode_jenjang' => 'J001', 'tingkat' => 2, 'status' => 'aktif']);
+        KartuSantri::create(['uid' => 'KARTUSD1', 'id_santri' => $kecil->id, 'status' => 'aktif']);
+
+        $this->actingAs($this->petugas)->get(route('laundry.terima', ['cari' => 'Bilal']))->assertDontSee('BILAL KECIL');
+        $this->actingAs($this->petugas)->get(route('laundry.terima', ['cari' => 'Budi']))->assertSee('BUDI SANTOSO', false);
+        $this->actingAs($this->petugas)->get(route('laundry.terima', ['kartu' => 'KARTUSD1']))->assertSee('tidak memakai fasilitas laundry');
+        $this->terima(['kartu' => 'KARTUSD1'])->assertSessionHas('error', fn ($m) => str_contains($m, 'tidak memakai fasilitas laundry'));
+        $this->terima(['santri' => $kecil->id])->assertSessionHas('error');
+        $this->assertSame(0, Laundry::count());
+
+        // Dicentang lagi → dilayani seperti biasa.
+        \Illuminate\Support\Facades\DB::table('pengaturan_laundry_jenjang')->where('kode_jenjang', 'J001')->update(['aktif' => true]);
+        $this->terima(['kartu' => 'KARTUSD1'])->assertSessionHas('status');
+        $this->assertSame(1, Laundry::count());
+    }
+
     public function test_batal_hanya_saat_diterima_dan_berat_wajar(): void
     {
         $this->terima(['kartu' => 'KARTU001', 'berat' => '0']);

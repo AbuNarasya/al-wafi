@@ -39,6 +39,12 @@ class TagihanLaundryService
         return DB::table('pengaturan_laundry_jenjang')->get()->keyBy('kode_jenjang');
     }
 
+    /** Kode jenjang yang centang laundry-nya dilepas di Pengaturan Laundry (5 Des 2026) — santrinya tak dilayani. */
+    public function jenjangTanpaLaundry(): array
+    {
+        return DB::table('pengaturan_laundry_jenjang')->where('aktif', false)->pluck('kode_jenjang')->all();
+    }
+
     /**
      * Kuota satu sel matriks: (jenjang, jenis kelamin santri). Sel kosong → kuota bawaan bagian itu. Jenis kelamin
      * kosong dianggap ikhwan (santri seperti itu tak bisa menyetor laundry juga — lihat LaundryService::awalanNomor).

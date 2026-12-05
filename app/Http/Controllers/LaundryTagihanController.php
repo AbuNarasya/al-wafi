@@ -104,6 +104,7 @@ class LaundryTagihanController extends Controller
             'jenjang' => ['nullable', 'array'], 'jenjang.*.kuota_ikhwan_kg' => ['nullable', 'numeric', 'min:0', 'max:999'],
             'jenjang.*.kuota_akhwat_kg' => ['nullable', 'numeric', 'min:0', 'max:999'],
             'jenjang.*.kode_jenis' => ['nullable', Rule::in($jenisSah)],
+            'jenjang.*.aktif' => ['nullable', 'boolean'],
         ]);
         $lama = (array) $this->svc->pengaturan();
         DB::transaction(function () use ($d, $request) {
@@ -122,11 +123,13 @@ class LaundryTagihanController extends Controller
                 $sel = fn (string $k) => ($isi[$k] ?? '') === '' || $isi[$k] === null ? null : Money::of($isi[$k]);
                 [$ikhwan, $akhwat] = [$sel('kuota_ikhwan_kg'), $sel('kuota_akhwat_kg')];
                 $jenis = ($isi['kode_jenis'] ?? '') ?: null;
-                if ($ikhwan === null && $akhwat === null && $jenis === null) {
+                // Tanpa kiriman 'aktif' (form lama) = tetap aktif; centang dilepas = jenjang tak memakai laundry.
+                $aktif = ! array_key_exists('aktif', $isi) || (bool) $isi['aktif'];
+                if ($ikhwan === null && $akhwat === null && $jenis === null && $aktif) {
                     DB::table('pengaturan_laundry_jenjang')->where('kode_jenjang', $kode)->delete();
                 } else {
                     DB::table('pengaturan_laundry_jenjang')->updateOrInsert(['kode_jenjang' => $kode], ['kuota_ikhwan_kg' => $ikhwan, 'kuota_akhwat_kg' => $akhwat,
-                        'kode_jenis' => $jenis, 'updated_at' => now(), 'created_at' => now()]);
+                        'kode_jenis' => $jenis, 'aktif' => $aktif, 'updated_at' => now(), 'created_at' => now()]);
                 }
             }
         });

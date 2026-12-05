@@ -227,6 +227,17 @@ class TagihanLaundryTest extends TestCase
         $this->assertSame('22.00', (new TagihanLaundryService)->kuota('J003', 'P'));
         $this->actingAs($this->keu)->get(route('laundry.pengaturan'))->assertOk()->assertSee('name="jenjang[J003][kuota_akhwat_kg]"', false);
         $this->actingAs($this->keu)->get(route('laundry.terima', ['santri' => $this->smp->id]))->assertSee('Kuota Oktober');
+
+        // 5 Des 2026: centang laundry per jenjang — dilepas tanpa isian lain tetap tersimpan (baris tak dihapus).
+        $this->actingAs($this->keu)->put(route('laundry.pengaturan.simpan'), ['tarif_per_kg' => '8000', 'kuota_ikhwan_kg' => '18', 'kuota_akhwat_kg' => '25', 'kode_jenis_bawaan' => 'LDR',
+            'hari_terbit' => 3, 'jenjang' => ['J003' => ['aktif' => '0', 'kuota_ikhwan_kg' => '', 'kuota_akhwat_kg' => '', 'kode_jenis' => '']]])->assertSessionHas('status');
+        $this->assertSame(['J003'], (new TagihanLaundryService)->jenjangTanpaLaundry());
+        $this->actingAs($this->keu)->get(route('laundry.pengaturan'))->assertOk()
+            ->assertDontSee('name="jenjang[J003][aktif]" value="1" checked', false);
+        $this->actingAs($this->keu)->put(route('laundry.pengaturan.simpan'), ['tarif_per_kg' => '8000', 'kuota_ikhwan_kg' => '18', 'kuota_akhwat_kg' => '25', 'kode_jenis_bawaan' => 'LDR',
+            'hari_terbit' => 3, 'jenjang' => ['J003' => ['aktif' => '1', 'kuota_ikhwan_kg' => '', 'kuota_akhwat_kg' => '', 'kode_jenis' => '']]])->assertSessionHas('status');
+        $this->assertSame([], (new TagihanLaundryService)->jenjangTanpaLaundry());
+        $this->assertSame(0, \Illuminate\Support\Facades\DB::table('pengaturan_laundry_jenjang')->where('kode_jenjang', 'J003')->count(), 'aktif & kosong → baris dihapus');
     }
 
     private function keProses(Laundry $l): void

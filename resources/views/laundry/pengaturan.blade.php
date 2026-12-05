@@ -24,7 +24,8 @@
         {{-- MATRIKS KUOTA jenjang × ikhwan/akhwat (keputusan user 3 Nov 2026, seperti matriks biaya). --}}
         <div class="space-y-3 rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
             <h2 class="text-base font-semibold text-gray-900">Matriks kuota per bulan (kg) &amp; jenis biaya</h2>
-            <p class="text-xs text-gray-500">Baris <b>Bawaan</b> berlaku untuk jenjang yang selnya dikosongkan. Kuota ikhwan &amp; akhwat boleh berbeda.</p>
+            <p class="text-xs text-gray-500">Baris <b>Bawaan</b> berlaku untuk jenjang yang selnya dikosongkan. Kuota ikhwan &amp; akhwat boleh berbeda.
+                Jenjang yang <b>tidak dicentang</b> tidak memakai fasilitas laundry — santrinya tidak muncul di Terima Cucian.</p>
             <div class="overflow-x-auto">
                 <table class="w-full min-w-[560px] text-sm">
                     <thead class="text-xs text-gray-500"><tr>
@@ -40,7 +41,13 @@
                         @foreach ($jenjang as $j)
                             @php $x = $perJenjang->get($j->kode); @endphp
                             <tr class="border-t border-gray-100">
-                                <td class="py-2">{{ $j->nama }}</td>
+                                <td class="py-2">
+                                    <label class="flex items-center gap-2" title="Tak dicentang = jenjang ini tidak memakai fasilitas laundry">
+                                        <input type="hidden" name="jenjang[{{ $j->kode }}][aktif]" value="0">
+                                        <input type="checkbox" name="jenjang[{{ $j->kode }}][aktif]" value="1" @checked((bool) old("jenjang.{$j->kode}.aktif", $x?->aktif ?? true)) class="rounded border-gray-300">
+                                        {{ $j->nama }}
+                                    </label>
+                                </td>
                                 @foreach (['ikhwan', 'akhwat'] as $bg)
                                     <td class="py-2 pe-3"><input name="jenjang[{{ $j->kode }}][kuota_{{ $bg }}_kg]" type="number" step="0.5" min="0"
                                                value="{{ old("jenjang.{$j->kode}.kuota_{$bg}_kg", $x?->{"kuota_{$bg}_kg"} !== null ? (float) $x->{"kuota_{$bg}_kg"} : '') }}"
