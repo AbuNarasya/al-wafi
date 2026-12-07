@@ -339,6 +339,50 @@ class LaundryService
         });
     }
 
+    /**
+     * PINDAHKAN KANTONG ke santri lain (7 Des 2026) — salah pilih santri saat penerimaan manual. Hanya selama kantong
+     * berjalan, ke santri AKTIF di bagian laundry yang sama (nomor LDI/LDA tetap benar) dan jenjangnya memakai laundry.
+     * Ditolak bila kelebihan bulan itu sudah ditagih pada salah satu santri (beratnya sudah jadi tagihan wali).
+     * Label yang sudah dicetak memuat nama lama → status cetaknya dikosongkan supaya dicetak ulang.
+     */
+    public function pindahSantri(Laundry $l, int $idSantriBaru, string $alasan, int $idPengguna): void
+    {
+        if (trim($alasan) === '') {
+            throw new AppException(422, 'Tulis alasan pemindahan.');
+        }
+
+        DB::transaction(function () use ($l, $idSantriBaru, $alasan, $idPengguna) {
+            $kini = Laundry::with('santri')->whereKey($l->id)->lockForUpdate()->firstOrFail();
+            if (! in_array($kini->status, Laundry::BERJALAN, true)) {
+                throw new AppException(422, "{$kini->nomor} sudah {$kini->labelStatus()} — tak bisa dipindahkan lagi.");
+            }
+            $baru = Santri::find($idSantriBaru) ?? throw new AppException(404, 'Santri tujuan tidak ditemukan.');
+            $lama = $kini->santri;
+            if ($baru->id === $kini->id_santri) {
+                throw new AppException(422, "Kantong ini sudah tercatat atas {$baru->nama}.");
+            }
+            if ($baru->status !== 'aktif') {
+                throw new AppException(422, "{$baru->nama} bukan santri aktif.");
+            }
+            if (\App\Support\BagianLaundry::dariJk($baru->jenis_kelamin) !== \App\Support\BagianLaundry::dariJk($lama?->jenis_kelamin)) {
+                throw new AppException(422, "{$baru->nama} dilayani bagian laundry lain — kantong hanya bisa dipindah ke santri di bagian yang sama.");
+            }
+            if ($baru->kode_jenjang && in_array($baru->kode_jenjang, (new TagihanLaundryService)->jenjangTanpaLaundry(), true)) {
+                throw new AppException(422, "{$baru->nama} di jenjang yang tidak memakai fasilitas laundry.");
+            }
+            $this->assertBelumDitagih($kini);
+            if ((new TagihanLaundryService)->terkunci($baru->id, $kini->diterima_pada->format('Y-m'))) {
+                throw new AppException(422, "Kelebihan laundry bulan {$kini->diterima_pada->format('m/Y')} {$baru->nama} sudah ditagih — kantong tak bisa dipindah ke santri ini.");
+            }
+
+            $kini->update(['id_santri' => $baru->id, 'label_dicetak_pada' => null]);
+            $sebut = fn (?Santri $s) => $s ? trim("{$s->nama} ".($s->nis ? "({$s->nis})" : '')) : '—';
+            \App\Support\Audit\Jejak::catat('ubah_laundry', ['modul' => 'laundry', 'ref_jenis' => 'Laundry', 'ref_id' => $kini->id,
+                'id_pengguna' => $idPengguna, 'detail' => ['nomor' => $kini->nomor, 'alasan' => trim($alasan),
+                    'santri' => ['lama' => $sebut($lama), 'baru' => $sebut($baru)]]]);
+        });
+    }
+
     private function beratSah(string $berat): float
     {
         $b = round((float) $berat, 2);

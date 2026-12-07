@@ -203,6 +203,40 @@ class LaundryTest extends TestCase
         $this->assertSame(1, Laundry::count());
     }
 
+    /** 7 Des 2026: salah pilih santri saat penerimaan manual → kantong dipindah ke santri yang benar dari detail kantong. */
+    public function test_pindahkan_kantong_ke_santri_lain(): void
+    {
+        $this->terima(['santri' => $this->budi->id])->assertSessionHas('status');
+        $l = Laundry::sole();
+        Laundry::whereKey($l->id)->update(['status' => 'diproses', 'label_dicetak_pada' => now(), 'label_dicetak_kali' => 1]);
+        $siti = Santri::create(['no_pendaftaran' => 'L-P2', 'nis' => '242507010', 'id_wali' => $this->budi->id_wali, 'nama' => 'Ahmad Siti',
+            'jenis_kelamin' => 'P', 'kode_jenjang' => 'J002', 'tingkat' => 1, 'status' => 'aktif']);
+
+        // Pencarian hanya santri aktif sebagian (ikhwan), tanpa pemilik sekarang.
+        $this->actingAs($this->petugas)->get(route('laundry.show', [$l->id, 'cari_pindah' => 'Ahmad']))->assertOk()
+            ->assertSee('Salah santri? Pindahkan ke santri lain')->assertSee('value="'.$this->ahmad->id.'"', false)
+            ->assertDontSee('value="'.$siti->id.'"', false)->assertDontSee('value="'.$this->budi->id.'"', false);
+
+        // Tanpa alasan & ke bagian lain → ditolak, tak berubah.
+        $this->actingAs($this->petugas)->post(route('laundry.pindah_santri', $l->id), ['id_santri' => $this->ahmad->id])->assertSessionHasErrors('alasan');
+        $this->actingAs($this->petugas)->post(route('laundry.pindah_santri', $l->id), ['id_santri' => $siti->id, 'alasan' => 'salah'])
+            ->assertSessionHas('error', fn ($m) => str_contains($m, 'bagian laundry lain'));
+        $this->assertSame($this->budi->id, $l->refresh()->id_santri);
+
+        $this->actingAs($this->petugas)->post(route('laundry.pindah_santri', $l->id), ['id_santri' => $this->ahmad->id, 'alasan' => 'Salah pilih nama saat terima'])
+            ->assertSessionHas('status');
+        $l->refresh();
+        $this->assertSame([$this->ahmad->id, 'diproses', 'belum'], [$l->id_santri, $l->status, $l->statusCetakLabel()], 'label lama memuat nama lama → cetak ulang');
+        $this->actingAs($this->petugas)->get(route('laundry.show', $l->id))->assertSee('Salah pilih nama saat terima')
+            ->assertSee('BUDI SANTOSO (242507002)')->assertSee('AHMAD FAUZI (242507001)');
+
+        // Sesudah diserahkan tak bisa dipindah lagi.
+        Laundry::whereKey($l->id)->update(['status' => 'diserahkan']);
+        $this->actingAs($this->petugas)->post(route('laundry.pindah_santri', $l->id), ['id_santri' => $this->budi->id, 'alasan' => 'x'])
+            ->assertSessionHas('error');
+        $this->assertSame($this->ahmad->id, $l->refresh()->id_santri);
+    }
+
     public function test_batal_hanya_saat_diterima_dan_berat_wajar(): void
     {
         $this->terima(['kartu' => 'KARTU001', 'berat' => '0']);

@@ -180,12 +180,25 @@ class LaundryController extends Controller
         }
     }
 
-    public function show(Laundry $laundry): View
+    public function show(Request $request, Laundry $laundry): View
     {
         $this->pastikanBagian($laundry, 'lihat');
         $laundry->load(['santri.kelas', 'santri.jenjang', 'item']);
 
+        // Pindah ke santri lain (7 Des 2026): cari santri aktif SEBAGIAN dengan pemilik sekarang, jenjangnya memakai laundry.
+        $cariPindah = trim((string) $request->query('cari_pindah', ''));
+        $calonPindah = collect();
+        if (mb_strlen($cariPindah) >= 3 && in_array($laundry->status, Laundry::BERJALAN, true)) {
+            $tanpa = (new \App\Services\Modules\TagihanLaundryService)->jenjangTanpaLaundry();
+            $calonPindah = Santri::with(['kelas:id,nama', 'jenjang:kode,nama'])->where('status', 'aktif')
+                ->where('jenis_kelamin', $laundry->santri?->jenis_kelamin)->where('id', '!=', $laundry->id_santri)
+                ->when($tanpa, fn ($q) => $q->where(fn ($w) => $w->whereNull('kode_jenjang')->orWhereNotIn('kode_jenjang', $tanpa)))
+                ->where(fn ($w) => $w->where('nama', 'ilike', "%{$cariPindah}%")->orWhere('nis', 'ilike', "%{$cariPindah}%"))
+                ->orderBy('nama')->limit(15)->get(['id', 'nama', 'nis', 'id_kelas', 'kode_jenjang']);
+        }
+
         return view('laundry.show', ['l' => $laundry, 'jenis' => $this->jenisAktif($laundry),
+            'cariPindah' => $cariPindah, 'calonPindah' => $calonPindah,
             'terkunci' => (new \App\Services\Modules\TagihanLaundryService)->terkunci($laundry->id_santri, $laundry->diterima_pada->format('Y-m')),
             'petugas' => \App\Models\User::whereIn('id_pengguna', array_filter(array_map(fn ($s) => $laundry->{"{$s}_oleh"}, [...array_keys(Laundry::LANGKAH), 'dibatalkan'])))
                 ->pluck('nama', 'id_pengguna'),
@@ -226,6 +239,22 @@ class LaundryController extends Controller
         }
 
         return back()->with('status', "Data {$laundry->nomor} diubah.");
+    }
+
+    /** Salah pilih santri saat penerimaan (7 Des 2026): pindahkan kantong ke santri lain — alasan wajib, tercatat di jejak audit. */
+    public function pindahSantri(Request $request, Laundry $laundry): RedirectResponse
+    {
+        $this->pastikanBagian($laundry, 'ubah');
+        $d = $request->validate(['id_santri' => ['required', 'integer'], 'alasan' => ['required', 'string', 'max:500']],
+            ['id_santri.required' => 'Pilih santri tujuan.', 'alasan.required' => 'Tulis alasan pemindahan.']);
+        try {
+            $this->svc->pindahSantri($laundry, (int) $d['id_santri'], $d['alasan'], $request->user()->id_pengguna);
+        } catch (AppException $e) {
+            return back()->withInput()->with('error', $e->getMessage());
+        }
+
+        return redirect()->route('laundry.show', $laundry->id)
+            ->with('status', "{$laundry->nomor} dipindahkan ke ".Santri::find((int) $d['id_santri'])?->nama.'.');
     }
 
     // ---- Meja pemeriksaan (paket 1, 3 Nov 2026) ----

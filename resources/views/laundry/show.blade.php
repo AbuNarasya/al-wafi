@@ -105,7 +105,7 @@
                             <li class="border-b border-gray-100 pb-2 last:border-0 last:pb-0">
                                 <p class="font-medium text-gray-800">{{ $j->user?->nama ?? '—' }} · {{ $j->created_at?->timezone('Asia/Jakarta')->format('d/m/Y H:i') }}</p>
                                 @if (! empty($isi['alasan']))<p class="text-gray-600">Alasan: {{ $isi['alasan'] }}</p>@endif
-                                @foreach (['berat' => 'Berat', 'pakaian' => 'Pakaian', 'catatan' => 'Catatan'] as $k => $lbl)
+                                @foreach (['santri' => 'Santri', 'berat' => 'Berat', 'pakaian' => 'Pakaian', 'catatan' => 'Catatan'] as $k => $lbl)
                                     @if (isset($isi[$k]))
                                         <p class="whitespace-pre-line text-gray-500">{{ $lbl }}: <span class="line-through">{{ $isi[$k]['lama'] ?? '' ?: '(kosong)' }}</span> → <span class="text-gray-800">{{ $isi[$k]['baru'] ?? '' ?: '(kosong)' }}</span></p>
                                     @endif
@@ -138,6 +138,45 @@
                         <button class="rounded-lg bg-gray-700 px-3 py-1.5 text-sm font-semibold text-white">Simpan perubahan</button>
                     </div>
                 </form>
+
+                {{-- 7 Des 2026: salah pilih santri saat penerimaan → pindahkan kantong ke santri yang benar (bagian sama). --}}
+                <div x-data="{ buka: @js($cariPindah !== '' || old('id_santri') !== null) }" class="rounded-xl border border-gray-200 bg-white p-4 text-sm shadow-sm">
+                    <button type="button" x-show="! buka" @click="buka = true" class="text-sm text-brand hover:underline">Salah santri? Pindahkan ke santri lain</button>
+                    <div x-show="buka" x-cloak class="space-y-3">
+                        <p class="font-semibold text-gray-900">Pindahkan kantong ke santri lain</p>
+                        @if ($terkunci)
+                            <p class="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">Kelebihan bulan ini sudah ditagih — kantong tak bisa dipindahkan.</p>
+                        @else
+                            <form method="GET" action="{{ route('laundry.show', $l->id) }}" class="flex gap-2">
+                                <input name="cari_pindah" value="{{ $cariPindah }}" minlength="3" required placeholder="Nama / NIS santri yang benar"
+                                       class="w-full rounded-lg border-gray-300 text-sm">
+                                <button class="rounded-lg border border-gray-300 px-3 py-1.5 text-sm hover:bg-gray-50">Cari</button>
+                            </form>
+                            @if ($cariPindah !== '')
+                                @if ($calonPindah->isEmpty())
+                                    <p class="text-xs text-gray-500">Tidak ada santri aktif yang cocok di bagian laundry ini.</p>
+                                @else
+                                    <form method="POST" action="{{ route('laundry.pindah_santri', $l->id) }}" class="space-y-2"
+                                          data-confirm="Pindahkan {{ $l->nomor }} dari {{ $l->santri?->nama }} ke santri terpilih?">
+                                        @csrf
+                                        <div class="max-h-60 space-y-1 overflow-y-auto">
+                                            @foreach ($calonPindah as $c)
+                                                <label class="flex items-center gap-2 rounded-lg border border-gray-100 px-2 py-1.5 hover:bg-gray-50">
+                                                    <input type="radio" name="id_santri" value="{{ $c->id }}" required @checked((int) old('id_santri') === $c->id)>
+                                                    <span><span class="font-medium">{{ $c->nama }}</span>
+                                                        <span class="text-xs text-gray-500">{{ $c->nis }} · {{ $c->jenjang?->nama }}{{ $c->kelas ? ' '.$c->kelas->nama : '' }}</span></span>
+                                                </label>
+                                            @endforeach
+                                        </div>
+                                        <input name="alasan" required maxlength="500" value="{{ old('alasan') }}" placeholder="Alasan pemindahan *" class="w-full rounded-lg border-gray-300 text-sm">
+                                        <button class="rounded-lg bg-gray-700 px-3 py-1.5 text-sm font-semibold text-white">Pindahkan</button>
+                                    </form>
+                                @endif
+                            @endif
+                            <p class="text-xs text-gray-500">Berat, pakaian & riwayat status tetap. Label yang sudah dicetak perlu dicetak ulang.</p>
+                        @endif
+                    </div>
+                </div>
             @elseif ($terkunci)
                 <p class="rounded-xl border border-gray-200 bg-white p-4 text-xs text-gray-500 shadow-sm">Kelebihan laundry bulan ini sudah ditagih — kantong terkunci.</p>
             @endif

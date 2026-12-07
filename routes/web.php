@@ -994,6 +994,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/{laundry}/batal', 'batal')->name('batal')->middleware('hakakses:laundry-ikhwan|laundry-akhwat,hapus')->whereNumber('laundry');
         // Paket 1 (3 Nov 2026): ubah data kantong, meja pemeriksaan (timbang ulang + daftar pakaian), label kantong ber-QR.
         Route::put('/{laundry}', 'ubah')->name('ubah')->middleware('hakakses:laundry-ikhwan|laundry-akhwat,ubah')->whereNumber('laundry');
+        Route::post('/{laundry}/pindah-santri', 'pindahSantri')->name('pindah_santri')->middleware('hakakses:laundry-ikhwan|laundry-akhwat,ubah')->whereNumber('laundry');
         Route::get('/{laundry}/periksa', 'formPeriksa')->name('periksa')->middleware(['hakakses:laundry-ikhwan|laundry-akhwat,ubah', $tahap('pemeriksaan')])->whereNumber('laundry');
         Route::post('/{laundry}/periksa', 'simpanPeriksa')->name('simpan_periksa')->middleware(['hakakses:laundry-ikhwan|laundry-akhwat,ubah', $tahap('pemeriksaan')])->whereNumber('laundry');
         Route::get('/{laundry}/label', 'label')->name('label')->middleware('hakakses:laundry-ikhwan|laundry-akhwat,lihat')->whereNumber('laundry');
