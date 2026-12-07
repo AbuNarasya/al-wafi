@@ -20,8 +20,20 @@ use App\Services\Modules\SantriService;
  */
 trait MengaktifkanSantri
 {
+    /**
+     * Sejak 7 Des 2026 aktivasi menuntut semua berkas wajib DITERIMA staf. Fixture yang tak sedang menguji berkas
+     * memutus "diterima" untuk semuanya (sah tanpa unggahan — berkas fisik).
+     */
+    protected function terimaSemuaBerkas(int $idSantri): void
+    {
+        foreach ([...\App\Services\Ppsb\DokumenPolicy::WAJIB_REGISTRASI, ...\App\Services\Ppsb\DokumenPolicy::WAJIB_PASCA_LULUS] as $jenis) {
+            \App\Models\StatusBerkasSantri::updateOrCreate(['id_santri' => $idSantri, 'jenis' => $jenis], ['status' => 'diterima']);
+        }
+    }
+
     protected function aktifkanSantri(int $idSantri, int $idPengguna): Santri
     {
+        $this->terimaSemuaBerkas($idSantri);
         $santri = (new SantriService)->siapkanAktivasi($idSantri, $idPengguna);
 
         // Bila T.A masuknya SUDAH berjalan, siapkanAktivasi() sendiri yang

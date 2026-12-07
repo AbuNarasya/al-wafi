@@ -141,8 +141,13 @@ class DokumenSantriService
         $putusan = StatusBerkasSantri::where('id_santri', $santri->id)->get()->keyBy('jenis');
 
         $hasil = [];
+        $perluKtpWali = DokumenPolicy::perluKtpWali($santri->wali);
         foreach (DokumenPolicy::TAHAP_DOKUMEN as $jenis => $tahap) {
             if (! DokumenPolicy::bolehUnggah($jenis, (string) $santri->status)['boleh'] && ! isset($putusan[$jenis]) && ! isset($berkas[$jenis])) {
+                continue;
+            }
+            // Keluarga tanpa wali tersendiri tak diminta KTP Wali (7 Des 2026) — kecuali sudah telanjur diunggah/diputus.
+            if ($jenis === 'ktp_wali' && ! $perluKtpWali && ! isset($putusan[$jenis]) && ! isset($berkas[$jenis])) {
                 continue;
             }
             $p = $putusan[$jenis] ?? null;
@@ -199,9 +204,34 @@ class DokumenSantriService
      * @param  iterable<Santri>  $santri
      * @return array<int, array{status:string, ada:int, wajib:int, menunggu:int}>  status: lengkap|sebagian|belum
      */
+    /**
+     * Berkas wajib yang BELUM DITERIMA staf (7 Des 2026) — penghalang "Siap Aktivasi" & aktivasi. Hanya putusan
+     * "diterima" yang dihitung (boleh tanpa unggahan: berkas fisik); unggahan yang belum diperiksa tetap kurang.
+     *
+     * @return list<string>  mis. "Akta Kelahiran (belum diperiksa)"
+     */
+    public function kekuranganBerkas(Santri $santri): array
+    {
+        $putusan = StatusBerkasSantri::where('id_santri', $santri->id)->pluck('status', 'jenis');
+        $diunggah = DokumenSantri::where('id_santri', $santri->id)->distinct()->pluck('jenis')->flip();
+        $kurang = [];
+        foreach (DokumenPolicy::wajibUntuk($santri) as $jenis) {
+            $p = $putusan[$jenis] ?? null;
+            if ($p === 'diterima') {
+                continue;
+            }
+            $keadaan = $p === 'perlu_diganti' ? 'perlu diganti' : (isset($diunggah[$jenis]) ? 'belum diperiksa' : 'belum diunggah');
+            $kurang[] = (DokumenPolicy::LABEL_DOKUMEN[$jenis] ?? $jenis)." ({$keadaan})";
+        }
+
+        return $kurang;
+    }
+
     public function ringkasMassal(iterable $santri): array
     {
         $santri = collect($santri);
+        // KTP Wali hanya wajib bagi keluarga ber-wali tersendiri (DokumenPolicy::perluKtpWali).
+        (new \Illuminate\Database\Eloquent\Collection($santri->all()))->loadMissing('wali:id,kontak_utama,nama_wali');
         $ids = $santri->pluck('id')->all();
         if ($ids === []) {
             return [];
@@ -213,7 +243,7 @@ class DokumenSantriService
 
         $hasil = [];
         foreach ($santri as $s) {
-            $wajib = DokumenPolicy::wajib((string) $s->status);
+            $wajib = DokumenPolicy::wajibUntuk($s);
             $ada = 0;
             foreach ($wajib as $jenis) {
                 $p = $putusan[$s->id][$jenis] ?? null;

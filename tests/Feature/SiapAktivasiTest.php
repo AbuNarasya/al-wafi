@@ -45,6 +45,7 @@ use Tests\TestCase;
 class SiapAktivasiTest extends TestCase
 {
     use MembuatTarif;
+    use \Tests\Concerns\MengaktifkanSantri;
     use RefreshDatabase;
 
     private const GRP = 'ZZSA';
@@ -107,7 +108,7 @@ class SiapAktivasiTest extends TestCase
     }
 
     /** Calon yang sudah lolos med check & uang pangkalnya sudah ditagihkan. */
-    private function calonSiap(string $ta = self::TA_DEPAN): Santri
+    private function calonSiap(string $ta = self::TA_DEPAN, bool $berkasLengkap = true): Santri
     {
         $wali = (new WaliService)->create(['kontak_utama' => 'ayah', 'nama_ayah' => 'Budi', 'telepon_ayah' => '08'.random_int(100000, 999999)]);
         $santri = (new SantriService)->create([
@@ -118,6 +119,9 @@ class SiapAktivasiTest extends TestCase
         (new SantriService)->tagihkanUangPangkal($santri->id, [
             'komponen' => ['uang_pangkal'], 'nominal' => '5000000', 'tahun_ajaran' => $ta,
         ]);
+        if ($berkasLengkap) {
+            $this->terimaSemuaBerkas($santri->id);
+        }
 
         return $santri->refresh();
     }
@@ -158,6 +162,7 @@ class SiapAktivasiTest extends TestCase
             'tahun_ajaran' => self::TA_DEPAN, 'jalur' => 'reguler', 'kode_jenjang' => 'SD', 'tingkat' => 1, 'gelombang' => 1,
         ]);
         $santri->update(['status' => 'lolos_kesehatan']);
+        $this->terimaSemuaBerkas($santri->id);
 
         $this->expectException(AppException::class);
         $this->expectExceptionMessage('Uang pangkal belum ditagihkan');
@@ -318,5 +323,69 @@ class SiapAktivasiTest extends TestCase
         // Jadwal keduanya ditandai diterapkan, jadi 1 Juli nanti tak menyala lagi.
         $this->assertSame(2, JadwalPerubahanSantri::whereIn('id_santri', [$a->id, $b->id])
             ->where('status', 'diterapkan')->count());
+    }
+
+    // ---- Berkas wajib harus DITERIMA staf (7 Des 2026) ----
+
+    private function tolakan(callable $f): string
+    {
+        try {
+            $f();
+        } catch (AppException $e) {
+            return $e->getMessage();
+        }
+        $this->fail('seharusnya ditolak');
+    }
+
+    public function test_berkas_belum_diterima_menahan_siap_aktivasi(): void
+    {
+        $santri = $this->calonSiap(berkasLengkap: false);
+        \App\Models\DokumenSantri::create(['id_santri' => $santri->id, 'jenis' => 'foto', 'tahap' => 'registrasi', 'nama_asli' => 'f.jpg',
+            'path' => 'x/f.jpg', 'mime' => 'image/jpeg', 'ukuran' => 10]);
+        \App\Models\StatusBerkasSantri::create(['id_santri' => $santri->id, 'jenis' => 'akta_kelahiran', 'status' => 'perlu_diganti', 'catatan' => 'buram']);
+        \App\Models\StatusBerkasSantri::create(['id_santri' => $santri->id, 'jenis' => 'kartu_keluarga', 'status' => 'diterima']);
+
+        $pesan = $this->tolakan(fn () => (new SantriService)->siapkanAktivasi($santri->id, $this->admin->id_pengguna));
+        $this->assertStringContainsString('Foto (belum diperiksa)', $pesan);
+        $this->assertStringContainsString('Akta Kelahiran (perlu diganti)', $pesan);
+        $this->assertStringContainsString('Hasil Med Check (belum diunggah)', $pesan);
+        $this->assertStringNotContainsString('Kartu Keluarga', $pesan);
+        $this->assertStringNotContainsString('KTP Wali', $pesan, 'wali = ayah sendiri → KTP Wali tak diminta');
+        $this->assertSame('lolos_kesehatan', $santri->refresh()->status);
+
+        // Lewat tombol di layar: ditolak dengan pesan, status tak berubah.
+        $this->actingAs($this->admin)->post(route('santri.aksi', ['id' => $santri->id, 'aksi' => 'siap-aktivasi']))
+            ->assertSessionHas('error', fn ($m) => str_contains($m, 'belum lengkap'));
+        $this->assertSame('lolos_kesehatan', $santri->refresh()->status);
+
+        $this->terimaSemuaBerkas($santri->id);
+        (new SantriService)->siapkanAktivasi($santri->id, $this->admin->id_pengguna);
+        $this->assertSame('siap_aktivasi', $santri->refresh()->status);
+    }
+
+    public function test_ktp_wali_wajib_bila_keluarga_punya_wali_tersendiri(): void
+    {
+        $santri = $this->calonSiap(berkasLengkap: false);
+        $santri->wali->update(['nama_wali' => 'Paman Hasan']);
+        $this->assertStringContainsString('KTP Wali', $this->tolakan(fn () => (new SantriService)->siapkanAktivasi($santri->id, $this->admin->id_pengguna)));
+
+        $santri->wali->update(['nama_wali' => null, 'kontak_utama' => 'wali']);
+        $this->assertStringContainsString('KTP Wali', $this->tolakan(fn () => (new SantriService)->siapkanAktivasi($santri->id, $this->admin->id_pengguna)));
+    }
+
+    public function test_berkas_diminta_ganti_sesudah_siap_menahan_aktivasi(): void
+    {
+        $a = $this->calonSiap();
+        $b = $this->calonSiap();
+        foreach ([$a, $b] as $s) {
+            (new SantriService)->siapkanAktivasi($s->id, $this->admin->id_pengguna);
+        }
+        \App\Models\StatusBerkasSantri::where('id_santri', $b->id)->where('jenis', 'foto')->update(['status' => 'perlu_diganti']);
+
+        $this->actingAs($this->admin)->post(route('santri.aktivasi_massal'), ['id_santri' => [$a->id, $b->id]])
+            ->assertSessionHas('error', fn ($m) => str_contains($m, 'GAGAL') && str_contains($m, 'Foto (perlu diganti)'));
+        $this->assertSame('aktif', $a->refresh()->status, 'yang lengkap tetap diaktifkan');
+        $this->assertSame('siap_aktivasi', $b->refresh()->status);
+        $this->assertSame(1, $this->jurnalAkrual());
     }
 }

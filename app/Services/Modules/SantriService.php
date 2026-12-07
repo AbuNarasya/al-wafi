@@ -668,6 +668,14 @@ class SantriService
      */
     private function pastikanSiapDiaktifkan(Santri $santri): void
     {
+        // Berkas wajib harus sudah DITERIMA staf (keputusan user 7 Des 2026) — diperiksa saat ditandai siap DAN
+        // saat aktivasinya menyala, karena berkas bisa diminta ganti di antara keduanya.
+        $kurang = (new DokumenSantriService)->kekuranganBerkas($santri);
+        if ($kurang !== []) {
+            throw new AppException(422, "Berkas {$santri->nama} belum lengkap — belum diterima: ".implode(', ', $kurang).'. '
+                .'Periksa & terima berkasnya dulu di halaman calon santri.');
+        }
+
         // Cari lewat TIPE tagihannya (lihat catatan di koreksiNominalUangPangkal).
         $tagihan = $this->tagihanPerilaku($santri->id, 'uang_pangkal');
         if (! $tagihan) {

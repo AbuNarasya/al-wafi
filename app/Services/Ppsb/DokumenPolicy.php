@@ -57,11 +57,31 @@ final class DokumenPolicy
 
     public const WAJIB_PASCA_LULUS = ['surat_keterangan_sekolah', 'hasil_medcheck'];
 
-    /** @return list<string> */
-    public static function wajib(string $statusSantri): array
+    /**
+     * @param  bool  $perluKtpWali  false = keluarga tanpa wali tersendiri (lihat perluKtpWali) → KTP Wali tak diminta
+     * @return list<string>
+     */
+    public static function wajib(string $statusSantri, bool $perluKtpWali = true): array
     {
-        return in_array($statusSantri, self::SUDAH_LULUS, true)
+        $daftar = in_array($statusSantri, self::SUDAH_LULUS, true)
             ? [...self::WAJIB_REGISTRASI, ...self::WAJIB_PASCA_LULUS] : self::WAJIB_REGISTRASI;
+
+        return $perluKtpWali ? $daftar : array_values(array_diff($daftar, ['ktp_wali']));
+    }
+
+    /**
+     * KTP Wali hanya diminta bila keluarga punya WALI TERSENDIRI (keputusan user 7 Des 2026): kontak utamanya "wali"
+     * atau nama wali diisi. Wali = ayah/ibu sendiri → KTP ayah/ibu sudah mencukupi.
+     */
+    public static function perluKtpWali(?\App\Models\Wali $wali): bool
+    {
+        return $wali !== null && ($wali->kontak_utama === 'wali' || trim((string) $wali->nama_wali) !== '');
+    }
+
+    /** Daftar berkas wajib untuk SATU santri — status & keluarganya ikut menentukan. @return list<string> */
+    public static function wajibUntuk(\App\Models\Santri $santri): array
+    {
+        return self::wajib((string) $santri->status, self::perluKtpWali($santri->wali));
     }
 
     /** @return array{boleh:bool,alasan?:string} */

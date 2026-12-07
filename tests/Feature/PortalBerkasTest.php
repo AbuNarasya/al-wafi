@@ -60,9 +60,10 @@ class PortalBerkasTest extends TestCase
     public function test_daftar_periksa_dan_pengingat_tanpa_berkas_pasca_lulus_untuk_calon(): void
     {
         $this->sebagai()->get(route('portal.berkas', $this->ahmad->id))->assertOk()
-            ->assertSee('Kartu Keluarga')->assertSee('Akta Kelahiran')->assertSee('6 dari 6 berkas registrasi')
-            ->assertDontSee('Hasil Med Check');
-        $this->sebagai()->get(route('portal.anak', $this->ahmad->id))->assertOk()->assertSee('6 dari 6 berkas registrasi belum diterima')
+            // Wali = ibu sendiri → KTP Wali tak diminta (7 Des 2026).
+            ->assertSee('Kartu Keluarga')->assertSee('Akta Kelahiran')->assertSee('5 dari 5 berkas registrasi')
+            ->assertDontSee('Hasil Med Check')->assertDontSee('KTP Wali');
+        $this->sebagai()->get(route('portal.anak', $this->ahmad->id))->assertOk()->assertSee('5 dari 5 berkas registrasi belum diterima')
             ->assertSee('Santri belum diterima');
         $this->sebagai()->get(route('portal.beranda'))->assertOk()->assertSee('berkas registrasi belum lengkap')
             ->assertSee('Santri belum diterima')->assertDontSee('Santri diterima');
@@ -120,7 +121,11 @@ class PortalBerkasTest extends TestCase
             'jenis' => 'foto', 'berkas' => UploadedFile::fake()->image('foto.jpg')->size(100),
         ])->assertSessionHas('status');
 
-        $this->sebagai()->get(route('portal.berkas', $this->ahmad->id))->assertSee('5 dari 6 berkas registrasi');
+        $this->sebagai()->get(route('portal.berkas', $this->ahmad->id))->assertSee('4 dari 5 berkas registrasi');
+
+        // Keluarga dengan wali tersendiri → KTP Wali kembali diminta.
+        $this->wali->update(['nama_wali' => 'Paman Hasan']);
+        $this->sebagai()->get(route('portal.berkas', $this->ahmad->id))->assertSee('5 dari 6 berkas registrasi')->assertSee('KTP Wali');
     }
 
     public function test_wali_menghapus_unggahannya_selama_belum_diterima(): void
@@ -153,22 +158,23 @@ class PortalBerkasTest extends TestCase
     {
         $tautan = 'href="'.route('dokumen_santri.index', $this->ahmad->id).'"';
         $this->actingAs($this->admin)->get(route('santri.calon'))->assertOk()
-            ->assertSee('>Dokumen</th>', false)->assertSee($tautan, false)->assertSee('0 dari 6 berkas wajib');
+            // Keluarga uji tanpa wali tersendiri → KTP Wali tak dihitung (7 Des 2026): 5 berkas registrasi.
+            ->assertSee('>Dokumen</th>', false)->assertSee($tautan, false)->assertSee('0 dari 5 berkas wajib');
 
         $this->unggah('kartu_keluarga');
         $svc = new \App\Services\Modules\DokumenSantriService;
         $svc->putuskan($this->ahmad->id, 'foto', 'diterima', null, $this->admin->id_pengguna);
         $svc->putuskan($this->ahmad->id, 'akta_kelahiran', 'perlu_diganti', 'buram', $this->admin->id_pengguna);
         $this->actingAs($this->admin)->get(route('santri.calon'))
-            ->assertSee('Sebagian 2/6')->assertSee('2 dari 6 berkas wajib, 1 menunggu diperiksa')->assertSee('1 perlu diperiksa');
+            ->assertSee('Sebagian 2/5')->assertSee('2 dari 5 berkas wajib, 1 menunggu diperiksa')->assertSee('1 perlu diperiksa');
 
         foreach (\App\Services\Ppsb\DokumenPolicy::WAJIB_REGISTRASI as $jenis) {
             $svc->putuskan($this->ahmad->id, $jenis, 'diterima', null, $this->admin->id_pengguna);
         }
-        $this->actingAs($this->admin)->get(route('santri.calon'))->assertSee('6 dari 6 berkas wajib')->assertSee('>Lengkap</a>', false);
+        $this->actingAs($this->admin)->get(route('santri.calon'))->assertSee('5 dari 5 berkas wajib')->assertSee('>Lengkap</a>', false);
 
         // Setelah lulus, berkas pasca-lulus ikut dihitung.
         $this->ahmad->update(['status' => 'diterima']);
-        $this->assertSame(['status' => 'sebagian', 'ada' => 6, 'wajib' => 8, 'menunggu' => 0], $svc->ringkasMassal([$this->ahmad->refresh()])[$this->ahmad->id]);
+        $this->assertSame(['status' => 'sebagian', 'ada' => 5, 'wajib' => 7, 'menunggu' => 0], $svc->ringkasMassal([$this->ahmad->refresh()])[$this->ahmad->id]);
     }
 }
