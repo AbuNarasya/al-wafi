@@ -16,6 +16,10 @@
         $selesai = $hitung['selesai'] ?? 0;
         $persen = $total > 0 ? round($selesai / $total * 100) : 0;
         $tgl = fn ($d) => $d?->locale('id')->translatedFormat('j M Y');
+        // Saringan kelas ikut terbawa di setiap tautan status (kosong = tak dikirim).
+        $denganKelas = fn (array $p = []) => array_filter($p + ['kelas' => $kelas], fn ($v) => $v !== '' && $v !== null);
+        $kelasDipilih = $kelas !== '' ? $rekapKelas->firstWhere('kunci', $kelas) : null;
+        $urutKelas = $rekapKelas->sortBy([['urut', 'asc']])->groupBy(fn ($r) => $r['jenjang'] !== '' ? $r['jenjang'] : 'Lainnya');
     @endphp
 
     <div x-data="{ mulai: @js(now()->format('Y-m-d')) }">
@@ -64,20 +68,73 @@
                 <div class="text-xs text-gray-500">Selesai diverifikasi</div>
                 <div class="text-2xl font-semibold text-gray-900">{{ number_format($selesai, 0, ',', '.') }}
                     <span class="text-base font-normal text-gray-500">dari {{ number_format($total, 0, ',', '.') }} keluarga ({{ $persen }}%)</span></div>
+                @if ($kelasDipilih)
+                    <div class="mt-0.5 text-xs text-gray-500">
+                        Keluarga dengan anak di <b class="text-gray-700">{{ $kelasDipilih['nama'] }}</b>@if ($kelasDipilih['jenjang'] !== '') · {{ $kelasDipilih['jenjang'] }}@endif
+                        <a href="{{ route('wali.verifikasi', array_filter(['status' => $status])) }}" class="ml-1 text-brand hover:underline">semua kelas</a>
+                    </div>
+                @endif
             </div>
         </div>
         <div class="mt-3 h-2 overflow-hidden rounded-full bg-gray-100"><div class="h-full rounded-full bg-emerald-500" style="width: {{ $persen }}%"></div></div>
         <div class="mt-3 flex flex-wrap gap-2 text-xs">
             {{-- inline-flex items-center: di layar sentuh tautan dipaksa ≥44px (app.css) — tulisannya tetap di tengah. --}}
-            <a href="{{ route('wali.verifikasi') }}" @class(['inline-flex items-center rounded-full px-2.5 py-1', 'bg-gray-800 text-white' => $status === '', 'bg-gray-100 text-gray-700 hover:bg-gray-200' => $status !== ''])>Semua · {{ $total }}</a>
+            <a href="{{ route('wali.verifikasi', $denganKelas()) }}" @class(['inline-flex items-center rounded-full px-2.5 py-1', 'bg-gray-800 text-white' => $status === '', 'bg-gray-100 text-gray-700 hover:bg-gray-200' => $status !== ''])>Semua · {{ $total }}</a>
             @foreach ($label as $kode => $teks)
                 @if (($hitung[$kode] ?? 0) > 0)
-                    <a href="{{ route('wali.verifikasi', ['status' => $kode]) }}"
+                    <a href="{{ route('wali.verifikasi', $denganKelas(['status' => $kode])) }}"
                        @class(['inline-flex items-center rounded-full px-2.5 py-1', 'ring-2 ring-gray-800' => $status === $kode, $warna[$kode]])>{{ $teks }} · {{ $hitung[$kode] }}</a>
                 @endif
             @endforeach
         </div>
     </div>
+
+    {{-- Rekap per kelas (8 Des 2026) — dihitung per SANTRI, urut dari persen selesai terendah. --}}
+    @if ($rekapKelas->isNotEmpty())
+        <details class="mb-4 rounded-xl border border-gray-200 bg-white shadow-sm" @if ($kelas === '') open @endif>
+            <summary class="cursor-pointer select-none px-4 py-3 text-sm font-semibold text-gray-800">
+                Rekap per kelas
+                <span class="font-normal text-gray-500">· {{ $rekapKelas->count() }} kelas, dihitung per santri — paling tertinggal di atas</span>
+            </summary>
+            <div class="max-h-96 overflow-y-auto border-t border-gray-100">
+                <table class="min-w-full text-sm">
+                    <thead class="sticky top-0 bg-gray-50 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
+                        <tr>
+                            <th class="px-4 py-2">Kelas</th>
+                            <th class="px-3 py-2 text-right">Santri</th>
+                            <th class="px-3 py-2 text-right">Selesai</th>
+                            <th class="px-3 py-2 text-right">Dibuka, belum selesai</th>
+                            <th class="px-3 py-2 text-right">Belum dibuka</th>
+                            <th class="px-4 py-2">% selesai</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100">
+                        @foreach ($rekapKelas as $r)
+                            <tr @class(['bg-blue-50' => $kelas === $r['kunci'], 'hover:bg-gray-50' => $kelas !== $r['kunci']])>
+                                <td class="px-4 py-2">
+                                    <a href="{{ route('wali.verifikasi', ['kelas' => $r['kunci']]) }}" class="font-medium text-brand hover:underline">{{ $r['nama'] }}</a>
+                                    @if ($r['jenjang'] !== '')<span class="text-xs text-gray-400"> · {{ $r['jenjang'] }}</span>@endif
+                                </td>
+                                <td class="px-3 py-2 text-right tabular-nums">{{ $r['santri'] }}</td>
+                                <td class="px-3 py-2 text-right tabular-nums text-emerald-700">{{ $r['selesai'] }}</td>
+                                <td class="px-3 py-2 text-right tabular-nums text-indigo-700">{{ $r['dibuka'] }}</td>
+                                <td class="px-3 py-2 text-right tabular-nums text-gray-700">{{ $r['belum'] }}</td>
+                                <td class="px-4 py-2">
+                                    <div class="flex items-center gap-2">
+                                        <div class="h-2 w-24 overflow-hidden rounded-full bg-gray-100">
+                                            <div @class(['h-full rounded-full', 'bg-red-400' => $r['persen'] < 50, 'bg-amber-400' => $r['persen'] >= 50 && $r['persen'] < 80, 'bg-emerald-500' => $r['persen'] >= 80])
+                                                 style="width: {{ $r['persen'] }}%"></div>
+                                        </div>
+                                        <span class="w-10 text-right text-xs tabular-nums text-gray-700">{{ $r['persen'] }}%</span>
+                                    </div>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </details>
+    @endif
 
     {{-- Buat link massal --}}
     @if ($bolehKirim)
@@ -110,6 +167,16 @@
     {{-- Saringan --}}
     <form method="GET" class="mb-3 flex flex-wrap gap-2">
         @if ($status !== '')<input type="hidden" name="status" value="{{ $status }}">@endif
+        <select name="kelas" onchange="this.form.submit()" class="rounded-lg border-gray-300 text-sm" aria-label="Saring kelas">
+            <option value="">Semua kelas</option>
+            @foreach ($urutKelas as $jenjang => $daftar)
+                <optgroup label="{{ $jenjang }}">
+                    @foreach ($daftar as $r)
+                        <option value="{{ $r['kunci'] }}" @selected($kelas === $r['kunci'])>{{ $r['nama'] }} ({{ $r['selesai'] }}/{{ $r['santri'] }})</option>
+                    @endforeach
+                </optgroup>
+            @endforeach
+        </select>
         <input type="search" name="q" value="{{ $q }}" placeholder="Cari nama santri, ayah, ibu, wali, atau NIS…" class="w-full max-w-sm rounded-lg border-gray-300 text-sm">
         <button class="rounded-lg border border-gray-300 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50">Cari</button>
     </form>
@@ -129,7 +196,9 @@
                         </td>
                         <td class="px-4 py-3 text-gray-600">
                             @foreach ($w->santri as $s)
-                                <div>{{ $s->nama }}@if ($s->nis)<span class="text-xs text-gray-400"> · {{ $s->nis }}</span>@endif</div>
+                                @php $diKelasIni = $kelas !== '' && $kelas === (string) ($s->id_kelas ?? \App\Http\Controllers\WaliVerifikasiController::TANPA_KELAS); @endphp
+                                <div>{{ $s->nama }}@if ($s->nis)<span class="text-xs text-gray-400"> · {{ $s->nis }}</span>@endif
+                                    <span @class(['text-xs', 'font-semibold text-brand' => $diKelasIni, 'text-gray-400' => ! $diKelasIni])>· {{ $s->kelas?->nama ?? 'belum ada kelas' }}</span></div>
                             @endforeach
                         </td>
                         <td class="px-4 py-3">

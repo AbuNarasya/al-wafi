@@ -102,6 +102,40 @@ class VerifikasiWaliTest extends TestCase
         $cari('2425001')->assertSee('Ibu Aminah')->assertDontSee('Keluarga Dua');    // NIS
     }
 
+    /** Saringan & rekap per kelas (8 Des 2026): keluarga beranak di dua kelas muncul di keduanya; rekap per santri. */
+    public function test_saring_dan_rekap_per_kelas(): void
+    {
+        $k7 = \App\Models\Kelas::create(['kode_jenjang' => 'SMP', 'tingkat' => 1, 'nama' => '7 SEVILLA', 'peruntukan' => 'C']);
+        $k8 = \App\Models\Kelas::create(['kode_jenjang' => 'SMP', 'tingkat' => 2, 'nama' => '8 BAGHDAD', 'peruntukan' => 'C']);
+        $this->ahmad->update(['id_kelas' => $k7->id]);
+        Santri::create(['no_pendaftaran' => 'ZZVW-4', 'nama' => 'Adik Ahmad', 'jenis_kelamin' => 'L', 'kode_jenjang' => 'SMP',
+            'jalur' => 'reguler', 'status' => 'aktif', 'id_wali' => $this->wali->id, 'id_kelas' => $k8->id]);
+        $dua = Wali::create(['kontak_utama' => 'ayah', 'nama_ayah' => 'Bapak Umar', 'nama' => 'Keluarga Dua', 'telepon' => '0833', 'status' => 'aktif']);
+        Santri::create(['no_pendaftaran' => 'ZZVW-5', 'nama' => 'Bilal', 'jenis_kelamin' => 'L', 'kode_jenjang' => 'SMP',
+            'jalur' => 'reguler', 'status' => 'aktif', 'id_wali' => $dua->id, 'id_kelas' => $k8->id]);
+        $tiga = Wali::create(['kontak_utama' => 'ayah', 'nama_ayah' => 'Bapak Said', 'nama' => 'Keluarga Tiga', 'telepon' => '0844', 'status' => 'aktif']);
+        Santri::create(['no_pendaftaran' => 'ZZVW-6', 'nama' => 'Calon Tanpa Kelas', 'jenis_kelamin' => 'L', 'kode_jenjang' => 'SMP',
+            'jalur' => 'reguler', 'status' => 'aktif', 'id_wali' => $tiga->id]);
+        $this->link()->update(['selesai_pada' => now(), 'selesai_peran' => 'ibu', 'selesai_email' => 'aminah@contoh.id']);
+
+        $lihat = fn (array $p = []) => $this->actingAs($this->admin)->get(route('wali.verifikasi', $p))->assertOk();
+
+        // Rekap: 7 SEVILLA 1/1 selesai (100%), 8 BAGHDAD 1 dari 2 santri (50%), belum ada kelas 0/1 — terendah di atas.
+        $semua = $lihat()->assertSee('Rekap per kelas')->assertSee('Belum ada kelas')
+            ->assertSee('<option value="'.$k8->id.'" >8 BAGHDAD (1/2)</option>', false)
+            ->assertSee('<option value="'.$k7->id.'" >7 SEVILLA (1/1)</option>', false)
+            ->assertSeeInOrder(['Belum ada kelas', '8 BAGHDAD', '7 SEVILLA']);
+
+        // Kelas 8: keluarga Ahmad (adiknya di 8) & Keluarga Dua; bukan Keluarga Tiga. Angka status ikut kelas.
+        $lihat(['kelas' => $k8->id])->assertSee('Ibu Aminah')->assertSee('Keluarga Dua')->assertDontSee('Keluarga Tiga')
+            ->assertSee('dari 2 keluarga (50%)');
+        $lihat(['kelas' => $k7->id])->assertSee('Ibu Aminah')->assertDontSee('Keluarga Dua')->assertSee('dari 1 keluarga (100%)');
+        $lihat(['kelas' => 'tanpa'])->assertSee('Keluarga Tiga')->assertDontSee('Keluarga Dua');
+        // Gabung kelas + status; nilai kelas aneh diabaikan.
+        $lihat(['kelas' => $k8->id, 'status' => 'selesai'])->assertSee('Ibu Aminah')->assertDontSee('Keluarga Dua');
+        $lihat(['kelas' => 'x;drop'])->assertSee('Keluarga Tiga')->assertSee('Keluarga Dua');
+    }
+
     public function test_daftar_wali_menampilkan_anak_bertaut_ke_detail_santri(): void
     {
         $this->actingAs($this->admin)->get(route('wali.index'))->assertOk()
