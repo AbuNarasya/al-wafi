@@ -976,6 +976,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/terima', 'simpanTerima')->name('simpan_terima')->middleware(['hakakses:laundry-ikhwan|laundry-akhwat,buat', $tahap('penerimaan')]);
         Route::get('/pemeriksaan', 'pemeriksaan')->name('pemeriksaan')->middleware(['hakakses:laundry-ikhwan|laundry-akhwat,ubah', $tahap('pemeriksaan')]);
         Route::post('/majukan', 'majukan')->name('majukan')->middleware(['hakakses:laundry-ikhwan|laundry-akhwat,ubah', $tahap('proses')]);
+        // Siap Diambil (9 Des 2026): Selesai → Siap Diambil oleh tim penyerahan; hanya kantong Siap Diambil yang bisa diserahkan.
+        Route::post('/siapkan', 'siapkan')->name('siapkan')->middleware(['hakakses:laundry-ikhwan|laundry-akhwat,ubah', $tahap('penyerahan')]);
         Route::get('/serahkan', 'serahkan')->name('serahkan')->middleware(['hakakses:laundry-ikhwan|laundry-akhwat,ubah', $tahap('penyerahan')]);
         Route::post('/serahkan', 'simpanSerahkan')->name('simpan_serahkan')->middleware(['hakakses:laundry-ikhwan|laundry-akhwat,ubah', $tahap('penyerahan')]);
         Route::get('/riwayat', 'riwayat')->name('riwayat')->middleware('hakakses:laundry-ikhwan|laundry-akhwat,lihat');

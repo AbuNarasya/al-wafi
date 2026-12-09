@@ -9,7 +9,8 @@
         @include('laundry._kenali', ['rute' => 'laundry.serahkan', 'judul' => 'Serahkan cucian — tap kartu santri'])
     @else
         @php
-            $siap = $kantong->where('status', 'selesai'); $belum = $kantong->where('status', '!=', 'selesai');
+            // Hanya kantong Siap Diambil (sudah sampai di bagian penyerahan) yang bisa diserahkan — keputusan user 9 Des 2026.
+            $siap = $kantong->where('status', 'siap'); $belum = $kantong->where('status', '!=', 'siap');
             // Sesudah galat validasi: tanda "kurang" dihitung dari isian lama, supaya kotak catatan wajib tetap tampak.
             $kurangAwal = [];
             foreach ($siap as $l) {
@@ -32,8 +33,11 @@
         @endif
 
         @if ($belum->isNotEmpty())
-            <p class="mt-3 rounded-lg bg-gray-50 px-3 py-2 text-sm text-gray-600">Belum selesai:
-                @foreach ($belum as $b){{ $b->nomor }} ({{ $b->labelStatus() }})@if (! $loop->last), @endif @endforeach</p>
+            <p class="mt-3 rounded-lg bg-gray-50 px-3 py-2 text-sm text-gray-600">Belum bisa diambil:
+                @foreach ($belum as $b){{ $b->nomor }} ({{ $b->status === 'selesai' ? 'Selesai — belum sampai di bagian penyerahan' : $b->labelStatus() }})@if (! $loop->last), @endif @endforeach</p>
+            @if ($belum->contains('status', 'selesai'))
+                <p class="mt-1 text-xs text-gray-500">Kantong Selesai yang sudah ada di meja penyerahan: majukan ke <b>Siap Diambil</b> dari kolom Selesai di Papan Laundry, atau konfirmasi serah terimanya.</p>
+            @endif
         @endif
 
         {{-- Paket 3 (3 Nov 2026): tertahan karena tunggakan kelebihan laundry yang sudah lewat jatuh tempo. --}}

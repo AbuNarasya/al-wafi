@@ -254,6 +254,7 @@ class TagihanLaundryTest extends TestCase
         $svc->periksa($a, (string) $a->berat, [['id_jenis_pakaian' => JenisPakaianLaundry::value('id'), 'jumlah' => 5]], null, $this->keu->id_pengguna);
         $this->keProses($a);
         $svc->majukan([$a->id], 'diproses', $this->keu->id_pengguna);
+        $svc->majukan([$a->id], 'selesai', $this->keu->id_pengguna);
         $svc->serahkan($this->smp, [$a->id], [], null, 'kartu', $this->keu->id_pengguna);
         Carbon::setTestNow('2026-11-05 01:15:00');
         (new TagihanLaundryService)->jalankanJadwal();   // draf tgl 1 terlewat → disusun & terbit sekaligus
@@ -326,6 +327,7 @@ class TagihanLaundryTest extends TestCase
         $svc->periksa($l, '3', [['id_jenis_pakaian' => JenisPakaianLaundry::value('id'), 'jumlah' => 5]], null, $this->keu->id_pengguna);
         $this->keProses($l);
         $svc->majukan([$l->id], 'diproses', $this->keu->id_pengguna);
+        $svc->majukan([$l->id], 'selesai', $this->keu->id_pengguna);
         $this->assertStringContainsString('tertahan', \App\Models\NotifikasiWali::where('jenis', 'laundry_tertahan')->sole()->judul);
         $this->assertSame(0, \App\Models\NotifikasiWali::where('jenis', 'laundry_selesai')->count());
 
@@ -335,7 +337,7 @@ class TagihanLaundryTest extends TestCase
         $kirim = ['santri' => $this->smp->id, 'id' => [$l->id]];
         $this->actingAs($this->keu)->post(route('laundry.simpan_serahkan'), $kirim)->assertSessionHas('error', fn ($m) => str_contains($m, 'TERTAHAN'));
         $this->actingAs($this->keu)->post(route('laundry.simpan_serahkan'), $kirim + ['izin' => 'Pulang darurat'])->assertForbidden();
-        $this->assertSame('selesai', $l->fresh()->status);
+        $this->assertSame('siap', $l->fresh()->status);
 
         HakAksesModul::create(['id_pengguna' => $this->keu->id_pengguna, 'kode_modul' => 'laundry-izin', 'lihat' => true, 'ubah' => true, 'menu' => true]);
         \App\Support\Akses::lupakan();
@@ -350,6 +352,7 @@ class TagihanLaundryTest extends TestCase
         $svc->periksa($l2, '2', [['id_jenis_pakaian' => JenisPakaianLaundry::value('id'), 'jumlah' => 2]], null, $this->keu->id_pengguna);
         $this->keProses($l2);
         $svc->majukan([$l2->id], 'diproses', $this->keu->id_pengguna);
+        $svc->majukan([$l2->id], 'selesai', $this->keu->id_pengguna);
         $svc->serahkan($this->smp, [$l2->id], [], null, 'manual', $this->keu->id_pengguna, 'Wali sudah transfer, menunggu verifikasi');
         $this->assertSame(2, DB::table('activity_log')->where('aksi', 'izin_laundry_tertahan')->count());
 

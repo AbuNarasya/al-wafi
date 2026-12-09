@@ -5,7 +5,7 @@
 @section('content')
     <p class="text-sm text-gray-600">Serah terima kantong antar-tim: kantong <b>Diterima</b> dari tim penerima cucian ke <b>tim pemeriksaan</b>, dan kantong
         <b>Selesai</b> ke <b>tim penyerahan</b> (yang menyerahkan ke santri) — keduanya dari <a href="{{ route('laundry.index') }}" class="text-brand hover:underline">Papan Laundry</a>.
-        Penerima (orang lain) mencentang kantong yang benar-benar ia terima. Serah terima hanya mencatat perpindahan tangan — pemeriksaan dan penyerahan tetap bisa berjalan.</p>
+        Penerima (orang lain) mencentang kantong yang benar-benar ia terima. Serah terima ke tim pemeriksaan hanya mencatat perpindahan tangan. Serah terima ke tim penyerahan: kantong yang dicentang penerima menjadi <b>Siap Diambil</b> — hanya kantong itu yang bisa diserahkan ke santri, dan wali baru dikabari saat itu.</p>
 
     @php
         $baris = function ($st) {

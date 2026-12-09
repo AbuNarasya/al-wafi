@@ -66,10 +66,10 @@
                         {{-- Berat penerimaan hanya formalitas: berat & jumlah potong tampil sesudah diperiksa (3 Nov 2026). --}}
                         @if ($l->status !== 'diterima')<p class="text-xs text-slate-500">{{ __(':berat kg · :potong potong', ['berat' => number_format((float) $l->berat, 1, ',', '.'), 'potong' => $l->jumlahPotong()]) }}</p>@endif
                     </div>
-                    @if ($l->status === 'selesai' && $tertahan)<span class="rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-semibold text-red-700">{{ __('Tertahan') }}</span>
-                    @elseif ($l->status === 'selesai')<span class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">{{ __('Siap diambil') }}</span>@endif
+                    @if ($l->status === 'siap' && $tertahan)<span class="rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-semibold text-red-700">{{ __('Tertahan') }}</span>
+                    @elseif ($l->status === 'siap')<span class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">{{ __('Siap diambil') }}</span>@endif
                 </div>
-                <ol class="mt-3 grid grid-cols-5 gap-1 text-center text-[10px] leading-tight">
+                <ol class="mt-3 grid grid-cols-6 gap-1 text-center text-[10px] leading-tight">
                     @foreach (\App\Models\Laundry::LANGKAH_PORTAL as $s => $label)
                         @php $sudah = $loop->index <= $ke; @endphp
                         <li>

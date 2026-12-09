@@ -82,6 +82,8 @@ class PortalLaundryTest extends TestCase
         $this->assertSame('laundry', NotifikasiWali::where('jenis', 'laundry_kuota')->value('kategori'));
 
         $this->svc->majukan([$a->id, $b->id], 'diproses', $this->petugas);
+        $this->assertSame(0, NotifikasiWali::where('jenis', 'laundry_selesai')->count(), 'Selesai dicuci belum berarti bisa diambil (9 Des 2026)');
+        $this->svc->majukan([$a->id, $b->id], 'selesai', $this->petugas);
         $this->assertSame(2, NotifikasiWali::where('jenis', 'laundry_selesai')->count());
 
         $item = $a->item()->first();
@@ -98,6 +100,7 @@ class PortalLaundryTest extends TestCase
         $this->get(route('portal.laundry'))->assertOk()->assertDontSee('22,0 kg')->assertSee('0,0</b> / 20,0 kg', false)->assertDontSee('Over kuota');
         $this->periksa($a);
         $this->svc->majukan([$a->id], 'diproses', $this->petugas);
+        $this->svc->majukan([$a->id], 'selesai', $this->petugas);
         $this->setor($this->lain, '5');
 
         $this->masuk();
@@ -124,10 +127,11 @@ class PortalLaundryTest extends TestCase
         $a = $this->setor($this->ahmad, '5');
         $this->periksa($a);
         $this->svc->majukan([$a->id], 'diproses', $this->petugas);
+        $this->svc->majukan([$a->id], 'selesai', $this->petugas);
         $this->svc->serahkan($this->ahmad, [$a->id], [$a->item()->first()->id => 4], null, 'kartu', $this->petugas);
 
         $this->masuk();
         $this->get(route('portal.laundry'))->assertOk()
-            ->assertSeeInOrder(['Riwayat', 'Cucian diterima', 'Sedang dicuci', 'Siap diambil', 'Sudah diambil', 'Daftar pakaian', 'Gamis']);
+            ->assertSeeInOrder(['Riwayat', 'Cucian diterima', 'Sedang dicuci', 'Selesai dicuci', 'Siap diambil', 'Sudah diambil', 'Daftar pakaian', 'Gamis']);
     }
 }

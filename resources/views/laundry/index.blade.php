@@ -37,7 +37,7 @@
         </div>
     </div>
     <p class="mt-2 text-xs text-gray-500">Diserahkan hari ini: <b>{{ $diserahkanHariIni }}</b> kantong.
-        Kantong yang Selesai diserahkan lewat <b>Serahkan cucian</b> (tap kartu santri &amp; cocokkan pakaian).</p>
+        Kantong <b>Siap Diambil</b> (sudah sampai di bagian penyerahan) diserahkan lewat <b>Serahkan cucian</b> (tap kartu santri &amp; cocokkan pakaian).</p>
 
     {{-- CETAK LABEL MASSAL (2 Des 2026, permintaan user): mode pilih → centang khusus cetak di SETIAP kartu (terpisah dari
          centang memajukan status), "Pilih semua" = semua kartu yang tampil (ikut kotak cari kolom), lalu Cetak label (N).
@@ -72,8 +72,8 @@
         </div>
     </div>
 
-    {{-- Empat kolom (paket 1): Diterima → (meja pemeriksaan) → Diperiksa → Diproses → Selesai. --}}
-    <div class="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-4" :class="modeCetak ? 'pb-20' : ''">
+    {{-- Lima kolom: Diterima → (meja pemeriksaan) → Diperiksa → Diproses → Selesai → Siap Diambil (9 Des 2026). --}}
+    <div class="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-5" :class="modeCetak ? 'pb-20' : ''">
         @foreach ($kolom as $status => $daftar)
             @php
                 // Kolom Diterima digerakkan tahap Penerimaan; Diperiksa, Diproses, Selesai oleh tahap Proses (1 Des 2026).
@@ -81,20 +81,25 @@
                 // Serah terima antar-tim (koreksi user 30 Nov 2026): Diterima → tim pemeriksaan, Selesai → tim penyerahan ke santri.
                 // Hanya mencatat — tidak mengunci Periksa maupun penyerahan. Diperiksa → Diproses → Selesai tetap langsung.
                 $arah = ['diterima' => 'ke_pemeriksaan', 'selesai' => 'ke_penyerahan'][$status] ?? null;
-                $bisaMaju = $bolehUbah && ($arah !== null || isset(\App\Models\Laundry::MAJU[$status]));
+                // Siap Diambil (9 Des 2026): tim PENYERAHAN memajukan Selesai → Siap Diambil untuk kantong yang sampai tanpa
+                // dokumen serah terima; kantong yang serah terimanya dikonfirmasi otomatis menjadi Siap Diambil.
+                $bolehSiapkan = $status === 'selesai' && $bolehTahap('penyerahan');
+                $bisaMaju = ($bolehUbah && ($arah !== null || (isset(\App\Models\Laundry::MAJU[$status]) && $status !== 'selesai'))) || $bolehSiapkan;
+                $keSerahTerima = $arah !== null && $bolehUbah;
                 $bisaPilih = fn ($l) => ! isset($tertahan[$l->id]) && ! isset($sudahSampai[$l->id]);
                 $dapatDipilih = $daftar->filter($bisaPilih);
                 // Teks pencarian per kartu (1 Des 2026): nama, NIS, kelas, nomor kantong.
                 $teksCari = fn ($l) => mb_strtolower(trim($l->santri?->nama.' '.$l->santri?->nis.' '.$l->santri?->kelas?->nama.' '.$l->nomor));
             @endphp
             {{-- Tanpa dialog konfirmasi: dipakai puluhan kali sehari, dan langkahnya ringan (tak menyentuh uang). --}}
-            <form method="POST" action="{{ $arah ? route('laundry.serah_terima.store') : route('laundry.majukan') }}" data-no-confirm class="flex flex-col rounded-xl border border-gray-200 bg-gray-50 shadow-sm"
+            <form method="POST" action="{{ $keSerahTerima ? route('laundry.serah_terima.store') : ($bolehSiapkan ? route('laundry.siapkan') : route('laundry.majukan')) }}" data-no-confirm class="flex flex-col rounded-xl border border-gray-200 bg-gray-50 shadow-sm"
                   {{-- Kotak cari per kolom (1 Des 2026, permintaan user): menyaring kartu di kolom ini saja; "semua" mencentang yang tampil. --}}
                   x-data="{ pilih: [], q: '', semua: @js($dapatDipilih->map(fn ($l) => ['id' => $l->id, 'cari' => $teksCari($l)])->values()->all()),
                             cocok(t) { const s = this.q.trim().toLowerCase(); return ! s || t.includes(s); },
                             get tampil() { return this.semua.filter(k => this.cocok(k.cari)).map(k => k.id); } }">
                 @csrf
-                @if ($arah)<input type="hidden" name="arah" value="{{ $arah }}">@else<input type="hidden" name="dari" value="{{ $status }}">@endif
+                @if ($arah)<input type="hidden" name="arah" value="{{ $arah }}">@endif
+                <input type="hidden" name="dari" value="{{ $status }}">
                 <div class="flex items-center justify-between border-b border-gray-200 px-4 py-3">
                     <p class="font-semibold text-gray-900">{{ \App\Models\Laundry::LABEL[$status] }} <span class="ms-1 rounded-full bg-white px-2 text-xs text-gray-600 ring-1 ring-gray-200">{{ $daftar->count() }}</span></p>
                     @if ($bisaMaju && $dapatDipilih->isNotEmpty())
@@ -146,9 +151,16 @@
                     @endif
                 </div>
                 @if ($bisaMaju && $dapatDipilih->isNotEmpty())
-                    <div class="border-t border-gray-200 p-3">
-                        <button :disabled="pilih.length === 0" class="w-full rounded-lg bg-brand px-3 py-2 text-sm font-semibold text-white disabled:opacity-40">
-                            <span x-text="pilih.length"></span> kantong &rarr; {{ $arah ? 'serahkan ke '.\App\Models\SerahTerimaLaundry::ARAH[$arah]['tujuan'] : \App\Models\Laundry::LABEL[\App\Models\Laundry::MAJU[$status]] }}</button>
+                    <div class="space-y-2 border-t border-gray-200 p-3">
+                        @if ($keSerahTerima || ($bolehUbah && ! $arah && $status !== 'selesai'))
+                            <button :disabled="pilih.length === 0" class="w-full rounded-lg bg-brand px-3 py-2 text-sm font-semibold text-white disabled:opacity-40">
+                                <span x-text="pilih.length"></span> kantong &rarr; {{ $arah ? 'serahkan ke '.\App\Models\SerahTerimaLaundry::ARAH[$arah]['tujuan'] : \App\Models\Laundry::LABEL[\App\Models\Laundry::MAJU[$status]] }}</button>
+                        @endif
+                        @if ($bolehSiapkan)
+                            {{-- Tim penyerahan: kantong sudah ada di meja penyerahan (diantar tanpa dokumen serah terima). --}}
+                            <button formaction="{{ route('laundry.siapkan') }}" :disabled="pilih.length === 0" class="w-full rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white disabled:opacity-40">
+                                <span x-text="pilih.length"></span> kantong &rarr; Siap Diambil</button>
+                        @endif
                     </div>
                 @endif
             </form>

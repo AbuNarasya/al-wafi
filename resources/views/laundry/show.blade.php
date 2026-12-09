@@ -20,7 +20,7 @@
                     </div>
                     <span @class(['rounded-full px-3 py-1 text-xs font-semibold',
                         'bg-amber-100 text-amber-800' => in_array($l->status, ['diterima', 'diperiksa', 'diproses'], true),
-                        'bg-blue-100 text-blue-800' => $l->status === 'selesai', 'bg-emerald-100 text-emerald-800' => $l->status === 'diserahkan',
+                        'bg-blue-100 text-blue-800' => $l->status === 'selesai', 'bg-teal-100 text-teal-800' => $l->status === 'siap', 'bg-emerald-100 text-emerald-800' => $l->status === 'diserahkan',
                         'bg-gray-100 text-gray-600' => $l->status === 'dibatalkan'])>{{ $l->labelStatus() }}</span>
                 </div>
                 <p class="mt-3">{{ $l->nomor }} · <b>{{ $l->berat }} kg</b> · {{ $l->jumlahPotong() }} potong

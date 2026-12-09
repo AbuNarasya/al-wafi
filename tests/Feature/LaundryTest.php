@@ -153,13 +153,22 @@ class LaundryTest extends TestCase
         $this->assertSame('selesai', $l->refresh()->status);
         $this->assertNotNull($l->diproses_pada);
 
+        // Siap Diambil (9 Des 2026): kantong Selesai belum bisa diserahkan sebelum sampai di bagian penyerahan.
+        $this->actingAs($this->petugas)->post(route('laundry.simpan_serahkan'), ['kartu' => 'KARTU001', 'id' => [$l->id], 'kembali' => [$l->item->first()->id => 1]])
+            ->assertSessionHas('error', fn ($m) => str_contains($m, 'belum sampai di bagian penyerahan'));
+        $this->actingAs($this->petugas)->post(route('laundry.majukan'), ['dari' => 'selesai', 'id' => [$l->id]])->assertSessionHasErrors('dari');
+        $this->actingAs($this->petugas)->post(route('laundry.siapkan'), ['dari' => 'selesai', 'id' => [$l->id]])->assertSessionHas('status');
+        $l->refresh();
+        $this->assertSame('siap', $l->status);
+        $this->assertSame($this->petugas->id_pengguna, (int) $l->siap_oleh);
+
         // Serahkan: handuk kurang 1 → catatan wajib.
         $handuk = $l->item->firstWhere('id_jenis_pakaian', $this->handuk);
         $this->actingAs($this->petugas)->get(route('laundry.serahkan', ['kartu' => 'KARTU001']))->assertSee($l->nomor)->assertSee('Handuk')
             ->assertSee('(tidak wajib)')->assertSee('>Cocok</button>', false); // cocokkan manual tanpa pemindai
         $this->actingAs($this->petugas)->post(route('laundry.simpan_serahkan'), ['kartu' => 'KARTU001', 'id' => [$l->id], 'kembali' => [$handuk->id => 0]])
             ->assertSessionHas('error', fn ($m) => str_contains($m, 'kurang'));
-        $this->assertSame('selesai', $l->refresh()->status, 'gagal = tak ada yang berubah');
+        $this->assertSame('siap', $l->refresh()->status, 'gagal = tak ada yang berubah');
         $this->actingAs($this->petugas)->post(route('laundry.simpan_serahkan'), ['kartu' => 'KARTU001', 'id' => [$l->id], 'kembali' => [$handuk->id => 0],
             'catatan_serah' => 'Handuk dicari dulu'])->assertSessionHas('status');
         $l->refresh();
@@ -174,11 +183,11 @@ class LaundryTest extends TestCase
         $this->terima(['santri' => $this->budi->id])->assertSessionHas('status');
         $milikBudi = Laundry::sole();
         $this->assertSame('manual', $milikBudi->cara_terima);
-        Laundry::whereKey($milikBudi->id)->update(['status' => 'selesai']);
+        Laundry::whereKey($milikBudi->id)->update(['status' => 'siap']);
 
         $this->actingAs($this->petugas)->post(route('laundry.simpan_serahkan'), ['kartu' => 'KARTU001', 'id' => [$milikBudi->id]])
             ->assertSessionHas('error', fn ($m) => str_contains($m, 'bukan milik'));
-        $this->assertSame('selesai', $milikBudi->refresh()->status);
+        $this->assertSame('siap', $milikBudi->refresh()->status);
     }
 
     /** 5 Des 2026: jenjang yang centang laundry-nya dilepas (SDTQ) — santrinya tak muncul & ditolak saat menerima. */

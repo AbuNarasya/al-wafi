@@ -119,9 +119,25 @@ class LaundryController extends Controller
             ->with('cetak_label', $l->id);
     }
 
+    /** Papan, tim PROSES: Diperiksa → Diproses → Selesai. */
     public function majukan(Request $request): RedirectResponse
     {
-        $d = $request->validate(['dari' => ['required', Rule::in(array_keys(Laundry::MAJU))], 'id' => ['required', 'array', 'min:1'], 'id.*' => ['integer']],
+        return $this->maju($request, ['diperiksa', 'diproses']);
+    }
+
+    /**
+     * Papan, tim PENYERAHAN (9 Des 2026): Selesai → Siap Diambil untuk kantong yang sampai di bagian penyerahan tanpa dokumen
+     * serah terima. Kantong yang masih menunggu di serah terima harus dikonfirmasi lewat dokumennya (ditolak di service).
+     */
+    public function siapkan(Request $request): RedirectResponse
+    {
+        return $this->maju($request, ['selesai']);
+    }
+
+    /** @param  list<string>  $dariBoleh */
+    private function maju(Request $request, array $dariBoleh): RedirectResponse
+    {
+        $d = $request->validate(['dari' => ['required', Rule::in($dariBoleh)], 'id' => ['required', 'array', 'min:1'], 'id.*' => ['integer']],
             ['id.required' => 'Pilih minimal satu kantong.']);
         // Kantong santri di luar bagian petugas ditolak seluruhnya — bukan dilewati diam-diam.
         $jk = BagianLaundry::jkBoleh('ubah');

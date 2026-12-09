@@ -16,8 +16,9 @@ use Illuminate\Support\Facades\DB;
  *
  *   terima    — santri tap kartu (atau dicari manual), petugas MENIMBANG saja → `diterima` (paket 1, 3 Nov 2026)
  *   periksa   — meja pemeriksaan: timbang ulang + jenis & jumlah pakaian (WAJIB) → `diperiksa`; berat ulang yang dihitung kuota
- *   majukan   — papan proses: `diperiksa` → `diproses` → `selesai` (sudah dipacking), satu-satu atau sekaligus banyak
- *   serahkan  — santri tap kartu lagi, pakaian dicocokkan satu per satu → `diserahkan`; kurang = ditandai + catatan wajib
+ *   majukan   — papan proses: `diperiksa` → `diproses` → `selesai` (sudah dipacking), satu-satu atau sekaligus banyak;
+ *               tim penyerahan: `selesai` → `siap` (Siap Diambil, 9 Des 2026 — atau otomatis lewat konfirmasi serah terima)
+ *   serahkan  — HANYA kantong `siap` (wajib dimajukan dulu, keputusan user 9 Des 2026); santri tap kartu lagi, pakaian dicocokkan satu per satu → `diserahkan`; kurang = ditandai + catatan wajib
  *   batalkan  — selama masih `diterima` / `diperiksa` (salah catat)
  *   ubah      — berat, daftar pakaian & catatan sampai diserahkan; alasan wajib, tercatat di jejak audit
  *   TERTAHAN  — (paket 3) santri yang menunggak kelebihan laundry ≥ N periode lewat jatuh tempo tak bisa mengambil cucian;
@@ -78,23 +79,16 @@ class LaundryService
         return DB::transaction(function () use ($ids, $dari, $ke, $idPengguna) {
             $baris = Laundry::whereIn('id', $ids)->orderBy('id')->lockForUpdate()->get();
             $sah = $baris->where('status', $dari);
+            // Siap Diambil (9 Des 2026): kantong yang masih menunggu di serah terima Tim Proses → Tim Penyerahan dikonfirmasi
+            // lewat dokumennya — majukan langsung akan meninggalkan dokumen itu menggantung.
+            if ($ke === 'siap' && ($tunggu = (new SerahTerimaLaundryService)->tertahan($sah->pluck('id')->all())) !== []) {
+                throw new AppException(422, 'Kantong '.$sah->whereIn('id', array_keys($tunggu))->pluck('nomor')->join(', ')
+                    .' masih menunggu di serah terima '.implode(', ', array_unique($tunggu)).' — konfirmasi lewat menu Serah Terima.');
+            }
             if ($sah->isNotEmpty()) {
                 Laundry::whereIn('id', $sah->pluck('id'))->update(['status' => $ke, "{$ke}_pada" => now(), "{$ke}_oleh" => $idPengguna]);
-                if ($ke === 'selesai') {
-                    $monitor = new MonitorLaundryService;
-                    foreach (Laundry::with(['item', 'santri.wali'])->whereIn('id', $sah->pluck('id'))->get() as $l) {
-                        // Paket 3: santri tertahan dikabari bahwa cucian sudah selesai TETAPI belum bisa diambil.
-                        if ($tahan = $monitor->tertahan($l->santri)) {
-                            $this->kabari($l, Teks::k('Cucian :nama selesai, tetapi tertahan', ['nama' => $l->santri->nama]),
-                                Teks::k(':nomor sudah selesai dicuci, tetapi belum bisa diambil karena tunggakan kelebihan laundry :periode periode (Rp :nominal) sudah lewat jatuh tempo. Silakan lunasi di menu Tagihan.',
-                                    ['nomor' => $l->nomor, 'periode' => $tahan->jumlah, 'nominal' => number_format((float) $tahan->sisa, 0, ',', '.')]), 'laundry_tertahan');
-
-                            continue;
-                        }
-                        $this->kabari($l, Teks::k('Cucian :nama siap diambil', ['nama' => $l->santri->nama]),
-                            Teks::k(':nomor (:berat kg, :potong potong) sudah selesai dicuci dan bisa diambil di laundry.',
-                                ['nomor' => $l->nomor, 'berat' => self::kg($l->berat), 'potong' => $l->jumlahPotong()]), 'laundry_selesai');
-                    }
+                if ($ke === 'siap') {
+                    $this->kabariSiap($sah->pluck('id')->all());
                 }
             }
 
@@ -102,7 +96,48 @@ class LaundryService
         });
     }
 
-    /** Kantong santri yang siap diambil (selesai) — dan yang belum selesai, untuk diberitahukan di layar penyerahan. */
+    /**
+     * Kantong `selesai` yang SAMPAI di bagian penyerahan → `siap` (Siap Diambil, 9 Des 2026) — dipanggil saat tim penyerahan
+     * mengonfirmasi serah terima dari tim proses. Kantong yang statusnya bukan `selesai` dibiarkan.
+     *
+     * @param  list<int>  $ids
+     * @return list<int> id yang benar-benar menjadi `siap`
+     */
+    public function jadikanSiap(array $ids, int $idPengguna): array
+    {
+        $sah = Laundry::whereIn('id', $ids)->where('status', 'selesai')->lockForUpdate()->pluck('id')->all();
+        if ($sah !== []) {
+            Laundry::whereIn('id', $sah)->update(['status' => 'siap', 'siap_pada' => now(), 'siap_oleh' => $idPengguna]);
+            $this->kabariSiap($sah);
+        }
+
+        return $sah;
+    }
+
+    /**
+     * Kabar "siap diambil" ke wali — sejak 9 Des 2026 dikirim saat kantong SAMPAI di bagian penyerahan (`siap`), bukan
+     * saat selesai dicuci. Paket 3: santri tertahan dikabari bahwa cucian sudah selesai TETAPI belum bisa diambil.
+     *
+     * @param  list<int>  $ids
+     */
+    private function kabariSiap(array $ids): void
+    {
+        $monitor = new MonitorLaundryService;
+        foreach (Laundry::with(['item', 'santri.wali'])->whereIn('id', $ids)->get() as $l) {
+            if ($tahan = $monitor->tertahan($l->santri)) {
+                $this->kabari($l, Teks::k('Cucian :nama selesai, tetapi tertahan', ['nama' => $l->santri->nama]),
+                    Teks::k(':nomor sudah selesai dicuci, tetapi belum bisa diambil karena tunggakan kelebihan laundry :periode periode (Rp :nominal) sudah lewat jatuh tempo. Silakan lunasi di menu Tagihan.',
+                        ['nomor' => $l->nomor, 'periode' => $tahan->jumlah, 'nominal' => number_format((float) $tahan->sisa, 0, ',', '.')]), 'laundry_tertahan');
+
+                continue;
+            }
+            $this->kabari($l, Teks::k('Cucian :nama siap diambil', ['nama' => $l->santri->nama]),
+                Teks::k(':nomor (:berat kg, :potong potong) sudah selesai dicuci dan bisa diambil di laundry.',
+                    ['nomor' => $l->nomor, 'berat' => self::kg($l->berat), 'potong' => $l->jumlahPotong()]), 'laundry_selesai');
+        }
+    }
+
+    /** Kantong santri yang siap diambil (`siap`) — dan yang belum, untuk diberitahukan di layar penyerahan. */
     public function untukDiserahkan(Santri $santri): Collection
     {
         return Laundry::with('item')->where('id_santri', $santri->id)->whereIn('status', Laundry::BERJALAN)
@@ -110,7 +145,7 @@ class LaundryService
     }
 
     /**
-     * Serahkan kantong-kantong `selesai` milik SATU santri. `$kembali` = [id_item => jumlah yang dikembalikan];
+     * Serahkan kantong-kantong `siap` (Siap Diambil) milik SATU santri. `$kembali` = [id_item => jumlah yang dikembalikan];
      * kurang dari yang diterima = ditandai kurang, dan catatannya wajib.
      *
      * @param  list<int>  $ids
@@ -134,8 +169,10 @@ class LaundryService
                 if ((int) $l->id_santri !== (int) $santri->id) {
                     throw new AppException(422, "Kantong {$l->nomor} bukan milik {$santri->nama}.");
                 }
-                if ($l->status !== 'selesai') {
-                    throw new AppException(422, "Kantong {$l->nomor} berstatus \"{$l->labelStatus()}\" — hanya yang Selesai yang bisa diserahkan.");
+                if ($l->status !== 'siap') {
+                    throw new AppException(422, $l->status === 'selesai'
+                        ? "Kantong {$l->nomor} belum sampai di bagian penyerahan — majukan dulu ke Siap Diambil."
+                        : "Kantong {$l->nomor} berstatus \"{$l->labelStatus()}\" — hanya yang Siap Diambil yang bisa diserahkan.");
                 }
             }
             if ($kantong->count() !== count(array_unique($ids))) {

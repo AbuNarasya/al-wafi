@@ -13,7 +13,8 @@ use App\Models\User;
  *   penerimaan  → Terima cucian; menyerahkan kantong Diterima ke tim pemeriksaan
  *   pemeriksaan → meja Pemeriksaan; mengonfirmasi serah terima dari penerimaan
  *   proses      → Diperiksa → Diproses → Selesai; menyerahkan kantong Selesai ke tim penyerahan
- *   penyerahan  → Serahkan cucian ke santri; mengonfirmasi serah terima dari tim proses
+ *   penyerahan  → Serahkan cucian ke santri; mengonfirmasi serah terima dari tim proses (kantong → Siap Diambil);
+ *                 memajukan Selesai → Siap Diambil untuk kantong yang sampai tanpa dokumen (9 Des 2026)
  *
  * Ubah data & batalkan kantong TIDAK ikut tahap — tetap hak bagian (Ubah / Hapus), lazimnya koordinator.
  * Migrasi 000127 memberi pemegang hak laundry lama tahap yang setara dengan hak mereka sebelumnya.
@@ -34,7 +35,7 @@ final class TahapLaundry
     ];
 
     /** Kolom papan → tahap yang boleh memajukan / menyerahkan kantong dari kolom itu. */
-    public const KOLOM = ['diterima' => 'penerimaan', 'diperiksa' => 'proses', 'diproses' => 'proses', 'selesai' => 'proses'];
+    public const KOLOM = ['diterima' => 'penerimaan', 'diperiksa' => 'proses', 'diproses' => 'proses', 'selesai' => 'proses', 'siap' => 'penyerahan'];
 
     /** Hak BAGIAN yang menyertai tiap tahap (seperti sebelum ada hak tahap): penerimaan = Buat, lainnya = Ubah. */
     public static function aksiBagian(string $tahap): string

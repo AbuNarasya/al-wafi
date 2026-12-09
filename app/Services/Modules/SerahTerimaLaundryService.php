@@ -16,8 +16,9 @@ use Illuminate\Support\Facades\DB;
  *   buat      — penyerah memilih kantong di papan (Diterima → tim pemeriksaan, atau Selesai → tim penyerahan ke santri)
  *               → `menunggu`. Kantong itu terkunci dari serah terima lain sampai dokumennya diputus / dibatalkan.
  *   putuskan  — penerima (BUKAN penyerah; admin dikecualikan) mencentang kantong yang benar-benar ia terima.
- *               Status kantong TIDAK berubah — serah terima hanya mencatat perpindahan tangan (koreksi user 30 Nov 2026),
- *               dan tidak mengunci pemeriksaan / penyerahan ke santri (keputusan user: B).
+ *               Arah ke_pemeriksaan: status kantong TIDAK berubah — hanya mencatat perpindahan tangan (koreksi user 30 Nov
+ *               2026) dan tidak mengunci pemeriksaan. Arah ke_penyerahan (9 Des 2026): kantong Selesai yang dicentang menjadi
+ *               `siap` (Siap Diambil) — hanya kantong itu yang bisa diserahkan ke santri, dan wali baru dikabari saat itu.
  *               Kantong tak dicentang tetap di penyerah dan boleh diserahkan ulang; catatan wajib bila ada.
  *   batalkan  — penyerah (atau admin) selama masih menunggu.
  */
@@ -98,6 +99,9 @@ class SerahTerimaLaundryService
             SerahTerimaLaundryDetail::whereIn('id', $detail->pluck('id'))->update(['diterima' => false]);
             SerahTerimaLaundryDetail::whereIn('id', $terima->pluck('id'))->update(['diterima' => true]);
             $st->update(['status' => 'diterima', 'catatan_terima' => $catatan ?: null, 'diputus_oleh' => $idPengguna, 'diputus_pada' => now()]);
+            if ($st->arah === 'ke_penyerahan') {
+                (new LaundryService)->jadikanSiap($terima->pluck('id_laundry')->map(fn ($i) => (int) $i)->all(), $idPengguna);
+            }
 
             return ['diterima' => $terima->count(), 'ditolak' => $tolak];
         });
