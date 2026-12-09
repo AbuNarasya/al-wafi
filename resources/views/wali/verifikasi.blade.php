@@ -91,10 +91,11 @@
 
     {{-- Rekap per kelas (8 Des 2026) — dihitung per SANTRI, urut dari persen selesai terendah. --}}
     @if ($rekapKelas->isNotEmpty())
-        <details class="mb-4 rounded-xl border border-gray-200 bg-white shadow-sm" @if ($kelas === '') open @endif>
+        {{-- Terlipat bawaan (permintaan user 9 Des 2026): tabelnya panjang & mengganggu saat mencari. --}}
+        <details class="mb-4 rounded-xl border border-gray-200 bg-white shadow-sm">
             <summary class="cursor-pointer select-none px-4 py-3 text-sm font-semibold text-gray-800">
                 Rekap per kelas
-                <span class="font-normal text-gray-500">· {{ $rekapKelas->count() }} kelas, dihitung per santri — paling tertinggal di atas</span>
+                <span class="font-normal text-gray-500">· {{ $rekapKelas->count() }} kelas, dihitung per santri — paling tertinggal di atas · klik untuk membuka</span>
             </summary>
             <div class="max-h-96 overflow-y-auto border-t border-gray-100">
                 <table class="min-w-full text-sm">
