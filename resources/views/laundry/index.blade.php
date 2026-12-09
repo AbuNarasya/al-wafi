@@ -113,20 +113,21 @@
                                class="w-full rounded-lg border-gray-300 py-1.5 text-sm">
                     </div>
                 @endif
-                <div class="max-h-[60vh] flex-1 space-y-2 overflow-y-auto p-3">
+                <div class="max-h-[60vh] flex-1 space-y-2 overflow-y-auto p-2">
                     @forelse ($daftar as $l)
-                        <div class="rounded-lg bg-white p-3 text-sm ring-1 ring-gray-200" data-cari="{{ $teksCari($l) }}" data-cetak="{{ $l->id }}" data-label="{{ $l->statusCetakLabel() }}" x-show="cocok($el.dataset.cari)"
+                        <div class="rounded-lg bg-white p-2.5 text-sm ring-1 ring-gray-200" data-cari="{{ $teksCari($l) }}" data-cetak="{{ $l->id }}" data-label="{{ $l->statusCetakLabel() }}" x-show="cocok($el.dataset.cari)"
                              :class="modeCetak && cetak.includes({{ $l->id }}) ? 'ring-2 ring-emerald-500' : ''">
                             <div class="flex items-start gap-2">
                                 {{-- Centang CETAK (mode pilih) menggantikan centang memajukan selama mode itu — tanpa `name`, tak ikut terkirim. --}}
                                 <input type="checkbox" x-show="modeCetak" x-cloak :value="{{ $l->id }}" x-model.number="cetak" aria-label="Pilih untuk cetak label"
                                        class="mt-0.5 h-5 w-5 rounded border-emerald-500 text-emerald-600">
                                 @if ($bisaMaju)<input type="checkbox" name="id[]" value="{{ $l->id }}" x-model.number="pilih" x-show="! modeCetak" @disabled(! $bisaPilih($l)) class="mt-0.5 rounded border-gray-300 disabled:opacity-30">@endif
+                                {{-- Papan 5 kolom (9 Des 2026): kartu sempit — nama utuh (boleh beberapa baris), berat & pcs pindah ke baris sendiri. --}}
                                 <a href="{{ route('laundry.show', $l->id) }}" class="min-w-0 flex-1 hover:underline">
-                                    <p class="truncate font-medium text-gray-900">{{ $l->santri?->nama }}</p>
+                                    <p class="break-words font-medium leading-snug text-gray-900">{{ $l->santri?->nama }}</p>
                                     <p class="text-xs text-gray-500">{{ $l->santri?->kelas?->nama ?? $l->santri?->nis }} · {{ $l->nomor }}</p>
+                                    <p class="text-xs font-medium text-gray-600">{{ $l->berat }} kg · {{ $l->jumlahPotong() }} pcs</p>
                                 </a>
-                                <span class="shrink-0 text-end text-xs text-gray-500">{{ $l->berat }} kg<br>{{ $l->jumlahPotong() }} pcs</span>
                             </div>
                             @if (isset($tertahan[$l->id]))
                                 <p class="mt-1 text-[11px] font-medium text-amber-700">menunggu diterima · {{ $tertahan[$l->id] }}</p>
