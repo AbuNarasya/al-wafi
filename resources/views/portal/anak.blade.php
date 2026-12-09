@@ -176,6 +176,19 @@
                             <span class="text-xs text-slate-400">{{ __('Belum ada / diblokir — dipasang di kantor') }}</span>
                         @endif
                     </div>
+                    @if ($belanja['tangguh'])
+                        @php
+                            $labelTangguh = collect($belanja['tangguhBlokir'])
+                                ->map(fn ($k) => \App\Services\Modules\PenangguhanKartuService::labelKecil($k))->join(', ');
+                        @endphp
+                        <div class="rounded-2xl bg-amber-50 p-3 text-xs text-amber-900 ring-1 ring-amber-200">
+                            <p class="font-semibold">⏸ {{ __('Kartu sedang ditangguhkan sampai :waktu', ['waktu' => \App\Services\Modules\PenangguhanKartuService::waktu($belanja['tangguh']->sampai)]) }}</p>
+                            <p class="mt-1">{{ __('Alasan') }}: {{ $belanja['tangguh']->alasan }}</p>
+                            @if ($labelTangguh !== '')
+                                <p class="mt-1">{{ __('Selama masa ini kartu tidak bisa dipakai untuk') }}: {{ $labelTangguh }}. {{ __('Kartu aktif kembali otomatis setelah waktunya habis.') }}</p>
+                            @endif
+                        </div>
+                    @endif
                     @if ($belanja['pisah'])
                         <div class="flex items-center justify-between">
                             <span class="text-slate-500">{{ __('Batas harian Wafi Mart') }}</span>

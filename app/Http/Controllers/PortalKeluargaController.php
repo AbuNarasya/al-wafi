@@ -454,6 +454,9 @@ class PortalKeluargaController extends Controller
             // Kartu belanja Wafi Mart (santri aktif saja).
             'belanja' => $aktif ? [
                 'kartu' => $s->kartuAktif()->first(),
+                // Penangguhan kartu (hukuman spam tap, 9 Des 2026) + pemakaian yang ditolak selama masa itu.
+                'tangguh' => \App\Services\Modules\PenangguhanKartuService::berlaku($s->id),
+                'tangguhBlokir' => \App\Services\Modules\PenangguhanKartuService::pengaturan()['blokir'],
                 'milik' => $s->dompet?->batas_harian,
                 'batas' => \App\Services\Modules\KartuSantriService::batasHarian($s->id),
                 'bawaan' => \App\Services\Modules\KartuSantriService::batasBawaan(),

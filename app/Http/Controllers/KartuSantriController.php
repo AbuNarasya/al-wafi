@@ -4,9 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Exceptions\AppException;
 use App\Models\KartuSantri;
+use App\Models\PenangguhanKartu;
 use App\Models\PinSantri;
 use App\Models\Santri;
 use App\Services\Modules\KartuSantriService;
+use App\Services\Modules\PenangguhanKartuService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -23,7 +25,14 @@ class KartuSantriController extends Controller
     public function index(Request $request): View
     {
         $q = trim((string) $request->query('q', ''));
-        $tab = $request->query('tab') === 'diblokir' ? 'diblokir' : 'santri';
+        $tab = in_array($request->query('tab'), ['diblokir', 'penangguhan'], true) ? $request->query('tab') : 'santri';
+        $hanyaBerlaku = $request->query('keadaan', 'berlaku') !== 'semua';
+        $penangguhan = $tab === 'penangguhan'
+            ? PenangguhanKartu::with(['santri:id,nama,nis', 'pencatat:id_pengguna,nama', 'pencabut:id_pengguna,nama'])
+                ->when($hanyaBerlaku, fn ($w) => $w->berlaku())
+                ->when($q !== '', fn ($w) => $w->whereHas('santri', fn ($s) => $s->where(fn ($x) => $x->where('nama', 'ilike', "%{$q}%")->orWhere('nis', 'ilike', "%{$q}%"))))
+                ->orderByDesc('mulai')->paginate(30)->withQueryString()
+            : null;
 
         $santri = Santri::with(['kartuAktif', 'dompet', 'jenjang:kode,nama'])->where('status', 'aktif')
             ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('nama', 'ilike', "%{$q}%")->orWhere('nis', 'ilike', "%{$q}%")))
@@ -42,7 +51,17 @@ class KartuSantriController extends Controller
             'ringkas' => [
                 'aktif' => Santri::where('status', 'aktif')->count(),
                 'berkartu' => KartuSantri::where('status', 'aktif')->whereHas('santri', fn ($s) => $s->where('status', 'aktif'))->count(),
+                'ditangguhkan' => PenangguhanKartu::berlaku()->distinct('id_santri')->count('id_santri'),
             ],
+            // Penangguhan kartu (9 Des 2026): yang sedang berlaku per santri di halaman ini, daftar tab, pengaturan.
+            'tangguh' => PenangguhanKartu::berlaku()->whereIn('id_santri', $santri->pluck('id'))->get()->keyBy('id_santri'),
+            'penangguhan' => $penangguhan,
+            'hanyaBerlaku' => $hanyaBerlaku,
+            'kaliTangguh' => $penangguhan
+                ? PenangguhanKartu::whereIn('id_santri', $penangguhan->pluck('id_santri'))->groupBy('id_santri')
+                    ->selectRaw('id_santri, COUNT(*) AS n')->pluck('n', 'id_santri')
+                : collect(),
+            'aturTangguh' => PenangguhanKartuService::pengaturan(),
         ]);
     }
 

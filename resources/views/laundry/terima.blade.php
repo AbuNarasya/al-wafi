@@ -30,6 +30,7 @@
                         <span class="text-sm font-normal text-gray-500">{{ $santri->nis }} · {{ $santri->jenjang?->nama }}{{ $santri->kelas ? ' · '.$santri->kelas->nama : '' }}</span></p>
                     <a href="{{ route('laundry.terima') }}" class="text-xs text-brand hover:underline">santri lain</a>
                 </div>
+                @include('partials.peringatan-penangguhan', ['idSantri' => $santri->id, 'pemakaian' => 'laundry'])
                 @if ($cara === 'manual')
                     <p class="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">Tanpa kartu — dicatat sebagai pencarian manual.</p>
                 @endif

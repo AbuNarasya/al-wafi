@@ -381,6 +381,11 @@ class PosController extends Controller
         if (! $k || $k->santri->status !== 'aktif') {
             return response()->json(['message' => 'Kartu tidak dikenal, diblokir, atau bukan santri aktif.'], 404);
         }
+        try {
+            \App\Services\Modules\PenangguhanKartuService::pastikanBoleh($k->santri->id, 'mart');
+        } catch (\App\Exceptions\AppException $e) {
+            return response()->json(['message' => $e->getMessage()], $e->status);
+        }
         $total = Money::of($request->query('total', 0));
         $pakai = KasirService::belanjaKartuHariIni($k->santri->id);
         $batas = \App\Services\Modules\DompetBelanja::batas($k->santri->id, 'mart');

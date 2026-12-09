@@ -500,6 +500,12 @@ class LaundryController extends Controller
         // lama santrinya tetap bisa diserahkan.
         $tanpaLaundry = $aksi === 'buat' ? (new \App\Services\Modules\TagihanLaundryService)->jenjangTanpaLaundry() : [];
         $bagian = function (Santri $s) use ($aksi, $tanpaLaundry): ?string {
+            try {
+                // Penangguhan kartu (9 Des 2026) — hanya bila "Laundry" dicentang; melekat pada santri, jadi cara manual pun ikut.
+                \App\Services\Modules\PenangguhanKartuService::pastikanBoleh($s->id, 'laundry');
+            } catch (AppException $e) {
+                return $e->getMessage();
+            }
             if ($s->kode_jenjang && in_array($s->kode_jenjang, $tanpaLaundry, true)) {
                 $jenjang = \App\Models\Jenjang::find($s->kode_jenjang)?->nama ?? $s->kode_jenjang;
 

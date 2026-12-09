@@ -152,6 +152,18 @@ class PerizinanController extends Controller
         return redirect()->route('perizinan.pos')->with('status', "{$perizinan->santri->nama} tercatat ".($d['aksi'] === 'keluar' ? 'KELUAR' : 'KEMBALI').'. Siap untuk santri berikutnya.');
     }
 
+    /** Penangguhan kartu (9 Des 2026) — hanya bila "Perizinan" dicentang di pengaturan penangguhan. */
+    private function tolakPenangguhan(int $idSantri): ?string
+    {
+        try {
+            \App\Services\Modules\PenangguhanKartuService::pastikanBoleh($idSantri, 'perizinan');
+
+            return null;
+        } catch (AppException $e) {
+            return $e->getMessage();
+        }
+    }
+
     /** Santri dikenali dari kartu RFID yang ditap, atau dicari nama/NIS (kartu tertinggal → cara "manual"). */
     private function kenali(Request $request): array
     {
@@ -161,11 +173,17 @@ class PerizinanController extends Controller
             if (! $kartu || $kartu->santri?->status !== 'aktif') {
                 return [null, null, 'Kartu tidak dikenal, diblokir, atau bukan santri aktif. Kartu tertinggal? Cari nama / NIS di bawah.', collect()];
             }
+            if ($tolak = $this->tolakPenangguhan($kartu->id_santri)) {
+                return [null, null, $tolak, collect()];
+            }
 
             return [$kartu->santri->load(['kelas:id,nama']), 'kartu', null, collect()];
         }
         if ($id = (int) $request->query('santri', 0)) {
             $s = Santri::with('kelas:id,nama')->where('status', 'aktif')->find($id);
+            if ($s && ($tolak = $this->tolakPenangguhan($s->id))) {
+                return [null, null, $tolak, collect()];
+            }
 
             return [$s, $s ? 'manual' : null, $s ? null : 'Santri tidak ditemukan.', collect()];
         }

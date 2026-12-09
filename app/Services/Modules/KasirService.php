@@ -307,6 +307,7 @@ class KasirService
             if ($santri->status !== 'aktif') {
                 throw new AppException(422, "{$santri->nama} bukan santri aktif — kartunya tak bisa dipakai belanja.");
             }
+            PenangguhanKartuService::pastikanBoleh($santri->id, 'mart');
             // Di atas batas harian → PIN belanja anak. Diperiksa DI LUAR transaksi supaya
             // hitungan salah PIN tak ikut tergulung saat galat dilempar.
             if (DompetBelanja::lewatBatas($santri->id, $total, 'mart')) {

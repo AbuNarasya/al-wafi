@@ -47,7 +47,12 @@ class KlinikController extends Controller
             } elseif ($kartu->santri?->status !== 'aktif') {
                 $galat = "{$kartu->santri?->nama} bukan santri aktif.";
             } else {
-                $santri = $kartu->santri->load(['kelas:id,nama', 'jenjang:kode,nama']);
+                try {
+                    \App\Services\Modules\PenangguhanKartuService::pastikanBoleh($kartu->id_santri, 'klinik');
+                    $santri = $kartu->santri->load(['kelas:id,nama', 'jenjang:kode,nama']);
+                } catch (AppException $e) {
+                    $galat = $e->getMessage();
+                }
             }
         }
 
@@ -73,6 +78,7 @@ class KlinikController extends Controller
         }
         $d['id_santri'] = $kartu->id_santri;
         try {
+            \App\Services\Modules\PenangguhanKartuService::pastikanBoleh($kartu->id_santri, 'klinik');
             $k = $this->svc->catat($d, $d['obat'] ?? [], $request->user()->id_pengguna);
         } catch (AppException $e) {
             return back()->withInput()->with('error', $e->getMessage());

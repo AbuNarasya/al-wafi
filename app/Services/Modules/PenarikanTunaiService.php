@@ -441,6 +441,7 @@ class PenarikanTunaiService
         if ($p->status === 'diserahkan') {
             throw new AppException(422, "{$kartu->santri->nama} SUDAH menerima ".self::rp($p->nominal_disetujui).' pada '.$p->diserahkan_pada->format('d/m H:i').'.');
         }
+        PenangguhanKartuService::pastikanBoleh($kartu->id_santri, 'tarik_tunai');
 
         return $p;
     }
@@ -550,6 +551,8 @@ class PenarikanTunaiService
             if ($p->status !== 'disetujui') {
                 throw new AppException(422, "Pengajuan {$p->santri->nama} tidak berstatus disetujui.");
             }
+            // Penangguhan melekat pada SANTRI — penyerahan tanpa kartu (manual) pun ikut ditahan.
+            PenangguhanKartuService::pastikanBoleh($p->id_santri, 'tarik_tunai');
             $nominal = Money::of($p->nominal_disetujui);
             $dompet = DompetSantri::where('id_santri', $p->id_santri)->lockForUpdate()->first();
             if (! $dompet || $dompet->kunci_tarik) {

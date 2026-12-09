@@ -33,6 +33,7 @@ class LayananDompetToko
         $santri = $this->santriKartu($uid);
         $asal = BelanjaKantin::asal($asal);
         BelanjaKantin::pastikanBoleh($santri->id, $asal);
+        PenangguhanKartuService::pastikanBoleh($santri->id, $asal);   // asal mart|kantin = kode pemakaian
         $total = Money::of($total);
 
         return [
@@ -78,6 +79,7 @@ class LayananDompetToko
         $asal = BelanjaKantin::asal($d['asal'] ?? null);
         // Belanja kantin yang dimatikan wali ditolak SEBELUM PIN diminta — tak ada gunanya mengetik PIN.
         BelanjaKantin::pastikanBoleh($santri->id, $asal);
+        PenangguhanKartuService::pastikanBoleh($santri->id, $asal);
         // PIN di LUAR transaksi: hitungan salah PIN tak boleh ikut tergulung saat galat dilempar.
         $pinBenar = false;
         if (DompetBelanja::lewatBatas($santri->id, $nominal, $asal)) {

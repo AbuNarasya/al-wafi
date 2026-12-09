@@ -22,6 +22,7 @@
                     <p class="text-base font-semibold text-gray-900">{{ $santri->nama }} <span class="text-sm font-normal text-gray-500">{{ $santri->nis }} · {{ $santri->jenjang?->nama }}{{ $santri->kelas ? ' · '.$santri->kelas->nama : '' }}</span></p>
                     <a href="{{ route('klinik.create') }}" class="text-xs text-brand hover:underline">tap kartu lain</a>
                 </div>
+                @include('partials.peringatan-penangguhan', ['idSantri' => $santri->id, 'pemakaian' => 'klinik'])
                 <label class="block"><span class="text-xs text-gray-500">Keluhan *</span>
                     <textarea name="keluhan" rows="2" required class="w-full rounded-lg border-gray-300 text-sm">{{ old('keluhan') }}</textarea></label>
                 <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">

@@ -241,8 +241,13 @@ Route::prefix('api/dompet-toko/v1')->middleware([\App\Http\Middleware\TandaTanga
         Route::post('/pencairan/terima', 'terimaPencairan');
     });
 // Penerima kiriman ISE (4 Nov 2026) — tanpa sesi & CSRF; token Bearer (TokenIse). Mati (404) bila ISE_TOKEN kosong.
-Route::prefix('api/ise/v1')->middleware([\App\Http\Middleware\TokenIse::class, 'throttle:600,1'])
-    ->post('/absensi-asrama', [\App\Http\Controllers\Api\IseController::class, 'absensiAsrama'])->name('api.ise.absensi_asrama');
+Route::prefix('api/ise/v1')->middleware([\App\Http\Middleware\TokenIse::class, 'throttle:600,1'])->group(function () {
+    $c = \App\Http\Controllers\Api\IseController::class;
+    Route::post('/absensi-asrama', [$c, 'absensiAsrama'])->name('api.ise.absensi_asrama');
+    // Penangguhan kartu (9 Des 2026): ISE melapor spam tap; daftar yang berlaku untuk mesin absen ISE.
+    Route::post('/kartu/tangguhkan', [$c, 'tangguhkanKartu'])->name('api.ise.kartu_tangguhkan');
+    Route::get('/kartu/penangguhan', [$c, 'penangguhanKartu'])->name('api.ise.kartu_penangguhan');
+});
 Route::post('/midtrans/notifikasi', \App\Http\Controllers\MidtransNotifikasiController::class)
     ->name('midtrans.notifikasi')->middleware('throttle:120,1');
 // Kartu belanja Wafi Mart per anak — di bawah /wali/anak, BUKAN /wali/data (mode verifikasi).
@@ -1042,6 +1047,12 @@ Route::middleware('auth')->group(function () {
         Route::post('/{kartu}/blokir', [$c, 'blokir'])->name('blokir')->middleware('hakakses:kartu-santri,ubah')->whereNumber('kartu');
         Route::post('/{kartu}/buka', [$c, 'buka'])->name('buka')->middleware('hakakses:kartu-santri,ubah')->whereNumber('kartu');
         Route::delete('/{kartu}', [$c, 'hapus'])->name('hapus')->middleware('hakakses:kartu-santri,hapus')->whereNumber('kartu');
+        // Penangguhan kartu (hukuman spam tap, 9 Des 2026) — daftarnya di tab "Penangguhan".
+        $p = \App\Http\Controllers\PenangguhanKartuController::class;
+        Route::post('/penangguhan', [$p, 'store'])->name('tangguhkan')->middleware('hakakses:kartu-santri,ubah');
+        Route::post('/penangguhan/pengaturan', [$p, 'pengaturan'])->name('penangguhan_pengaturan')->middleware('hakakses:kartu-santri,ubah');
+        Route::post('/penangguhan/{penangguhan}/ubah', [$p, 'ubah'])->name('penangguhan_ubah')->middleware('hakakses:kartu-santri,ubah')->whereNumber('penangguhan');
+        Route::post('/penangguhan/{penangguhan}/cabut', [$p, 'cabut'])->name('penangguhan_cabut')->middleware('hakakses:kartu-santri,ubah')->whereNumber('penangguhan');
     });
 
     // Pencairan antar-entitas belanja kartu (Fase 3c-3): Al Wafi membayar, Wafi Mart menerima.
