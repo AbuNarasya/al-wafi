@@ -26,7 +26,7 @@
             </select></label>
         <label><span class="block text-xs text-gray-500">Cari</span><input name="cari" value="{{ $cari }}" placeholder="nama / NIS / nomor" class="rounded-lg border-gray-300 text-sm"></label>
         <label class="flex items-center gap-1 pb-2"><input type="checkbox" name="kurang" value="1" @checked(request()->boolean('kurang')) class="rounded border-gray-300"> hanya yang kurang</label>
-        <button class="rounded-lg border border-gray-300 px-3 py-2 hover:bg-gray-50">Tampilkan</button>
+        <button class="rounded-lg bg-brand px-4 py-2 font-semibold text-white shadow-sm hover:bg-brand-dark">Tampilkan</button>
     </form>
 
     <p class="mt-3 text-sm text-gray-600"><b>{{ $ringkas['kantong'] }}</b> kantong · <b>{{ number_format($ringkas['berat'], 2, ',', '.') }}</b> kg</p>
