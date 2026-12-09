@@ -247,4 +247,28 @@ class KartuSantriTest extends TestCase
         $this->assertSame(0, KartuSantri::count());
         $this->assertNotNull(ImporBatch::find($hasil['id_batch'])->dibatalkan_pada);
     }
+
+    /** Saringan daftar santri (9 Des 2026): jenjang, kelas, kartu, PIN, urutan. */
+    public function test_saringan_jenjang_kelas_kartu_pin_dan_urutan(): void
+    {
+        Jenjang::create(["kode" => "SMA", "nama" => "SMA", "jumlah_tingkat" => 3]);
+        $kelas = \App\Models\Kelas::create(["kode_jenjang" => "SMP", "tingkat" => 7, "nama" => "7A - UMAR", "status" => "aktif"]);
+        $this->budi->update(["id_kelas" => $kelas->id]);
+        $cici = Santri::create(["no_pendaftaran" => "ZZKS-3", "nis" => "242501000", "nama" => "Cici", "jenis_kelamin" => "P",
+            "kode_jenjang" => "SMA", "jalur" => "reguler", "status" => "aktif", "id_wali" => $this->wali->id]);
+        $this->k->pasang($this->ahmad->id, "0001112223", $this->staf->id_pengguna);
+        $this->k->pasangPin($this->budi, "730519", "730519", $this->wali->id, "ibu");
+        $lihat = fn (array $q) => $this->actingAs($this->staf)->get(route("kartu_santri.index", $q))->assertOk();
+
+        $lihat(["jenjang" => "SMA"])->assertSee("CICI")->assertDontSee("AHMAD<div", false)->assertSee("1 santri cocok");
+        $lihat(["kelas" => $kelas->id])->assertSee("BUDI")->assertSee("7A - UMAR")->assertDontSee("CICI");
+        $lihat(["kelas" => "tanpa", "jenjang" => "SMP"])->assertSee("AHMAD")->assertDontSee("BUDI");
+        $lihat(["kartu" => "ada"])->assertSee("AHMAD")->assertSee("1 santri cocok");
+        $lihat(["tanpa_kartu" => 1])->assertSee("2 santri cocok")->assertDontSee("AHMAD<div", false);
+        $lihat(["pin" => "ada"])->assertSee("BUDI")->assertSee("1 santri cocok");
+        $lihat(["pin" => "belum", "urut" => "kelas"])->assertSee("2 santri cocok");
+        $lihat(["urut" => "nis"])->assertSeeInOrder(["CICI", "AHMAD", "BUDI"]);
+        // Dropdown kelas hanya kelas jenjang terpilih.
+        $lihat(["jenjang" => "SMA"])->assertDontSee("<option value=\"{$kelas->id}\"", false);
+    }
 }

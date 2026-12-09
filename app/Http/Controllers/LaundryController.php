@@ -466,12 +466,29 @@ class LaundryController extends Controller
             ->when($request->boolean('kurang'), fn ($w) => $w->where('ada_kurang', true))
             ->when($cari !== '', fn ($w) => $w->where(fn ($x) => $x->where('nomor', 'ilike', "%{$cari}%")
                 ->orWhereHas('santri', fn ($s) => $s->where('nama', 'ilike', "%{$cari}%")->orWhere('nis', 'ilike', "%{$cari}%"))));
+        // Saringan "Diubah" (9 Des 2026, permintaan user): kantong yang datanya diedit sesudah diterima — dari jejak audit
+        // `ubah_laundry` (LaundryService::ubah / pindahSantri), atau timbang ulang pemeriksaan yang beda dari penerimaan.
+        $diubah = array_key_exists((string) $request->query('diubah'), self::SARING_DIUBAH) ? (string) $request->query('diubah') : '';
+        $q->when($diubah === 'timbang_ulang', fn ($w) => $w->whereNotNull('diperiksa_pada')->whereColumn('berat', '!=', 'berat_terima'))
+            ->when($diubah !== '' && $diubah !== 'timbang_ulang', fn ($w) => $w->whereExists(fn ($e) => $e->selectRaw('1')->from('activity_log as a')
+                ->where('a.aksi', 'ubah_laundry')->where('a.ref_jenis', 'Laundry')->whereRaw('a.ref_id = laundry.id::text')
+                // Kunci JSON `"berat":{` dst. — tanda kutip di dalam nilai selalu ter-escape, jadi pola ini hanya mengenai kunci.
+                ->when($diubah !== 'semua', fn ($x) => $x->where('a.detail', 'like', '%"'.$diubah.'":{%'))));
+        $rows = $q->orderByDesc('diterima_pada')->paginate(50)->withQueryString();
+        // Penanda per baris: bagian apa saja yang pernah diubah.
+        $jejak = \App\Models\ActivityLog::where('aksi', 'ubah_laundry')->where('ref_jenis', 'Laundry')
+            ->whereIn('ref_id', $rows->pluck('id')->map(fn ($i) => (string) $i))->get(['ref_id', 'detail'])
+            ->groupBy('ref_id')->map(fn ($g) => $g->flatMap(fn ($a) => array_keys(array_intersect_key((array) json_decode((string) $a->detail, true), self::SARING_DIUBAH)))->unique()->values()->all());
 
         return view('laundry.riwayat', ['dari' => $dari, 'sampai' => $sampai, 'status' => $status, 'cari' => $cari,
-            'bagian' => $bagian, 'bagianBoleh' => $bagianBoleh,
+            'bagian' => $bagian, 'bagianBoleh' => $bagianBoleh, 'diubah' => $diubah, 'jejakUbah' => $jejak,
             'ringkas' => ['kantong' => (clone $q)->count(), 'berat' => (float) (clone $q)->sum('berat')],
-            'rows' => $q->orderByDesc('diterima_pada')->paginate(50)->withQueryString()]);
+            'rows' => $rows]);
     }
+
+    /** Pilihan saringan "Diubah" di Riwayat Laundry; kunci = kunci detail jejak `ubah_laundry` (kecuali semua & timbang_ulang). */
+    public const SARING_DIUBAH = ['semua' => 'Semua yang diubah', 'berat' => 'Berat diubah', 'pakaian' => 'Jenis / jumlah pakaian diubah',
+        'santri' => 'Dipindah ke santri lain', 'catatan' => 'Catatan diubah', 'timbang_ulang' => 'Berat beda saat pemeriksaan'];
 
     // ---- Master jenis pakaian ----
 

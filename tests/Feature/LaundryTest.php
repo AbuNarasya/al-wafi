@@ -478,4 +478,27 @@ class LaundryTest extends TestCase
             'item' => [['id_jenis_pakaian' => $this->handuk, 'jumlah' => 1]]])->assertSessionHas('error', fn ($m) => str_contains($m, 'Tahap Pemeriksaan'));
         $this->assertSame(1, Laundry::count());
     }
+
+    /** Riwayat: saringan "Diubah" (9 Des 2026) — dari jejak ubah data, pemindahan santri, dan timbang ulang beda. */
+    public function test_riwayat_saringan_diubah(): void
+    {
+        $svc = new \App\Services\Modules\LaundryService;
+        $id = $this->petugas->id_pengguna;
+        $berat = $svc->terima($this->ahmad, '2', [], null, 'manual', $id);
+        $svc->ubah($berat, '2.5', [], null, 'Salah timbang', $id);
+        $pindah = $svc->terima($this->ahmad, '3', [], null, 'manual', $id);
+        $svc->pindahSantri($pindah, $this->budi->id, 'Salah pilih santri', $id);
+        $timbang = $svc->terima($this->budi, '4', [], null, 'manual', $id);
+        $svc->periksa($timbang, '3.5', [['id_jenis_pakaian' => $this->gamis, 'jumlah' => 2]], null, $id);
+        $polos = $svc->terima($this->budi, '1', [], null, 'manual', $id);
+        $lihat = fn (string $d) => $this->actingAs($this->petugas)->get(route('laundry.riwayat', ['diubah' => $d]))->assertOk();
+
+        $lihat('semua')->assertSee($berat->nomor)->assertSee($pindah->nomor)->assertDontSee($timbang->nomor)->assertDontSee($polos->nomor)
+            ->assertSee('diubah: berat')->assertSee('diubah: santri');
+        $lihat('berat')->assertSee($berat->nomor)->assertDontSee($pindah->nomor);
+        $lihat('santri')->assertSee($pindah->nomor)->assertDontSee($berat->nomor);
+        $lihat('pakaian')->assertDontSee($berat->nomor)->assertDontSee($pindah->nomor);
+        $lihat('timbang_ulang')->assertSee($timbang->nomor)->assertSee('timbang terima 4.00 kg')->assertDontSee($polos->nomor);
+        $lihat('ngawur')->assertSee($polos->nomor);
+    }
 }

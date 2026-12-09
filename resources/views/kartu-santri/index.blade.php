@@ -23,10 +23,39 @@
     </div>
 
     @if ($tab === 'santri')
+        {{-- Saringan & urutan (9 Des 2026): dropdown langsung menyaring; kelas mengikuti jenjang terpilih. --}}
         <form method="GET" class="mb-3 flex flex-wrap items-center gap-2 text-sm">
             <input type="text" name="q" value="{{ $q }}" placeholder="Cari nama / NIS…" class="rounded-lg border-gray-300 text-sm">
-            <label class="flex items-center gap-1"><input type="checkbox" name="tanpa_kartu" value="1" @checked(request()->boolean('tanpa_kartu')) onchange="this.form.submit()"> Hanya yang belum berkartu</label>
+            <select name="jenjang" onchange="this.form.kelas.value = ''; this.form.submit()" class="rounded-lg border-gray-300 text-sm" aria-label="Jenjang">
+                <option value="">Semua jenjang</option>
+                @foreach ($pilihanJenjang as $kode => $nama)<option value="{{ $kode }}" @selected($saring['jenjang'] === $kode)>{{ $nama }}</option>@endforeach
+            </select>
+            <select name="kelas" onchange="this.form.submit()" class="rounded-lg border-gray-300 text-sm" aria-label="Kelas">
+                <option value="">Semua kelas</option>
+                @foreach ($pilihanKelas as $k)<option value="{{ $k->id }}" @selected($saring['kelas'] === (string) $k->id)>{{ $saring['jenjang'] === '' ? $k->jenjang?->nama.' · ' : '' }}{{ $k->nama }}</option>@endforeach
+                <option value="tanpa" @selected($saring['kelas'] === 'tanpa')>Belum ada kelas</option>
+            </select>
+            <select name="kartu" onchange="this.form.submit()" class="rounded-lg border-gray-300 text-sm" aria-label="Kartu">
+                <option value="">Semua kartu</option>
+                <option value="ada" @selected($saring['kartu'] === 'ada')>Sudah berkartu</option>
+                <option value="belum" @selected($saring['kartu'] === 'belum')>Belum berkartu</option>
+                <option value="ditangguhkan" @selected($saring['kartu'] === 'ditangguhkan')>Sedang ditangguhkan</option>
+            </select>
+            <select name="pin" onchange="this.form.submit()" class="rounded-lg border-gray-300 text-sm" aria-label="PIN belanja">
+                <option value="">PIN: semua</option>
+                <option value="ada" @selected($saring['pin'] === 'ada')>PIN terpasang</option>
+                <option value="belum" @selected($saring['pin'] === 'belum')>PIN belum</option>
+            </select>
+            <select name="urut" onchange="this.form.submit()" class="rounded-lg border-gray-300 text-sm" aria-label="Urutan">
+                <option value="nama" @selected($saring['urut'] === 'nama')>Urut: nama</option>
+                <option value="nis" @selected($saring['urut'] === 'nis')>Urut: NIS</option>
+                <option value="kelas" @selected($saring['urut'] === 'kelas')>Urut: jenjang &amp; kelas</option>
+            </select>
             <button class="rounded-lg bg-brand px-3 py-1.5 font-semibold text-white">Cari</button>
+            @if ($q !== '' || $saring['jenjang'] !== '' || $saring['kelas'] !== '' || $saring['kartu'] !== '' || $saring['pin'] !== '' || $saring['urut'] !== 'nama')
+                <a href="{{ route('kartu_santri.index') }}" class="px-1 text-gray-500 hover:text-red-600">Hapus saringan</a>
+            @endif
+            <span class="ms-auto text-xs text-gray-500">{{ $santri->total() }} santri cocok</span>
         </form>
 
         <div class="overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-sm">
@@ -38,7 +67,7 @@
                     @forelse ($santri as $s)
                         @php $tg = $tangguh[$s->id] ?? null; @endphp
                         <tr x-data="{ buka: false, tangguh: false }">
-                            <td class="px-4 py-2">{{ $s->nama }}<div class="text-xs text-gray-500">{{ $s->nis }} · {{ $s->jenjang?->nama }}</div></td>
+                            <td class="px-4 py-2">{{ $s->nama }}<div class="text-xs text-gray-500">{{ $s->nis }} · {{ $s->jenjang?->nama }}{{ $s->kelas ? ' · '.$s->kelas->nama : '' }}</div></td>
                             <td class="px-4 py-2 font-mono text-xs">
                                 @if ($s->kartuAktif)
                                     <span class="rounded bg-emerald-100 px-1.5 py-0.5 text-emerald-700">{{ $samar($s->kartuAktif->uid) }}</span>

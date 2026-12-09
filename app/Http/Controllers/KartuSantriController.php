@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Exceptions\AppException;
+use App\Models\Jenjang;
 use App\Models\KartuSantri;
+use App\Models\Kelas;
 use App\Models\PenangguhanKartu;
 use App\Models\PinSantri;
 use App\Models\Santri;
@@ -34,14 +36,36 @@ class KartuSantriController extends Controller
                 ->orderByDesc('mulai')->paginate(30)->withQueryString()
             : null;
 
-        $santri = Santri::with(['kartuAktif', 'dompet', 'jenjang:kode,nama'])->where('status', 'aktif')
-            ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('nama', 'ilike', "%{$q}%")->orWhere('nis', 'ilike', "%{$q}%")))
-            ->when($request->boolean('tanpa_kartu'), fn ($w) => $w->whereDoesntHave('kartuAktif'))
-            ->orderBy('nama')->paginate(30)->withQueryString();
+        // Saringan & urutan (9 Des 2026, permintaan user): jenjang, kelas, keadaan kartu, PIN; `tanpa_kartu=1` lama = kartu belum.
+        $saring = [
+            'jenjang' => (string) $request->query('jenjang', ''),
+            'kelas' => (string) $request->query('kelas', ''),
+            'kartu' => in_array($request->query('kartu'), ['ada', 'belum', 'ditangguhkan'], true) ? $request->query('kartu') : ($request->boolean('tanpa_kartu') ? 'belum' : ''),
+            'pin' => in_array($request->query('pin'), ['ada', 'belum'], true) ? $request->query('pin') : '',
+            'urut' => in_array($request->query('urut'), ['nis', 'kelas'], true) ? $request->query('urut') : 'nama',
+        ];
+                $santri = Santri::with(['kartuAktif', 'dompet', 'jenjang:kode,nama', 'kelas:id,nama'])->where('santri.status', 'aktif')
+            ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('santri.nama', 'ilike', "%{$q}%")->orWhere('santri.nis', 'ilike', "%{$q}%")))
+            ->when($saring['jenjang'] !== '', fn ($w) => $w->where('santri.kode_jenjang', $saring['jenjang']))
+            ->when($saring['kelas'] === 'tanpa', fn ($w) => $w->whereNull('santri.id_kelas'))
+            ->when(ctype_digit($saring['kelas']), fn ($w) => $w->where('santri.id_kelas', (int) $saring['kelas']))
+            ->when($saring['kartu'] === 'ada', fn ($w) => $w->whereHas('kartuAktif'))
+            ->when($saring['kartu'] === 'belum', fn ($w) => $w->whereDoesntHave('kartuAktif'))
+            ->when($saring['kartu'] === 'ditangguhkan', fn ($w) => $w->whereIn('santri.id', PenangguhanKartu::berlaku()->select('id_santri')))
+            ->when($saring['pin'] === 'ada', fn ($w) => $w->whereIn('santri.id', PinSantri::select('id_santri')))
+            ->when($saring['pin'] === 'belum', fn ($w) => $w->whereNotIn('santri.id', PinSantri::select('id_santri')))
+            ->when($saring['urut'] === 'kelas', fn ($w) => $w->leftJoin('kelas', 'kelas.id', '=', 'santri.id_kelas')->select('santri.*')
+                ->orderBy('santri.kode_jenjang')->orderByRaw('kelas.nama IS NULL')->orderBy('kelas.nama'))
+            ->when($saring['urut'] === 'nis', fn ($w) => $w->orderBy('santri.nis'))
+            ->orderBy('santri.nama')->paginate(30)->withQueryString();
 
         return view('kartu-santri.index', [
             'tab' => $tab,
             'q' => $q,
+            'saring' => $saring,
+            'pilihanJenjang' => Jenjang::orderBy('urutan')->pluck('nama', 'kode'),
+            'pilihanKelas' => Kelas::where('status', 'aktif')->when($saring['jenjang'] !== '', fn ($w) => $w->where('kode_jenjang', $saring['jenjang']))
+                ->with('jenjang:kode,nama')->orderBy('kode_jenjang')->orderBy('tingkat')->orderBy('nama')->get(['id', 'nama', 'kode_jenjang']),
             'santri' => $santri,
             'punyaPin' => PinSantri::whereIn('id_santri', $santri->pluck('id'))->pluck('id_santri')->flip(),
             'diblokir' => $tab === 'diblokir'
