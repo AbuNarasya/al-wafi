@@ -57,6 +57,18 @@ Artisan::command('dompet:jurnal-belanja-toko', function (App\Services\Modules\Ju
 })->purpose('Jurnal ringkas belanja kartu santri di Wafi Mart (penghubung)');
 Schedule::command('dompet:jurnal-belanja-toko')->dailyAt('00:15')->withoutOverlapping();
 
+// Nomor kartu santri ERP → ISE (10 Des 2026): antrean dikirim tiap menit. Saklar ISE_SINKRON mati = tak berbuat apa-apa.
+Artisan::command('ise:kirim-kartu', function (App\Services\Ise\KirimKartuIse $k) {
+    $h = $k->jalankan();
+    if ($h['alasan']) {
+        $this->line("Tak dikirim: {$h['alasan']}.");
+
+        return;
+    }
+    $this->info("Kartu ke ISE: {$h['diproses']} diproses — {$h['terkirim']} terkirim, {$h['gagal']} gagal, {$h['menunggu']} menunggu, {$h['lewat']} dilewati.");
+})->purpose('Kirim nomor kartu santri yang berubah ke ISE');
+Schedule::command('ise:kirim-kartu')->everyMinute()->withoutOverlapping();
+
 // Uji pengiriman email (keputusan user 21 Okt 2026: SMTP Email Hostinger, noreply@al-wafi.sch.id). Email gagal
 // SENYAP — kode masuk wali tak sampai tanpa galat di layar — jadi alat ini menampilkan pengaturan & galat SMTP apa adanya.
 Artisan::command('email:uji {alamat : Alamat tujuan email uji}', function (string $alamat) {

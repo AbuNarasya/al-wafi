@@ -19,7 +19,13 @@
             <a href="{{ route('kartu_santri.index', ['tab' => 'penangguhan']) }}" class="-mb-px border-b-2 px-3 py-2 {{ $tab === 'penangguhan' ? 'border-brand font-semibold text-brand' : 'border-transparent text-gray-500' }}">Penangguhan
                 @if ($ringkas['ditangguhkan'])<span class="ml-1 rounded-full bg-amber-100 px-1.5 text-xs font-semibold text-amber-800">{{ $ringkas['ditangguhkan'] }}</span>@endif</a>
         </div>
-        <div class="text-sm text-gray-600">{{ $ringkas['berkartu'] }} dari {{ $ringkas['aktif'] }} santri aktif sudah berkartu · batas bawaan {{ $rp($batasBawaan) }}/hari</div>
+        <div class="text-sm text-gray-600">{{ $ringkas['berkartu'] }} dari {{ $ringkas['aktif'] }} santri aktif sudah berkartu · batas bawaan {{ $rp($batasBawaan) }}/hari
+            {{-- Kiriman nomor kartu ke ISE (10 Des 2026). --}}
+            <div class="text-xs text-gray-500">Kirim kartu ke ISE: <b>{{ ['mati' => 'mati', 'uji' => 'uji (santri UJI…)', 'semua' => 'menyala'][$iseMode] }}</b>{{ $iseMode !== 'mati' && $iseCoba ? ' · mode coba (ISE tak menulis)' : '' }}
+                @if ($iseHitung['gagal'] ?? 0)<a href="{{ route('kartu_santri.index', ['ise' => 'gagal']) }}" class="ms-1 font-semibold text-red-600 hover:underline">{{ $iseHitung['gagal'] }} gagal</a>@endif
+                @if ($iseHitung['menunggu'] ?? 0)<a href="{{ route('kartu_santri.index', ['ise' => 'menunggu']) }}" class="ms-1 font-semibold text-amber-700 hover:underline">{{ $iseHitung['menunggu'] }} menunggu</a>@endif
+            </div>
+        </div>
     </div>
 
     @if ($tab === 'santri')
@@ -46,13 +52,20 @@
                 <option value="ada" @selected($saring['pin'] === 'ada')>PIN terpasang</option>
                 <option value="belum" @selected($saring['pin'] === 'belum')>PIN belum</option>
             </select>
+            @if ($iseMode !== 'mati' || $saring['ise'] !== '')
+                <select name="ise" onchange="this.form.submit()" class="rounded-lg border-gray-300 text-sm" aria-label="Kiriman ISE">
+                    <option value="">ISE: semua</option>
+                    <option value="gagal" @selected($saring['ise'] === 'gagal')>ISE: gagal dikirim</option>
+                    <option value="menunggu" @selected($saring['ise'] === 'menunggu')>ISE: menunggu</option>
+                </select>
+            @endif
             <select name="urut" onchange="this.form.submit()" class="rounded-lg border-gray-300 text-sm" aria-label="Urutan">
                 <option value="nama" @selected($saring['urut'] === 'nama')>Urut: nama</option>
                 <option value="nis" @selected($saring['urut'] === 'nis')>Urut: NIS</option>
                 <option value="kelas" @selected($saring['urut'] === 'kelas')>Urut: jenjang &amp; kelas</option>
             </select>
             <button class="rounded-lg bg-brand px-3 py-1.5 font-semibold text-white">Cari</button>
-            @if ($q !== '' || $saring['jenjang'] !== '' || $saring['kelas'] !== '' || $saring['kartu'] !== '' || $saring['pin'] !== '' || $saring['urut'] !== 'nama')
+            @if ($q !== '' || $saring['jenjang'] !== '' || $saring['kelas'] !== '' || $saring['kartu'] !== '' || $saring['pin'] !== '' || $saring['urut'] !== 'nama' || $saring['ise'] !== '')
                 <a href="{{ route('kartu_santri.index') }}" class="px-1 text-gray-500 hover:text-red-600">Hapus saringan</a>
             @endif
             <span class="ms-auto text-xs text-gray-500">{{ $santri->total() }} santri cocok</span>
@@ -77,6 +90,21 @@
                                 @if ($tg)
                                     <a href="{{ route('kartu_santri.index', ['tab' => 'penangguhan', 'q' => $s->nis ?: $s->nama]) }}" title="{{ $tg->alasan }}"
                                        class="mt-1 block font-sans text-[11px] font-semibold text-amber-700 hover:underline">⏸ Ditangguhkan s.d. {{ $tg->sampai->format('d/m H.i') }}</a>
+                                @endif
+                                @php $ki = $kiriman[$s->id] ?? null; @endphp
+                                @if ($ki)
+                                    <span title="{{ $ki->pesan }}" @class(['mt-1 block font-sans text-[11px] font-medium',
+                                        'text-emerald-700' => $ki->status === 'terkirim', 'text-sky-700' => $ki->status === 'pratinjau',
+                                        'text-amber-700' => $ki->status === 'menunggu', 'text-red-600' => $ki->status === 'gagal', 'text-gray-400' => $ki->status === 'dilewati'])>
+                                        ISE: {{ \App\Models\KirimanKartuIse::STATUS[$ki->status] ?? $ki->status }}{{ $ki->dikirim_pada && in_array($ki->status, ['terkirim', 'pratinjau'], true) ? ' '.$ki->dikirim_pada->timezone('Asia/Jakarta')->format('d/m H.i') : '' }}</span>
+                                    @if (in_array($ki->status, ['gagal', 'menunggu', 'dilewati', 'pratinjau'], true) && $ki->pesan)
+                                        <span class="block max-w-xs whitespace-normal font-sans text-[11px] text-gray-500">{{ $ki->pesan }}</span>
+                                    @endif
+                                @endif
+                                @if ($bolehUbah && $iseMode !== 'mati' && $s->kartuAktif)
+                                    <form method="POST" action="{{ route('kartu_santri.kirim_ise', $s->id) }}" class="mt-1 font-sans">
+                                        @csrf <button class="text-[11px] font-medium text-brand hover:underline">{{ $ki ? 'Kirim ulang ke ISE' : 'Kirim ke ISE' }}</button>
+                                    </form>
                                 @endif
                             </td>
                             <td class="px-4 py-2 text-right tabular-nums">

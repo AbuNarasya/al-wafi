@@ -58,7 +58,7 @@ class KartuSantriService
         if ($ada && $ada->status === 'aktif') {
             return $ada;   // sudah terpasang — tak ada yang berubah
         }
-        return DB::transaction(function () use ($santri, $uid, $idPengguna, $idBatch, $ada) {
+        $kartu = DB::transaction(function () use ($santri, $uid, $idPengguna, $idBatch, $ada) {
             // Kartu lama yang masih aktif = digantikan; diblokir supaya tak bisa dipakai lagi.
             KartuSantri::where('id_santri', $santri->id)->where('status', 'aktif')->get()
                 ->each(fn ($k) => $k->update(['status' => 'diblokir', 'alasan_blokir' => 'Diganti kartu baru',
@@ -78,6 +78,10 @@ class KartuSantriService
                 'dipasang_oleh' => $idPengguna, 'id_batch' => $idBatch,
             ]);
         });
+        // Nomor kartu ERP → ISE (10 Des 2026): diantrekan, dikirim penjadwal (ise:kirim-kartu).
+        (new \App\Services\Ise\KirimKartuIse)->antrekan($santri->id, $idPengguna);
+
+        return $kartu;
     }
 
     /** Jumlah transaksi yang tercatat atas UID ini (belanja, retur, permintaan kartu, transaksi penghubung toko). */
@@ -148,6 +152,7 @@ class KartuSantriService
             throw new AppException(422, 'Santri ini sudah memakai kartu lain yang aktif. Blokir kartu itu dulu bila ingin kembali ke kartu ini.');
         }
         $kartu->update(['status' => 'aktif', 'alasan_blokir' => null, 'diblokir_pada' => null, 'diblokir_oleh' => null, 'diblokir_oleh_wali' => null]);
+        (new \App\Services\Ise\KirimKartuIse)->antrekan($kartu->id_santri);   // kartu aktif lagi → kirim ke ISE
 
         return $kartu;
     }

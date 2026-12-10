@@ -69,6 +69,8 @@ return [
         'histori' => env('ISE_HISTORI', 'mati'),
         // Pengiriman biodata ERP → ISE: mati | uji (hanya santri bernama berawalan "UJI") | semua.
         'sinkron' => env('ISE_SINKRON', 'mati'),
+        // Kiriman nomor kartu ke ISE (10 Des 2026): true (bawaan) = dry_run, ISE hanya memeriksa & tak menulis.
+        'sinkron_coba' => filter_var(env('ISE_SINKRON_COBA', true), FILTER_VALIDATE_BOOL),
         'batas_detik' => (int) env('ISE_BATAS_DETIK', 5),
         'cache_menit' => (int) env('ISE_CACHE_MENIT', 5),
     ],

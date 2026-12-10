@@ -1039,6 +1039,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/', [$c, 'pasang'])->name('pasang')->middleware('hakakses:kartu-santri,buat');
         Route::post('/{kartu}/blokir', [$c, 'blokir'])->name('blokir')->middleware('hakakses:kartu-santri,ubah')->whereNumber('kartu');
         Route::post('/{kartu}/buka', [$c, 'buka'])->name('buka')->middleware('hakakses:kartu-santri,ubah')->whereNumber('kartu');
+        Route::post('/santri/{santri}/kirim-ise', [$c, 'kirimIse'])->name('kirim_ise')->middleware('hakakses:kartu-santri,ubah')->whereNumber('santri');
         Route::delete('/{kartu}', [$c, 'hapus'])->name('hapus')->middleware('hakakses:kartu-santri,hapus')->whereNumber('kartu');
         // Penangguhan kartu (hukuman spam tap, 9 Des 2026) — daftarnya di tab "Penangguhan".
         $p = \App\Http\Controllers\PenangguhanKartuController::class;

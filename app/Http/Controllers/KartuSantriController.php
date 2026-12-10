@@ -5,10 +5,12 @@ namespace App\Http\Controllers;
 use App\Exceptions\AppException;
 use App\Models\Jenjang;
 use App\Models\KartuSantri;
+use App\Models\KirimanKartuIse;
 use App\Models\Kelas;
 use App\Models\PenangguhanKartu;
 use App\Models\PinSantri;
 use App\Models\Santri;
+use App\Services\Ise\KirimKartuIse;
 use App\Services\Modules\KartuSantriService;
 use App\Services\Modules\PenangguhanKartuService;
 use Illuminate\Http\RedirectResponse;
@@ -43,6 +45,8 @@ class KartuSantriController extends Controller
             'kartu' => in_array($request->query('kartu'), ['ada', 'belum', 'ditangguhkan'], true) ? $request->query('kartu') : ($request->boolean('tanpa_kartu') ? 'belum' : ''),
             'pin' => in_array($request->query('pin'), ['ada', 'belum'], true) ? $request->query('pin') : '',
             'urut' => in_array($request->query('urut'), ['nis', 'kelas'], true) ? $request->query('urut') : 'nama',
+            // Kiriman kartu ke ISE (10 Des 2026).
+            'ise' => in_array($request->query('ise'), ['gagal', 'menunggu'], true) ? $request->query('ise') : '',
         ];
                 $santri = Santri::with(['kartuAktif', 'dompet', 'jenjang:kode,nama', 'kelas:id,nama'])->where('santri.status', 'aktif')
             ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('santri.nama', 'ilike', "%{$q}%")->orWhere('santri.nis', 'ilike', "%{$q}%")))
@@ -54,6 +58,7 @@ class KartuSantriController extends Controller
             ->when($saring['kartu'] === 'ditangguhkan', fn ($w) => $w->whereIn('santri.id', PenangguhanKartu::berlaku()->select('id_santri')))
             ->when($saring['pin'] === 'ada', fn ($w) => $w->whereIn('santri.id', PinSantri::select('id_santri')))
             ->when($saring['pin'] === 'belum', fn ($w) => $w->whereNotIn('santri.id', PinSantri::select('id_santri')))
+            ->when($saring['ise'] !== '', fn ($w) => $w->whereIn('santri.id', KirimanKartuIse::where('status', $saring['ise'])->select('id_santri')))
             ->when($saring['urut'] === 'kelas', fn ($w) => $w->leftJoin('kelas', 'kelas.id', '=', 'santri.id_kelas')->select('santri.*')
                 ->orderBy('santri.kode_jenjang')->orderByRaw('kelas.nama IS NULL')->orderBy('kelas.nama'))
             ->when($saring['urut'] === 'nis', fn ($w) => $w->orderBy('santri.nis'))
@@ -86,6 +91,10 @@ class KartuSantriController extends Controller
                     ->selectRaw('id_santri, COUNT(*) AS n')->pluck('n', 'id_santri')
                 : collect(),
             'aturTangguh' => PenangguhanKartuService::pengaturan(),
+            'iseMode' => KirimKartuIse::mode(),
+            'iseCoba' => KirimKartuIse::coba(),
+            'kiriman' => KirimanKartuIse::whereIn('id_santri', $santri->pluck('id'))->get()->keyBy('id_santri'),
+            'iseHitung' => KirimanKartuIse::whereIn('status', ['gagal', 'menunggu'])->groupBy('status')->selectRaw('status, COUNT(*) AS n')->pluck('n', 'status'),
         ]);
     }
 
@@ -122,6 +131,18 @@ class KartuSantriController extends Controller
         return back()->with('status', $hasil === 'dihapus'
             ? "Pendaftaran kartu {$nama} dihapus. Kartunya bisa dipasang ke santri lain."
             : "Kartu {$nama} dilepas (riwayat transaksinya tetap tercatat atas nama {$nama}). Kartunya bisa dipasang ke santri lain.");
+    }
+
+    /** Kirim (ulang) nomor kartu santri ke ISE sekarang juga (10 Des 2026). */
+    public function kirimIse(Request $request, Santri $santri, KirimKartuIse $ise): RedirectResponse
+    {
+        $k = $ise->kirimSekarang($santri->id, $request->user()->id_pengguna);
+        if ($k === null) {
+            return back()->with('error', 'Pengiriman kartu ke ISE sedang mati atau santri ini di luar cakupannya (saklar ISE_SINKRON: '.KirimKartuIse::mode().').');
+        }
+        $label = KirimanKartuIse::STATUS[$k->status] ?? $k->status;
+
+        return back()->with($k->status === 'gagal' ? 'error' : 'status', "{$santri->nama}: {$label}.".($k->pesan ? ' '.$k->pesan : ''));
     }
 
     public function buka(KartuSantri $kartu): RedirectResponse

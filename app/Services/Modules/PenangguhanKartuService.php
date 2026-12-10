@@ -203,6 +203,7 @@ class PenangguhanKartuService
         Jejak::catat('ubah_penangguhan_kartu', ['modul' => 'kartu-santri', 'ref_jenis' => 'PenangguhanKartu', 'ref_id' => $p->id,
             'id_pengguna' => $idPengguna, 'detail' => ['santri' => $p->santri?->nama, 'alasan' => $alasan],
             'perubahan' => ['sampai' => ['dari' => $lama->toIso8601String(), 'ke' => $baru->toIso8601String()]]]);
+        \App\Services\Ise\KirimKartuIse::lepasTunda($p->id_santri);
 
         return $p;
     }
@@ -217,6 +218,7 @@ class PenangguhanKartuService
             throw new AppException(422, 'Alasan pencabutan wajib diisi.');
         }
         $p->update(['dicabut_pada' => now(), 'dicabut_oleh' => $idPengguna, 'alasan_cabut' => $alasan]);
+        \App\Services\Ise\KirimKartuIse::lepasTunda($p->id_santri);   // kiriman kartu ke ISE yang ditunda → dinilai ulang
         Jejak::catat('cabut_penangguhan_kartu', ['modul' => 'kartu-santri', 'ref_jenis' => 'PenangguhanKartu', 'ref_id' => $p->id,
             'id_pengguna' => $idPengguna, 'detail' => ['santri' => $p->santri?->nama, 'alasan' => $alasan]]);
 
