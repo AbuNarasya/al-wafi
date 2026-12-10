@@ -101,7 +101,7 @@
                                         <span class="block max-w-xs whitespace-normal font-sans text-[11px] text-gray-500">{{ $ki->pesan }}</span>
                                     @endif
                                 @endif
-                                @if ($bolehUbah && $iseMode !== 'mati' && $s->kartuAktif)
+                                @if ($bolehUbah && $s->kartuAktif && \App\Services\Ise\KirimKartuIse::cakup($s))
                                     <form method="POST" action="{{ route('kartu_santri.kirim_ise', $s->id) }}" class="mt-1 font-sans">
                                         @csrf <button class="text-[11px] font-medium text-brand hover:underline">{{ $ki ? 'Kirim ulang ke ISE' : 'Kirim ke ISE' }}</button>
                                     </form>

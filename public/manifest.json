@@ -7,7 +7,7 @@
     "start_url": "/dashboard",
     "scope": "/",
     "display": "standalone",
-    "orientation": "portrait-primary",
+    "orientation": "any",
     "theme_color": "#164a9e",
     "background_color": "#0e3168",
     "icons": [
