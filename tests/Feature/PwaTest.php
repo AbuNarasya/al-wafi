@@ -37,7 +37,7 @@ class PwaTest extends TestCase
     {
         return [
             '<meta name="pwa" content="aktif">',
-            '<link rel="manifest" href="/manifest.json">',
+            '<link rel="manifest" href="/manifest.json?v=2">',
             '<meta name="theme-color" content="#164a9e">',
             '<link rel="apple-touch-icon" href="/ikon/apple-touch-icon.png?v=6">',
             '<meta name="apple-mobile-web-app-title" content="Al Wafi ERP">',
@@ -99,6 +99,8 @@ class PwaTest extends TestCase
         $manifest = json_decode(file_get_contents("{$publik}/manifest.json"), true);
         $this->assertSame('standalone', $manifest['display']);
         $this->assertSame('/dashboard', $manifest['start_url']);
+        // 10 Des 2026: dikunci potret membuat tablet mendatar menampilkan jendela potret di tengah.
+        $this->assertSame('any', $manifest['orientation']);
         $this->assertSusunanIkon($manifest);
     }
 
@@ -144,7 +146,7 @@ class PwaTest extends TestCase
             ->assertSee('<meta name="pwa" content="aktif">', false);
         // Staf tetap ikon ERP.
         $this->get(route('login'))->assertOk()->assertSee('<link rel="apple-touch-icon" href="/ikon/apple-touch-icon.png?v=6">', false);
-        $this->get(route('login'))->assertOk()->assertSee('<link rel="manifest" href="/manifest.json">', false);
+        $this->get(route('login'))->assertOk()->assertSee('<link rel="manifest" href="/manifest.json?v=2">', false);
     }
 
     /**

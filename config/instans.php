@@ -32,7 +32,9 @@ return [
             'nama' => 'Al Wafi ERP',
             'subjudul' => 'AL Wafi Islamic Boarding School',
             'logo' => 'ikon/logo.png',
-            'manifest' => '/manifest.json',
+            // ?v= dinaikkan tiap manifest diubah (10 Des 2026: orientation any) — Chrome menyimpan manifest lama berhari-hari
+            // (tanpa Cache-Control) sehingga aplikasi yang dipasang ulang pun masih memakai versi lama.
+            'manifest' => '/manifest.json?v=2',
             'portal_wali' => true,
             'grup_mati' => [],
             // Rekonsiliasi kartu berjalan di sisi kasir (instans Wafi Mart) — di sini pemilik dompet, tak dipakai.
@@ -54,7 +56,7 @@ return [
             'subjudul' => 'Wafi Mart',
             // Belum ada: komponen <x-logo> menampilkan huruf awal nama sampai berkasnya dipasang.
             'logo' => 'ikon-wafimart/logo.png',
-            'manifest' => '/manifest-wafimart.json',
+            'manifest' => '/manifest-wafimart.json?v=2',   // ?v= : lihat instans alwafi
             // Portal wali, Midtrans, & santri hanya ada di ERP Al Wafi (penerbit dompet santri).
             'portal_wali' => false,
             'grup_mati' => ['DATA SISWA/SANTRI', 'PPSB', 'KEPENDIDIKAN', 'TAGIHAN LAIN-LAIN', 'LAUNDRY', 'KLINIK'],
