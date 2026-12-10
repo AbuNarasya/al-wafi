@@ -984,16 +984,7 @@ Route::middleware('auth')->group(function () {
         // Cetak label massal dari papan (2 Des 2026) — hanya mencetak; bagian tiap kantong diperiksa di controller.
         Route::get('/label-massal', 'labelMassal')->name('label_massal')->middleware('hakakses:laundry-ikhwan|laundry-akhwat,lihat');
         Route::post('/label-dicetak', 'tandaiLabelDicetak')->name('label_dicetak')->middleware('hakakses:laundry-ikhwan|laundry-akhwat,lihat');
-        // Serah terima antar-tim (30 Nov 2026): penerimaan ↔ tim proses, dua langkah.
-        Route::controller(\App\Http\Controllers\SerahTerimaLaundryController::class)->prefix('serah-terima')->name('serah_terima.')->group(function () {
-            Route::get('/', 'index')->name('index')->middleware('hakakses:laundry-ikhwan|laundry-akhwat,lihat');
-            // Menyerahkan / mengonfirmasi: hak bagian & tahap sesuai arah diperiksa di controller (penerimaan cukup hak Buat).
-            Route::post('/', 'store')->name('store')->middleware('hakakses:laundry-ikhwan|laundry-akhwat,lihat');
-            Route::get('/{serahTerima}', 'show')->name('show')->middleware('hakakses:laundry-ikhwan|laundry-akhwat,lihat')->whereNumber('serahTerima');
-            Route::get('/{serahTerima}/cetak', 'cetak')->name('cetak')->middleware('hakakses:laundry-ikhwan|laundry-akhwat,lihat')->whereNumber('serahTerima');
-            Route::post('/{serahTerima}/terima', 'terima')->name('terima')->middleware('hakakses:laundry-ikhwan|laundry-akhwat,lihat')->whereNumber('serahTerima');
-            Route::post('/{serahTerima}/batal', 'batal')->name('batal')->middleware('hakakses:laundry-ikhwan|laundry-akhwat,lihat')->whereNumber('serahTerima');
-        });
+        // Serah terima antar-tim (30 Nov 2026) DIHAPUS 10 Des 2026 (permintaan user: tak efektif di lapangan, dilakukan manual).
         Route::get('/jenis-pakaian', 'jenisPakaian')->name('jenis')->middleware('hakakses:laundry-master,lihat');
         Route::post('/jenis-pakaian', 'simpanJenis')->name('jenis.simpan')->middleware('hakakses:laundry-master,buat');
         Route::put('/jenis-pakaian/{id}', 'ubahJenis')->name('jenis.ubah')->middleware('hakakses:laundry-master,ubah')->whereNumber('id');

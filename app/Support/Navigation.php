@@ -324,7 +324,6 @@ final class Navigation
         ['url' => '/laundry', 'label' => 'Papan Laundry', 'group' => 'LAUNDRY', 'modulAny' => ['laundry-ikhwan', 'laundry-akhwat']],
         ['url' => '/laundry/terima', 'label' => 'Terima Cucian (tap kartu)', 'group' => 'LAUNDRY', 'modulAny' => ['laundry-ikhwan', 'laundry-akhwat'], 'tahapLaundry' => 'penerimaan'],
         ['url' => '/laundry/pemeriksaan', 'label' => 'Pemeriksaan Cucian', 'group' => 'LAUNDRY', 'modulAny' => ['laundry-ikhwan', 'laundry-akhwat'], 'tahapLaundry' => 'pemeriksaan'],
-        ['url' => '/laundry/serah-terima', 'label' => 'Serah Terima Antar-Tim', 'group' => 'LAUNDRY', 'modulAny' => ['laundry-ikhwan', 'laundry-akhwat']],
         ['url' => '/laundry/serahkan', 'label' => 'Serahkan Cucian (tap kartu)', 'group' => 'LAUNDRY', 'modulAny' => ['laundry-ikhwan', 'laundry-akhwat'], 'tahapLaundry' => 'penyerahan'],
         ['url' => '/laundry/riwayat', 'label' => 'Riwayat Laundry', 'group' => 'LAUNDRY', 'modulAny' => ['laundry-ikhwan', 'laundry-akhwat']],
         ['url' => '/laundry/tagihan', 'label' => 'Kuota & Tagihan', 'group' => 'LAUNDRY', 'modul' => 'laundry-tagihan'],

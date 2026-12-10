@@ -39,14 +39,8 @@ class LaundryController extends Controller
             ->when($cari !== '', fn ($w) => $w->where(fn ($x) => $x->where('nomor', 'ilike', "%{$cari}%")
                 ->orWhereHas('santri', fn ($s) => $s->where('nama', 'ilike', "%{$cari}%")->orWhere('nis', 'ilike', "%{$cari}%"))))
             ->orderBy('diterima_pada')->get();
-        // Serah terima antar-tim (30 Nov 2026): kantong yang masih menunggu diterima, dan yang sudah sampai di tim
-        // pemeriksaan (kolom Diterima) / tim penyerahan (kolom Selesai).
-        $st = new \App\Services\Modules\SerahTerimaLaundryService;
 
         return view('laundry.index', [
-            'tertahan' => $st->tertahan($q->pluck('id')->all()),
-            'sudahSampai' => array_flip([...$st->sudahDiterima('ke_pemeriksaan', $q->where('status', 'diterima')->pluck('id')->all()),
-                ...$st->sudahDiterima('ke_penyerahan', $q->where('status', 'selesai')->pluck('id')->all())]),
             'cari' => $cari, 'bagian' => $bagian, 'labelBagian' => BagianLaundry::BAGIAN[$bagian]['label'],
             'kolom' => collect(Laundry::BERJALAN)->mapWithKeys(fn ($s) => [$s => $q->where('status', $s)->values()]),
             'diserahkanHariIni' => Laundry::where('status', 'diserahkan')->whereDate('diserahkan_pada', today())
@@ -125,10 +119,7 @@ class LaundryController extends Controller
         return $this->maju($request, ['diperiksa', 'diproses']);
     }
 
-    /**
-     * Papan, tim PENYERAHAN (9 Des 2026): Selesai → Siap Diambil untuk kantong yang sampai di bagian penyerahan tanpa dokumen
-     * serah terima. Kantong yang masih menunggu di serah terima harus dikonfirmasi lewat dokumennya (ditolak di service).
-     */
+    /** Papan, tim PENYERAHAN (9 Des 2026): Selesai → Siap Diambil — pakaian bersih sudah di meja penyerahan (satu-satunya jalan ke Siap Diambil). */
     public function siapkan(Request $request): RedirectResponse
     {
         return $this->maju($request, ['selesai']);
@@ -219,6 +210,7 @@ class LaundryController extends Controller
             'petugas' => \App\Models\User::whereIn('id_pengguna', array_filter(array_map(fn ($s) => $laundry->{"{$s}_oleh"}, [...array_keys(Laundry::LANGKAH), 'dibatalkan'])))
                 ->pluck('nama', 'id_pengguna'),
             // 1 Des 2026 (permintaan user): siapa menyerahkan/menerima antar-tim & siapa mengubah data, tampil di detail kantong.
+            // Serah terima antar-tim dihapus 10 Des 2026 — dokumen lama tetap tampil sebagai catatan.
             'serahTerima' => \App\Models\SerahTerimaLaundryDetail::with(['serahTerima.pembuat', 'serahTerima.pemutus'])
                 ->where('id_laundry', $laundry->id)->orderBy('id')->get()->filter(fn ($d) => $d->serahTerima),
             'riwayatUbah' => \App\Models\ActivityLog::with('user')->where('aksi', 'ubah_laundry')->where('ref_jenis', 'Laundry')

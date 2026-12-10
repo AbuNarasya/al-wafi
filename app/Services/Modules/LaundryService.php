@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
  *   terima    — santri tap kartu (atau dicari manual), petugas MENIMBANG saja → `diterima` (paket 1, 3 Nov 2026)
  *   periksa   — meja pemeriksaan: timbang ulang + jenis & jumlah pakaian (WAJIB) → `diperiksa`; berat ulang yang dihitung kuota
  *   majukan   — papan proses: `diperiksa` → `diproses` → `selesai` (sudah dipacking), satu-satu atau sekaligus banyak;
- *               tim penyerahan: `selesai` → `siap` (Siap Diambil, 9 Des 2026 — atau otomatis lewat konfirmasi serah terima)
+ *               tim penyerahan: `selesai` → `siap` (Siap Diambil, 9 Des 2026 — satu-satunya jalan sejak serah terima dihapus 10 Des)
  *   serahkan  — HANYA kantong `siap` (wajib dimajukan dulu, keputusan user 9 Des 2026); santri tap kartu lagi, pakaian dicocokkan satu per satu → `diserahkan`; kurang = ditandai + catatan wajib
  *   batalkan  — selama masih `diterima` / `diperiksa` (salah catat)
  *   ubah      — berat, daftar pakaian & catatan sampai diserahkan; alasan wajib, tercatat di jejak audit
@@ -79,12 +79,6 @@ class LaundryService
         return DB::transaction(function () use ($ids, $dari, $ke, $idPengguna) {
             $baris = Laundry::whereIn('id', $ids)->orderBy('id')->lockForUpdate()->get();
             $sah = $baris->where('status', $dari);
-            // Siap Diambil (9 Des 2026): kantong yang masih menunggu di serah terima Tim Proses → Tim Penyerahan dikonfirmasi
-            // lewat dokumennya — majukan langsung akan meninggalkan dokumen itu menggantung.
-            if ($ke === 'siap' && ($tunggu = (new SerahTerimaLaundryService)->tertahan($sah->pluck('id')->all())) !== []) {
-                throw new AppException(422, 'Kantong '.$sah->whereIn('id', array_keys($tunggu))->pluck('nomor')->join(', ')
-                    .' masih menunggu di serah terima '.implode(', ', array_unique($tunggu)).' — konfirmasi lewat menu Serah Terima.');
-            }
             if ($sah->isNotEmpty()) {
                 Laundry::whereIn('id', $sah->pluck('id'))->update(['status' => $ke, "{$ke}_pada" => now(), "{$ke}_oleh" => $idPengguna]);
                 if ($ke === 'siap') {
@@ -94,24 +88,6 @@ class LaundryService
 
             return ['dimajukan' => $sah->count(), 'dilewati' => count($ids) - $sah->count()];
         });
-    }
-
-    /**
-     * Kantong `selesai` yang SAMPAI di bagian penyerahan → `siap` (Siap Diambil, 9 Des 2026) — dipanggil saat tim penyerahan
-     * mengonfirmasi serah terima dari tim proses. Kantong yang statusnya bukan `selesai` dibiarkan.
-     *
-     * @param  list<int>  $ids
-     * @return list<int> id yang benar-benar menjadi `siap`
-     */
-    public function jadikanSiap(array $ids, int $idPengguna): array
-    {
-        $sah = Laundry::whereIn('id', $ids)->where('status', 'selesai')->lockForUpdate()->pluck('id')->all();
-        if ($sah !== []) {
-            Laundry::whereIn('id', $sah)->update(['status' => 'siap', 'siap_pada' => now(), 'siap_oleh' => $idPengguna]);
-            $this->kabariSiap($sah);
-        }
-
-        return $sah;
     }
 
     /**

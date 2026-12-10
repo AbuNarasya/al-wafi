@@ -29,8 +29,6 @@
             @if ($bolehTahap('pemeriksaan'))
                 <a href="{{ route('laundry.pemeriksaan') }}" class="rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white">Pemeriksaan</a>
             @endif
-            <a href="{{ route('laundry.serah_terima.index') }}" class="rounded-lg bg-amber-500 px-4 py-2 text-sm font-semibold text-white">Serah Terima
-                @if (count($tertahan))<span class="ms-1 rounded-full bg-white/90 px-1.5 text-xs text-amber-800">{{ count(array_unique($tertahan)) }}</span>@endif</a>
             @if ($bolehTahap('penyerahan'))
                 <a href="{{ route('laundry.serahkan') }}" class="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white">Serahkan cucian</a>
             @endif
@@ -76,29 +74,22 @@
     <div class="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-5" :class="modeCetak ? 'pb-20' : ''">
         @foreach ($kolom as $status => $daftar)
             @php
-                // Kolom Diterima digerakkan tahap Penerimaan; Diperiksa, Diproses, Selesai oleh tahap Proses (1 Des 2026).
-                $bolehUbah = $bolehTahap(\App\Support\TahapLaundry::KOLOM[$status] ?? 'proses');
-                // Serah terima antar-tim (koreksi user 30 Nov 2026): Diterima → tim pemeriksaan, Selesai → tim penyerahan ke santri.
-                // Hanya mencatat — tidak mengunci Periksa maupun penyerahan. Diperiksa → Diproses → Selesai tetap langsung.
-                $arah = ['diterima' => 'ke_pemeriksaan', 'selesai' => 'ke_penyerahan'][$status] ?? null;
-                // Siap Diambil (9 Des 2026): tim PENYERAHAN memajukan Selesai → Siap Diambil untuk kantong yang sampai tanpa
-                // dokumen serah terima; kantong yang serah terimanya dikonfirmasi otomatis menjadi Siap Diambil.
+                // Diperiksa → Diproses → Selesai oleh tahap Proses (1 Des 2026). Selesai → Siap Diambil HANYA tim Penyerahan
+                // (9 Des 2026; satu-satunya jalan sejak serah terima antar-tim dihapus 10 Des 2026 — keputusan user).
+                $bolehProses = in_array($status, ['diperiksa', 'diproses'], true) && $bolehTahap('proses');
                 $bolehSiapkan = $status === 'selesai' && $bolehTahap('penyerahan');
-                $bisaMaju = ($bolehUbah && ($arah !== null || (isset(\App\Models\Laundry::MAJU[$status]) && $status !== 'selesai'))) || $bolehSiapkan;
-                $keSerahTerima = $arah !== null && $bolehUbah;
-                $bisaPilih = fn ($l) => ! isset($tertahan[$l->id]) && ! isset($sudahSampai[$l->id]);
-                $dapatDipilih = $daftar->filter($bisaPilih);
+                $bisaMaju = $bolehProses || $bolehSiapkan;
+                $dapatDipilih = $daftar;
                 // Teks pencarian per kartu (1 Des 2026): nama, NIS, kelas, nomor kantong.
                 $teksCari = fn ($l) => mb_strtolower(trim($l->santri?->nama.' '.$l->santri?->nis.' '.$l->santri?->kelas?->nama.' '.$l->nomor));
             @endphp
             {{-- Tanpa dialog konfirmasi: dipakai puluhan kali sehari, dan langkahnya ringan (tak menyentuh uang). --}}
-            <form method="POST" action="{{ $keSerahTerima ? route('laundry.serah_terima.store') : ($bolehSiapkan ? route('laundry.siapkan') : route('laundry.majukan')) }}" data-no-confirm class="flex flex-col rounded-xl border border-gray-200 bg-gray-50 shadow-sm"
+            <form method="POST" action="{{ $bolehSiapkan ? route('laundry.siapkan') : route('laundry.majukan') }}" data-no-confirm class="flex flex-col rounded-xl border border-gray-200 bg-gray-50 shadow-sm"
                   {{-- Kotak cari per kolom (1 Des 2026, permintaan user): menyaring kartu di kolom ini saja; "semua" mencentang yang tampil. --}}
                   x-data="{ pilih: [], q: '', semua: @js($dapatDipilih->map(fn ($l) => ['id' => $l->id, 'cari' => $teksCari($l)])->values()->all()),
                             cocok(t) { const s = this.q.trim().toLowerCase(); return ! s || t.includes(s); },
                             get tampil() { return this.semua.filter(k => this.cocok(k.cari)).map(k => k.id); } }">
                 @csrf
-                @if ($arah)<input type="hidden" name="arah" value="{{ $arah }}">@endif
                 <input type="hidden" name="dari" value="{{ $status }}">
                 <div class="flex items-center justify-between border-b border-gray-200 px-4 py-3">
                     <p class="font-semibold text-gray-900">{{ \App\Models\Laundry::LABEL[$status] }} <span class="ms-1 rounded-full bg-white px-2 text-xs text-gray-600 ring-1 ring-gray-200">{{ $daftar->count() }}</span></p>
@@ -121,7 +112,7 @@
                                 {{-- Centang CETAK (mode pilih) menggantikan centang memajukan selama mode itu — tanpa `name`, tak ikut terkirim. --}}
                                 <input type="checkbox" x-show="modeCetak" x-cloak :value="{{ $l->id }}" x-model.number="cetak" aria-label="Pilih untuk cetak label"
                                        class="mt-0.5 h-5 w-5 rounded border-emerald-500 text-emerald-600">
-                                @if ($bisaMaju)<input type="checkbox" name="id[]" value="{{ $l->id }}" x-model.number="pilih" x-show="! modeCetak" @disabled(! $bisaPilih($l)) class="mt-0.5 rounded border-gray-300 disabled:opacity-30">@endif
+                                @if ($bisaMaju)<input type="checkbox" name="id[]" value="{{ $l->id }}" x-model.number="pilih" x-show="! modeCetak" class="mt-0.5 rounded border-gray-300 disabled:opacity-30">@endif
                                 {{-- Papan 5 kolom (9 Des 2026): kartu sempit — nama utuh (boleh beberapa baris), berat & pcs pindah ke baris sendiri. --}}
                                 <a href="{{ route('laundry.show', $l->id) }}" class="min-w-0 flex-1 hover:underline">
                                     <p class="break-words font-medium leading-snug text-gray-900">{{ $l->santri?->nama }}</p>
@@ -129,13 +120,6 @@
                                     <p class="text-xs font-medium text-gray-600">{{ $l->berat }} kg · {{ $l->jumlahPotong() }} pcs</p>
                                 </a>
                             </div>
-                            @if (isset($tertahan[$l->id]))
-                                <p class="mt-1 text-[11px] font-medium text-amber-700">menunggu diterima · {{ $tertahan[$l->id] }}</p>
-                            @elseif ($arah)
-                                @php $sampai = isset($sudahSampai[$l->id]); @endphp
-                                <p class="mt-1 text-[11px] font-medium {{ $sampai ? 'text-emerald-700' : 'text-gray-400' }}">
-                                    {{ $sampai ? 'sudah di '.\App\Models\SerahTerimaLaundry::ARAH[$arah]['tujuan'] : ($status === 'diterima' ? 'masih di tim penerima' : 'masih di tim proses') }}</p>
-                            @endif
                             @php $cetakLabel = $l->statusCetakLabel(); @endphp
                             <p @class(['mt-1 text-[11px] font-medium', 'text-gray-400' => $cetakLabel === 'belum', 'text-amber-700' => $cetakLabel === 'usang', 'text-emerald-700' => $cetakLabel === 'sudah'])>
                                 {{ match ($cetakLabel) { 'belum' => 'Label belum dicetak', 'usang' => 'Label perlu dicetak ulang (sesudah diperiksa)',
@@ -153,12 +137,12 @@
                 </div>
                 @if ($bisaMaju && $dapatDipilih->isNotEmpty())
                     <div class="space-y-2 border-t border-gray-200 p-3">
-                        @if ($keSerahTerima || ($bolehUbah && ! $arah && $status !== 'selesai'))
+                        @if ($bolehProses)
                             <button :disabled="pilih.length === 0" class="w-full rounded-lg bg-brand px-3 py-2 text-sm font-semibold text-white disabled:opacity-40">
-                                <span x-text="pilih.length"></span> kantong &rarr; {{ $arah ? 'serahkan ke '.\App\Models\SerahTerimaLaundry::ARAH[$arah]['tujuan'] : \App\Models\Laundry::LABEL[\App\Models\Laundry::MAJU[$status]] }}</button>
+                                <span x-text="pilih.length"></span> kantong &rarr; {{ \App\Models\Laundry::LABEL[\App\Models\Laundry::MAJU[$status]] }}</button>
                         @endif
                         @if ($bolehSiapkan)
-                            {{-- Tim penyerahan: kantong sudah ada di meja penyerahan (diantar tanpa dokumen serah terima). --}}
+                            {{-- Tim penyerahan: pakaian bersih sudah ada di meja penyerahan. --}}
                             <button formaction="{{ route('laundry.siapkan') }}" :disabled="pilih.length === 0" class="w-full rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white disabled:opacity-40">
                                 <span x-text="pilih.length"></span> kantong &rarr; Siap Diambil</button>
                         @endif

@@ -10,11 +10,12 @@ use App\Models\User;
  * Hak tahap MENYERTAI hak bagian (`laundry-ikhwan` / `laundry-akhwat`, lihat BagianLaundry) — petugas harus punya
  * keduanya. Contoh: pemeriksa akhwat = Laundry Akhwat + Laundry · Pemeriksaan. Cukup centang **Lihat** pada modul tahap.
  *
- *   penerimaan  → Terima cucian; menyerahkan kantong Diterima ke tim pemeriksaan
- *   pemeriksaan → meja Pemeriksaan; mengonfirmasi serah terima dari penerimaan
- *   proses      → Diperiksa → Diproses → Selesai; menyerahkan kantong Selesai ke tim penyerahan
- *   penyerahan  → Serahkan cucian ke santri; mengonfirmasi serah terima dari tim proses (kantong → Siap Diambil);
- *                 memajukan Selesai → Siap Diambil untuk kantong yang sampai tanpa dokumen (9 Des 2026)
+ *   penerimaan  → Terima cucian
+ *   pemeriksaan → meja Pemeriksaan
+ *   proses      → Diperiksa → Diproses → Selesai
+ *   penyerahan  → Selesai → Siap Diambil (pakaian sudah di meja penyerahan, 9 Des 2026); Serahkan cucian ke santri
+ *
+ * Serah terima antar-tim (dokumen STL, 30 Nov 2026) DIHAPUS 10 Des 2026 — dilakukan manual di lapangan.
  *
  * Ubah data & batalkan kantong TIDAK ikut tahap — tetap hak bagian (Ubah / Hapus), lazimnya koordinator.
  * Migrasi 000127 memberi pemegang hak laundry lama tahap yang setara dengan hak mereka sebelumnya.
@@ -28,13 +29,7 @@ final class TahapLaundry
         'penyerahan' => ['modul' => 'laundry-tahap-penyerahan', 'label' => 'Penyerahan'],
     ];
 
-    /** Serah terima antar-tim: arah → [tahap penyerah, tahap penerima]. */
-    public const ARAH = [
-        'ke_pemeriksaan' => ['penyerah' => 'penerimaan', 'penerima' => 'pemeriksaan'],
-        'ke_penyerahan' => ['penyerah' => 'proses', 'penerima' => 'penyerahan'],
-    ];
-
-    /** Kolom papan → tahap yang boleh memajukan / menyerahkan kantong dari kolom itu. */
+    /** Kolom papan → tahap yang boleh memajukan kantong dari kolom itu (Selesai → Siap Diambil: tahap penyerahan, lihat papan). */
     public const KOLOM = ['diterima' => 'penerimaan', 'diperiksa' => 'proses', 'diproses' => 'proses', 'selesai' => 'proses', 'siap' => 'penyerahan'];
 
     /** Hak BAGIAN yang menyertai tiap tahap (seperti sebelum ada hak tahap): penerimaan = Buat, lainnya = Ubah. */
@@ -62,11 +57,5 @@ final class TahapLaundry
     public static function pesanTolak(string $tahap): string
     {
         return 'Tahap '.self::TAHAP[$tahap]['label'].' bukan tugas Anda — butuh hak "Laundry · Tahap '.self::TAHAP[$tahap]['label'].'".';
-    }
-
-    /** @return list<string> arah serah terima yang boleh DIKONFIRMASI pengguna ini */
-    public static function arahBolehTerima(?User $user = null): array
-    {
-        return array_keys(array_filter(self::ARAH, fn ($a) => self::boleh($a['penerima'], $user)));
     }
 }

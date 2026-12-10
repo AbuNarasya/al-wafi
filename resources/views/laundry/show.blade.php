@@ -75,11 +75,11 @@
                     @endif
                 </ol>
                 @if ($serahTerima->isNotEmpty())
-                    <p class="mt-3 border-t border-gray-100 pt-2 text-xs font-semibold text-gray-700">Serah terima antar-tim</p>
+                    <p class="mt-3 border-t border-gray-100 pt-2 text-xs font-semibold text-gray-700">Serah terima antar-tim <span class="font-normal text-gray-400">(catatan lama — fitur dihapus 10 Des 2026)</span></p>
                     <ul class="mt-1 space-y-1.5 text-xs">
                         @foreach ($serahTerima as $d)
                             @php $st = $d->serahTerima; @endphp
-                            <li><a href="{{ route('laundry.serah_terima.show', $st->id) }}" class="font-mono text-brand hover:underline">{{ $st->nomor }}</a>
+                            <li><span class="font-mono text-gray-700">{{ $st->nomor }}</span>
                                 · {{ $st->labelArah() }}<br>
                                 <span class="text-gray-500">Diserahkan {{ $st->pembuat?->nama ?? '—' }} · {{ $st->dibuat_pada?->timezone('Asia/Jakarta')->format('d/m/Y H:i') }}</span><br>
                                 @if ($st->status === 'dibatalkan')

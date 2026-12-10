@@ -36,7 +36,7 @@
             <p class="mt-3 rounded-lg bg-gray-50 px-3 py-2 text-sm text-gray-600">Belum bisa diambil:
                 @foreach ($belum as $b){{ $b->nomor }} ({{ $b->status === 'selesai' ? 'Selesai — belum sampai di bagian penyerahan' : $b->labelStatus() }})@if (! $loop->last), @endif @endforeach</p>
             @if ($belum->contains('status', 'selesai'))
-                <p class="mt-1 text-xs text-gray-500">Kantong Selesai yang sudah ada di meja penyerahan: majukan ke <b>Siap Diambil</b> dari kolom Selesai di Papan Laundry, atau konfirmasi serah terimanya.</p>
+                <p class="mt-1 text-xs text-gray-500">Kantong Selesai yang sudah ada di meja penyerahan: majukan ke <b>Siap Diambil</b> dari kolom Selesai di Papan Laundry (tim penyerahan).</p>
             @endif
         @endif
 

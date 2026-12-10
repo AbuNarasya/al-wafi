@@ -6,7 +6,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-/** Dokumen serah terima kantong laundry antar-tim — lihat App\Services\Modules\SerahTerimaLaundryService. */
+/** Dokumen serah terima kantong laundry antar-tim (30 Nov – 10 Des 2026). Fiturnya DIHAPUS 10 Des 2026 (dilakukan manual);
+ * model ini tinggal untuk menampilkan dokumen lama di detail kantong. */
 class SerahTerimaLaundry extends Model
 {
     protected $table = 'laundry_serah_terima';

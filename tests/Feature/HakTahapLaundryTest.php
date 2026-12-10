@@ -62,9 +62,9 @@ class HakTahapLaundryTest extends TestCase
         $this->actingAs($terima)->get(route('laundry.periksa', $l->id))->assertForbidden();
         $this->actingAs($terima)->post(route('laundry.majukan'), ['dari' => 'diperiksa', 'id' => [$l->id]])->assertForbidden();
         $this->actingAs($terima)->get(route('laundry.serahkan'))->assertForbidden();
-        // Papan: tombol Terima & tombol serahkan ke tim pemeriksaan ada, tombol tahap lain tidak (termasuk menu samping).
+        // Papan: tombol Terima ada, tombol tahap lain tidak (termasuk menu samping). Serah terima antar-tim dihapus 10 Des 2026.
         $this->actingAs($terima)->get(route('laundry.papan', 'ikhwan'))->assertOk()
-            ->assertSee(route('laundry.terima'))->assertSee('serahkan ke tim pemeriksaan')
+            ->assertSee(route('laundry.terima'))->assertDontSee('serahkan ke tim pemeriksaan')
             ->assertDontSee(route('laundry.pemeriksaan'))->assertDontSee(route('laundry.serahkan'))->assertDontSee('Periksa &rarr;', false);
 
         // Menu samping: SATU "Papan Laundry" (1 Des 2026) → papan bagian yang berhak.
@@ -72,23 +72,14 @@ class HakTahapLaundryTest extends TestCase
         $this->actingAs($terima)->get(route('laundry.papan', 'ikhwan'))->assertSee('Papan Laundry')
             ->assertDontSee('Papan Laundry Akhwat')->assertDontSee(route('laundry.papan', 'akhwat'));
 
-        // Pemeriksaan: tak bisa menerima cucian, bisa memeriksa; tak bisa menyerahkan ke tim pemeriksaan.
+        // Pemeriksaan: tak bisa menerima cucian, bisa memeriksa.
         $this->actingAs($periksa)->get(route('laundry.terima'))->assertForbidden();
         $this->actingAs($periksa)->get(route('laundry.pemeriksaan'))->assertOk();
         $this->actingAs($periksa)->get(route('laundry.periksa', $l->id))->assertOk();
-        $this->actingAs($periksa)->post(route('laundry.serah_terima.store'), ['arah' => 'ke_pemeriksaan', 'id' => [$l->id]])
-            ->assertSessionHas('error', fn ($m) => str_contains($m, 'Tahap Penerimaan bukan tugas Anda'));
-
-        // Serah terima ke tim pemeriksaan: hanya pemegang tahap Pemeriksaan yang melihatnya di Persetujuan Saya & bisa mengonfirmasi.
-        $this->actingAs($terima)->post(route('laundry.serah_terima.store'), ['arah' => 'ke_pemeriksaan', 'id' => [$l->id]])->assertSessionHas('status');
-        $st = \App\Models\SerahTerimaLaundry::sole();
-        $hitung = fn (User $u) => collect(TugasPersetujuan::sumber($u))->firstWhere(2, 'serah terima laundry menunggu diterima')[1] ?? 0;
-        $proses = $this->petugas('proses', ['proses']);
-        $this->assertSame([0, 1, 0], [$hitung($terima), $hitung($periksa), $hitung($proses)]);
-        $this->actingAs($proses)->get(route('laundry.serah_terima.show', $st->id))->assertOk()->assertDontSee('Terima <span', false);
-        $this->actingAs($proses)->post(route('laundry.serah_terima.terima', $st->id), ['id' => [$l->id]])
-            ->assertSessionHas('error', fn ($m) => str_contains($m, 'Tahap Pemeriksaan bukan tugas Anda'));
-        $this->actingAs($periksa)->post(route('laundry.serah_terima.terima', $st->id), ['id' => [$l->id]])->assertSessionHas('status');
+        // Tak ada lagi antrean "serah terima menunggu diterima" di Persetujuan Saya.
+        foreach ([$terima, $periksa] as $u) {
+            $this->assertNull(collect(TugasPersetujuan::sumber($u))->firstWhere(2, 'serah terima laundry menunggu diterima'));
+        }
     }
 
     public function test_migrasi_memberi_tahap_setara_hak_lama(): void
