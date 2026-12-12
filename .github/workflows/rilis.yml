@@ -1,7 +1,8 @@
 # RILIS dari mana saja (tablet/HP/PC) — GitHub → Actions → "Rilis" → Run workflow.
 #
-#   tujuan = uji       → cadangkan DB erp_dev, lalu `ke-vps.sh erp_dev` (cabang dev-coba apa adanya).
-#                        Tanpa persetujuan. Dipakai untuk menguji alur ini.
+#   tujuan = dev       → "commit" tanpa dev.erp Hostinger: cabang kerja DITIMPAKAN PAKSA ke dev-coba (seperti
+#                        ke-dev.sh) → cadangkan DB wafimart_dev & erp_dev → ke-vps.sh wafimart_dev → ke-vps.sh erp_dev.
+#                        Tanpa persetujuan. dev.erp (Hostinger) TIDAK ikut — tetap lewat `bash deploy/ke-dev.sh` dari PC.
 #   tujuan = produksi  → menunggu persetujuan (Environment "produksi", required reviewer), lalu sama
 #                        persis dengan "rilis" di CLAUDE.md: cadangkan DB erp → majukan main ke cabang kerja
 #                        (maju lurus, tak pernah dipaksa) → ke-vps.sh erp main → ke-vps.sh wafimart main.
@@ -17,12 +18,12 @@ on:
   workflow_dispatch:
     inputs:
       tujuan:
-        description: "uji = erp_dev (uji.erp) · produksi = erp + Wafi Mart sungguhan"
+        description: "dev = Wafi Mart dev + uji.erp · produksi = erp + Wafi Mart sungguhan"
         type: choice
-        options: [uji, produksi]
-        default: uji
+        options: [dev, produksi]
+        default: dev
       cabang:
-        description: "Cabang kerja yang dirilis (hanya untuk produksi)"
+        description: "Cabang kerja yang dikirim"
         type: string
         default: fitur/portal-wali
 
@@ -40,9 +41,9 @@ jobs:
     if: github.actor == github.repository_owner
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    environment: ${{ inputs.tujuan == 'produksi' && 'produksi' || 'uji' }}
+    environment: ${{ inputs.tujuan == 'produksi' && 'produksi' || 'dev' }}
     permissions:
-      contents: write   # untuk memajukan main (produksi)
+      contents: write   # untuk menimpa dev-coba (dev) / memajukan main (produksi)
     steps:
       - uses: actions/checkout@v4
         with:
@@ -75,12 +76,28 @@ jobs:
           chmod 600 ~/.ssh/alwafi_ed25519
           printf '%s\n' "$HOST_DIKENAL" > ~/.ssh/known_hosts
 
-      # ── uji ──────────────────────────────────────────────────────────────
+      # ── dev ──────────────────────────────────────────────────────────────
+      - name: Timpakan cabang ke dev-coba
+        if: inputs.tujuan == 'dev'
+        env:
+          CABANG: ${{ inputs.cabang }}
+        run: |
+          git rev-parse --verify --quiet "refs/remotes/origin/$CABANG" > /dev/null \
+            || { echo "::error::Cabang $CABANG tidak ada di GitHub."; exit 1; }
+          SHA="$(git rev-parse "origin/$CABANG")"
+          echo "dev-coba: $(git rev-parse --short origin/dev-coba) → $(git log -1 --format='%h %s' "$SHA" | cut -c1-100)"
+          git push --force origin "$SHA:refs/heads/dev-coba"
+      - name: Cadangkan DB wafimart_dev
+        if: inputs.tujuan == 'dev'
+        run: bash deploy/cadangan-rilis-vps.sh wafimart_dev
+      - name: Kirim ke Wafi Mart dev
+        if: inputs.tujuan == 'dev'
+        run: bash deploy/ke-vps.sh wafimart_dev
       - name: Cadangkan DB erp_dev
-        if: inputs.tujuan == 'uji'
+        if: inputs.tujuan == 'dev'
         run: bash deploy/cadangan-rilis-vps.sh erp_dev
       - name: Kirim ke erp_dev (uji.erp)
-        if: inputs.tujuan == 'uji'
+        if: inputs.tujuan == 'dev'
         run: bash deploy/ke-vps.sh erp_dev
 
       # ── produksi ─────────────────────────────────────────────────────────
