@@ -1,0 +1,68 @@
+# KIRIM KE DEV dari mana saja (tablet/HP/PC) — GitHub → Actions → "Kirim ke Dev" → Run workflow.
+#
+# "Commit" di CLAUDE.md tanpa dev.erp Hostinger, tanpa persetujuan: cabang kerja DITIMPAKAN PAKSA ke
+# dev-coba (seperti ke-dev.sh) → cadangkan DB wafimart_dev → ke-vps.sh wafimart_dev → cadangkan DB
+# erp_dev → ke-vps.sh erp_dev. dev.erp (Hostinger) TIDAK ikut — tetap `bash deploy/ke-dev.sh` dari PC.
+# Rilis produksi ada di rilis.yml ("Rilis Produksi"). Rahasia SSH sama — lihat keterangan di rilis.yml.
+name: Kirim ke Dev
+
+on:
+  workflow_dispatch:
+    inputs:
+      cabang:
+        description: "Cabang kerja yang dikirim ke Wafi Mart dev + uji.erp"
+        type: string
+        default: fitur/portal-wali
+
+# Satu kiriman ke VPS pada satu waktu (sama dengan rilis.yml); yang belakangan menunggu.
+concurrency:
+  group: rilis-vps
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  dev:
+    name: Kirim ke dev
+    if: github.actor == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: dev
+    permissions:
+      contents: write   # untuk menimpa dev-coba
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Siapkan kunci SSH
+        env:
+          KUNCI_SSH: ${{ secrets.VPS_SSH_KEY }}
+          HOST_DIKENAL: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          [ -n "$KUNCI_SSH" ] && [ -n "$HOST_DIKENAL" ] \
+            || { echo "::error::Secret VPS_SSH_KEY / VPS_KNOWN_HOSTS belum diisi."; exit 1; }
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$KUNCI_SSH" > ~/.ssh/alwafi_ed25519
+          chmod 600 ~/.ssh/alwafi_ed25519
+          printf '%s\n' "$HOST_DIKENAL" > ~/.ssh/known_hosts
+
+      - name: Timpakan cabang ke dev-coba
+        env:
+          CABANG: ${{ inputs.cabang }}
+        run: |
+          git rev-parse --verify --quiet "refs/remotes/origin/$CABANG" > /dev/null \
+            || { echo "::error::Cabang $CABANG tidak ada di GitHub."; exit 1; }
+          SHA="$(git rev-parse "origin/$CABANG")"
+          echo "dev-coba: $(git rev-parse --short origin/dev-coba) → $(git log -1 --format='%h %s' "$SHA" | cut -c1-100)"
+          git push --force origin "$SHA:refs/heads/dev-coba"
+
+      - name: Cadangkan DB wafimart_dev
+        run: bash deploy/cadangan-rilis-vps.sh wafimart_dev
+      - name: Kirim ke Wafi Mart dev
+        run: bash deploy/ke-vps.sh wafimart_dev
+      - name: Cadangkan DB erp_dev
+        run: bash deploy/cadangan-rilis-vps.sh erp_dev
+      - name: Kirim ke erp_dev (uji.erp)
+        run: bash deploy/ke-vps.sh erp_dev

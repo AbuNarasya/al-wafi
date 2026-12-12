@@ -1,33 +1,25 @@
-# RILIS dari mana saja (tablet/HP/PC) — GitHub → Actions → "Rilis" → Run workflow.
+# RILIS PRODUKSI dari mana saja (tablet/HP/PC) — GitHub → Actions → "Rilis Produksi" → Run workflow.
 #
-#   tujuan = dev       → "commit" tanpa dev.erp Hostinger: cabang kerja DITIMPAKAN PAKSA ke dev-coba (seperti
-#                        ke-dev.sh) → cadangkan DB wafimart_dev & erp_dev → ke-vps.sh wafimart_dev → ke-vps.sh erp_dev.
-#                        Tanpa persetujuan. dev.erp (Hostinger) TIDAK ikut — tetap lewat `bash deploy/ke-dev.sh` dari PC.
-#   tujuan = produksi  → menunggu persetujuan (Environment "produksi", required reviewer), lalu sama
-#                        persis dengan "rilis" di CLAUDE.md: cadangkan DB erp → majukan main ke cabang kerja
-#                        (maju lurus, tak pernah dipaksa) → ke-vps.sh erp main → ke-vps.sh wafimart main.
+# Menunggu persetujuan (Environment "produksi", required reviewer), lalu sama persis dengan "rilis" di
+# CLAUDE.md: cadangkan DB erp → majukan main ke cabang kerja (maju lurus, tak pernah dipaksa) →
+# ke-vps.sh erp main → ke-vps.sh wafimart main. Kiriman ke dev ada di kirim-dev.yml ("Kirim ke Dev").
 #
 # Rahasia (Settings → Secrets and variables → Actions):
 #   VPS_SSH_KEY      kunci privat KHUSUS Actions (bukan alwafi_ed25519 milik PC), terdaftar di
 #                    ~deploy/.ssh/authorized_keys VPS — cabut di sana bila perlu.
 #   VPS_KNOWN_HOSTS  baris known_hosts untuk 31.97.108.145, supaya server palsu ditolak.
 # Repo ini PUBLIK: log Actions bisa dibaca siapa pun (rahasia tetap disensor otomatis).
-name: Rilis
+name: Rilis Produksi
 
 on:
   workflow_dispatch:
     inputs:
-      tujuan:
-        description: "dev = Wafi Mart dev + uji.erp · produksi = erp + Wafi Mart sungguhan"
-        type: choice
-        options: [dev, produksi]
-        default: dev
       cabang:
-        description: "Cabang kerja yang dikirim"
+        description: "Cabang kerja yang dirilis ke produksi (erp + Wafi Mart sungguhan)"
         type: string
         default: fitur/portal-wali
 
-# Satu rilis pada satu waktu; yang datang belakangan menunggu, tak membatalkan yang sedang jalan.
+# Satu kiriman ke VPS pada satu waktu (sama dengan kirim-dev.yml); yang belakangan menunggu.
 concurrency:
   group: rilis-vps
   cancel-in-progress: false
@@ -37,20 +29,19 @@ permissions:
 
 jobs:
   rilis:
-    name: Rilis ke ${{ inputs.tujuan }}
+    name: Rilis produksi
     if: github.actor == github.repository_owner
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    environment: ${{ inputs.tujuan == 'produksi' && 'produksi' || 'dev' }}
+    environment: produksi
     permissions:
-      contents: write   # untuk menimpa dev-coba (dev) / memajukan main (produksi)
+      contents: write   # untuk memajukan main
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
       - name: Periksa cabang bisa maju lurus ke main
-        if: inputs.tujuan == 'produksi'
         env:
           CABANG: ${{ inputs.cabang }}
         run: |
@@ -76,40 +67,11 @@ jobs:
           chmod 600 ~/.ssh/alwafi_ed25519
           printf '%s\n' "$HOST_DIKENAL" > ~/.ssh/known_hosts
 
-      # ── dev ──────────────────────────────────────────────────────────────
-      - name: Timpakan cabang ke dev-coba
-        if: inputs.tujuan == 'dev'
-        env:
-          CABANG: ${{ inputs.cabang }}
-        run: |
-          git rev-parse --verify --quiet "refs/remotes/origin/$CABANG" > /dev/null \
-            || { echo "::error::Cabang $CABANG tidak ada di GitHub."; exit 1; }
-          SHA="$(git rev-parse "origin/$CABANG")"
-          echo "dev-coba: $(git rev-parse --short origin/dev-coba) → $(git log -1 --format='%h %s' "$SHA" | cut -c1-100)"
-          git push --force origin "$SHA:refs/heads/dev-coba"
-      - name: Cadangkan DB wafimart_dev
-        if: inputs.tujuan == 'dev'
-        run: bash deploy/cadangan-rilis-vps.sh wafimart_dev
-      - name: Kirim ke Wafi Mart dev
-        if: inputs.tujuan == 'dev'
-        run: bash deploy/ke-vps.sh wafimart_dev
-      - name: Cadangkan DB erp_dev
-        if: inputs.tujuan == 'dev'
-        run: bash deploy/cadangan-rilis-vps.sh erp_dev
-      - name: Kirim ke erp_dev (uji.erp)
-        if: inputs.tujuan == 'dev'
-        run: bash deploy/ke-vps.sh erp_dev
-
-      # ── produksi ─────────────────────────────────────────────────────────
       - name: Cadangkan DB erp produksi
-        if: inputs.tujuan == 'produksi'
         run: bash deploy/cadangan-rilis-vps.sh erp
       - name: Majukan main (maju lurus)
-        if: inputs.tujuan == 'produksi'
         run: git push origin "$SHA:refs/heads/main"
       - name: Kirim ke ERP produksi
-        if: inputs.tujuan == 'produksi'
         run: bash deploy/ke-vps.sh erp main
       - name: Kirim ke Wafi Mart produksi
-        if: inputs.tujuan == 'produksi'
         run: bash deploy/ke-vps.sh wafimart main

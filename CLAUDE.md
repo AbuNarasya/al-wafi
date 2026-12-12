@@ -34,10 +34,10 @@ bash deploy/ke-vps.sh wafimart main             # Wafi Mart PRODUKSI — hanya s
 DAN `bash deploy/ke-vps.sh wafimart main`.** Sejak 20 Okt 2026 erp.al-wafi.sch.id (produksi) berjalan di VPS mengikuti
 cabang `main` dan TIDAK ikut "commit"; Wafi Mart produksi (wafimart.al-wafi.sch.id) ikut `main` sejak 22 Okt 2026.
 
-**Rilis lewat GitHub Actions (sejak 12 Des 2026, untuk rilis dari tablet):** `.github/workflows/rilis.yml`, dijalankan
-manual (Actions → Rilis → Run workflow). `tujuan=dev` → `cabang` ditimpakan paksa ke `dev-coba`, cadangkan DB, lalu
-`ke-vps.sh wafimart_dev` & `erp_dev` (dev.erp Hostinger TIDAK ikut — tetap `ke-dev.sh` dari PC); `tujuan=produksi` → menunggu
-persetujuan Environment `produksi`, lalu langkah "rilis" di atas persis (cadangan → main maju lurus ke `cabang` → erp main →
+**Kirim/rilis lewat GitHub Actions (sejak 12 Des 2026, untuk dari tablet), dijalankan manual dari tab Actions:**
+**"Kirim ke Dev"** (`.github/workflows/kirim-dev.yml`) → `cabang` ditimpakan paksa ke `dev-coba`, cadangkan DB, lalu
+`ke-vps.sh wafimart_dev` & `erp_dev` (dev.erp Hostinger TIDAK ikut — tetap `ke-dev.sh` dari PC). **"Rilis Produksi"**
+(`.github/workflows/rilis.yml`) → menunggu persetujuan Environment `produksi`, lalu langkah "rilis" di atas persis (cadangan → main maju lurus ke `cabang` → erp main →
 wafimart main). Memakai ulang `ke-vps.sh` & `deploy/cadangan-rilis-vps.sh` — ubah skripnya, kedua jalur ikut. Kunci SSH
 Actions = secret `VPS_SSH_KEY` (kunci terpisah dari `alwafi_ed25519`), `VPS_KNOWN_HOSTS`. Cadangan pra-rilis di
 `~deploy/cadangan-rilis/` (20 terakhir per instans). Repo publik → log Actions terbaca publik. Rilis dari PC tetap sah.
