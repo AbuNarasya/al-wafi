@@ -141,14 +141,15 @@
                     BAYAR KARTU  (F8)
                 </button>
                 @if ($qrisAktif || $pelangganTempo)
-                    <div class="grid grid-cols-2 gap-1.5">
+                    {{-- Flex + w-1/2: satu tombol saja (QRIS atau TEMPO) → di tengah; dua tombol → berdampingan. --}}
+                    <div class="flex justify-center gap-1.5">
                         @if ($qrisAktif)
                             <button type="button" @click="bukaQris()" :disabled="sibuk || !keranjang.length"
-                                    class="rounded-xl bg-violet-600 py-2 text-sm font-bold text-white shadow hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-40">QRIS</button>
+                                    class="w-1/2 rounded-xl bg-violet-600 py-2 text-sm font-bold text-white shadow hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-40">QRIS</button>
                         @endif
                         @if ($pelangganTempo)
                             <button type="button" @click="bukaTempo()" :disabled="sibuk || !keranjang.length"
-                                    class="rounded-xl bg-amber-600 py-2 text-sm font-bold text-white shadow hover:bg-amber-700 disabled:cursor-not-allowed disabled:opacity-40">TEMPO</button>
+                                    class="w-1/2 rounded-xl bg-amber-600 py-2 text-sm font-bold text-white shadow hover:bg-amber-700 disabled:cursor-not-allowed disabled:opacity-40">TEMPO</button>
                         @endif
                     </div>
                 @endif
@@ -205,14 +206,14 @@
                 <button type="button" @click="bayarBuka = false; bukaKartu()" :disabled="sibuk"
                         class="w-full rounded-xl bg-sky-600 py-3 text-base font-bold text-white hover:bg-sky-700">TAP KARTU — santri / karyawan  (F8)</button>
                 @if ($qrisAktif || $pelangganTempo)
-                    <div class="grid grid-cols-2 gap-2">
+                    <div class="flex justify-center gap-2">
                         @if ($qrisAktif)
                             <button type="button" @click="bayarBuka = false; bukaQris()" :disabled="sibuk"
-                                    class="rounded-xl bg-violet-600 py-3 text-base font-bold text-white hover:bg-violet-700">QRIS</button>
+                                    class="w-1/2 rounded-xl bg-violet-600 py-3 text-base font-bold text-white hover:bg-violet-700">QRIS</button>
                         @endif
                         @if ($pelangganTempo)
                             <button type="button" @click="bayarBuka = false; bukaTempo()" :disabled="sibuk"
-                                    class="rounded-xl bg-amber-600 py-3 text-base font-bold text-white hover:bg-amber-700">TEMPO</button>
+                                    class="w-1/2 rounded-xl bg-amber-600 py-3 text-base font-bold text-white hover:bg-amber-700">TEMPO</button>
                         @endif
                     </div>
                 @endif
