@@ -34,6 +34,13 @@ bash deploy/ke-vps.sh wafimart main             # Wafi Mart PRODUKSI — hanya s
 DAN `bash deploy/ke-vps.sh wafimart main`.** Sejak 20 Okt 2026 erp.al-wafi.sch.id (produksi) berjalan di VPS mengikuti
 cabang `main` dan TIDAK ikut "commit"; Wafi Mart produksi (wafimart.al-wafi.sch.id) ikut `main` sejak 22 Okt 2026.
 
+**Rilis lewat GitHub Actions (sejak 12 Des 2026, untuk rilis dari tablet):** `.github/workflows/rilis.yml`, dijalankan
+manual (Actions → Rilis → Run workflow). `tujuan=uji` → cadangkan DB + `ke-vps.sh erp_dev`; `tujuan=produksi` → menunggu
+persetujuan Environment `produksi`, lalu langkah "rilis" di atas persis (cadangan → main maju lurus ke `cabang` → erp main →
+wafimart main). Memakai ulang `ke-vps.sh` & `deploy/cadangan-rilis-vps.sh` — ubah skripnya, kedua jalur ikut. Kunci SSH
+Actions = secret `VPS_SSH_KEY` (kunci terpisah dari `alwafi_ed25519`), `VPS_KNOWN_HOSTS`. Cadangan pra-rilis di
+`~deploy/cadangan-rilis/` (20 terakhir per instans). Repo publik → log Actions terbaca publik. Rilis dari PC tetap sah.
+
 **"Commit" dari user = commit LALU `bash deploy/ke-dev.sh` LALU `bash deploy/ke-vps.sh wafimart_dev` LALU
 `bash deploy/ke-vps.sh erp_dev`** (keputusan 14 Okt 2026; Wafi Mart dev terpisah sejak 22 Okt 2026; erp_dev sejak 14 Nov 2026).
 **erp_dev (uji.erp.al-wafi.sch.id)** = instans uji ERP di VPS untuk integrasi ISE (kunci ISE hanya berlaku dari IP VPS):

@@ -1,0 +1,98 @@
+# RILIS dari mana saja (tablet/HP/PC) — GitHub → Actions → "Rilis" → Run workflow.
+#
+#   tujuan = uji       → cadangkan DB erp_dev, lalu `ke-vps.sh erp_dev` (cabang dev-coba apa adanya).
+#                        Tanpa persetujuan. Dipakai untuk menguji alur ini.
+#   tujuan = produksi  → menunggu persetujuan (Environment "produksi", required reviewer), lalu sama
+#                        persis dengan "rilis" di CLAUDE.md: cadangkan DB erp → majukan main ke cabang kerja
+#                        (maju lurus, tak pernah dipaksa) → ke-vps.sh erp main → ke-vps.sh wafimart main.
+#
+# Rahasia (Settings → Secrets and variables → Actions):
+#   VPS_SSH_KEY      kunci privat KHUSUS Actions (bukan alwafi_ed25519 milik PC), terdaftar di
+#                    ~deploy/.ssh/authorized_keys VPS — cabut di sana bila perlu.
+#   VPS_KNOWN_HOSTS  baris known_hosts untuk 31.97.108.145, supaya server palsu ditolak.
+# Repo ini PUBLIK: log Actions bisa dibaca siapa pun (rahasia tetap disensor otomatis).
+name: Rilis
+
+on:
+  workflow_dispatch:
+    inputs:
+      tujuan:
+        description: "uji = erp_dev (uji.erp) · produksi = erp + Wafi Mart sungguhan"
+        type: choice
+        options: [uji, produksi]
+        default: uji
+      cabang:
+        description: "Cabang kerja yang dirilis (hanya untuk produksi)"
+        type: string
+        default: fitur/portal-wali
+
+# Satu rilis pada satu waktu; yang datang belakangan menunggu, tak membatalkan yang sedang jalan.
+concurrency:
+  group: rilis-vps
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  rilis:
+    name: Rilis ke ${{ inputs.tujuan }}
+    if: github.actor == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: ${{ inputs.tujuan == 'produksi' && 'produksi' || 'uji' }}
+    permissions:
+      contents: write   # untuk memajukan main (produksi)
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Periksa cabang bisa maju lurus ke main
+        if: inputs.tujuan == 'produksi'
+        env:
+          CABANG: ${{ inputs.cabang }}
+        run: |
+          git rev-parse --verify --quiet "refs/remotes/origin/$CABANG" > /dev/null \
+            || { echo "::error::Cabang $CABANG tidak ada di GitHub."; exit 1; }
+          git merge-base --is-ancestor origin/main "origin/$CABANG" \
+            || { echo "::error::main punya commit yang tak ada di $CABANG — gabungkan dulu, rilis tidak dipaksa."; exit 1; }
+          SHA="$(git rev-parse "origin/$CABANG")"
+          echo "SHA=$SHA" >> "$GITHUB_ENV"
+          echo "Akan dirilis: $(git log -1 --format='%h %s' "$SHA" | cut -c1-100)"
+          echo "Commit baru sejak rilis terakhir:"
+          git log --format='  %h %s' "origin/main..$SHA" | cut -c1-110
+
+      - name: Siapkan kunci SSH
+        env:
+          KUNCI_SSH: ${{ secrets.VPS_SSH_KEY }}
+          HOST_DIKENAL: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          [ -n "$KUNCI_SSH" ] && [ -n "$HOST_DIKENAL" ] \
+            || { echo "::error::Secret VPS_SSH_KEY / VPS_KNOWN_HOSTS belum diisi."; exit 1; }
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$KUNCI_SSH" > ~/.ssh/alwafi_ed25519
+          chmod 600 ~/.ssh/alwafi_ed25519
+          printf '%s\n' "$HOST_DIKENAL" > ~/.ssh/known_hosts
+
+      # ── uji ──────────────────────────────────────────────────────────────
+      - name: Cadangkan DB erp_dev
+        if: inputs.tujuan == 'uji'
+        run: bash deploy/cadangan-rilis-vps.sh erp_dev
+      - name: Kirim ke erp_dev (uji.erp)
+        if: inputs.tujuan == 'uji'
+        run: bash deploy/ke-vps.sh erp_dev
+
+      # ── produksi ─────────────────────────────────────────────────────────
+      - name: Cadangkan DB erp produksi
+        if: inputs.tujuan == 'produksi'
+        run: bash deploy/cadangan-rilis-vps.sh erp
+      - name: Majukan main (maju lurus)
+        if: inputs.tujuan == 'produksi'
+        run: git push origin "$SHA:refs/heads/main"
+      - name: Kirim ke ERP produksi
+        if: inputs.tujuan == 'produksi'
+        run: bash deploy/ke-vps.sh erp main
+      - name: Kirim ke Wafi Mart produksi
+        if: inputs.tujuan == 'produksi'
+        run: bash deploy/ke-vps.sh wafimart main
