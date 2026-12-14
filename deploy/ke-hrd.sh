@@ -37,7 +37,7 @@ bash deploy/ke-vps.sh hrd_dev "$CABANG"
 
 # /up lewat server sendiri (pintu basic auth; sandinya dibaca di server, tak pernah tampil).
 kode="$(ssh -i "$KUNCI" -o BatchMode=yes "$VPS" \
-    'PW=$(sed -n "s/^Sandi   : //p" ~/kredensial-hrd_dev.txt); curl -sL -o /dev/null -w "%{http_code}" -u "hrd:$PW" -H "Host: hrd.erp.al-wafi.sch.id" http://127.0.0.1/up' \
+    'PW=$(sed -n "s/^Sandi   : //p" ~/kredensial-hrd_dev.txt); curl -s -o /dev/null -w "%{http_code}" -u "hrd:$PW" --resolve hrd.erp.al-wafi.sch.id:443:127.0.0.1 https://hrd.erp.al-wafi.sch.id/up' \
     || echo 000)"
 [ "$kode" = 200 ] || gagal "hrd_dev /up membalas $kode — periksa /var/www/hrd_dev/storage/logs."
 catat "Selesai: hrd_dev menjalankan $(git rev-parse --short HEAD)."
