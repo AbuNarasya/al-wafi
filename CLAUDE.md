@@ -38,8 +38,9 @@ cabang `main` dan TIDAK ikut "commit"; Wafi Mart produksi (wafimart.al-wafi.sch.
 `..\Project Aplikasi Al Wafi HRD`, DB lokal `al_wafi_hrd`, port 8124; rencana di `docs/rencana-modul-hrd.md`).
 Cabang itu membawa berkas penanda **`.cabang-hrd`**: `ke-vps.sh` hanya mengirimnya ke `hrd_dev`
 (hrd.erp.al-wafi.sch.id) dan `hrd_dev` hanya menerima kode bertanda; `ke-dev.sh`, "Kirim ke Dev" & "Rilis Produksi"
-menolaknya. **"Commit HRD"** = commit di `fitur/hrd` → `git push origin fitur/hrd` → `bash deploy/ke-vps.sh hrd_dev fitur/hrd`
-(atau Actions "Kirim ke HRD Dev"). Arus kode SATU ARAH: cabang kerja ERP digabung ke `fitur/hrd` (rutin), tak pernah
+menolaknya. **"Commit HRD" / "kirim HRD" dari user = commit di folder HRD (cabang `fitur/hrd`) LALU `bash deploy/ke-hrd.sh`**
+(push fitur/hrd → cadangkan DB hrd_dev → ke-vps.sh hrd_dev → cek /up; padanan tablet: Actions "Kirim ke HRD Dev").
+"Commit" saja tetap berarti jalur ERP. Arus kode SATU ARAH: cabang kerja ERP digabung ke `fitur/hrd` (rutin), tak pernah
 sebaliknya sampai HRD final — saat itu `.cabang-hrd` DIHAPUS dalam commit penggabungannya. Saat rilis manual dari PC,
 periksa dulu `git cat-file -e HEAD:.cabang-hrd` gagal sebelum `git push origin HEAD:main`. Selama HRD belum final, modul
 Karyawan & Pinjaman Karyawan di jalur ERP hanya menerima perbaikan bug. Data gaji di hrd_dev selalu REKAAN.
