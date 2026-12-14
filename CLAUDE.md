@@ -35,7 +35,8 @@ DAN `bash deploy/ke-vps.sh wafimart main`.** Sejak 20 Okt 2026 erp.al-wafi.sch.i
 cabang `main` dan TIDAK ikut "commit"; Wafi Mart produksi (wafimart.al-wafi.sch.id) ikut `main` sejak 22 Okt 2026.
 
 **Modul HRD (sejak 14 Des 2026) dikembangkan TERPISAH di cabang `fitur/hrd`** (worktree
-`..\Project Aplikasi Al Wafi HRD`, DB lokal `al_wafi_hrd`, port 8124; rencana di `docs/rencana-modul-hrd.md`).
+`..\Project Aplikasi Al Wafi HRD`, DB lokal `al_wafi_hrd`, port 8125 `serve-hrd.bat` — 8124 milik Wafi Mart lokal; test di folder HRD:
+`DB_DATABASE=al_wafi_hrd_test C:/php/php.exe artisan test --filter=…`; rencana di `docs/rencana-modul-hrd.md`).
 Cabang itu membawa berkas penanda **`.cabang-hrd`**: `ke-vps.sh` hanya mengirimnya ke `hrd_dev`
 (hrd.erp.al-wafi.sch.id) dan `hrd_dev` hanya menerima kode bertanda; `ke-dev.sh`, "Kirim ke Dev" & "Rilis Produksi"
 menolaknya. **"Gas HRD" dari user = commit di folder HRD (cabang `fitur/hrd`) LALU `bash deploy/ke-hrd.sh`**
