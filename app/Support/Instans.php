@@ -79,6 +79,10 @@ final class Instans
     /** Modul hidup di instans ini? Dimatikan per kode atau karena grupnya dimatikan. */
     public static function modulHidup(string $kode): bool
     {
+        // Modul HRD (hrd-*) hidup hanya bila saklar HRD_AKTIF menyala — kodenya boleh ikut rilis lebih dulu.
+        if (str_starts_with($kode, 'hrd-') && ! config('hrd.aktif')) {
+            return false;
+        }
         if (in_array($kode, self::modulMati(), true)) {
             return false;
         }

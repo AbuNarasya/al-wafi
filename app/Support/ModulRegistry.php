@@ -146,6 +146,11 @@ final class ModulRegistry
         // membatalkannya.
         ['kode' => 'buka-periode', 'nama' => 'Buka Periode (ajukan = admin keuangan, setujui = direktur keuangan)', 'grup' => 'KEUANGAN', 'sub' => 'Kontrol'],
 
+        // ---- HRD (cabang fitur/hrd; seluruh modul hrd-* mati selama HRD_AKTIF mati) ----
+        // Hak ini hanya membuat seseorang boleh MENDAFTAR ke brankas gaji; jalan pintas admin TIDAK
+        // berlaku untuk data gaji — menjadi pemegang kunci tetap butuh persetujuan anggota HRD.
+        ['kode' => 'hrd-gaji', 'nama' => 'Brankas & Data Gaji (HRD)', 'grup' => 'HRD'],
+
         // ---- Data Siswa/Santri ----
         // Sekelompok dengan grup sidebar bernama sama. Satu modul `santri`
         // menggerbangi SELURUH tahapnya (calon, siap aktivasi, mundur, aktif,
@@ -306,6 +311,7 @@ final class ModulRegistry
         'ANGGARAN',
         'PENGAJUAN PEMBAYARAN',
         'KEUANGAN',
+        'HRD',
         'DATA SISWA/SANTRI',
         'PPSB',
         'KEPENDIDIKAN',

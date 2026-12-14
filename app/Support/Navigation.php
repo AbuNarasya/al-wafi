@@ -186,6 +186,9 @@ final class Navigation
         ['url' => '/reports/buku-besar', 'label' => 'Buku Besar Wafi Mart', 'group' => 'WAFI MART', 'sub' => 'Laporan', 'modul' => 'reports', 'unitWafiMart' => true],
         ['url' => '/reports/persediaan', 'label' => 'Laporan Persediaan', 'group' => 'WAFI MART', 'sub' => 'Laporan', 'modul' => 'reports'],
 
+        // ---- HRD ---- (tersembunyi selama HRD_AKTIF mati: Instans::modulHidup menutup modul hrd-*)
+        ['url' => '/hrd/brankas', 'label' => 'Brankas Gaji', 'group' => 'HRD', 'modul' => 'hrd-gaji'],
+
         // ---- 5. Data Siswa/Santri ----
         // Satu grup untuk SELURUH daftar orangnya, dari wali sampai alumni.
         // Sebelumnya tercecer di dua grup: calon di PPSB, yang aktif & arsip di
@@ -338,7 +341,7 @@ final class Navigation
 
     // DATA SISWA/SANTRI mendahului PPSB & KEPENDIDIKAN: isinya orang yang jadi
     // rujukan kedua grup itu, dan itu pula yang paling sering dibuka.
-    public const GROUP_ORDER = ['', 'SETTING AWAL', 'ANGGARAN', 'PENGAJUAN PEMBAYARAN', 'KEUANGAN', 'WAFI MART', 'DATA SISWA/SANTRI', 'PPSB', 'KEPENDIDIKAN', 'KLINIK', 'LAUNDRY', 'TAGIHAN LAIN-LAIN', 'SISTEM'];
+    public const GROUP_ORDER = ['', 'SETTING AWAL', 'ANGGARAN', 'PENGAJUAN PEMBAYARAN', 'KEUANGAN', 'WAFI MART', 'HRD', 'DATA SISWA/SANTRI', 'PPSB', 'KEPENDIDIKAN', 'KLINIK', 'LAUNDRY', 'TAGIHAN LAIN-LAIN', 'SISTEM'];
 
     public const SUB_ORDER = [
         'SETTING AWAL' => ['Setting Umum', 'Setting Biaya'],

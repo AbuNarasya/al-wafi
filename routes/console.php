@@ -219,3 +219,14 @@ Schedule::command('pengingat:terbit-tagihan')->dailyAt('05:00');
 //
 // Diam sendiri bila kunci VAPID belum diisi di lingkungan ini.
 Schedule::command('push:kirim')->everyMinute()->withoutOverlapping();
+
+// HRD (cabang fitur/hrd): izin pemeliharaan IT atas brankas gaji yang lewat waktunya → berakhir & kunci
+// datanya dibuang. Pembukaan brankas juga memeriksa waktunya sendiri; jadwal ini merapikan sisanya.
+Artisan::command('hrd:bersihkan-izin', function () {
+    if (! App\Support\Instans::modulHidup(App\Services\Hrd\BrankasHrd::MODUL)) {
+        return;
+    }
+    $n = App\Services\Hrd\BrankasHrd::bersihkan();
+    $this->info("Izin pemeliharaan berakhir: {$n}");
+})->purpose('Akhiri izin pemeliharaan brankas HRD yang sudah lewat waktunya');
+Schedule::command('hrd:bersihkan-izin')->everyFiveMinutes()->withoutOverlapping();

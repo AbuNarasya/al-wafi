@@ -1690,3 +1690,6 @@ Route::middleware('auth')->group(function () {
         Route::get('/export/{type}', [$r, 'download'])->name('export');
     });
 });
+
+// Modul HRD (cabang fitur/hrd) — rutenya di berkas sendiri supaya penggabungan ke ERP tak bentrok.
+Route::middleware('auth')->group(base_path('routes/hrd.php'));

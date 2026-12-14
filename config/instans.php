@@ -59,7 +59,8 @@ return [
             'manifest' => '/manifest-wafimart.json?v=2',   // ?v= : lihat instans alwafi
             // Portal wali, Midtrans, & santri hanya ada di ERP Al Wafi (penerbit dompet santri).
             'portal_wali' => false,
-            'grup_mati' => ['DATA SISWA/SANTRI', 'PPSB', 'KEPENDIDIKAN', 'TAGIHAN LAIN-LAIN', 'LAUNDRY', 'KLINIK'],
+            // HRD hanya di ERP Al Wafi (keputusan 14 Des 2026).
+            'grup_mati' => ['DATA SISWA/SANTRI', 'PPSB', 'KEPENDIDIKAN', 'TAGIHAN LAIN-LAIN', 'LAUNDRY', 'KLINIK', 'HRD'],
             'modul_mati' => [
                 'dashboard-ppsb', 'dashboard-kesantrian',
                 'jenjang', 'tipe-biaya', 'jenis-biaya', 'tarif', 'reminder-tagihan',

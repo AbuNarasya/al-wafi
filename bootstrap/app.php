@@ -16,6 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'hakakses' => \App\Http\Middleware\HakAksesModul::class,
             'portal.wali' => \App\Http\Middleware\PortalWali::class,
             'mitra.saja' => \App\Http\Middleware\MitraSaja::class,
+            'brankas.hrd' => \App\Http\Middleware\BrankasHrdTerbuka::class,
         ]);
 
         // Di belakang proxy/tunnel (Render, Cloudflare Tunnel, Nginx) TLS diputus
