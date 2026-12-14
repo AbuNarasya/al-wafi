@@ -1,0 +1,103 @@
+# Rencana Pengembangan Grup Modul HRD — ERP Al Wafi
+
+Disusun 14 Des 2026. Status: **rencana — belum ada kode.**
+
+## A. Keputusan yang sudah disepakati
+
+1. **Dikembangkan terpisah sampai final.** Cabang `fitur/hrd` (folder kerja & database lokal sendiri). Arus kode satu arah: perbaikan ERP ditarik ke HRD, tidak sebaliknya. HRD tidak dikirim ke dev-coba. Menu HRD di balik saklar `HRD_AKTIF`.
+2. **Karyawan & Pinjaman Karyawan pindah ke grup HRD** — "pindah rumah": tabel, data, jurnal lama dan kunci hak (`karyawan`, `pinjaman-karyawan`) tetap; hanya letak menunya yang berubah.
+3. **Jurnal otomatis, disetujui keuangan** sekali per periode gaji sebelum diposting. Koreksi = jurnal balik + proses ulang, bukan menyunting jurnal.
+4. **Kerahasiaan gaji opsi B.** Hanya peran HRD yang membuka data gaji (admin tidak menembus). Kolom gaji per orang, rekening, dan NPWP dienkripsi dengan kunci yang dibuka kata sandi HRD. IT hanya melihat struktur; akses pemeliharaan atas persetujuan HRD, berwaktu, tercatat. Pengujian memakai data gaji rekaan.
+
+## B. Keputusan yang masih ditunggu dari HRD / keuangan
+
+| # | Pertanyaan | Dibutuhkan sebelum |
+|---|---|---|
+| K1 | Transfer gaji: bendahara melihat nominal per orang, atau HRD membuat berkas transfer bank dan keuangan hanya menyetujui total? | Fase 7 |
+| K2 | Pinjaman karyawan tetap terbuka bagi keuangan (tidak dienkripsi)? Saran: ya. | Fase 2 |
+| K3 | Daftar komponen gaji (pokok, tunjangan, insentif mengajar, lembur, potongan lain) dan mana yang tetap / tidak tetap. | Fase 3 |
+| K4 | Program BPJS yang diikuti (Kesehatan, JHT, JKK, JKM, JP) dan siapa menanggung apa. | Fase 5 |
+| K5 | Pemetaan akun: beban gaji per unit / bagian, utang gaji, utang PPh 21, utang BPJS, piutang karyawan. Diisi keuangan. | Fase 6 |
+| K6 | Siapa pemegang kunci cadangan (amplop pimpinan yayasan, atau dibagi dua orang)? | Fase 1 |
+| K7 | Slip gaji sampai ke karyawan lewat apa: dicetak HRD, PDF berkata sandi lewat email, atau dibuka karyawan sendiri di aplikasi? | Fase 8 |
+| K8 | Perlukah absensi, cuti, dan kontrak di tahap pertama, atau setelah penggajian berjalan? | Fase 9 |
+
+## C. Tahapan
+
+Ukuran: **K** kecil · **S** sedang · **B** besar.
+
+### Fase 0 — Penyiapan (K)
+- Cabang `fitur/hrd` dari `main`, folder kerja terpisah (git worktree), database lokal `al_wafi_hrd`.
+- Saklar `HRD_AKTIF` (bawaan mati) dan grup menu HRD kosong.
+- Instans uji `hrd_dev` di VPS: salinan DB produksi untuk COA, periode, unit; dikunci kata sandi (basic auth), tanpa email/WA keluar. Data gaji di sana selalu rekaan.
+- Aturan: modul Karyawan & Pinjaman di jalur ERP hanya menerima perbaikan bug sampai HRD rilis.
+
+### Fase 1 — Fondasi keamanan (B) — *harus lebih dulu, semua data gaji bergantung padanya*
+- Peran HRD dan hak `hrd-gaji`; pemeriksaan hak yang **tidak** diloloskan untuk admin super.
+- **Brankas kunci:** satu kunci data acak; dibungkus terpisah untuk tiap anggota HRD memakai kata sandi brankas masing-masing (terpisah dari kata sandi login). Kunci terbuka hanya selama sesi HRD dan tak pernah tersimpan terbuka di server, `.env`, repo, atau cadangan.
+- Kunci cadangan (K6), cara menambah / mencabut anggota HRD, ganti kata sandi brankas.
+- Log akses data gaji (siapa, kapan, apa).
+- Permintaan akses pemeliharaan IT: diajukan di aplikasi → disetujui HRD → berlaku terbatas → tercatat.
+- Test: data di database & hasil `pg_dump` tak terbaca; admin ditolak; kunci yang hilang tanpa cadangan = data tak terbuka.
+
+### Fase 2 — Data kepegawaian (S)
+- Tambahan kolom `karyawan` (boleh kosong, aman bagi data produksi): tanggal masuk, status kepegawaian, golongan, unit bisnis, status PTKP, nomor BPJS; NPWP & rekening gaji **terenkripsi**.
+- Riwayat perubahan data pegawai.
+- Impor massal data pegawai dari Excel.
+- Menu Karyawan & Pinjaman Karyawan pindah ke grup HRD (aktif bila saklar menyala).
+
+### Fase 3 — Struktur gaji (S)
+- Master komponen gaji: pendapatan / potongan, tetap / tidak tetap, kena PPh 21 atau tidak, dasar BPJS atau tidak.
+- Templat gaji per golongan / jabatan; nilai per karyawan (terenkripsi), berlaku mulai tanggal tertentu.
+
+### Fase 4 — PPh 21 (B)
+- Masa Januari–November: tarif efektif rata-rata (TER) kategori A/B/C menurut PTKP.
+- Masa Desember / keluar kerja: hitung ulang setahun dengan tarif Pasal 17, selisih ditagih / dikembalikan.
+- Tabel tarif & PTKP disimpan sebagai pengaturan berlaku-mulai (aturan pajak berubah).
+- Test memakai contoh hitungan resmi DJP.
+
+### Fase 5 — BPJS (S)
+- Tarif dan batas atas upah per program sebagai pengaturan berlaku-mulai.
+- Hitung bagian karyawan (dipotong dari gaji) dan bagian pemberi kerja (beban).
+
+### Fase 6 — Proses gaji bulanan (B) — *inti*
+- Paket gaji per periode: **Draf → Diajukan → Disetujui keuangan (jurnal diposting) → Dibayar**; ditolak → kembali Draf dengan catatan.
+- Perhitungan di sesi HRD (butuh kunci terbuka): komponen, PPh 21, BPJS, **potongan cicilan pinjaman** lewat cara bayar baru "potong gaji" di `PinjamanKaryawanService` (saldo pinjaman tetap satu sumber).
+- Saat **Diajukan**: sistem menyimpan jurnal yang sudah dijumlah per akun & unit (terbuka) — itulah yang dilihat keuangan.
+- Layar persetujuan keuangan: pratinjau jurnal, rekap per akun, perbandingan dengan bulan lalu, tombol setujui / tolak. Muncul di Tugas Saya + notifikasi.
+- Posting lewat `PostingService` dengan sumber jurnal baru `Penggajian` (didaftarkan di `SumberModul`); taat kunci periode. Pembatalan lewat `ReversalService`.
+- Setiap jurnal tertaut ke paket gajinya.
+
+### Fase 7 — Pembayaran, setoran, rekonsiliasi (S)
+- Pembayaran gaji, setor PPh 21, dan bayar iuran BPJS lewat **Pengajuan Pembayaran / Kas Keluar** yang sudah ada (bentuk berkas transfer menurut K1).
+- Rekonsiliasi BPJS: tagihan asli dibandingkan utang iuran hasil payroll; selisih menjadi jurnal penyesuaian yang **disetujui keuangan**.
+
+### Fase 8 — Laporan & slip (S)
+- Rekap gaji per periode / unit, rekap PPh 21 (bahan e-Bupot), rekap BPJS.
+- Slip gaji per karyawan (cara penyampaian menurut K7).
+- Bukti potong tahunan menyusul bila dibutuhkan.
+
+### Fase 9 — Opsional (diputuskan K8)
+- Absensi, cuti, kontrak & masa kerja. Bila absensi memengaruhi gaji (potongan, lembur), dikerjakan sebelum Fase 6 final.
+
+### Fase 10 — Rilis (S)
+1. Suite test penuh + uji di `hrd_dev` bersama HRD & keuangan.
+2. Gabung `fitur/hrd` ke cabang kerja → rilis seperti biasa dengan saklar `HRD_AKTIF` **mati** (kolom baru kosong, tak mengubah perilaku ERP).
+3. Siapkan brankas: anggota HRD, kunci cadangan; isi pemetaan akun (keuangan); impor data pegawai.
+4. **Jalan paralel 1–2 bulan:** gaji tetap dibayar cara lama, sistem menghitung sebagai pembanding (tanpa posting). Selisih dibahas sampai nol.
+5. Nyalakan saklar → periode gaji pertama diposting dari sistem.
+
+## D. Risiko & penanganannya
+
+| Risiko | Penanganan |
+|---|---|
+| Kata sandi brankas & kunci cadangan hilang → data gaji tak terbuka selamanya | Kunci cadangan wajib sebelum data asli masuk; uji pemulihan sekali saat rilis |
+| Salah rumus PPh 21 / BPJS terbawa ke banyak jurnal | Test dari contoh resmi, jalan paralel, persetujuan keuangan per periode |
+| Cabang HRD tertinggal jauh dari ERP | Tarik perkembangan ERP ke `fitur/hrd` tiap pekan |
+| Gaji tertahan karena persetujuan keuangan terlambat | Tenggat di Tugas Saya + notifikasi; batas tanggal proses ditetapkan bersama |
+| Masalah data gaji tak bisa ditelusuri IT | Disengaja; akses pemeliharaan lewat persetujuan HRD berwaktu |
+| Repo publik | Hanya struktur & rumus yang terbuka; kunci dan data tak pernah masuk repo / log Actions |
+
+## E. Urutan kerja yang disarankan
+
+Fase 0 → **1** → 2 → 3 → 4 & 5 (bisa berdampingan) → **6** → 7 → 8 → 10, dengan Fase 9 disisipkan sesuai K8. Setiap fase diakhiri uji di `hrd_dev` dan persetujuan HRD sebelum fase berikutnya.

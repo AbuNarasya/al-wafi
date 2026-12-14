@@ -1,0 +1,64 @@
+# KIRIM KE HRD DEV dari mana saja (tablet/HP/PC) — GitHub → Actions → "Kirim ke HRD Dev" → Run workflow.
+#
+# Modul HRD dikembangkan di cabang fitur/hrd (bertanda berkas .cabang-hrd) sampai final, terpisah dari
+# ERP. Workflow ini HANYA mengirim cabang bertanda itu ke instans hrd_dev (hrd.erp.al-wafi.sch.id):
+# cadangkan DB hrd_dev → ke-vps.sh hrd_dev <cabang>. Tanpa persetujuan. ke-vps.sh sendiri juga menolak
+# kode HRD ke instans lain, dan kirim-dev.yml / rilis.yml menolak cabang bertanda .cabang-hrd.
+# Rahasia SSH sama dengan rilis.yml.
+name: Kirim ke HRD Dev
+
+on:
+  workflow_dispatch:
+    inputs:
+      cabang:
+        description: "Cabang HRD yang dikirim ke hrd_dev"
+        type: string
+        default: fitur/hrd
+
+concurrency:
+  group: rilis-vps
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  hrd:
+    name: Kirim ke hrd_dev
+    if: github.actor == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: dev
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Periksa cabang HRD
+        env:
+          CABANG: ${{ inputs.cabang }}
+        run: |
+          git rev-parse --verify --quiet "refs/remotes/origin/$CABANG" > /dev/null \
+            || { echo "::error::Cabang $CABANG tidak ada di GitHub."; exit 1; }
+          git cat-file -e "origin/$CABANG:.cabang-hrd" 2>/dev/null \
+            || { echo "::error::$CABANG bukan cabang HRD (tak ada .cabang-hrd)."; exit 1; }
+          echo "Akan dikirim: $(git log -1 --format='%h %s' "origin/$CABANG" | cut -c1-100)"
+
+      - name: Siapkan kunci SSH
+        env:
+          KUNCI_SSH: ${{ secrets.VPS_SSH_KEY }}
+          HOST_DIKENAL: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          [ -n "$KUNCI_SSH" ] && [ -n "$HOST_DIKENAL" ] \
+            || { echo "::error::Secret VPS_SSH_KEY / VPS_KNOWN_HOSTS belum diisi."; exit 1; }
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$KUNCI_SSH" > ~/.ssh/alwafi_ed25519
+          chmod 600 ~/.ssh/alwafi_ed25519
+          printf '%s\n' "$HOST_DIKENAL" > ~/.ssh/known_hosts
+
+      - name: Cadangkan DB hrd_dev
+        run: bash deploy/cadangan-rilis-vps.sh hrd_dev
+      - name: Kirim ke hrd_dev
+        env:
+          CABANG: ${{ inputs.cabang }}
+        run: bash deploy/ke-vps.sh hrd_dev "$CABANG"

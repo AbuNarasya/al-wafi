@@ -2,6 +2,7 @@
 # Kirim kode terbaru ke satu instans di VPS (dijalankan dari laptop, SESUDAH deploy/ke-dev.sh mem-push cabangnya).
 #   bash deploy/ke-vps.sh wafimart            # cabang bawaan: dev-coba
 #   bash deploy/ke-vps.sh wafimart dev-coba
+#   bash deploy/ke-vps.sh hrd_dev fitur/hrd   # HRD uji online — instans lain menolak kode HRD (.cabang-hrd)
 #
 # Di server: samakan kode ke origin/<cabang>, composer, bangun aset (Node ada di VPS — tak perlu kirim
 # public/build seperti ke hosting lama), migrate, cache. Instans dipasang sekali lewat pasang-instans-vps.sh.
@@ -20,6 +21,14 @@ umask 002
 cd "/var/www/$NAMA"
 SEBELUM=$(git rev-parse --short HEAD)
 git fetch --quiet origin
+# PENGAMAN HRD (14 Des 2026): modul HRD dikembangkan di cabang fitur/hrd yang membawa berkas penanda
+# `.cabang-hrd` (dihapus saat HRD final digabung ke ERP). Kode bertanda itu HANYA boleh ke hrd_dev, dan
+# hrd_dev HANYA menerima kode bertanda — supaya HRD setengah jadi tak pernah masuk dev-coba / produksi.
+if git cat-file -e "origin/$CABANG:.cabang-hrd" 2>/dev/null; then
+  [ "$NAMA" = hrd_dev ] || { echo "DITOLAK: $CABANG membawa kode HRD yang belum final (.cabang-hrd) — hanya boleh ke hrd_dev." >&2; exit 1; }
+else
+  [ "$NAMA" != hrd_dev ] || { echo "DITOLAK: hrd_dev hanya menerima cabang HRD (bertanda .cabang-hrd), bukan $CABANG." >&2; exit 1; }
+fi
 git reset --quiet --hard "origin/$CABANG"
 # MODE PEMELIHARAAN selama rilis (12 Nov 2026): tanpa ini, permintaan yang datang saat tampilan & aset sedang
 # dibangun ulang mendapat layar 500. Diturunkan SESUDAH kode baru masuk (halaman errors::503 ada di kode baru),

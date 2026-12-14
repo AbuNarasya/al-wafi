@@ -52,6 +52,10 @@ main() {
         gagal "Ada perubahan yang belum di-commit. Commit dulu, baru kirim ke dev."
     fi
     local commit pendek cabang
+    # Kode HRD yang belum final (cabang fitur/hrd, bertanda .cabang-hrd) tak boleh menimpa dev-coba.
+    if git cat-file -e HEAD:.cabang-hrd 2>/dev/null; then
+        gagal "Ini kode HRD (.cabang-hrd) — kirim lewat: bash deploy/ke-vps.sh hrd_dev fitur/hrd"
+    fi
     commit="$(git rev-parse HEAD)"
     pendek="$(git rev-parse --short HEAD)"
     cabang="$(git rev-parse --abbrev-ref HEAD)"

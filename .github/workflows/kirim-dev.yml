@@ -54,6 +54,8 @@ jobs:
         run: |
           git rev-parse --verify --quiet "refs/remotes/origin/$CABANG" > /dev/null \
             || { echo "::error::Cabang $CABANG tidak ada di GitHub."; exit 1; }
+          ! git cat-file -e "origin/$CABANG:.cabang-hrd" 2>/dev/null \
+            || { echo "::error::$CABANG membawa kode HRD yang belum final — pakai workflow \"Kirim ke HRD Dev\"."; exit 1; }
           SHA="$(git rev-parse "origin/$CABANG")"
           echo "dev-coba: $(git rev-parse --short origin/dev-coba) → $(git log -1 --format='%h %s' "$SHA" | cut -c1-100)"
           git push --force origin "$SHA:refs/heads/dev-coba"

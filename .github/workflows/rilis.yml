@@ -47,6 +47,8 @@ jobs:
         run: |
           git rev-parse --verify --quiet "refs/remotes/origin/$CABANG" > /dev/null \
             || { echo "::error::Cabang $CABANG tidak ada di GitHub."; exit 1; }
+          ! git cat-file -e "origin/$CABANG:.cabang-hrd" 2>/dev/null \
+            || { echo "::error::$CABANG membawa kode HRD yang belum final (.cabang-hrd) — tidak boleh dirilis."; exit 1; }
           git merge-base --is-ancestor origin/main "origin/$CABANG" \
             || { echo "::error::main punya commit yang tak ada di $CABANG — gabungkan dulu, rilis tidak dipaksa."; exit 1; }
           SHA="$(git rev-parse "origin/$CABANG")"
