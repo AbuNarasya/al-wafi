@@ -1,0 +1,13 @@
+PENANDA CABANG HRD — JANGAN DIHAPUS SELAMA HRD BELUM FINAL.
+
+Berkas ini menandai kode modul HRD yang masih dikembangkan (cabang fitur/hrd).
+- deploy/ke-vps.sh hanya mengirim kode bertanda ini ke instans hrd_dev (hrd.erp.al-wafi.sch.id),
+  dan hrd_dev hanya menerima kode bertanda ini.
+- deploy/ke-dev.sh, Actions "Kirim ke Dev" dan "Rilis Produksi" menolaknya.
+- Kirim ke hrd_dev: git push origin fitur/hrd && bash deploy/ke-vps.sh hrd_dev fitur/hrd
+  (atau Actions "Kirim ke HRD Dev").
+- Test di folder ini memakai database sendiri supaya tak bertabrakan dengan folder ERP:
+  DB_DATABASE=al_wafi_hrd_test C:/php/php.exe artisan test --filter=...
+
+Saat HRD final digabung ke cabang kerja ERP (Fase 10 docs/rencana-modul-hrd.md), HAPUS berkas ini
+di commit penggabungannya — barulah kode HRD boleh ke dev-coba dan produksi.
