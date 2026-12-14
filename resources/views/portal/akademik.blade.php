@@ -31,10 +31,10 @@
     @endif
 
     @if (count($tabs) > 1)
-        <div class="mb-4 grid gap-1 rounded-2xl bg-slate-200 p-1 text-center text-sm" style="grid-template-columns: repeat({{ count($tabs) }}, minmax(0, 1fr))" data-tab-akademik>
+        <div class="mb-4 grid gap-1.5 text-center text-sm" style="grid-template-columns: repeat({{ count($tabs) }}, minmax(0, 1fr))" data-tab-akademik>
             @foreach ($tabs as $kunci => $t)
                 <a href="{{ route($rute, array_filter(['anak' => $pilih?->id, 'tab' => $kunci, 'bulan' => $bulan['kode'] ?? null])) }}"
-                   @class(['truncate rounded-xl px-1 py-2', 'bg-white font-semibold text-slate-900 shadow-sm' => $tab === $kunci, 'text-slate-600' => $tab !== $kunci])>{{ __($t[0]) }}</a>
+                   @class(['truncate rounded-xl border px-1 py-2', 'border-brand bg-brand font-semibold text-white shadow-sm' => $tab === $kunci, 'border-slate-300 bg-white font-medium text-slate-700' => $tab !== $kunci])>{{ __($t[0]) }}</a>
             @endforeach
         </div>
     @endif
