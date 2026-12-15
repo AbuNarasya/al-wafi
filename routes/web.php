@@ -137,6 +137,11 @@ Route::name('sandi_staf.')->controller(\App\Http\Controllers\Auth\LupaSandiContr
     Route::get('/reset-sandi/{token}', 'formReset')->name('reset')->where('token', '[A-Za-z0-9]{64}');
     Route::post('/reset-sandi/{token}', 'simpan')->name('simpan')->where('token', '[A-Za-z0-9]{64}')->middleware('throttle:10,1');
 });
+// HRD Fase 8b: karyawan memverifikasi email slip gaji & membuat sandi PDF (publik, tanpa akun; 404 bila HRD mati).
+Route::name('slip_email.')->controller(\App\Http\Controllers\Hrd\SlipEmailController::class)->group(function () {
+    Route::get('/slip-gaji/verifikasi/{token}', 'form')->name('verifikasi')->where('token', '[A-Za-z0-9]{64}')->middleware('throttle:30,1');
+    Route::post('/slip-gaji/verifikasi/{token}', 'simpan')->name('simpan')->where('token', '[A-Za-z0-9]{64}')->middleware('throttle:10,1');
+});
 
 // ---- Cek keaslian dokumen (publik, tanpa login) — 11 Nov 2026 ----
 // Berita acara clearance pengunduran diri: QR di PDF membuka /cek-dokumen/clearance/{nomor}/{kode}.

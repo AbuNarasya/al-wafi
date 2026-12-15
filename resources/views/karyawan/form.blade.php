@@ -72,6 +72,22 @@
                         @endforeach
                     </div>
                     <p class="text-xs text-gray-500">Tersimpan terenkripsi kunci brankas. Riwayat hanya mencatat bahwa isian ini diubah, tanpa nilainya.</p>
+                    @unless ($baru)
+                        @php $stEmail = \App\Services\Hrd\EmailSlip::status($row->rahasia, $nilaiRahasia['email'] ?? null); @endphp
+                        <div class="flex flex-wrap items-center gap-2 rounded-lg bg-gray-50 px-3 py-2 text-sm">
+                            <span class="text-gray-600">Email slip gaji:</span>
+                            <span class="rounded-full px-2 py-0.5 text-xs font-medium {{ $stEmail === 'terverifikasi' ? 'bg-green-100 text-green-800' : ($stEmail === 'menunggu' ? 'bg-amber-100 text-amber-800' : 'bg-gray-200 text-gray-700') }}">{{ \App\Services\Hrd\EmailSlip::STATUS[$stEmail] }}</span>
+                            @if ($stEmail === 'terverifikasi' && $row->rahasia?->email_terverifikasi_pada)
+                                <span class="text-xs text-gray-500">sejak {{ $row->rahasia->email_terverifikasi_pada->timezone('Asia/Jakarta')->format('d/m/Y H:i') }}</span>
+                            @endif
+                            @if ($stEmail !== 'kosong' && $row->status === 'aktif')
+                                <button type="submit" form="form-verifikasi-email" class="ml-auto rounded border border-gray-300 bg-white px-2 py-1 text-xs hover:bg-gray-100">
+                                    {{ $stEmail === 'terverifikasi' ? 'Kirim ulang tautan (ganti sandi PDF)' : 'Kirim tautan verifikasi' }}
+                                </button>
+                            @endif
+                        </div>
+                        <p class="text-xs text-gray-500">Simpan dulu perubahan email sebelum mengirim tautan. Mengganti email membatalkan verifikasi lama.</p>
+                    @endunless
                 @else
                     <div class="rounded-lg bg-gray-50 px-3 py-3 text-sm text-gray-600">
                         Tersimpan terenkripsi di brankas gaji — tampil dan bisa diubah hanya saat brankas Anda terbuka.
@@ -87,6 +103,12 @@
                 <button class="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark">{{ $baru ? 'Simpan' : 'Perbarui' }}</button>
             </div>
         </form>
+        @if ($hrd && $terbuka && ! $baru)
+            <form id="form-verifikasi-email" method="POST" action="{{ route('hrd.slip_email.kirim_verifikasi', $row->kode) }}"
+                  data-confirm="Kirim tautan verifikasi email slip gaji ke {{ $row->nama }}? Tautan lama yang belum dipakai menjadi tidak berlaku.">
+                @csrf
+            </form>
+        @endif
 
         @if ($hrd && ! $baru)
             <details class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">

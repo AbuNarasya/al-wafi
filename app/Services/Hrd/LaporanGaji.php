@@ -71,6 +71,28 @@ final class LaporanGaji
         ];
     }
 
+    /**
+     * Berkas PDF slip (A5, satu slip per halaman). $sandi terisi → PDF dikunci sandi itu (pembuka) dan sandi
+     * pemilik acak, sehingga hanya boleh dicetak/dibaca, tidak diubah.
+     *
+     * @param  list<array<string,mixed>>  $slip  hasil dataSlip()
+     */
+    public static function pdfSlip(array $slip, ?array $lembaga = null, ?string $sandi = null): string
+    {
+        $opsi = new \Dompdf\Options;
+        $opsi->set('isRemoteEnabled', false);
+        $opsi->set('defaultFont', 'DejaVu Sans');
+        $pdf = new \Dompdf\Dompdf($opsi);
+        $pdf->loadHtml(view('hrd.penggajian.slip-cetak', ['slip' => $slip, 'lembaga' => $lembaga ?? self::lembaga(), 'pdf' => true])->render(), 'UTF-8');
+        $pdf->setPaper('A5', 'portrait');
+        $pdf->render();
+        if (filled($sandi)) {
+            $pdf->getCanvas()->get_cpdf()->setEncryption($sandi, bin2hex(random_bytes(16)), ['print', 'copy']);
+        }
+
+        return $pdf->output();
+    }
+
     /** @return array{nama:string,alamat:?string,logo:?string} */
     public static function lembaga(): array
     {

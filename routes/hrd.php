@@ -10,6 +10,7 @@ use App\Http\Controllers\Hrd\LaporanGajiController;
 use App\Http\Controllers\Hrd\PenggajianController;
 use App\Http\Controllers\Hrd\PersetujuanGajiController;
 use App\Http\Controllers\Hrd\SimulasiPph21Controller;
+use App\Http\Controllers\Hrd\SlipEmailController;
 use App\Http\Controllers\Hrd\TemplatGajiController;
 use Illuminate\Support\Facades\Route;
 
@@ -81,11 +82,16 @@ Route::middleware('brankas.hrd')->group(function () {
         Route::post('/{id}/hitung', 'hitungUlang')->name('hitung')->whereNumber('id');
         Route::post('/{id}/ajukan', 'ajukan')->name('ajukan')->whereNumber('id');
         Route::get('/{id}/cetak', [LaporanGajiController::class, 'cetakSlip'])->name('cetak')->whereNumber('id');
+        // Fase 8b: slip lewat email terverifikasi.
+        Route::get('/{id}/email', [SlipEmailController::class, 'index'])->name('email')->whereNumber('id');
+        Route::post('/{id}/email/kirim', [SlipEmailController::class, 'kirim'])->name('email.kirim')->whereNumber('id')->middleware('throttle:60,1');
         Route::delete('/{id}', 'destroy')->name('destroy')->whereNumber('id');
         Route::get('/{id}/slip/{slip}', 'slip')->name('slip')->whereNumber(['id', 'slip']);
         Route::put('/{id}/slip/{slip}', 'simpanSlip')->name('slip.simpan')->whereNumber(['id', 'slip']);
         Route::delete('/{id}/slip/{slip}', 'keluarkan')->name('slip.keluarkan')->whereNumber(['id', 'slip']);
     });
+    Route::post('hrd/karyawan/{kode}/verifikasi-email', [SlipEmailController::class, 'kirimVerifikasi'])
+        ->name('hrd.slip_email.kirim_verifikasi')->middleware('throttle:20,1');
     // Fase 8: laporan gaji (angka per orang).
     Route::prefix('hrd/laporan-gaji')->name('hrd.laporan_gaji.')->controller(LaporanGajiController::class)->group(function () {
         Route::get('/', 'rekap')->name('rekap');

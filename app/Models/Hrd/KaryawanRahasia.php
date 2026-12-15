@@ -28,15 +28,20 @@ class KaryawanRahasia extends Model
         'nama_bank' => 'Nama Bank',
         'no_rekening' => 'Nomor Rekening',
         'atas_nama_rekening' => 'Atas Nama Rekening',
+        'email' => 'Email (slip gaji)',
     ];
 
-    protected $fillable = ['kode_karyawan', 'npwp', 'nama_bank', 'no_rekening', 'atas_nama_rekening'];
+    protected $fillable = ['kode_karyawan', 'npwp', 'nama_bank', 'no_rekening', 'atas_nama_rekening', 'email',
+        'sandi_slip', 'email_terverifikasi_hash', 'email_terverifikasi_pada'];
 
     protected $casts = [
         'npwp' => RahasiaHrd::class,
         'nama_bank' => RahasiaHrd::class,
         'no_rekening' => RahasiaHrd::class,
         'atas_nama_rekening' => RahasiaHrd::class,
+        'email' => RahasiaHrd::class,
+        'sandi_slip' => RahasiaHrd::class,
+        'email_terverifikasi_pada' => 'datetime',
     ];
 
     public function karyawan(): BelongsTo

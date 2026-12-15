@@ -215,10 +215,15 @@ class KaryawanController extends Controller
             'rahasia.nama_bank' => ['nullable', 'string', 'max:100'],
             'rahasia.no_rekening' => ['nullable', 'string', 'max:50', 'regex:/^[0-9\-\s]+$/'],
             'rahasia.atas_nama_rekening' => ['nullable', 'string', 'max:255'],
+            'rahasia.email' => ['nullable', 'email', 'max:255'],
         ], [
             'rahasia.npwp.regex' => 'NPWP hanya berisi angka, titik, dan tanda hubung.',
             'rahasia.no_rekening.regex' => 'Nomor rekening hanya berisi angka dan tanda hubung.',
+            'rahasia.email.email' => 'Alamat email tidak sah.',
         ]);
+        if (filled($data['rahasia']['email'] ?? null)) {
+            $data['rahasia']['email'] = mb_strtolower(trim($data['rahasia']['email']));
+        }
 
         return array_intersect_key($data['rahasia'] ?? [], KaryawanRahasia::KOLOM);
     }

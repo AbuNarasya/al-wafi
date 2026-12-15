@@ -135,7 +135,15 @@ Slip: `/hrd/penggajian/{id}/cetak` (semua slip, atau `?slip=`; `?pdf=1` → PDF 
 disetujui, rekening disamarkan ••••1234. Laporan `/hrd/laporan-gaji` (rekap per orang + per unit·bagian),
 `/pph21?tahun=` (per masa + setahun per karyawan, NPWP; paket belum disetujui hanya bila dicentang), `/bpjs` (per orang
 per program + per program); unduh Excel/CSV/PDF. Setiap cetak/unduh dicatat di log akses brankas (kejadian `unduh`).
-Cara penyampaian slip ke karyawan (K7) dan 1721-A1 (butuh NIK) belum.
+1721-A1 (butuh NIK) belum.
+
+**8b terlaksana (15 Des 2026, K7 = email aktif terverifikasi):** `App\Services\Hrd\EmailSlip`. Email karyawan di data
+rahasia (terenkripsi); HRD kirim tautan verifikasi (7 hari, sekali pakai, tautan baru menggugurkan yang lama) →
+karyawan membuka `/slip-gaji/verifikasi/{token}` TANPA akun dan membuat sandi PDF. Sandi disegel kunci turunan token;
+token disimpan terenkripsi kunci brankas → hanya HRD (brankas terbuka) yang memindahkannya ke `sandi_slip` (serap).
+Status terbaca tanpa brankas lewat HMAC alamat; ganti email = verifikasi gugur. Kirim slip: paket disetujui/dibayar,
+karyawan aktif & terverifikasi, PDF dikunci sandi karyawan, SINKRON bertahap 10 per permintaan (antrean tak memegang
+kunci brankas & tabel antrean tak terenkripsi), jejak `hrd_kiriman_slip` + log brankas. hrd_dev MAIL_MAILER=log.
 
 ### Fase 9 — Opsional (diputuskan K8)
 - Absensi, cuti, kontrak & masa kerja. Bila absensi memengaruhi gaji (potongan, lembur), dikerjakan sebelum Fase 6 final.

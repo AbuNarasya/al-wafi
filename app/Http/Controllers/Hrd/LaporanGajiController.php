@@ -8,8 +8,6 @@ use App\Models\Hrd\SlipGaji;
 use App\Services\Hrd\BrankasHrd;
 use App\Services\Hrd\LaporanGaji;
 use App\Support\Export\Exporter;
-use Dompdf\Dompdf;
-use Dompdf\Options;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -36,25 +34,13 @@ class LaporanGajiController extends Controller
         $siapa = $slip->count() === 1 ? $slip->first()->karyawan?->nama : $slip->count().' karyawan';
         BrankasHrd::catatUnduh(($pdf ? 'PDF' : 'Cetak').' slip gaji '.$paket->namaPeriode().' — '.$siapa);
 
-        $html = view('hrd.penggajian.slip-cetak', [
-            'slip' => $slip->map(fn ($s) => LaporanGaji::dataSlip($s))->all(),
-            'lembaga' => LaporanGaji::lembaga(),
-            'pdf' => $pdf,
-        ])->render();
+        $data = $slip->map(fn ($s) => LaporanGaji::dataSlip($s))->all();
         if (! $pdf) {
-            return response($html);
+            return response(view('hrd.penggajian.slip-cetak', ['slip' => $data, 'lembaga' => LaporanGaji::lembaga(), 'pdf' => false])->render());
         }
-
-        $opsi = new Options;
-        $opsi->set('isRemoteEnabled', false);
-        $opsi->set('defaultFont', 'DejaVu Sans');
-        $dompdf = new Dompdf($opsi);
-        $dompdf->loadHtml($html, 'UTF-8');
-        $dompdf->setPaper('A5', 'portrait');
-        $dompdf->render();
         $nama = 'Slip-Gaji-'.$paket->periode->format('Y-m').($slip->count() === 1 ? '-'.$slip->first()->kode_karyawan : '').'.pdf';
 
-        return response($dompdf->output(), 200, [
+        return response(LaporanGaji::pdfSlip($data), 200, [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'attachment; filename="'.$nama.'"',
             'Cache-Control' => 'no-store, private',

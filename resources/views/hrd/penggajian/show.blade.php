@@ -41,6 +41,7 @@
             <x-filter-bar placeholder="Cari nama / bagian…" />
             @if ($slip->isNotEmpty())
                 <div class="flex gap-2 text-sm">
+                    <a href="{{ route('hrd.penggajian.email', $paket->id) }}" class="rounded-lg border border-gray-300 px-3 py-1.5 hover:bg-gray-50">Kirim slip lewat email</a>
                     <a href="{{ route('hrd.penggajian.cetak', $paket->id) }}" target="_blank" class="rounded-lg border border-gray-300 px-3 py-1.5 hover:bg-gray-50">Cetak semua slip</a>
                     <a href="{{ route('hrd.penggajian.cetak', [$paket->id, 'pdf' => 1]) }}" class="rounded-lg border border-gray-300 px-3 py-1.5 hover:bg-gray-50">PDF semua slip</a>
                     <a href="{{ route('hrd.laporan_gaji.rekap', ['paket' => $paket->id]) }}" class="rounded-lg border border-gray-300 px-3 py-1.5 hover:bg-gray-50">Laporan</a>

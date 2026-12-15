@@ -245,7 +245,13 @@ final class ImporKaryawan
             }
             foreach (array_keys(KaryawanRahasia::KOLOM) as $c) {
                 if ($isi($c) !== '') {
-                    mb_strlen($isi($c)) > 255 ? $masalah[] = "{$c} terlalu panjang" : $rahasia[$c] = $isi($c);
+                    if (mb_strlen($isi($c)) > 255) {
+                        $masalah[] = "{$c} terlalu panjang";
+                    } elseif ($c === 'email' && ! filter_var($isi($c), FILTER_VALIDATE_EMAIL)) {
+                        $masalah[] = 'email tidak sah';
+                    } else {
+                        $rahasia[$c] = $c === 'email' ? mb_strtolower($isi($c)) : $isi($c);
+                    }
                 }
             }
             $masuk = $data['tanggal_masuk'] ?? DataKaryawan::normal($k?->tanggal_masuk);
