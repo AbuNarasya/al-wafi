@@ -111,4 +111,35 @@ class KlinikTest extends TestCase
         $this->assertSame(['150000.00', $k->nomor, 'lain'], [(string) $t->nominal, $t->periode, $t->perilaku]);
         $this->actingAs($this->admin)->post(route('klinik.tagihan', $k->id), ['kode_jenis' => 'KLN', 'nominal' => 150000])->assertSessionHas('error');
     }
+
+    /** Cara B (15 Des 2026): tidak bawa kartu → cari nama/NIS, alasan wajib, kunjungan ditandai "tanpa kartu". */
+    public function test_tanpa_kartu_cari_nama_alasan_wajib_dan_ditandai(): void
+    {
+        Santri::create(['no_pendaftaran' => 'L-2', 'nis' => '242507002', 'id_wali' => $this->wali->id, 'nama' => 'Ahmad Keluar', 'jenis_kelamin' => 'L',
+            'kode_jenjang' => 'J002', 'tingkat' => 1, 'tahun_ajaran' => '2026/2027', 'tahun_ajaran_berjalan' => '2026/2027', 'jalur' => '001', 'status' => 'keluar']);
+
+        $this->actingAs($this->perawat)->get(route('klinik.create', ['cari' => 'ah']))->assertSee('minimal 3 huruf');
+        $this->actingAs($this->perawat)->get(route('klinik.create', ['cari' => 'ahm']))->assertOk()
+            ->assertSee('data-hasil-santri="'.$this->ahmad->id.'"', false)->assertDontSee('242507002'); // hanya santri aktif
+        $this->actingAs($this->perawat)->get(route('klinik.create', ['cari' => '2425070']))->assertSee('data-hasil-santri="'.$this->ahmad->id.'"', false);
+        $this->actingAs($this->perawat)->get(route('klinik.create', ['santri' => $this->ahmad->id]))->assertOk()
+            ->assertSee('Simpan kunjungan')->assertSee('name="alasan_tanpa_kartu"', false)->assertDontSee('name="kartu" value', false);
+
+        $isian = ['id_santri' => $this->ahmad->id, 'keluhan' => 'Batuk', 'tindak_lanjut' => 'kembali_kelas'];
+        $this->actingAs($this->perawat)->post(route('klinik.store'), $isian)->assertSessionHasErrors('alasan_tanpa_kartu');
+        $this->assertSame(0, KunjunganKlinik::count());
+
+        $this->actingAs($this->perawat)->post(route('klinik.store'), $isian + ['alasan_tanpa_kartu' => 'Kartu tertinggal di asrama'])->assertRedirect();
+        $k = KunjunganKlinik::sole();
+        $this->assertSame(['manual', 'Kartu tertinggal di asrama', $this->ahmad->id], [$k->cara_identifikasi, $k->alasan_tanpa_kartu, $k->id_santri]);
+        $this->actingAs($this->perawat)->get(route('klinik.show', $k->id))->assertSee('Kartu tertinggal di asrama');
+        $this->actingAs($this->perawat)->get(route('klinik.index'))->assertSee('tanpa kartu');
+
+        // Lewat kartu tetap 'kartu' tanpa alasan, walau formulir ikut mengirim id santri lain.
+        KartuSantri::create(['uid' => 'ABCD1234', 'id_santri' => $this->ahmad->id, 'status' => 'aktif']);
+        $this->actingAs($this->perawat)->post(route('klinik.store'), ['kartu' => 'ABCD1234', 'id_santri' => 999999, 'alasan_tanpa_kartu' => 'x',
+            'keluhan' => 'Pusing', 'tindak_lanjut' => 'kembali_kelas'])->assertRedirect();
+        $k2 = KunjunganKlinik::latest('id')->first();
+        $this->assertSame(['kartu', null, $this->ahmad->id], [$k2->cara_identifikasi, $k2->alasan_tanpa_kartu, $k2->id_santri]);
+    }
 }

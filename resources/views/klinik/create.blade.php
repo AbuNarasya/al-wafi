@@ -13,15 +13,51 @@
             <input name="kartu" autofocus autocomplete="off" placeholder="Menunggu kartu…" class="mt-4 w-full rounded-lg border-gray-300 text-center font-mono text-sm">
             @if ($galat)<p class="mt-3 rounded-lg bg-red-50 p-2 text-sm text-red-700">{{ $galat }}</p>@endif
         </form>
+
+        {{-- Tidak bawa kartu (cara B, 15 Des 2026): cari nama/NIS → kunjungan ditandai "tanpa kartu" + alasan wajib. --}}
+        <div class="mx-auto mt-4 max-w-md rounded-2xl border border-gray-200 bg-white p-5 shadow-sm" data-cari-tanpa-kartu>
+            <form method="GET" class="flex gap-2">
+                <label class="sr-only" for="cari">Cari nama atau NIS</label>
+                <input id="cari" name="cari" value="{{ $cari }}" autocomplete="off" placeholder="Tidak bawa kartu? Cari nama / NIS"
+                       class="min-w-0 flex-1 rounded-lg border-gray-300 text-sm">
+                <button class="rounded-lg bg-gray-800 px-3 py-2 text-sm font-semibold text-white">Cari</button>
+            </form>
+            <p class="mt-1 text-xs text-amber-700">Kunjungan akan ditandai <b>tanpa kartu</b> dan alasannya wajib diisi.</p>
+            @if ($hasilCari !== null)
+                <div class="mt-3 divide-y divide-gray-100 text-sm">
+                    @forelse ($hasilCari as $h)
+                        <a href="{{ route('klinik.create', ['santri' => $h->id]) }}" class="block py-2 hover:bg-gray-50" data-hasil-santri="{{ $h->id }}">
+                            <span class="font-medium text-gray-900">{{ $h->nama }}</span>
+                            <span class="block text-xs text-gray-500">{{ $h->nis }} · {{ $h->jenjang?->nama }}{{ $h->kelas ? ' · '.$h->kelas->nama : '' }}</span>
+                        </a>
+                    @empty
+                        <p class="py-2 text-gray-500">Tidak ada santri aktif yang cocok.</p>
+                    @endforelse
+                </div>
+            @endif
+        </div>
     @else
         <div class="mt-3 grid gap-4 lg:grid-cols-3">
             <form method="POST" action="{{ route('klinik.store') }}" class="space-y-3 rounded-xl border border-gray-200 bg-white p-4 text-sm shadow-sm lg:col-span-2"
                   x-data="{ tl: @js(old('tindak_lanjut', 'kembali_kelas')), obat: @js(old('obat', [['nama' => '', 'dosis' => '', 'jumlah' => '']])) }">
-                @csrf <input type="hidden" name="kartu" value="{{ $uid }}">
+                @csrf
+                @if ($manual)
+                    <input type="hidden" name="id_santri" value="{{ $santri->id }}">
+                @else
+                    <input type="hidden" name="kartu" value="{{ $uid }}">
+                @endif
                 <div class="flex items-center justify-between">
                     <p class="text-base font-semibold text-gray-900">{{ $santri->nama }} <span class="text-sm font-normal text-gray-500">{{ $santri->nis }} · {{ $santri->jenjang?->nama }}{{ $santri->kelas ? ' · '.$santri->kelas->nama : '' }}</span></p>
-                    <a href="{{ route('klinik.create') }}" class="text-xs text-brand hover:underline">tap kartu lain</a>
+                    <a href="{{ route('klinik.create') }}" class="text-xs text-brand hover:underline">{{ $manual ? 'ganti santri' : 'tap kartu lain' }}</a>
                 </div>
+                @if ($manual)
+                    <label class="block rounded-lg border border-amber-200 bg-amber-50 p-3" data-alasan-tanpa-kartu>
+                        <span class="text-xs font-semibold text-amber-800">Tanpa kartu — alasan *</span>
+                        <input name="alasan_tanpa_kartu" value="{{ old('alasan_tanpa_kartu') }}" required maxlength="255" placeholder="mis. kartu tertinggal di asrama"
+                               class="mt-1 w-full rounded-lg border-amber-300 text-sm">
+                        <span class="mt-1 block text-xs text-amber-700">Pastikan santri yang datang benar orang ini (tanya nama &amp; kamar).</span>
+                    </label>
+                @endif
                 @include('partials.peringatan-penangguhan', ['idSantri' => $santri->id, 'pemakaian' => 'klinik'])
                 <label class="block"><span class="text-xs text-gray-500">Keluhan *</span>
                     <textarea name="keluhan" rows="2" required class="w-full rounded-lg border-gray-300 text-sm">{{ old('keluhan') }}</textarea></label>

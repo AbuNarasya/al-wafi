@@ -45,6 +45,9 @@ class KlinikService
                 'tindak_lanjut' => $d['tindak_lanjut'], 'rujukan_ke' => $d['rujukan_ke'] ?? null,
                 'status' => $dirawat ? 'dirawat' : 'selesai', 'selesai_pada' => $dirawat ? null : now(),
                 'dicatat_oleh' => $idPengguna,
+                // Tanpa kartu (cara B, 15 Des 2026): ditandai + alasan, untuk jejak audit.
+                'cara_identifikasi' => ($d['cara_identifikasi'] ?? 'kartu') === 'manual' ? 'manual' : 'kartu',
+                'alasan_tanpa_kartu' => ($d['cara_identifikasi'] ?? 'kartu') === 'manual' ? trim((string) ($d['alasan_tanpa_kartu'] ?? '')) : null,
             ]);
             foreach ($obat as $o) {
                 if (trim((string) ($o['nama'] ?? '')) !== '') {

@@ -33,7 +33,7 @@
                 @forelse ($kunjungan as $k)
                     <tr>
                         <td class="px-4 py-2 tabular-nums"><a href="{{ route('klinik.show', $k->id) }}" class="text-brand hover:underline">{{ $k->datang_pada->timezone('Asia/Jakarta')->format('H:i') }}</a></td>
-                        <td class="px-4 py-2">{{ $k->santri?->nama }}<div class="text-xs text-gray-500">{{ $k->santri?->nis }}{{ $k->santri?->kelas ? ' · '.$k->santri->kelas->nama : '' }}</div></td>
+                        <td class="px-4 py-2">{{ $k->santri?->nama }}@if ($k->cara_identifikasi === 'manual') <span class="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800" title="{{ $k->alasan_tanpa_kartu }}">tanpa kartu</span>@endif<div class="text-xs text-gray-500">{{ $k->santri?->nis }}{{ $k->santri?->kelas ? ' · '.$k->santri->kelas->nama : '' }}</div></td>
                         <td class="px-4 py-2">{{ \Illuminate\Support\Str::limit($k->keluhan, 60) }}</td>
                         <td class="px-4 py-2 tabular-nums">{{ $k->suhu ? $k->suhu.'°' : '—' }}</td>
                         <td class="px-4 py-2"><span class="rounded-full px-2 py-0.5 text-xs font-semibold {{ $warna[$k->tindak_lanjut] ?? 'bg-gray-100 text-gray-600' }}">{{ $k->labelTindakLanjut() }}</span></td>
