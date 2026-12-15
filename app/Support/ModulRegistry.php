@@ -150,6 +150,8 @@ final class ModulRegistry
         // Hak ini hanya membuat seseorang boleh MENDAFTAR ke brankas gaji; jalan pintas admin TIDAK
         // berlaku untuk data gaji — menjadi pemegang kunci tetap butuh persetujuan anggota HRD.
         ['kode' => 'hrd-gaji', 'nama' => 'Brankas & Data Gaji (HRD)', 'grup' => 'HRD'],
+        // Komponen gaji = STRUKTUR saja (tanpa angka per orang) → hak biasa, boleh untuk IT.
+        ['kode' => 'hrd-komponen-gaji', 'nama' => 'Komponen Gaji (HRD)', 'grup' => 'HRD'],
 
         // ---- Data Siswa/Santri ----
         // Sekelompok dengan grup sidebar bernama sama. Satu modul `santri`

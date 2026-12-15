@@ -1,6 +1,9 @@
 <?php
 
 use App\Http\Controllers\Hrd\BrankasController;
+use App\Http\Controllers\Hrd\GajiKaryawanController;
+use App\Http\Controllers\Hrd\KomponenGajiController;
+use App\Http\Controllers\Hrd\TemplatGajiController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -24,4 +27,32 @@ Route::prefix('hrd/brankas')->name('hrd.brankas.')->controller(BrankasController
     Route::post('/rotasi', 'rotasi')->name('rotasi')->middleware('throttle:3,1');
     Route::get('/pulihkan', 'formPulihkan')->name('pulihkan.form');
     Route::post('/pulihkan', 'pulihkan')->name('pulihkan')->middleware('throttle:5,1');
+});
+
+// ── Fase 3: struktur gaji ────────────────────────────────────────────────
+// Komponen = STRUKTUR saja → matriks hak akses biasa.
+Route::prefix('hrd/komponen-gaji')->name('hrd.komponen.')->controller(KomponenGajiController::class)->group(function () {
+    Route::get('/', 'index')->name('index')->middleware('hakakses:hrd-komponen-gaji,lihat');
+    Route::get('/create', 'create')->name('create')->middleware('hakakses:hrd-komponen-gaji,buat');
+    Route::post('/', 'store')->name('store')->middleware('hakakses:hrd-komponen-gaji,buat');
+    Route::get('/{kode}/edit', 'edit')->name('edit')->middleware('hakakses:hrd-komponen-gaji,ubah');
+    Route::put('/{kode}', 'update')->name('update')->middleware('hakakses:hrd-komponen-gaji,ubah');
+    Route::delete('/{kode}', 'destroy')->name('destroy')->middleware('hakakses:hrd-komponen-gaji,hapus');
+});
+
+// Nominal gaji (templat & per karyawan) TERENKRIPSI → hanya pemegang kunci yang brankasnya terbuka.
+Route::middleware('brankas.hrd')->group(function () {
+    Route::prefix('hrd/templat-gaji')->name('hrd.templat.')->controller(TemplatGajiController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/create', 'create')->name('create');
+        Route::post('/', 'store')->name('store');
+        Route::get('/{id}/edit', 'edit')->name('edit')->whereNumber('id');
+        Route::put('/{id}', 'update')->name('update')->whereNumber('id');
+        Route::delete('/{id}', 'destroy')->name('destroy')->whereNumber('id');
+    });
+    Route::prefix('hrd/gaji')->name('hrd.gaji.')->controller(GajiKaryawanController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/{kode}', 'show')->name('show');
+        Route::post('/{kode}', 'tetapkan')->name('tetapkan');
+    });
 });

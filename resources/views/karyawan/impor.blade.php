@@ -10,8 +10,6 @@
     <div class="mx-auto max-w-5xl space-y-4">
         <a href="{{ route('karyawan.index') }}" class="inline-block text-sm text-gray-500 hover:text-gray-700">&larr; Karyawan</a>
 
-        @if (session('status'))<div class="rounded bg-emerald-50 px-3 py-2 text-sm text-emerald-700">{{ session('status') }}</div>@endif
-        @if (session('error'))<div class="rounded bg-red-50 px-3 py-2 text-sm text-red-700">{{ session('error') }}</div>@endif
         @if ($errors->any())<div class="rounded bg-red-50 px-3 py-2 text-sm text-red-700">{{ $errors->first() }}</div>@endif
 
         @if (! $pratinjau)

@@ -106,7 +106,7 @@
                                         <td class="px-2 py-2">{{ $r->pengguna?->nama ?? '—' }} @if ($r->sumber === 'impor')<span class="text-xs text-gray-400">(impor)</span>@endif</td>
                                         <td class="px-2 py-2 font-medium">{{ \App\Services\Hrd\DataKaryawan::label($r->kolom) }}</td>
                                         @if ($r->rahasia)
-                                            <td colspan="2" class="px-2 py-2 italic text-gray-400">diubah (nilai rahasia tidak dicatat)</td>
+                                            <td colspan="2" class="px-2 py-2 italic text-gray-400">diubah (nilai rahasia tidak dicatat){{ $r->nilai_baru ? ' — '.$r->nilai_baru : '' }}</td>
                                         @elseif ($r->kolom === '*')
                                             <td colspan="2" class="px-2 py-2 text-gray-400">—</td>
                                         @else

@@ -76,6 +76,7 @@ final class DataKaryawan
     {
         return match (true) {
             $kolom === '*' => 'Data dibuat',
+            str_starts_with($kolom, 'gaji:') => 'Gaji: '.(once(fn () => \App\Models\Hrd\KomponenGaji::pluck('nama', 'kode')->all())[substr($kolom, 5)] ?? substr($kolom, 5)),
             default => (Karyawan::KOLOM_DASAR + Karyawan::KOLOM_HRD + KaryawanRahasia::KOLOM)[$kolom] ?? $kolom,
         };
     }

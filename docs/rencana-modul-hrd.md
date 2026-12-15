@@ -54,7 +54,14 @@ Rencana awal:
 - Impor massal data pegawai dari Excel.
 - Menu Karyawan & Pinjaman Karyawan pindah ke grup HRD (aktif bila saklar menyala).
 
-### Fase 3 — Struktur gaji (S)
+### Fase 3 — Struktur gaji (S) — *dikerjakan 15 Des 2026*
+Terlaksana: `hrd_komponen_gaji` (terbuka, hak `hrd-komponen-gaji`, diisi 9 contoh yang boleh diubah —
+daftar asli menunggu K3), templat per golongan/jabatan (nominal terenkripsi — keputusan user),
+`hrd_gaji_karyawan` berlaku-mulai (nominal terenkripsi, NULL = dihentikan, kenaikan = baris baru),
+layar Gaji Karyawan / Templat Gaji (balik brankas.hrd) / Komponen Gaji. Komponen terpakai: jenis &
+sifat terkunci, tak bisa dihapus. Hanya komponen TETAP yang diatur per karyawan.
+
+Rencana awal:
 - Master komponen gaji: pendapatan / potongan, tetap / tidak tetap, kena PPh 21 atau tidak, dasar BPJS atau tidak.
 - Templat gaji per golongan / jabatan; nilai per karyawan (terenkripsi), berlaku mulai tanggal tertentu.
 
