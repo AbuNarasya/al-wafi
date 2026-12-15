@@ -65,7 +65,7 @@
                         @foreach (\App\Models\Hrd\KaryawanRahasia::KOLOM as $kolom => $label)
                             <label class="block text-sm font-medium text-gray-700">{{ $label }}
                                 <input type="text" name="rahasia[{{ $kolom }}]" value="{{ $nilaiRahasia[$kolom] ?? '' }}" autocomplete="off"
-                                       @if (in_array($kolom, ['npwp', 'no_rekening'])) inputmode="numeric" @endif
+                                       @if (in_array($kolom, ['npwp', 'no_rekening'])) inputmode="numeric" data-bukan-rupiah @endif
                                        class="{{ $kolomRahasia }} @error('rahasia.'.$kolom) border-red-400 @enderror">
                                 @error('rahasia.'.$kolom)<span class="text-xs text-red-600">{{ $message }}</span>@enderror
                             </label>
