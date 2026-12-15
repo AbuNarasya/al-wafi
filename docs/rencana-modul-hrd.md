@@ -65,7 +65,16 @@ Rencana awal:
 - Master komponen gaji: pendapatan / potongan, tetap / tidak tetap, kena PPh 21 atau tidak, dasar BPJS atau tidak.
 - Templat gaji per golongan / jabatan; nilai per karyawan (terenkripsi), berlaku mulai tanggal tertentu.
 
-### Fase 4 — PPh 21 (B)
+### Fase 4 — PPh 21 (B) — *dikerjakan 15 Des 2026*
+Terlaksana: `hrd_aturan_pph21` berlaku-mulai (TER A/B/C + harian dari Lampiran PP 58/2023, PTKP, biaya
+jabatan, Pasal 17 — terbuka, hak `hrd-aturan-pajak`, layar Aturan Pajak dengan "versi baru"), mesin
+`App\Services\Hrd\Pph21` (TER Jan–Nov, hitung setahun di masa terakhir, lebih dipotong = negatif), layar
+Simulasi PPh 21 (balik brankas, tak menyimpan). Patokan test = contoh Tuan A & Tuan B Lampiran PMK 168/2023
+(cocok sampai rupiah). Anggapan sementara: PPh 21 dipotong dari gaji pegawai (gross-up menunggu jawaban
+HRD no. 17). Premi JKK/JKM & iuran JHT/JP masih isian manual sampai Fase 5. Pegawai tidak tetap / TER
+harian belum dihitung (tabelnya sudah tersimpan).
+
+Rencana awal:
 - Masa Januari–November: tarif efektif rata-rata (TER) kategori A/B/C menurut PTKP.
 - Masa Desember / keluar kerja: hitung ulang setahun dengan tarif Pasal 17, selisih ditagih / dikembalikan.
 - Tabel tarif & PTKP disimpan sebagai pengaturan berlaku-mulai (aturan pajak berubah).

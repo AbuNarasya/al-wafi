@@ -1,8 +1,10 @@
 <?php
 
+use App\Http\Controllers\Hrd\AturanPajakController;
 use App\Http\Controllers\Hrd\BrankasController;
 use App\Http\Controllers\Hrd\GajiKaryawanController;
 use App\Http\Controllers\Hrd\KomponenGajiController;
+use App\Http\Controllers\Hrd\SimulasiPph21Controller;
 use App\Http\Controllers\Hrd\TemplatGajiController;
 use Illuminate\Support\Facades\Route;
 
@@ -55,4 +57,14 @@ Route::middleware('brankas.hrd')->group(function () {
         Route::get('/{kode}', 'show')->name('show');
         Route::post('/{kode}', 'tetapkan')->name('tetapkan');
     });
+    // Fase 4: simulasi PPh 21 memakai gaji → ikut di balik brankas. POST tanpa redirect: isian tak masuk URL/sesi.
+    Route::get('/hrd/pph21', [SimulasiPph21Controller::class, 'form'])->name('hrd.pph21.form');
+    Route::post('/hrd/pph21', [SimulasiPph21Controller::class, 'hitung'])->name('hrd.pph21.hitung');
+});
+
+// ── Fase 4: aturan PPh 21 (peraturan publik → hak biasa) ─────────────────
+Route::prefix('hrd/aturan-pajak')->name('hrd.aturan_pajak.')->controller(AturanPajakController::class)->group(function () {
+    Route::get('/', 'index')->name('index')->middleware('hakakses:hrd-aturan-pajak,lihat');
+    Route::get('/create', 'create')->name('create')->middleware('hakakses:hrd-aturan-pajak,buat');
+    Route::post('/', 'store')->name('store')->middleware('hakakses:hrd-aturan-pajak,buat');
 });
