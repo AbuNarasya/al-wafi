@@ -20,6 +20,8 @@ Route::prefix('hrd/brankas')->name('hrd.brankas.')->controller(BrankasController
     Route::post('/pemegang/{id}/tolak', 'tolak')->name('tolak')->whereNumber('id');
     Route::post('/pemegang/{id}/cabut', 'cabut')->name('cabut')->whereNumber('id');
     Route::post('/ganti-sandi', 'gantiSandi')->name('ganti_sandi')->middleware('throttle:5,1');
+    Route::post('/ganti-kode-cadangan', 'gantiKodeCadangan')->name('ganti_cadangan')->middleware('throttle:5,1');
+    Route::post('/rotasi', 'rotasi')->name('rotasi')->middleware('throttle:3,1');
     Route::get('/pulihkan', 'formPulihkan')->name('pulihkan.form');
     Route::post('/pulihkan', 'pulihkan')->name('pulihkan')->middleware('throttle:5,1');
 });

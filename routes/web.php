@@ -624,6 +624,12 @@ Route::middleware('auth')->group(function () {
         Route::get('/', [$k, 'index'])->name('index')->middleware('hakakses:karyawan,lihat');
         Route::get('/create', [$k, 'create'])->name('create')->middleware('hakakses:karyawan,buat');
         Route::post('/', [$k, 'store'])->name('store')->middleware('hakakses:karyawan,buat');
+        // HRD Fase 2 — impor massal (404 selama HRD_AKTIF mati).
+        Route::get('/impor', [$k, 'formImpor'])->name('impor')->middleware(['hakakses:karyawan,buat', 'hakakses:karyawan,ubah']);
+        Route::get('/impor/template', [$k, 'template'])->name('impor.template')->middleware('hakakses:karyawan,buat');
+        Route::post('/impor', [$k, 'unggah'])->name('impor.unggah')->middleware(['hakakses:karyawan,buat', 'hakakses:karyawan,ubah', 'throttle:10,1']);
+        Route::post('/impor/jalankan', [$k, 'jalankanImpor'])->name('impor.jalankan')->middleware(['hakakses:karyawan,buat', 'hakakses:karyawan,ubah']);
+        Route::post('/impor/batal', [$k, 'batalImpor'])->name('impor.batal')->middleware('hakakses:karyawan,buat');
         Route::get('/{kode}/edit', [$k, 'edit'])->name('edit')->middleware('hakakses:karyawan,ubah');
         Route::put('/{kode}', [$k, 'update'])->name('update')->middleware('hakakses:karyawan,ubah');
         Route::delete('/{kode}', [$k, 'destroy'])->name('destroy')->middleware('hakakses:karyawan,hapus');

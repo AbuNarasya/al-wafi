@@ -22,6 +22,11 @@ class BrankasController extends Controller
     {
         $user = $this->pastikanBoleh($request);
         $anggota = BrankasHrd::anggotaTerbuka();
+        // Tautan "buka brankas" dari layar lain membawa ?kembali=/jalur → kembali ke sana setelah dibuka.
+        $kembali = (string) $request->query('kembali', '');
+        if (str_starts_with($kembali, '/') && ! str_starts_with($kembali, '//') && ! str_contains($kembali, '\\')) {
+            session(['hrd_tujuan' => $kembali]);
+        }
 
         return view('hrd.brankas.index', [
             'ada' => BrankasHrd::ada(),
@@ -136,6 +141,28 @@ class BrankasController extends Controller
         return back()->with('status', 'Sandi brankas diganti.');
     }
 
+    public function gantiKodeCadangan(Request $request): View
+    {
+        $user = $this->pastikanBoleh($request);
+        $data = $request->validate(['sandi' => ['required', 'string'], 'paham' => ['accepted']],
+            ['paham.accepted' => 'Centang pernyataan bahwa Anda akan menyimpan kode cadangan baru.']);
+        $kode = BrankasHrd::gantiKodeCadangan($user, $data['sandi']);
+
+        return view('hrd.brankas.kode-cadangan', ['kode' => $kode, 'oleh' => $user, 'pada' => now(),
+            'catatan' => 'Kode cadangan lama sudah TIDAK berlaku. Musnahkan amplop lama.']);
+    }
+
+    public function rotasi(Request $request): View
+    {
+        $user = $this->pastikanBoleh($request);
+        $data = $request->validate(['sandi' => ['required', 'string'], 'paham' => ['accepted']],
+            ['paham.accepted' => 'Centang pernyataan bahwa Anda memahami akibat rotasi kunci.']);
+        $hasil = BrankasHrd::rotasi($user, $data['sandi']);
+
+        return view('hrd.brankas.kode-cadangan', ['kode' => $hasil['kode'], 'oleh' => $user, 'pada' => now(),
+            'catatan' => "Kunci data sudah diganti ({$hasil['baris']} baris data dienkripsi ulang). Kode cadangan lama TIDAK berlaku — musnahkan amplop lama. Anggota lain perlu membuka brankas lagi dengan sandinya masing-masing."]);
+    }
+
     public function formPulihkan(Request $request): View
     {
         $user = $this->pastikanBoleh($request);
@@ -149,10 +176,10 @@ class BrankasController extends Controller
         $user = $this->pastikanBoleh($request);
         abort_unless(BrankasHrd::ada() && BrankasHrd::hakEksplisit($user), 403);
         $data = $request->validate([
-            'kode' => ['required', 'string'],
+            'kode_cadangan' => ['required', 'string'],
             'sandi' => ['required', 'string', 'confirmed'],
         ]);
-        BrankasHrd::pulihkan($user, $data['kode'], $data['sandi']);
+        BrankasHrd::pulihkan($user, $data['kode_cadangan'], $data['sandi']);
 
         return redirect()->route('hrd.brankas.index')
             ->with('status', 'Brankas dipulihkan dengan kunci cadangan. Anda kini anggota aktif dengan sandi baru.');

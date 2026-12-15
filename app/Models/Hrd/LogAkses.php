@@ -31,6 +31,8 @@ class LogAkses extends Model
         'pulih_cadangan' => 'Memulihkan dengan kunci cadangan',
         'cadangan_salah' => 'Kode cadangan salah',
         'berakhir' => 'Izin pemeliharaan berakhir',
+        'ganti_cadangan' => 'Mengganti kode cadangan',
+        'rotasi' => 'Mengganti kunci data (rotasi)',
     ];
 
     public function pengguna(): BelongsTo

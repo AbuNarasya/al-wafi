@@ -373,7 +373,19 @@ final class Navigation
      */
     public static function items(): array
     {
-        return self::ITEMS;
+        if (! config('hrd.aktif')) {
+            return self::ITEMS;
+        }
+
+        // HRD Fase 2: Karyawan & Pinjaman Karyawan "pindah rumah" ke grup HRD — kode hak & URL tetap.
+        return array_map(function (array $n) {
+            if (in_array($n['modul'] ?? null, ModulRegistry::PINDAH_KE_HRD, true)) {
+                $n['group'] = 'HRD';
+                unset($n['sub']);
+            }
+
+            return $n;
+        }, self::ITEMS);
     }
 
     /**

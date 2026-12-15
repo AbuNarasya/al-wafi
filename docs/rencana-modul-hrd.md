@@ -40,7 +40,15 @@ Ukuran: **K** kecil · **S** sedang · **B** besar.
 - Permintaan akses pemeliharaan IT: diajukan di aplikasi → disetujui HRD → berlaku terbatas → tercatat.
 - Test: data di database & hasil `pg_dump` tak terbaca; admin ditolak; kunci yang hilang tanpa cadangan = data tak terbuka.
 
-### Fase 2 — Data kepegawaian (S)
+### Fase 2 — Data kepegawaian (S) — *dikerjakan 15 Des 2026*
+Terlaksana: kolom terbuka di `karyawan` (+ tanggal keluar, jenis kelamin); NPWP & rekening di tabel
+terpisah `hrd_karyawan_rahasia` (terenkripsi; model Karyawan tetap terbaca modul lain walau brankas
+terkunci); riwayat `hrd_riwayat_karyawan` (nilai rahasia tak dicatat); impor CSV dengan pratinjau
+(sel kosong = tak diubah, berkas sementara terenkripsi); menu & matriks hak pindah ke grup HRD; plus
+**ganti kode cadangan** dan **rotasi kunci data** (`hrd_brankas.versi`, `BrankasHrd::KOLOM_RAHASIA`).
+K2 diputus user: pinjaman karyawan tetap terbuka bagi keuangan.
+
+Rencana awal:
 - Tambahan kolom `karyawan` (boleh kosong, aman bagi data produksi): tanggal masuk, status kepegawaian, golongan, unit bisnis, status PTKP, nomor BPJS; NPWP & rekening gaji **terenkripsi**.
 - Riwayat perubahan data pegawai.
 - Impor massal data pegawai dari Excel.

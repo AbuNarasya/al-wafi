@@ -23,7 +23,7 @@
     <form method="POST" action="{{ route('hrd.brankas.pulihkan') }}" class="space-y-3 rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
         @csrf
         <label class="block text-sm font-medium text-gray-700">Kode cadangan
-            <input type="text" name="kode" required autocomplete="off" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"
+            <input type="text" name="kode_cadangan" required autocomplete="off" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"
                    class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 font-mono text-sm uppercase">
         </label>
         <label class="block text-sm font-medium text-gray-700">Sandi brankas baru (min. {{ $sandiMin }} karakter)

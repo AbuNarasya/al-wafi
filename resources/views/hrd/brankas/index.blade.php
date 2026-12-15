@@ -161,6 +161,36 @@
             </details>
         @endif
 
+        @if ($anggota)
+            <details class="rounded-xl border border-amber-200 bg-white p-4 shadow-sm" @if ($errors->has('paham')) open @endif>
+                <summary class="cursor-pointer font-semibold text-gray-900">Ganti kode cadangan / ganti kunci data</summary>
+                <div class="mt-3 grid gap-4 md:grid-cols-2">
+                    <form method="POST" action="{{ route('hrd.brankas.ganti_cadangan') }}" class="space-y-3 rounded-lg border border-gray-200 p-3"
+                          data-confirm="Buat kode cadangan baru? Kode di amplop lama langsung tidak berlaku, dan kode baru tampil SATU KALI.">
+                        @csrf
+                        <h4 class="font-medium text-gray-900">Ganti kode cadangan</h4>
+                        <p class="text-xs text-gray-600">Bila amplop pernah dibuka atau kodenya diragukan. Kode lama langsung tak berlaku; data tidak berubah.</p>
+                        <label class="block text-sm font-medium text-gray-700">Sandi brankas Anda
+                            <input type="password" name="sandi" required autocomplete="current-password" class="{{ $kolomSandi }}">
+                        </label>
+                        <label class="flex items-start gap-2 text-sm text-gray-700"><input type="checkbox" name="paham" value="1" class="mt-1"> Saya siap mencetak/menyalin kode baru.</label>
+                        <button class="rounded-lg bg-amber-600 px-4 py-2 text-sm font-semibold text-white">Buat kode cadangan baru</button>
+                    </form>
+                    <form method="POST" action="{{ route('hrd.brankas.rotasi') }}" class="space-y-3 rounded-lg border border-red-200 p-3"
+                          data-confirm="Ganti KUNCI DATA sekarang? Semua data rahasia dienkripsi ulang, kode cadangan diganti, dan anggota lain harus membuka brankas lagi.">
+                        @csrf
+                        <h4 class="font-medium text-gray-900">Ganti kunci data (rotasi)</h4>
+                        <p class="text-xs text-gray-600">Untuk dugaan kebocoran serius. Semua data rahasia dienkripsi ulang dengan kunci baru; sandi lama, kode cadangan lama, dan cadangan database lama tak lagi bisa membuka data sekarang. Kode cadangan baru tampil sesudahnya.</p>
+                        <label class="block text-sm font-medium text-gray-700">Sandi brankas Anda
+                            <input type="password" name="sandi" required autocomplete="current-password" class="{{ $kolomSandi }}">
+                        </label>
+                        <label class="flex items-start gap-2 text-sm text-gray-700"><input type="checkbox" name="paham" value="1" class="mt-1"> Saya paham akibatnya dan siap menyimpan kode cadangan baru.</label>
+                        <button class="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white">Ganti kunci data</button>
+                    </form>
+                </div>
+            </details>
+        @endif
+
         @if ($hakEksplisit)
             <p class="text-xs text-gray-500">
                 Semua sandi brankas anggota hilang?

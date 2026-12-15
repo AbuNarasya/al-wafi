@@ -335,12 +335,12 @@ class BrankasHrdTest extends TestCase
         BrankasHrd::kunci();
 
         $this->flushSession();
-        $this->actingAs($citra)->post('/hrd/brankas/pulihkan', ['kode' => 'AAAA-BBBB', 'sandi' => 'sandi-citra-baru', 'sandi_confirmation' => 'sandi-citra-baru'])
-            ->assertSessionHasErrors('kode');
+        $this->actingAs($citra)->post('/hrd/brankas/pulihkan', ['kode_cadangan' => 'AAAA-BBBB', 'sandi' => 'sandi-citra-baru', 'sandi_confirmation' => 'sandi-citra-baru'])
+            ->assertSessionHasErrors('kode_cadangan');
         $this->assertTrue(LogAkses::where('kejadian', 'cadangan_salah')->exists());
 
         // Diketik huruf kecil tanpa tanda pisah pun diterima.
-        $this->actingAs($citra)->post('/hrd/brankas/pulihkan', ['kode' => strtolower(str_replace('-', ' ', $kode)), 'sandi' => 'sandi-citra-baru', 'sandi_confirmation' => 'sandi-citra-baru'])
+        $this->actingAs($citra)->post('/hrd/brankas/pulihkan', ['kode_cadangan' => strtolower(str_replace('-', ' ', $kode)), 'sandi' => 'sandi-citra-baru', 'sandi_confirmation' => 'sandi-citra-baru'])
             ->assertSessionHasNoErrors();
         $this->assertSame(['anggota', 'aktif'], [$this->pegangan($citra)->jenis, $this->pegangan($citra)->status]);
         $this->assertTrue(LogAkses::where('kejadian', 'pulih_cadangan')->exists());

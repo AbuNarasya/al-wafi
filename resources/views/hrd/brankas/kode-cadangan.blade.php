@@ -8,6 +8,10 @@
         <h2 class="text-xl font-semibold text-gray-900">Kode Cadangan Brankas Gaji HRD</h2>
         <p class="mt-1 text-sm text-gray-600">{{ \App\Support\Instans::nama() }} · dibuat {{ $oleh->nama }}, {{ $pada->timezone('Asia/Jakarta')->format('d/m/Y H:i') }}</p>
 
+        @isset($catatan)
+            <p class="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm font-medium text-amber-800">{{ $catatan }}</p>
+        @endisset
+
         <div class="my-6 select-all rounded-lg bg-gray-50 p-4 text-center font-mono text-xl font-bold tracking-widest text-gray-900 sm:text-2xl">
             {{ $kode }}
         </div>

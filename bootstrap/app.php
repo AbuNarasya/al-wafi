@@ -50,4 +50,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*'),
         );
+        // Isian rahasia HRD (rekening, NPWP, gaji) & sandi brankas tak boleh ikut tersimpan terbuka di sesi
+        // sebagai "old input" saat validasi gagal.
+        $exceptions->dontFlash(['password', 'password_confirmation', 'current_password',
+            'rahasia', 'sandi', 'sandi_confirmation', 'sandi_lama', 'kode_cadangan']);
     })->create();

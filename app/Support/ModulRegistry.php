@@ -355,8 +355,23 @@ final class ModulRegistry
      */
     public static function aktif(): array
     {
-        return array_values(array_filter(self::MODUL, fn ($m) => Instans::modulHidup($m['kode'])));
+        $hrd = (bool) config('hrd.aktif');
+
+        return array_values(array_map(function (array $m) use ($hrd) {
+            if ($hrd && in_array($m['kode'], self::PINDAH_KE_HRD, true)) {
+                $m['grup'] = 'HRD';
+                unset($m['sub']);
+            }
+
+            return $m;
+        }, array_filter(self::MODUL, fn ($m) => Instans::modulHidup($m['kode']))));
     }
+
+    /**
+     * Modul ERP yang tampil di grup HRD (menu & matriks hak akses) saat HRD_AKTIF menyala —
+     * keputusan user 14 Des 2026: kode hak tetap, hanya "rumahnya" yang pindah.
+     */
+    public const PINDAH_KE_HRD = ['karyawan', 'pinjaman-karyawan'];
 
     /** @return array{kode:string,nama:string,grup:string,sub?:string}|null */
     public static function byKode(string $kode): ?array

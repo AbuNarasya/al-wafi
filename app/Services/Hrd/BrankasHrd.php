@@ -52,6 +52,14 @@ final class BrankasHrd
 
     private const KUNCI_ADVISORY = 7410001;
 
+    /**
+     * SEMUA kolom terenkripsi kunci data brankas: tabel => [kolom kunci baris, daftar kolom]. Rotasi kunci
+     * mengenkripsi ulang tepat daftar ini — kolom RahasiaHrd baru WAJIB didaftarkan di sini (dijaga test).
+     */
+    public const KOLOM_RAHASIA = [
+        'hrd_karyawan_rahasia' => ['kunci' => 'kode_karyawan', 'kolom' => ['npwp', 'nama_bank', 'no_rekening', 'atas_nama_rekening']],
+    ];
+
     // ── Status ────────────────────────────────────────────────────────────
 
     public static function ada(): bool
@@ -329,7 +337,7 @@ final class BrankasHrd
             self::turunkan(self::normalKode($kode), base64_decode($b->cadangan_garam)));
         if ($kunci === null || self::buka_(base64_decode($b->pemeriksa), $kunci) !== self::TEKS_PEMERIKSA) {
             self::catat('cadangan_salah', $user);
-            throw ValidationException::withMessages(['kode' => 'Kode cadangan salah.']);
+            throw ValidationException::withMessages(['kode_cadangan' => 'Kode cadangan salah.']);
         }
 
         DB::transaction(function () use ($user, $sandiBaru, $kunci) {
@@ -342,6 +350,77 @@ final class BrankasHrd
         });
     }
 
+    /**
+     * Ganti kode cadangan (amplop baru) — kode lama langsung tak berlaku. Dipakai bila amplop pernah
+     * dibuka / diragukan. Hanya anggota HRD yang brankasnya terbuka, dengan menegaskan sandinya.
+     *
+     * @return string kode cadangan baru — DITAMPILKAN SEKALI
+     */
+    public static function gantiKodeCadangan(User $user, string $sandi): string
+    {
+        $kunci = self::kunciAnggota();
+        self::tegaskanSandi($user, $sandi);
+
+        return DB::transaction(function () use ($user, $kunci) {
+            DB::select('select pg_advisory_xact_lock(?)', [self::KUNCI_ADVISORY]);
+            $kode = self::buatKodeCadangan();
+            self::bungkusCadangan(Brankas::lockForUpdate()->firstOrFail(), $kunci, $kode)->save();
+            self::catat('ganti_cadangan', $user);
+
+            return $kode;
+        });
+    }
+
+    /**
+     * ROTASI KUNCI DATA — untuk dugaan kebocoran serius. Kunci data baru dibuat, SEMUA kolom di
+     * KOLOM_RAHASIA dienkripsi ulang, kunci baru disegel ulang ke tiap pemegang aktif (lewat kunci
+     * publiknya, tanpa sandi mereka), kode cadangan diganti, dan versi brankas naik sehingga sesi lain
+     * yang masih memegang kunci lama otomatis terkunci. Sesudahnya sandi lama yang sudah diganti, kode
+     * cadangan lama, dan cadangan database lama tak lagi bisa membuka data yang ada sekarang.
+     *
+     * @return array{kode:string,baris:int} kode cadangan baru (DITAMPILKAN SEKALI) & jumlah baris diolah
+     */
+    public static function rotasi(User $user, string $sandi): array
+    {
+        $lama = self::kunciAnggota();
+        self::tegaskanSandi($user, $sandi);
+
+        return DB::transaction(function () use ($user, $lama) {
+            DB::select('select pg_advisory_xact_lock(?)', [self::KUNCI_ADVISORY]);
+            $baru = sodium_crypto_secretbox_keygen();
+
+            $baris = 0;
+            foreach (self::KOLOM_RAHASIA as $tabel => $def) {
+                DB::table($tabel)->select(array_merge([$def['kunci']], $def['kolom']))->orderBy($def['kunci'])
+                    ->lockForUpdate()->get()
+                    ->each(function ($r) use ($tabel, $def, $lama, $baru, &$baris) {
+                        $isi = [];
+                        foreach ($def['kolom'] as $c) {
+                            $isi[$c] = $r->{$c} === null ? null : self::enkripsiDengan(self::dekripsiDengan($r->{$c}, $lama), $baru);
+                        }
+                        DB::table($tabel)->where($def['kunci'], $r->{$def['kunci']})->update($isi);
+                        $baris++;
+                    });
+            }
+
+            $kode = self::buatKodeCadangan();
+            $b = Brankas::lockForUpdate()->firstOrFail();
+            $b->pemeriksa = self::bungkus(self::TEKS_PEMERIKSA, $baru);
+            self::bungkusCadangan($b, $baru, $kode);
+            $b->versi = (int) $b->versi + 1;
+            $b->save();
+
+            PemegangKunci::where('status', 'aktif')->get()->each(function (PemegangKunci $p) use ($baru) {
+                $p->update(['kunci_data_tersegel' => base64_encode(sodium_crypto_box_seal($baru, base64_decode($p->kunci_publik)))]);
+            });
+
+            self::catat('rotasi', $user, "{$baris} baris dienkripsi ulang");
+            self::simpanSesi($baru, PemegangKunci::findOrFail(session(self::SESI.'.pemegang')));
+
+            return ['kode' => $kode, 'baris' => $baris];
+        });
+    }
+
     // ── Enkripsi kolom ───────────────────────────────────────────────────
 
     public static function enkripsi(?string $teks): ?string
@@ -349,9 +428,7 @@ final class BrankasHrd
         if ($teks === null) {
             return null;
         }
-        $nonce = random_bytes(SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
-
-        return self::AWALAN.base64_encode($nonce.sodium_crypto_secretbox($teks, $nonce, self::kunciData()));
+        return self::enkripsiDengan($teks, self::kunciData());
     }
 
     public static function dekripsi(?string $sandi): ?string
@@ -359,10 +436,22 @@ final class BrankasHrd
         if ($sandi === null) {
             return null;
         }
+        return self::dekripsiDengan($sandi, self::kunciData());
+    }
+
+    private static function enkripsiDengan(string $teks, string $kunci): string
+    {
+        $nonce = random_bytes(SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
+
+        return self::AWALAN.base64_encode($nonce.sodium_crypto_secretbox($teks, $nonce, $kunci));
+    }
+
+    private static function dekripsiDengan(string $sandi, string $kunci): string
+    {
         if (! str_starts_with($sandi, self::AWALAN)) {
             throw new RuntimeException('Nilai ini bukan data terenkripsi HRD.');
         }
-        $hasil = self::buka_(base64_decode(substr($sandi, strlen(self::AWALAN))), self::kunciData());
+        $hasil = self::buka_(base64_decode(substr($sandi, strlen(self::AWALAN))), $kunci);
         if ($hasil === null) {
             throw new RuntimeException('Data terenkripsi HRD rusak atau dari brankas lain.');
         }
@@ -392,6 +481,10 @@ final class BrankasHrd
             self::kunci(false);
             throw new BrankasTerkunci('Izin brankas Anda sudah tidak berlaku.');
         }
+        if ((int) ($sesi['versi'] ?? 0) !== (int) Brankas::query()->value('versi')) {
+            self::kunci(false);
+            throw new BrankasTerkunci('Kunci brankas baru saja diganti — buka lagi dengan sandi brankas Anda.');
+        }
         $kunci = self::buka_(base64_decode($sesi['kunci']), $kunciCookie);
         if ($kunci === null) {
             throw new BrankasTerkunci;
@@ -415,12 +508,32 @@ final class BrankasHrd
         return $kunci;
     }
 
+    /** Langkah berat (ganti cadangan, rotasi) meminta sandi brankas sekali lagi walau sedang terbuka. */
+    private static function tegaskanSandi(User $user, string $sandi): void
+    {
+        $p = PemegangKunci::where('id_pengguna', $user->id_pengguna)->where('status', 'aktif')->first();
+        if (! $p || self::rahasiaDari($p, $sandi) === null) {
+            self::catat('sandi_salah', $user, 'saat menegaskan langkah brankas');
+            throw ValidationException::withMessages(['sandi' => 'Sandi brankas salah.']);
+        }
+    }
+
+    private static function bungkusCadangan(Brankas $b, string $kunci, string $kode): Brankas
+    {
+        $garam = random_bytes(SODIUM_CRYPTO_PWHASH_SALTBYTES);
+        $b->cadangan_terbungkus = self::bungkus($kunci, self::turunkan(self::normalKode($kode), $garam));
+        $b->cadangan_garam = base64_encode($garam);
+
+        return $b;
+    }
+
     private static function simpanSesi(string $kunci, PemegangKunci $p): void
     {
         $kunciCookie = sodium_crypto_secretbox_keygen();
         session()->put(self::SESI, [
             'kunci' => self::bungkus($kunci, $kunciCookie),
             'pemegang' => $p->id,
+            'versi' => (int) Brankas::query()->value('versi'),
             'aktif' => now()->timestamp,
         ]);
         $nilai = base64_encode($kunciCookie);
