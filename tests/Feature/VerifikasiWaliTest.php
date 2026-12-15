@@ -69,6 +69,7 @@ class VerifikasiWaliTest extends TestCase
 
     public function test_buat_massal_hanya_keluarga_yang_perlu_dan_belum_punya_link(): void
     {
+        $this->travelTo('2026-11-01 08:00:00'); // link 1 Nov–1 Des harus masih berlaku saat tombol ditekan lagi
         $alumni = Wali::create(['kontak_utama' => 'ayah', 'nama_ayah' => 'Alumni', 'telepon_ayah' => '0822', 'nama' => 'Alumni', 'telepon' => '0822', 'status' => 'aktif']);
         Santri::create(['no_pendaftaran' => 'ZZVW-2', 'nama' => 'Lulus', 'jenis_kelamin' => 'L', 'kode_jenjang' => 'SMP',
             'jalur' => 'reguler', 'status' => 'alumni', 'id_wali' => $alumni->id]);

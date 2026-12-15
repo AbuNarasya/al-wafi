@@ -83,6 +83,7 @@ class PortalAkademikIseTest extends TestCase
 
     public function test_hanya_anak_sendiri_dan_kunci_tak_bocor(): void
     {
+        $this->travelTo('2026-11-14 10:00:00'); // portal menampilkan bulan berjalan; data uji November
         Http::fake(['*' => Http::response(self::halaman([
             ['id' => 1, 'date' => '2026-11-13', 'morning_status' => 'present', 'morning_scanned_at' => '2026-11-13 06:58:51',
                 'evening_status' => 'absent', 'evening_scanned_at' => null, 'notes' => 'Terminal: Gedung Rahasia'],
@@ -131,6 +132,7 @@ class PortalAkademikIseTest extends TestCase
 
     public function test_asrama_menghormati_izin_erp_dan_menampilkan_kamar(): void
     {
+        $this->travelTo('2026-11-14 10:00:00'); // portal menampilkan bulan berjalan; data uji November
         Http::fake([
             '*/histori/asrama*' => Http::response(self::halaman([
                 ['id' => 1, 'dormitory_id' => 15, 'attendance_type_id' => 23, 'attendance_type_name' => 'Shalat Maghrib',
@@ -181,7 +183,7 @@ class PortalAkademikIseTest extends TestCase
             ->assertSeeInOrder(['Jumat, 13 Nov 2026', 'Shalat Maghrib', 'Kamis, 12 Nov 2026', 'Shalat Subuh', 'Shalat Isya', 'Senin, 2 Nov 2026', 'Shalat Dzuhur'])
             ->getContent();
         // Setiap tanggal 1–13 Nov tampil (14 Nov = hari ini tanpa catatan, belum); 3 hari bercatatan, 10 diberi keterangan.
-        $this->assertSame(13, substr_count($html, '<section class="rounded-3xl shadow-sm ring-1'), 'satu kartu per tanggal');
+        $this->assertSame(13, substr_count($html, 'data-pita-hari>'), 'satu kartu per tanggal');
         $this->assertSame(10, substr_count($html, 'data-keterangan-hari='));
         Http::assertSent(fn (PermintaanHttp $r) => str_contains($r->url(), '/histori/asrama?') && $r['date_from'] === '2026-11-01' && $r['date_to'] === '2026-12-01' && (int) $r['page'] === 2);
 
@@ -265,12 +267,12 @@ class PortalAkademikIseTest extends TestCase
         $html = $this->sebagaiIbu()->get(route('portal.absensi', ['tab' => 'asrama', 'keg' => 'Shalat Subuh Berjamaah']))->assertOk()
             ->assertSee('Rabu, 11 Nov 2026')->assertDontSee('Selasa, 10 Nov 2026')->assertDontSee('Dzikir Pagi</p>', false)
             ->assertDontSee('data-keterangan-hari', false)->assertSee('Hapus saringan')->getContent();
-        $this->assertSame(2, substr_count($html, '<section class="rounded-3xl shadow-sm ring-1'));
+        $this->assertSame(2, substr_count($html, 'data-pita-hari>'));
 
         // Status: hanya Tidak hadir (Subuh 12 Nov & Dzikir 10 Nov).
         $html = $this->sebagaiIbu()->get(route('portal.absensi', ['tab' => 'asrama', 'st' => 'tidak_hadir']))->assertOk()
             ->assertSee('Kamis, 12 Nov 2026')->assertSee('Selasa, 10 Nov 2026')->assertDontSee('Rabu, 11 Nov 2026')->getContent();
-        $this->assertSame(2, substr_count($html, '<section class="rounded-3xl shadow-sm ring-1'));
+        $this->assertSame(2, substr_count($html, 'data-pita-hari>'));
 
         // Gabungan & nilai tak dikenal diabaikan.
         $this->sebagaiIbu()->get(route('portal.absensi', ['tab' => 'asrama', 'keg' => 'Dzikir Pagi', 'st' => 'hadir']))->assertOk()

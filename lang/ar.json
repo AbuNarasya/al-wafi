@@ -1446,5 +1446,21 @@
     "Alpa": "غياب بدون عذر",
     "Belum ada absen mapel": "لم يُسجَّل حضور المادة بعد",
     "tiba :jam": "وصل :jam",
-    "Mata pelajaran": "المادة"
+    "Mata pelajaran": "المادة",
+    "Datang": "وقت الحضور",
+    "Keluhan": "الشكوى",
+    "Tanda vital": "العلامات الحيوية",
+    "Nadi :nadi/mnt": "النبض :nadi/دقيقة",
+    "Berat :berat kg": "الوزن :berat كغ",
+    "Pemeriksaan": "الفحص",
+    "Tindakan": "الإجراء",
+    "Obat": "الدواء",
+    "Tindak lanjut": "المتابعة",
+    "Catatan selesai": "ملاحظة الانتهاء",
+    "Dicatat oleh": "سجّله",
+    "Lama di klinik": "المدة في العيادة",
+    "Masih istirahat di klinik — sudah :lama": "ما زال يستريح في العيادة — منذ :lama",
+    ":n hari": ":n يوم",
+    ":n jam": ":n ساعة",
+    ":n menit": ":n دقيقة"
 }

@@ -22,19 +22,49 @@
     @endif
 
     <div class="divide-y divide-slate-100 rounded-3xl bg-white shadow-sm ring-1 ring-slate-200">
+        @php $jam = fn ($t) => $t?->timezone('Asia/Jakarta')->locale(app()->getLocale())->translatedFormat('j M Y, H:i'); @endphp
         @forelse ($kunjungan as $k)
-            @php $serius = in_array($k->tindak_lanjut, ['dirawat', 'dirujuk', 'dijemput'], true); @endphp
+            @php
+                $serius = in_array($k->tindak_lanjut, ['dirawat', 'dirujuk', 'dijemput'], true);
+                $menit = $k->menitDiKlinik();
+                $baris = array_filter([
+                    __('Datang') => $jam($k->datang_pada),
+                    __('Keluhan') => $k->keluhan,
+                    __('Tanda vital') => collect([
+                        $k->suhu ? __('Suhu :suhu°C', ['suhu' => $k->suhu]) : null,
+                        $k->tensi ? __('Tensi :tensi', ['tensi' => $k->tensi]) : null,
+                        $k->nadi ? __('Nadi :nadi/mnt', ['nadi' => $k->nadi]) : null,
+                        $k->berat ? __('Berat :berat kg', ['berat' => $k->berat]) : null,
+                    ])->filter()->join(' · '),
+                    __('Pemeriksaan') => $k->pemeriksaan,
+                    __('Tindakan') => $k->tindakan,
+                    __('Obat') => $k->obat->map(fn ($o) => trim($o->nama.' '.($o->dosis ? "({$o->dosis})" : '').' '.($o->jumlah ? "× {$o->jumlah}" : '')))->join("\n"),
+                ], fn ($v) => $v !== null && $v !== '');
+                $sesudah = array_filter([
+                    __('Selesai') => $k->selesai_pada ? $jam($k->selesai_pada) : null,
+                    __('Catatan selesai') => $k->catatan_selesai,
+                    __('Dicatat oleh') => $k->pencatat?->nama,
+                ], fn ($v) => $v !== null && $v !== '');
+            @endphp
             <div class="px-4 py-3 text-sm">
-                <div class="flex items-start justify-between gap-2">
-                    <p class="font-medium text-slate-900">{{ $k->keluhan }}</p>
-                    <span class="shrink-0 text-xs text-slate-500">{{ $k->datang_pada->timezone('Asia/Jakarta')->locale(app()->getLocale())->translatedFormat('j M Y, H:i') }}</span>
-                </div>
-                @if ($anak->count() > 1 && ! $pilih)<p class="text-xs text-slate-500">{{ $k->santri?->nama }}</p>@endif
-                @if ($k->suhu || $k->tensi)<p class="text-xs text-slate-600">{{ collect([$k->suhu ? __('Suhu :suhu°C', ['suhu' => $k->suhu]) : null, $k->tensi ? __('Tensi :tensi', ['tensi' => $k->tensi]) : null])->filter()->join(' · ') }}</p>@endif
-                @if ($k->pemeriksaan)<p class="text-xs text-slate-600">{{ $k->pemeriksaan }}</p>@endif
-                @if ($k->obat->isNotEmpty())<p class="text-xs text-slate-600">{{ __('Obat:') }} {{ $k->obat->map(fn ($o) => trim($o->nama.' '.$o->dosis))->join(', ') }}</p>@endif
-                <p @class(['text-xs font-semibold', 'text-amber-700' => $serius, 'text-slate-500' => ! $serius])>
-                    {{ __($k->labelTindakLanjut()) }}{{ $k->rujukan_ke ? ' — '.$k->rujukan_ke : '' }}{{ $k->status === 'dirawat' ? ' ('.__('masih dirawat').')' : '' }}</p>
+                @if ($anak->count() > 1 && ! $pilih)<p class="mb-1 font-semibold text-slate-900">{{ $k->santri?->nama }}</p>@endif
+                @if ($k->status === 'dirawat')
+                    <p class="mb-2 rounded-xl bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800 ring-1 ring-amber-200">
+                        {{ __('Masih istirahat di klinik — sudah :lama', ['lama' => \App\Models\KunjunganKlinik::teksDurasi($menit ?? 0)]) }}</p>
+                @endif
+                <dl class="grid grid-cols-[7.5rem_1fr] gap-x-2 gap-y-1">
+                    @foreach ($baris as $label => $nilai)
+                        <dt class="text-slate-500">{{ $label }}</dt><dd class="whitespace-pre-line text-slate-800">: {{ $nilai }}</dd>
+                    @endforeach
+                    <dt class="text-slate-500">{{ __('Tindak lanjut') }}</dt>
+                    <dd @class(['font-semibold', 'text-amber-700' => $serius, 'text-slate-800' => ! $serius])>: {{ __($k->labelTindakLanjut()) }}{{ $k->rujukan_ke ? ' — '.$k->rujukan_ke : '' }}</dd>
+                    @if ($menit !== null && $k->status !== 'dirawat')
+                        <dt class="text-slate-500">{{ __('Lama di klinik') }}</dt><dd class="font-semibold text-slate-800">: {{ \App\Models\KunjunganKlinik::teksDurasi($menit) }}</dd>
+                    @endif
+                    @foreach ($sesudah as $label => $nilai)
+                        <dt class="text-slate-500">{{ $label }}</dt><dd class="whitespace-pre-line text-slate-800">: {{ $nilai }}</dd>
+                    @endforeach
+                </dl>
             </div>
         @empty
             <p class="p-6 text-center text-sm text-slate-500">{{ __('Belum ada kunjungan ke klinik.') }}</p>

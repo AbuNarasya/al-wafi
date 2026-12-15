@@ -1446,5 +1446,21 @@
     "Alpa": "Absent without notice",
     "Belum ada absen mapel": "No subject attendance yet",
     "tiba :jam": "arrived :jam",
-    "Mata pelajaran": "Subject"
+    "Mata pelajaran": "Subject",
+    "Datang": "Arrived",
+    "Keluhan": "Complaint",
+    "Tanda vital": "Vital signs",
+    "Nadi :nadi/mnt": "Pulse :nadi/min",
+    "Berat :berat kg": "Weight :berat kg",
+    "Pemeriksaan": "Examination",
+    "Tindakan": "Treatment",
+    "Obat": "Medicine",
+    "Tindak lanjut": "Follow-up",
+    "Catatan selesai": "Closing note",
+    "Dicatat oleh": "Recorded by",
+    "Lama di klinik": "Time at the clinic",
+    "Masih istirahat di klinik — sudah :lama": "Still resting at the clinic — for :lama so far",
+    ":n hari": ":n d",
+    ":n jam": ":n h",
+    ":n menit": ":n min"
 }

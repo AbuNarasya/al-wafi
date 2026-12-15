@@ -96,6 +96,30 @@ class KlinikTest extends TestCase
         $this->actingAs($this->perawat)->get(route('klinik.rekap'))->assertOk()->assertSee('demam');
     }
 
+    public function test_portal_menampilkan_keterangan_lengkap_dan_lama_istirahat_di_klinik(): void
+    {
+        KartuSantri::create(['uid' => 'ABCD1234', 'id_santri' => $this->ahmad->id, 'status' => 'aktif']);
+        $this->travelTo(now()->setTime(8, 0));
+        $this->actingAs($this->perawat)->post(route('klinik.store'), ['kartu' => 'ABCD1234', 'keluhan' => 'Pusing',
+            'suhu' => 37.5, 'tensi' => '110/70', 'nadi' => 80, 'berat' => 40, 'pemeriksaan' => 'Kelelahan', 'tindakan' => 'Istirahat',
+            'tindak_lanjut' => 'dirawat', 'obat' => [['nama' => 'Paracetamol', 'dosis' => '3x1', 'jumlah' => '6']]])->assertRedirect();
+        $k = KunjunganKlinik::sole();
+        $portal = fn () => $this->actingAs($this->wali, 'wali')->withSession(['portal.peran' => 'ibu', 'portal.punya_sandi' => true])->get(route('portal.klinik'));
+
+        $this->travel(2)->hours();
+        $portal()->assertOk()->assertSee('Masih istirahat di klinik — sudah 2 jam')
+            ->assertSee('Datang')->assertSee('Nadi 80/mnt')->assertSee('Berat 40.0 kg')->assertSee('Tindakan')
+            ->assertSee('Paracetamol (3x1) × 6')->assertSee('Dicatat oleh')->assertSee($this->perawat->nama);
+
+        $this->travel(75)->minutes();
+        $this->actingAs($this->perawat)->post(route('klinik.selesai', $k->id), ['catatan' => 'Sudah membaik']);
+        $portal()->assertSee('Lama di klinik')->assertSee('3 jam 15 menit')->assertSee('Sudah membaik')
+            ->assertDontSee('Masih istirahat di klinik');
+
+        $this->assertSame('45 menit', KunjunganKlinik::teksDurasi(45));
+        $this->assertSame('1 hari 2 jam', KunjunganKlinik::teksDurasi(1440 + 125));
+    }
+
     public function test_tagihan_klinik_terbit_sekali_dan_butuh_hak_tagihan_lain(): void
     {
         KartuSantri::create(['uid' => 'ABCD1234', 'id_santri' => $this->ahmad->id, 'status' => 'aktif']);

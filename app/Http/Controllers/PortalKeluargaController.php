@@ -369,7 +369,7 @@ class PortalKeluargaController extends Controller
 
         return view('portal.klinik', [
             'anak' => $anak, 'pilih' => $pilih,
-            'kunjungan' => \App\Models\KunjunganKlinik::with(['obat', 'santri:id,nama'])
+            'kunjungan' => \App\Models\KunjunganKlinik::with(['obat', 'santri:id,nama', 'pencatat:id_pengguna,nama'])
                 ->whereIn('id_santri', $pilih ? [$pilih->id] : $anak->pluck('id'))
                 ->orderByDesc('datang_pada')->paginate(20)->withQueryString(),
         ]);
