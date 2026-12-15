@@ -6,6 +6,7 @@ use App\Http\Controllers\Hrd\BpjsKaryawanController;
 use App\Http\Controllers\Hrd\BrankasController;
 use App\Http\Controllers\Hrd\GajiKaryawanController;
 use App\Http\Controllers\Hrd\KomponenGajiController;
+use App\Http\Controllers\Hrd\LaporanGajiController;
 use App\Http\Controllers\Hrd\PenggajianController;
 use App\Http\Controllers\Hrd\PersetujuanGajiController;
 use App\Http\Controllers\Hrd\SimulasiPph21Controller;
@@ -79,10 +80,17 @@ Route::middleware('brankas.hrd')->group(function () {
         Route::get('/{id}', 'show')->name('show')->whereNumber('id');
         Route::post('/{id}/hitung', 'hitungUlang')->name('hitung')->whereNumber('id');
         Route::post('/{id}/ajukan', 'ajukan')->name('ajukan')->whereNumber('id');
+        Route::get('/{id}/cetak', [LaporanGajiController::class, 'cetakSlip'])->name('cetak')->whereNumber('id');
         Route::delete('/{id}', 'destroy')->name('destroy')->whereNumber('id');
         Route::get('/{id}/slip/{slip}', 'slip')->name('slip')->whereNumber(['id', 'slip']);
         Route::put('/{id}/slip/{slip}', 'simpanSlip')->name('slip.simpan')->whereNumber(['id', 'slip']);
         Route::delete('/{id}/slip/{slip}', 'keluarkan')->name('slip.keluarkan')->whereNumber(['id', 'slip']);
+    });
+    // Fase 8: laporan gaji (angka per orang).
+    Route::prefix('hrd/laporan-gaji')->name('hrd.laporan_gaji.')->controller(LaporanGajiController::class)->group(function () {
+        Route::get('/', 'rekap')->name('rekap');
+        Route::get('/pph21', 'pph21')->name('pph21');
+        Route::get('/bpjs', 'bpjs')->name('bpjs');
     });
 });
 

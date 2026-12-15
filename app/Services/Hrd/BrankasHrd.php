@@ -689,6 +689,12 @@ final class BrankasHrd
             : "anggota {$nama}";
     }
 
+    /** Jejak cetak / unduh slip & laporan gaji (HRD Fase 8): data gaji yang keluar dari aplikasi. */
+    public static function catatUnduh(string $keterangan): void
+    {
+        self::catat('unduh', auth()->user(), $keterangan);
+    }
+
     private static function catat(string $kejadian, ?User $user, ?string $keterangan = null): void
     {
         LogAkses::create([

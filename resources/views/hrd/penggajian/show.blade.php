@@ -37,7 +37,16 @@
             <div class="rounded bg-amber-50 px-3 py-2 text-sm text-amber-800">{{ $total['peringatan'] }} peringatan pada slip — periksa baris bertanda ⚠. Paket berperingatan kelak tak bisa diajukan.</div>
         @endif
 
-        <x-filter-bar placeholder="Cari nama / bagian…" />
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <x-filter-bar placeholder="Cari nama / bagian…" />
+            @if ($slip->isNotEmpty())
+                <div class="flex gap-2 text-sm">
+                    <a href="{{ route('hrd.penggajian.cetak', $paket->id) }}" target="_blank" class="rounded-lg border border-gray-300 px-3 py-1.5 hover:bg-gray-50">Cetak semua slip</a>
+                    <a href="{{ route('hrd.penggajian.cetak', [$paket->id, 'pdf' => 1]) }}" class="rounded-lg border border-gray-300 px-3 py-1.5 hover:bg-gray-50">PDF semua slip</a>
+                    <a href="{{ route('hrd.laporan_gaji.rekap', ['paket' => $paket->id]) }}" class="rounded-lg border border-gray-300 px-3 py-1.5 hover:bg-gray-50">Laporan</a>
+                </div>
+            @endif
+        </div>
         <div class="overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-sm">
             <table class="min-w-full divide-y divide-gray-200 text-sm">
                 <thead class="bg-gray-50 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">

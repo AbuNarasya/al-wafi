@@ -130,6 +130,13 @@ Rencana awal:
 - Slip gaji per karyawan (cara penyampaian menurut K7).
 - Bukti potong tahunan menyusul bila dibutuhkan.
 
+**Terlaksana (15 Des 2026):** `App\Services\Hrd\LaporanGaji` + `Hrd\LaporanGajiController` (semua di balik brankas).
+Slip: `/hrd/penggajian/{id}/cetak` (semua slip, atau `?slip=`; `?pdf=1` → PDF A5 dompdf), cap DRAF bila paket belum
+disetujui, rekening disamarkan ••••1234. Laporan `/hrd/laporan-gaji` (rekap per orang + per unit·bagian),
+`/pph21?tahun=` (per masa + setahun per karyawan, NPWP; paket belum disetujui hanya bila dicentang), `/bpjs` (per orang
+per program + per program); unduh Excel/CSV/PDF. Setiap cetak/unduh dicatat di log akses brankas (kejadian `unduh`).
+Cara penyampaian slip ke karyawan (K7) dan 1721-A1 (butuh NIK) belum.
+
 ### Fase 9 — Opsional (diputuskan K8)
 - Absensi, cuti, kontrak & masa kerja. Bila absensi memengaruhi gaji (potongan, lembur), dikerjakan sebelum Fase 6 final.
 

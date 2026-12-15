@@ -33,6 +33,7 @@ class LogAkses extends Model
         'berakhir' => 'Izin pemeliharaan berakhir',
         'ganti_cadangan' => 'Mengganti kode cadangan',
         'rotasi' => 'Mengganti kunci data (rotasi)',
+        'unduh' => 'Mencetak / mengunduh data gaji',
     ];
 
     public function pengguna(): BelongsTo

@@ -12,7 +12,13 @@
         $persen = fn ($p) => str_replace('.', ',', \App\Services\Hrd\Bpjs::persen($p)).'%';
     @endphp
     <div class="mx-auto max-w-4xl space-y-4">
-        <a href="{{ route('hrd.penggajian.show', $paket->id) }}" class="inline-block text-sm text-gray-500 hover:text-gray-700">&larr; Gaji {{ $paket->namaPeriode() }}</a>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <a href="{{ route('hrd.penggajian.show', $paket->id) }}" class="inline-block text-sm text-gray-500 hover:text-gray-700">&larr; Gaji {{ $paket->namaPeriode() }}</a>
+            <div class="flex gap-2 text-sm">
+                <a href="{{ route('hrd.penggajian.cetak', [$paket->id, 'slip' => $s->id]) }}" target="_blank" class="rounded-lg border border-gray-300 px-3 py-1.5 hover:bg-gray-50">Cetak slip</a>
+                <a href="{{ route('hrd.penggajian.cetak', [$paket->id, 'slip' => $s->id, 'pdf' => 1]) }}" class="rounded-lg border border-gray-300 px-3 py-1.5 hover:bg-gray-50">PDF</a>
+            </div>
+        </div>
         @if ($errors->any())<div class="rounded bg-red-50 px-3 py-2 text-sm text-red-700">{{ $errors->first() }}</div>@endif
 
         <div class="rounded-xl border border-gray-200 bg-white shadow-sm">
