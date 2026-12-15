@@ -32,14 +32,39 @@ class KlinikController extends Controller
     }
 
     /**
-     * Langkah 1: santri TAP KARTU RFID (keputusan user 21 Okt 2026 — tak ada pencarian nama/NIS, supaya catatan
-     * benar-benar milik santri yang datang). Langkah 2: formulir untuk santri pemilik kartu.
+     * Langkah 1: santri TAP KARTU RFID (keputusan user 21 Okt 2026). Santri yang TIDAK membawa kartu boleh dicari lewat
+     * nama/NIS (keputusan user 15 Des 2026, "cara B") — kunjungannya ditandai "tanpa kartu" dan alasannya wajib diisi.
+     * Langkah 2: formulir untuk santri itu.
      */
     public function create(Request $request): View
     {
         $uid = trim((string) $request->query('kartu', ''));
+        $cari = trim((string) $request->query('cari', ''));
+        $idManual = (int) $request->query('santri', 0);
         $santri = null;
         $galat = null;
+        $hasilCari = null;
+        if ($uid === '' && $idManual > 0) {
+            $s = Santri::find($idManual);
+            if (! $s || $s->status !== 'aktif') {
+                $galat = 'Santri tidak ditemukan atau bukan santri aktif.';
+            } else {
+                try {
+                    \App\Services\Modules\PenangguhanKartuService::pastikanBoleh($s->id, 'klinik');
+                    $santri = $s->load(['kelas:id,nama', 'jenjang:kode,nama']);
+                } catch (AppException $e) {
+                    $galat = $e->getMessage();
+                }
+            }
+        } elseif ($uid === '' && $cari !== '') {
+            if (mb_strlen($cari) < 3) {
+                $galat = 'Ketik minimal 3 huruf nama atau angka NIS.';
+            } else {
+                $hasilCari = Santri::with(['kelas:id,nama', 'jenjang:kode,nama'])->where('status', 'aktif')
+                    ->where(fn ($q) => $q->where('nama', 'ilike', '%'.addcslashes($cari, '%_\\').'%')->orWhere('nis', 'like', addcslashes($cari, '%_\\').'%'))
+                    ->orderBy('nama')->limit(20)->get(['id', 'nama', 'nis', 'kode_jenjang', 'id_kelas']);
+            }
+        }
         if ($uid !== '') {
             $kartu = (new KartuSantriService)->cariAktif($uid);
             if (! $kartu) {
@@ -56,14 +81,19 @@ class KlinikController extends Controller
             }
         }
 
-        return view('klinik.create', ['santri' => $santri, 'galat' => $galat, 'uid' => $santri ? KartuSantriService::bersihkanUid($uid) : null,
+        return view('klinik.create', ['santri' => $santri, 'galat' => $galat, 'cari' => $cari, 'hasilCari' => $hasilCari,
+            'manual' => $santri !== null && $uid === '',
+            'uid' => $santri && $uid !== '' ? KartuSantriService::bersihkanUid($uid) : null,
             'riwayat' => $santri ? KunjunganKlinik::where('id_santri', $santri->id)->orderByDesc('datang_pada')->limit(5)->get() : collect()]);
     }
 
     public function store(Request $request): RedirectResponse
     {
         $d = $request->validate([
-            'kartu' => ['required', 'string', 'max:80'], 'keluhan' => ['required', 'string', 'max:2000'],
+            'kartu' => ['required_without:id_santri', 'nullable', 'string', 'max:80'],
+            'id_santri' => ['required_without:kartu', 'nullable', 'integer'],
+            'alasan_tanpa_kartu' => ['required_without:kartu', 'nullable', 'string', 'max:255'],
+            'keluhan' => ['required', 'string', 'max:2000'],
             'suhu' => ['nullable', 'numeric', 'between:30,45'], 'tensi' => ['nullable', 'string', 'max:15'],
             'nadi' => ['nullable', 'integer', 'between:20,250'], 'berat' => ['nullable', 'numeric', 'between:5,250'],
             'pemeriksaan' => ['nullable', 'string', 'max:3000'], 'tindakan' => ['nullable', 'string', 'max:3000'],
@@ -71,14 +101,25 @@ class KlinikController extends Controller
             'obat' => ['nullable', 'array', 'max:20'], 'obat.*.nama' => ['nullable', 'string', 'max:255'],
             'obat.*.dosis' => ['nullable', 'string', 'max:255'], 'obat.*.jumlah' => ['nullable', 'string', 'max:50'],
         ]);
-        // Santri ditentukan dari KARTU yang ditap, bukan id kiriman formulir.
-        $kartu = (new KartuSantriService)->cariAktif($d['kartu']);
-        if (! $kartu) {
-            return redirect()->route('klinik.create')->with('error', 'Kartu tidak dikenal atau diblokir — tap ulang kartu santri.');
+        // Santri ditentukan dari KARTU yang ditap bila ada (kartu menang atas id kiriman formulir). Tanpa kartu = pilihan
+        // petugas dari pencarian nama, ditandai 'manual' + alasan (cara B, 15 Des 2026).
+        if (filled($d['kartu'] ?? null)) {
+            $kartu = (new KartuSantriService)->cariAktif($d['kartu']);
+            if (! $kartu) {
+                return redirect()->route('klinik.create')->with('error', 'Kartu tidak dikenal atau diblokir — tap ulang kartu santri.');
+            }
+            $d['id_santri'] = $kartu->id_santri;
+            $d['cara_identifikasi'] = 'kartu';
+            $d['alasan_tanpa_kartu'] = null;
+        } else {
+            if (trim((string) ($d['alasan_tanpa_kartu'] ?? '')) === '') {
+                return back()->withInput()->with('error', 'Alasan tanpa kartu wajib diisi.');
+            }
+            $d['id_santri'] = (int) $d['id_santri'];
+            $d['cara_identifikasi'] = 'manual';
         }
-        $d['id_santri'] = $kartu->id_santri;
         try {
-            \App\Services\Modules\PenangguhanKartuService::pastikanBoleh($kartu->id_santri, 'klinik');
+            \App\Services\Modules\PenangguhanKartuService::pastikanBoleh($d['id_santri'], 'klinik');
             $k = $this->svc->catat($d, $d['obat'] ?? [], $request->user()->id_pengguna);
         } catch (AppException $e) {
             return back()->withInput()->with('error', $e->getMessage());

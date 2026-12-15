@@ -155,8 +155,10 @@
                 @forelse ($hari as $h)
                     {{-- Hari libur diberi blok warna sendiri (permintaan user 15 Nov 2026) supaya beda dari hari sekolah. --}}
                     @php $libur = ($h['keterangan_hari'][1] ?? null) === 'libur'; @endphp
-                    <section @class(['rounded-3xl shadow-sm ring-1', 'bg-white ring-slate-200' => ! $libur, 'bg-rose-50 ring-rose-200' => $libur]) @if ($libur) data-hari-libur @endif>
-                        <h2 @class(['border-b px-4 py-2.5 text-sm font-bold', 'border-slate-100 text-slate-800' => ! $libur, 'border-rose-100 text-rose-700' => $libur])>{{ $h['tanggal']?->translatedFormat('l, j M Y') ?? __('Tanpa tanggal') }}</h2>
+                    {{-- Judul tanggal = pita berwarna menu (user 15 Des 2026) supaya kartu per hari jelas terpisah dari latar abu-abu. --}}
+                    <section @class(['overflow-hidden rounded-3xl shadow-sm ring-1', 'bg-white ring-slate-300' => ! $libur, 'bg-rose-50 ring-rose-200' => $libur]) @if ($libur) data-hari-libur @endif>
+                        <h2 @class(['border-b px-4 py-2.5 text-sm font-bold', 'border-slate-200' => ! $libur, 'border-rose-100 bg-rose-100/70 text-rose-700' => $libur])
+                            @unless ($libur) style="background-color: {{ $warna }}1f; color: {{ $warna }}" @endunless data-pita-hari>{{ $h['tanggal']?->translatedFormat('l, j M Y') ?? __('Tanpa tanggal') }}</h2>
                         <div class="divide-y divide-slate-100">
                             @if (! empty($h['keterangan_hari']))
                                 <div class="px-4 py-2.5 text-sm" data-keterangan-hari="{{ $h['keterangan_hari'][1] }}">
@@ -166,7 +168,8 @@
                             @foreach ($h['baris'] as $b)
                                 <div class="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
                                     <div class="min-w-0">
-                                        @if ($tab !== 'harian')<p class="truncate font-medium text-slate-900">{{ $b['judul'] }}</p>@endif
+                                        {{-- Nama kegiatan utuh, boleh dua baris (user 15 Des 2026) — dulu terpotong "Shalat Sub…". --}}
+                                        @if ($tab !== 'harian')<p class="break-words font-medium leading-snug text-slate-900">{{ $b['judul'] }}</p>@endif
                                         {{-- Di bawah nama: SUMBER catatan (kartu RFID / dicatat musyrif) — user 15 Nov 2026.
                                              Jam tap kartu ("Waktu Kehadiran", dari created_at ISE) di sebelah status. --}}
                                         {{-- Jam jadwal tak ditampilkan (user 15 Nov 2026) — hanya dipakai untuk urutan. --}}

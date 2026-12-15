@@ -32,6 +32,7 @@
                 {!! $baris('Selesai', $jam($k->selesai_pada)) !!}
                 {!! $baris('Catatan selesai', $k->catatan_selesai) !!}
                 {!! $baris('Dicatat oleh', $k->pencatat?->nama) !!}
+                {!! $baris('Tanpa kartu', $k->cara_identifikasi === 'manual' ? 'Ya — '.($k->alasan_tanpa_kartu ?: '-') : null) !!}
             </table>
         </div>
 
