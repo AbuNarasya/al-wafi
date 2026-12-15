@@ -30,8 +30,39 @@
             <div class="rounded bg-red-50 px-3 py-2 text-sm text-red-800">Dikembalikan keuangan: {{ $paket->catatan_keuangan }}</div>
         @elseif ($paket->status === 'diajukan')
             <div class="rounded bg-blue-50 px-3 py-2 text-sm text-blue-800">Diajukan {{ $paket->diajukan_pada?->format('d/m/Y H:i') }} — menunggu persetujuan keuangan. Slip terkunci.</div>
-        @elseif ($paket->status === 'disetujui')
-            <div class="rounded bg-green-50 px-3 py-2 text-sm text-green-800">Disetujui keuangan {{ $paket->diputus_pada?->format('d/m/Y H:i') }}; jurnal gaji sudah diposting. Pembayaran (transfer) menyusul di Fase 7.</div>
+        @elseif (in_array($paket->status, ['disetujui', 'dibayar'], true))
+            @php $bayar = $paket->pembayaran; $caraBayar = \App\Services\Hrd\BayarGaji::cara(); @endphp
+            <div class="space-y-2 rounded-xl border border-green-200 bg-white p-4 text-sm shadow-sm">
+                <p class="text-green-800">Disetujui keuangan {{ $paket->diputus_pada?->format('d/m/Y H:i') }}; jurnal gaji sudah diposting.</p>
+                @if (! $bayar)
+                    <p class="text-gray-700">Pembayaran belum disiapkan.
+                        Cara bayar: <b>{{ $caraBayar ? \App\Models\Hrd\PembayaranGaji::CARA[$caraBayar] : 'belum dipilih' }}</b>
+                        (<a href="{{ route('hrd.pembayaran_gaji.index') }}" class="text-brand hover:underline">ubah</a>).</p>
+                    @if ($caraBayar)
+                        <form method="POST" action="{{ route('hrd.penggajian.bayar.siapkan', $paket->id) }}"
+                              data-confirm="{{ $caraBayar === 'rincian' ? 'Siapkan pembayaran? Daftar nama, rekening, dan nominal per orang akan TERBUKA bagi keuangan.' : 'Siapkan pembayaran? Keuangan hanya melihat jumlah orang dan total; berkas transfer diunduh dari sini.' }}">
+                            @csrf <button class="rounded-lg bg-brand px-3 py-2 font-semibold text-white hover:bg-brand-dark">Siapkan pembayaran</button>
+                        </form>
+                    @endif
+                @else
+                    <p class="text-gray-700"><b>{{ \App\Models\Hrd\PembayaranGaji::STATUS[$bayar->status] }}</b> ·
+                        {{ \App\Models\Hrd\PembayaranGaji::CARA[$bayar->cara] }} · {{ $bayar->jumlah_orang }} orang · total @rp($bayar->total)
+                        @if ($bayar->status === 'dibayar') · ditransfer {{ $bayar->tanggal_bayar?->format('d/m/Y') }} dari {{ $bayar->rekening?->nama_rekening ?? $bayar->kode_coa_bank }}@endif</p>
+                    <div class="flex flex-wrap gap-2">
+                        @if ($bayar->cara === 'berkas')
+                            <a href="{{ route('hrd.penggajian.bayar.berkas', $paket->id) }}" class="rounded-lg border border-gray-300 px-3 py-1.5 hover:bg-gray-50">Unduh berkas transfer (CSV)</a>
+                        @endif
+                        @if ($bayar->status === 'siap')
+                            <form method="POST" action="{{ route('hrd.penggajian.bayar.tarik', $paket->id) }}" data-confirm="Tarik pembayaran ini? Keuangan tak bisa mencatatnya sampai disiapkan ulang.">
+                                @csrf <button class="rounded-lg border border-red-300 px-3 py-1.5 text-red-700 hover:bg-red-50">Tarik pembayaran</button>
+                            </form>
+                        @endif
+                    </div>
+                    @if ($bayar->status === 'siap')
+                        <p class="text-xs text-gray-500">Menunggu keuangan mencatat transfer. Bila rekening karyawan perlu dibetulkan: tarik, betulkan, lalu siapkan ulang.</p>
+                    @endif
+                @endif
+            </div>
         @endif
         @if ($total['peringatan'])
             <div class="rounded bg-amber-50 px-3 py-2 text-sm text-amber-800">{{ $total['peringatan'] }} peringatan pada slip — periksa baris bertanda ⚠. Paket berperingatan kelak tak bisa diajukan.</div>

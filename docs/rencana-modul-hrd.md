@@ -125,6 +125,22 @@ Rencana awal:
 - Pembayaran gaji, setor PPh 21, dan bayar iuran BPJS lewat **Pengajuan Pembayaran / Kas Keluar** yang sudah ada (bentuk berkas transfer menurut K1).
 - Rekonsiliasi BPJS: tagihan asli dibandingkan utang iuran hasil payroll; selisih menjadi jurnal penyesuaian yang **disetujui keuangan**.
 
+**K1 diputus (15 Des): kedua cara disediakan**, dipilih HRD. **7a terlaksana** (bukan lewat Pengajuan Pembayaran /
+Kas Keluar — jurnal langsung, supaya gaji per orang tak masuk dokumen keuangan pada cara B):
+- Setelan `cara_bayar_gaji` di `hrd_pengaturan` (HRD → Pembayaran Gaji, di balik brankas; tiap perubahan → log brankas
+  kejadian `pengaturan`). Cara A `rincian`: daftar nama/bank/rekening/nominal disimpan TERBUKA di `hrd_pembayaran_gaji.rincian`
+  dan tampil di layar Persetujuan Gaji (+ unduh Excel). Cara B `berkas`: keuangan hanya melihat jumlah orang & total;
+  HRD mengunduh CSV umum (No, Nama, Bank, No Rekening, Atas Nama, Nominal, Keterangan) — `sidik` sha256 saat disiapkan,
+  unduhan ditolak bila data berubah. Format unggah bank tertentu menunggu contoh dari bank yayasan.
+- Alur (`App\Services\Hrd\BayarGaji`): paket Disetujui → HRD **Siapkan** (tolak bila gaji bersih minus / rekening belum
+  lengkap / total ≠ Utang Gaji ringkasan jurnal) → keuangan **Catat pembayaran** (rekening kas/bank aktif + tanggal; jurnal
+  `BG-YYYY-MM` D Utang Gaji / K Bank, sumber `Penggajian`; penyiap tak boleh mencatat sendiri) → paket **Dibayar**.
+  Batal bayar = jurnal dibalik, kembali Siap. HRD boleh **Tarik** selagi Siap (rincian terbuka dihapus). Membatalkan
+  persetujuan paket ikut menarik pembayaran Siap; paket Dibayar tak bisa dibatalkan sebelum pembayarannya dibatalkan.
+- Satu pembayaran berlaku per paket (indeks unik parsial). Tugas Saya keuangan: "gaji siap dibayar menunggu dicatat".
+- Belum: gaji tunai (karyawan tanpa rekening harus dilengkapi rekeningnya dulu), sebagian dibayar, 7b (setoran PPh 21 &
+  BPJS, rekonsiliasi BPJS).
+
 ### Fase 8 — Laporan & slip (S)
 - Rekap gaji per periode / unit, rekap PPh 21 (bahan e-Bupot), rekap BPJS.
 - Slip gaji per karyawan (cara penyampaian menurut K7).

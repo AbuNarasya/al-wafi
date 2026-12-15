@@ -7,7 +7,14 @@ use App\Http\Controllers\Controller;
 use App\Models\CoaDetail;
 use App\Models\Hrd\AkunPenggajian;
 use App\Models\Hrd\KomponenGaji;
+use App\Models\BankAccount;
 use App\Models\Hrd\PaketGaji;
+use App\Models\Hrd\PembayaranGaji;
+use App\Services\Hrd\BayarGaji;
+use App\Support\Export\Exporter;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use App\Services\Hrd\JurnalGaji;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -29,7 +36,7 @@ class PersetujuanGajiController extends Controller
 
     public function show(int $id): View
     {
-        $paket = PaketGaji::with(['pengaju', 'pemutus', 'jurnal'])->findOrFail($id);
+        $paket = PaketGaji::with(['pengaju', 'pemutus', 'jurnal', 'pembayaran.penyiap', 'pembayaran.pembayar', 'pembayaran.rekening', 'pembayaran.jurnal'])->findOrFail($id);
         $lalu = PaketGaji::whereDate('periode', '<', $paket->periode->toDateString())->whereNotNull('ringkasan_jurnal')
             ->orderByDesc('periode')->first();
 
@@ -38,6 +45,7 @@ class PersetujuanGajiController extends Controller
             'lalu' => $lalu,
             'rekap' => $this->rekapAkun($paket->ringkasan_jurnal),
             'rekapLalu' => $this->rekapAkun($lalu?->ringkasan_jurnal),
+            'rekeningBank' => BankAccount::where('status', 'aktif')->orderBy('kode_coa')->get(),
         ]);
     }
 
@@ -58,6 +66,52 @@ class PersetujuanGajiController extends Controller
         $data = $request->validate(['catatan' => ['required', 'string', 'max:1000']], ['catatan.required' => 'Tulis alasan pembatalan.']);
 
         return $this->putus(fn () => JurnalGaji::batalkan(PaketGaji::findOrFail($id), $request->user(), $data['catatan']), 'Paket gaji dibatalkan; jurnal dibalik dan paket kembali Draf.');
+    }
+
+    // ── Pembayaran gaji (Fase 7a) ────────────────────────────────────────
+
+    public function bayar(Request $request, int $id): RedirectResponse
+    {
+        $data = $request->validate([
+            'kode_coa_bank' => ['required', 'string'],
+            'tanggal' => ['required', 'date'],
+        ], ['kode_coa_bank.required' => 'Pilih rekening pembayaran.']);
+
+        return $this->putus(fn () => BayarGaji::bayar($this->pembayaran($id), $request->user(), $data['kode_coa_bank'], $data['tanggal'])->paket,
+            'Pembayaran gaji dicatat; jurnal pelunasan utang gaji diposting.');
+    }
+
+    public function batalBayar(Request $request, int $id): RedirectResponse
+    {
+        $data = $request->validate(['catatan' => ['required', 'string', 'max:1000']], ['catatan.required' => 'Tulis alasan pembatalan.']);
+
+        return $this->putus(fn () => BayarGaji::batalBayar($this->pembayaran($id), $request->user(), $data['catatan'])->paket,
+            'Pembayaran dibatalkan; jurnalnya dibalik dan pembayaran kembali menunggu dicatat.');
+    }
+
+    /** Unduh daftar transfer per orang — hanya cara rincian (daftarnya memang diserahkan HRD ke keuangan). */
+    public function rincianBayar(int $id): Response|StreamedResponse|JsonResponse
+    {
+        $p = PaketGaji::findOrFail($id)->pembayaran;
+        abort_unless($p && $p->cara === 'rincian' && $p->rincian, 404);
+        $baris = [];
+        foreach (array_values($p->rincian) as $i => $b) {
+            $baris[] = ['No' => $i + 1, 'Nama' => $b['nama'], 'Bank' => $b['bank'], 'No Rekening' => $b['no_rekening'],
+                'Atas Nama' => $b['atas_nama'], 'Nominal' => $b['nominal']];
+        }
+
+        return Exporter::download((string) request()->query('format', 'xlsx'), 'Transfer-Gaji-'.$p->paket->periode->format('Y-m'),
+            'Transfer gaji '.$p->paket->namaPeriode(), $baris);
+    }
+
+    private function pembayaran(int $idPaket): PembayaranGaji
+    {
+        $p = PaketGaji::findOrFail($idPaket)->pembayaran;
+        if (! $p) {
+            throw new AppException(422, 'HRD belum menyiapkan pembayaran paket ini.');
+        }
+
+        return $p;
     }
 
     // ── Pemetaan akun ────────────────────────────────────────────────────

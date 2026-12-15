@@ -51,6 +51,12 @@ class PaketGaji extends Model
         return $this->belongsTo(JournalEntry::class, 'journal_entry_id');
     }
 
+    /** Pembayaran yang masih berlaku (siap / dibayar) — paling banyak satu. */
+    public function pembayaran(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(PembayaranGaji::class, 'id_paket')->where('status', '!=', 'batal');
+    }
+
     public function namaPeriode(): string
     {
         return \App\Http\Controllers\Hrd\SimulasiPph21Controller::BULAN[$this->periode->month].' '.$this->periode->year;

@@ -190,6 +190,7 @@ final class Navigation
         ['url' => '/hrd/gaji', 'label' => 'Gaji Karyawan', 'group' => 'HRD', 'modul' => 'hrd-gaji'],
         ['url' => '/hrd/templat-gaji', 'label' => 'Templat Gaji', 'group' => 'HRD', 'modul' => 'hrd-gaji'],
         ['url' => '/hrd/penggajian', 'label' => 'Proses Gaji', 'group' => 'HRD', 'modul' => 'hrd-gaji'],
+        ['url' => '/hrd/pembayaran-gaji', 'label' => 'Pembayaran Gaji', 'group' => 'HRD', 'modul' => 'hrd-gaji'],
         ['url' => '/hrd/laporan-gaji', 'label' => 'Laporan Gaji', 'group' => 'HRD', 'modul' => 'hrd-gaji'],
         ['url' => '/hrd/bpjs', 'label' => 'BPJS Karyawan', 'group' => 'HRD', 'modul' => 'hrd-gaji'],
         ['url' => '/hrd/pph21', 'label' => 'Simulasi PPh 21', 'group' => 'HRD', 'modul' => 'hrd-gaji'],

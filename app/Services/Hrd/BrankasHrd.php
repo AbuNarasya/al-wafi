@@ -696,6 +696,11 @@ final class BrankasHrd
         self::catat('unduh', auth()->user(), $keterangan);
     }
 
+    public static function catatPengaturan(string $keterangan): void
+    {
+        self::catat('pengaturan', auth()->user(), $keterangan);
+    }
+
     private static function catat(string $kejadian, ?User $user, ?string $keterangan = null): void
     {
         LogAkses::create([

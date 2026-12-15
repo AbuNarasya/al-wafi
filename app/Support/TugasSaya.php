@@ -140,6 +140,10 @@ final class TugasSaya
             ['/hrd/persetujuan-gaji', Akses::boleh('hrd-persetujuan-gaji', 'ubah')
                 ? \App\Models\Hrd\PaketGaji::where('status', 'diajukan')->where('diajukan_oleh', '!=', $user->id_pengguna)->count() : 0,
                 'paket gaji menunggu persetujuan', $K],
+            // HRD Fase 7a: pembayaran gaji yang disiapkan HRD menunggu dicatat keuangan.
+            ['/hrd/persetujuan-gaji', Akses::boleh('hrd-persetujuan-gaji', 'ubah')
+                ? \App\Models\Hrd\PembayaranGaji::where('status', 'siap')->where('disiapkan_oleh', '!=', $user->id_pengguna)->count() : 0,
+                'gaji siap dibayar menunggu dicatat', $K],
 
             // ---- Wafi Mart & pencairan antar-entitas (10 Nov 2026) ----
             // Akses::boleh sudah menyaring per instans: modulnya mati di instans yang tak memakainya.

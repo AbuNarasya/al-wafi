@@ -234,6 +234,8 @@ final class JurnalGaji
                 ReversalService::reverseJournalEntry($paket->journal_entry_id, ['id_pengguna' => $oleh->id_pengguna, 'keteranganPrefix' => 'Batal — ']);
             }
             app(PinjamanKaryawanService::class)->batalkanPotongGaji($paket->id);
+            // Pembayaran yang baru disiapkan HRD (belum dibayar) ikut ditarik — paket kembali Draf.
+            \App\Models\Hrd\PembayaranGaji::where("id_paket", $paket->id)->where("status", "siap")->update(["status" => "batal", "rincian" => null]);
             $paket->fill(['status' => 'draf', 'ringkasan_jurnal' => null, 'journal_entry_id' => null, 'catatan_keuangan' => $alasan,
                 'diputus_oleh' => $oleh->id_pengguna, 'diputus_pada' => now()]);
             $paket->catat('dibatalkan', $oleh, $alasan);
@@ -260,7 +262,7 @@ final class JurnalGaji
     }
 
     /** @param  list<int>  $penerima */
-    private static function kabari(array $penerima, PaketGaji $paket, string $judul, string $pesan): void
+    public static function kabari(array $penerima, PaketGaji $paket, string $judul, string $pesan): void
     {
         app(NotificationService::class)->kirim(array_map(fn ($id) => [
             'id_pengguna' => $id, 'judul' => $judul, 'pesan' => $pesan, 'jenis' => 'paket_gaji',

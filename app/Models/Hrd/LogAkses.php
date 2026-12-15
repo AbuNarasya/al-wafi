@@ -34,6 +34,7 @@ class LogAkses extends Model
         'ganti_cadangan' => 'Mengganti kode cadangan',
         'rotasi' => 'Mengganti kunci data (rotasi)',
         'unduh' => 'Mencetak / mengunduh data gaji',
+        'pengaturan' => 'Mengubah pengaturan HRD',
     ];
 
     public function pengguna(): BelongsTo
