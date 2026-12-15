@@ -189,9 +189,11 @@ final class Navigation
         // ---- HRD ---- (tersembunyi selama HRD_AKTIF mati: Instans::modulHidup menutup modul hrd-*)
         ['url' => '/hrd/gaji', 'label' => 'Gaji Karyawan', 'group' => 'HRD', 'modul' => 'hrd-gaji'],
         ['url' => '/hrd/templat-gaji', 'label' => 'Templat Gaji', 'group' => 'HRD', 'modul' => 'hrd-gaji'],
+        ['url' => '/hrd/bpjs', 'label' => 'BPJS Karyawan', 'group' => 'HRD', 'modul' => 'hrd-gaji'],
         ['url' => '/hrd/pph21', 'label' => 'Simulasi PPh 21', 'group' => 'HRD', 'modul' => 'hrd-gaji'],
         ['url' => '/hrd/komponen-gaji', 'label' => 'Komponen Gaji', 'group' => 'HRD', 'modul' => 'hrd-komponen-gaji'],
         ['url' => '/hrd/aturan-pajak', 'label' => 'Aturan Pajak', 'group' => 'HRD', 'modul' => 'hrd-aturan-pajak'],
+        ['url' => '/hrd/aturan-bpjs', 'label' => 'Aturan BPJS', 'group' => 'HRD', 'modul' => 'hrd-aturan-pajak'],
         ['url' => '/hrd/brankas', 'label' => 'Brankas Gaji', 'group' => 'HRD', 'modul' => 'hrd-gaji'],
 
         // ---- 5. Data Siswa/Santri ----

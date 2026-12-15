@@ -152,8 +152,8 @@ final class ModulRegistry
         ['kode' => 'hrd-gaji', 'nama' => 'Brankas & Data Gaji (HRD)', 'grup' => 'HRD'],
         // Komponen gaji = STRUKTUR saja (tanpa angka per orang) → hak biasa, boleh untuk IT.
         ['kode' => 'hrd-komponen-gaji', 'nama' => 'Komponen Gaji (HRD)', 'grup' => 'HRD'],
-        // Aturan PPh 21 (TER, PTKP, Pasal 17) = peraturan publik → hak biasa, untuk keuangan/IT/HRD.
-        ['kode' => 'hrd-aturan-pajak', 'nama' => 'Aturan Pajak PPh 21 (HRD)', 'grup' => 'HRD'],
+        // Aturan PPh 21 (TER, PTKP, Pasal 17) & tarif BPJS = peraturan publik → hak biasa, untuk keuangan/IT/HRD.
+        ['kode' => 'hrd-aturan-pajak', 'nama' => 'Aturan Pajak & BPJS (HRD)', 'grup' => 'HRD'],
 
         // ---- Data Siswa/Santri ----
         // Sekelompok dengan grup sidebar bernama sama. Satu modul `santri`

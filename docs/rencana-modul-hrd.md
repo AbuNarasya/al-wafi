@@ -80,7 +80,15 @@ Rencana awal:
 - Tabel tarif & PTKP disimpan sebagai pengaturan berlaku-mulai (aturan pajak berubah).
 - Test memakai contoh hitungan resmi DJP.
 
-### Fase 5 — BPJS (S)
+### Fase 5 — BPJS (S) — *dikerjakan 15 Des 2026*
+Terlaksana: `hrd_aturan_bpjs` per program berlaku-mulai (Kesehatan 4+1% batas Rp12 jt; JHT 3,7+2%; JP 2+1%
+batas Rp10.547.400 → Rp11.086.300 sejak Mar 2026; JKK 0,24% ANGGAPAN kelas sangat rendah; JKM 0,3%), satu hak
+dengan Aturan Pajak; `hrd_kepesertaan_bpjs` (program diikuti — tanpa baris = ikut semua; dasar upah pengganti
+TERENKRIPSI), `App\Services\Hrd\Bpjs`, layar BPJS Karyawan (balik brankas) & Aturan BPJS. Simulasi PPh 21 kini
+menghitung BPJS otomatis per bulan (premi Kes/JKK/JKM yayasan → bruto; iuran JHT/JP pegawai → pengurang neto).
+Batas BAWAH upah (UMK) dan iuran anggota keluarga tambahan BPJS Kesehatan belum ditangani.
+
+Rencana awal:
 - Tarif dan batas atas upah per program sebagai pengaturan berlaku-mulai.
 - Hitung bagian karyawan (dipotong dari gaji) dan bagian pemberi kerja (beban).
 

@@ -60,6 +60,7 @@ final class BrankasHrd
         'hrd_karyawan_rahasia' => ['kunci' => 'kode_karyawan', 'kolom' => ['npwp', 'nama_bank', 'no_rekening', 'atas_nama_rekening']],
         'hrd_templat_gaji_rinci' => ['kunci' => 'id', 'kolom' => ['nominal']],
         'hrd_gaji_karyawan' => ['kunci' => 'id', 'kolom' => ['nominal']],
+        'hrd_kepesertaan_bpjs' => ['kunci' => 'kode_karyawan', 'kolom' => ['dasar_upah']],
     ];
 
     // ── Status ────────────────────────────────────────────────────────────

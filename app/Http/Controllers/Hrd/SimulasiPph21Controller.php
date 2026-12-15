@@ -6,6 +6,7 @@ use App\Exceptions\AppException;
 use App\Http\Controllers\Controller;
 use App\Models\Hrd\KomponenGaji;
 use App\Models\Karyawan;
+use App\Services\Hrd\Bpjs;
 use App\Services\Hrd\GajiService;
 use App\Services\Hrd\Pph21;
 use Illuminate\Http\Request;
@@ -19,7 +20,8 @@ use Illuminate\View\View;
  * Tidak menyimpan apa pun: alat cocok-hitung untuk HRD & keuangan sebelum penggajian (Fase 7).
  *
  * Penghasilan tetap tiap bulan = komponen PENDAPATAN ber-"kena PPh 21" yang berlaku pada akhir bulan.
- * Sisanya (tidak tetap, premi yayasan, iuran pegawai, zakat) diisi manual — BPJS otomatis di Fase 5.
+ * BPJS (Fase 5) dihitung otomatis per bulan bila dicentang: premi Kesehatan/JKK/JKM yayasan menambah bruto,
+ * iuran JHT/JP pegawai mengurangi neto. Sisanya (tidak tetap, premi/iuran lain, zakat) diisi manual.
  * Isian dikirim lewat POST di bawah nama `gaji[...]` (tak ikut di-flash ke sesi, tak tercatat di URL).
  */
 class SimulasiPph21Controller extends Controller
@@ -38,6 +40,7 @@ class SimulasiPph21Controller extends Controller
             'bulan_mulai' => ['required', 'integer', 'min:1', 'max:12'],
             'bulan_akhir' => ['required', 'integer', 'min:1', 'max:12', 'gte:bulan_mulai'],
             'masa_terakhir' => ['nullable', 'boolean'],
+            'bpjs' => ['nullable', 'boolean'],
             'gaji' => ['array'],
             'gaji.premi' => ['nullable', 'regex:/^\d{1,12}$/'],
             'gaji.iuran' => ['nullable', 'regex:/^\d{1,12}$/'],
@@ -61,16 +64,26 @@ class SimulasiPph21Controller extends Controller
         if ($data && $k) {
             $gaji = $data['gaji'] ?? [];
             $premi = (int) ($gaji['premi'] ?? 0);
+            $denganBpjs = (bool) ($data['bpjs'] ?? false);
             $bruto = [];
+            $bpjs = [];
+            $iuranBpjs = 0;
             for ($b = (int) $data['bulan_mulai']; $b <= (int) $data['bulan_akhir']; $b++) {
-                $bruto[$b] = $tetap[$b] + $premi + (int) ($gaji['tambahan'][$b] ?? 0);
+                $premiBpjs = 0;
+                if ($denganBpjs) {
+                    $bpjs[$b] = Bpjs::untuk($k->kode, Carbon::create($tahun, $b)->endOfMonth());
+                    $premiBpjs = $bpjs[$b]['premi_bruto'];
+                    $iuranBpjs += $bpjs[$b]['pengurang_neto'];
+                }
+                $bruto[$b] = $tetap[$b] + $premiBpjs + $premi + (int) ($gaji['tambahan'][$b] ?? 0);
             }
             $n = count($bruto);
             try {
                 $aturan = Pph21::aturan(Carbon::create($tahun, (int) $data['bulan_akhir'])->endOfMonth());
                 $hasil = Pph21::setahun($bruto, $data['status_ptkp'], $aturan, (bool) ($data['masa_terakhir'] ?? false),
-                    $n * (int) ($gaji['iuran'] ?? 0), $n * (int) ($gaji['zakat'] ?? 0));
+                    $iuranBpjs + $n * (int) ($gaji['iuran'] ?? 0), $n * (int) ($gaji['zakat'] ?? 0));
                 $hasil['aturan'] = $aturan;
+                $hasil['bpjs'] = $bpjs;
             } catch (AppException $e) {
                 $galat = $e->getMessage();
             }

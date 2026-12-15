@@ -10,12 +10,13 @@
         $mulai = (int) ($isian['bulan_mulai'] ?? 1);
         $akhir = (int) ($isian['bulan_akhir'] ?? 12);
         $masaTerakhir = $isian ? (bool) ($isian['masa_terakhir'] ?? false) : true;
+        $denganBpjs = $isian ? (bool) ($isian['bpjs'] ?? false) : true;
     @endphp
     <div class="mx-auto max-w-5xl space-y-4">
         <p class="text-sm text-gray-600">
             Hitung PPh 21 pegawai tetap selama satu tahun — untuk mencocokkan dengan hitungan manual HRD / keuangan.
             <b>Tidak menyimpan apa pun.</b> Penghasilan tetap diambil dari Gaji Karyawan (komponen pendapatan yang kena PPh 21,
-            nilai yang berlaku di akhir tiap bulan); sisanya diisi di bawah. Iuran BPJS akan terisi otomatis setelah modul BPJS selesai.
+            nilai yang berlaku di akhir tiap bulan) dan BPJS dihitung otomatis dari kepesertaan karyawan; sisanya diisi di bawah.
         </p>
 
         @if ($errors->any())<div class="rounded bg-red-50 px-3 py-2 text-sm text-red-700">{{ $errors->first() }}</div>@endif
@@ -69,10 +70,15 @@
                     </label>
                 </div>
 
+                <label class="flex items-start gap-2 text-sm">
+                    <input type="hidden" name="bpjs" value="0">
+                    <input type="checkbox" name="bpjs" value="1" @checked($denganBpjs) class="mt-0.5 rounded border-gray-300">
+                    <span>Hitung BPJS otomatis <span class="block text-xs text-gray-500">premi Kesehatan, JKK, JKM bagian yayasan menambah bruto; iuran JHT &amp; JP bagian pegawai mengurangi neto (lihat HRD → BPJS Karyawan)</span></span>
+                </label>
                 <div class="grid gap-4 text-sm sm:grid-cols-3">
-                    <div><span class="block">Premi dibayar yayasan / bulan</span><span class="block text-xs text-gray-500">JKK, JKM, dll. — menambah bruto</span>
+                    <div><span class="block">Premi lain dibayar yayasan / bulan</span><span class="block text-xs text-gray-500">di luar BPJS (asuransi swasta) — menambah bruto</span>
                         <x-input-rupiah name="gaji[premi]" :value="$gaji['premi'] ?? null" lebar="w-full" placeholder="0" /></div>
-                    <div><span class="block">Iuran pensiun/JHT/JP pegawai / bulan</span><span class="block text-xs text-gray-500">mengurangi neto di masa terakhir</span>
+                    <div><span class="block">Iuran pensiun lain pegawai / bulan</span><span class="block text-xs text-gray-500">di luar BPJS (mis. DPLK) — mengurangi neto</span>
                         <x-input-rupiah name="gaji[iuran]" :value="$gaji['iuran'] ?? null" lebar="w-full" placeholder="0" /></div>
                     <div><span class="block">Zakat lewat yayasan / bulan</span><span class="block text-xs text-gray-500">zakat ke BAZNAS/LAZ resmi</span>
                         <x-input-rupiah name="gaji[zakat]" :value="$gaji['zakat'] ?? null" lebar="w-full" placeholder="0" /></div>
@@ -103,13 +109,13 @@
                 <h3 class="font-semibold text-gray-900">PPh 21 tiap masa pajak (tarif efektif bulanan)</h3>
                 <p class="mt-1 text-xs text-gray-500">Aturan berlaku mulai {{ $hasil['aturan']->berlaku_mulai->format('d/m/Y') }}.</p>
                 <table class="mt-2 min-w-full divide-y divide-gray-100 text-sm">
-                    <thead class="text-left text-xs text-gray-500"><tr><th class="py-1">Bulan</th><th class="py-1 text-right">Bruto</th><th class="py-1 text-center">Kategori</th><th class="py-1 text-right">TER</th><th class="py-1 text-right">PPh 21</th></tr></thead>
+                    <thead class="text-left text-xs text-gray-500"><tr><th class="py-1">Bulan</th><th class="py-1 text-right">Bruto</th><th class="py-1 text-right">· premi BPJS</th><th class="py-1 text-center">Kategori</th><th class="py-1 text-right">TER</th><th class="py-1 text-right">PPh 21</th></tr></thead>
                     <tbody class="divide-y divide-gray-50">
                         @foreach ($hasil['bulanan'] as $n => $b)
-                            <tr><td class="py-1">{{ $bulanNama[$n] }}</td><td class="py-1 text-right tabular-nums">@rp($b['bruto'])</td><td class="py-1 text-center">{{ $b['kategori'] }}</td><td class="py-1 text-right tabular-nums">{{ $persen($b['tarif']) }}</td><td class="py-1 text-right tabular-nums">@rp($b['pph'])</td></tr>
+                            <tr><td class="py-1">{{ $bulanNama[$n] }}</td><td class="py-1 text-right tabular-nums">@rp($b['bruto'])</td><td class="py-1 text-right text-xs tabular-nums text-gray-500">{{ isset($hasil['bpjs'][$n]) ? number_format($hasil['bpjs'][$n]['premi_bruto'], 0, ',', '.') : '—' }}</td><td class="py-1 text-center">{{ $b['kategori'] }}</td><td class="py-1 text-right tabular-nums">{{ $persen($b['tarif']) }}</td><td class="py-1 text-right tabular-nums">@rp($b['pph'])</td></tr>
                         @endforeach
                         @if ($a = $hasil['akhir'])
-                            <tr class="bg-gray-50"><td class="py-1">{{ $bulanNama[$a['bulan']] }}</td><td class="py-1 text-right tabular-nums">@rp($a['bruto'])</td><td class="py-1 text-center" colspan="2">masa terakhir ↓</td><td class="py-1 text-right font-semibold tabular-nums">@rp($a['pph_akhir'])</td></tr>
+                            <tr class="bg-gray-50"><td class="py-1">{{ $bulanNama[$a['bulan']] }}</td><td class="py-1 text-right tabular-nums">@rp($a['bruto'])</td><td class="py-1 text-right text-xs tabular-nums text-gray-500">{{ isset($hasil['bpjs'][$a['bulan']]) ? number_format($hasil['bpjs'][$a['bulan']]['premi_bruto'], 0, ',', '.') : '—' }}</td><td class="py-1 text-center" colspan="2">masa terakhir ↓</td><td class="py-1 text-right font-semibold tabular-nums">@rp($a['pph_akhir'])</td></tr>
                         @endif
                     </tbody>
                 </table>
@@ -122,7 +128,7 @@
                         <tbody class="divide-y divide-gray-50">
                             <tr><td class="py-1">Penghasilan bruto {{ $a['jumlah_bulan'] }} bulan</td><td class="py-1 text-right tabular-nums">@rp($a['bruto_setahun'])</td></tr>
                             <tr><td class="py-1 pl-4 text-gray-600">− Biaya jabatan <span class="text-xs">({{ $persen($hasil['aturan']->biaya_jabatan_persen + 0) }}, maks. @rp($a['biaya_jabatan_maks']))</span></td><td class="py-1 text-right tabular-nums">@rp($a['biaya_jabatan'])</td></tr>
-                            <tr><td class="py-1 pl-4 text-gray-600">− Iuran pensiun / JHT / JP pegawai</td><td class="py-1 text-right tabular-nums">@rp($a['iuran_pensiun'])</td></tr>
+                            <tr><td class="py-1 pl-4 text-gray-600">− Iuran JHT &amp; JP pegawai (BPJS) + iuran pensiun lain</td><td class="py-1 text-right tabular-nums">@rp($a['iuran_pensiun'])</td></tr>
                             <tr><td class="py-1 pl-4 text-gray-600">− Zakat lewat pemberi kerja</td><td class="py-1 text-right tabular-nums">@rp($a['zakat'])</td></tr>
                             <tr class="font-medium"><td class="py-1">Penghasilan neto</td><td class="py-1 text-right tabular-nums">@rp($a['neto'])</td></tr>
                             <tr><td class="py-1 pl-4 text-gray-600">− PTKP ({{ $isian['status_ptkp'] }})</td><td class="py-1 text-right tabular-nums">@rp($a['ptkp'])</td></tr>
