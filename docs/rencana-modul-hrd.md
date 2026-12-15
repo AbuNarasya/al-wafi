@@ -92,7 +92,22 @@ Rencana awal:
 - Tarif dan batas atas upah per program sebagai pengaturan berlaku-mulai.
 - Hitung bagian karyawan (dipotong dari gaji) dan bagian pemberi kerja (beban).
 
-### Fase 6 — Proses gaji bulanan (B) — *inti*
+### Fase 6 — Proses gaji bulanan (B) — *inti; 6a dikerjakan 15 Des 2026*
+Disetujui user 15 Des: akun beban PER KOMPONEN (dipecah per bagian); cicilan pinjaman masuk JURNAL GAJI
+YANG SAMA (catatan cicilan ditautkan ke jurnal itu); pencatatan AKRUAL lewat Utang Gaji (dilunasi di Fase 7).
+
+**6a terlaksana:** `hrd_paket_gaji` (satu per bulan, status draf…), `hrd_slip_gaji` (snapshot terbuka PTKP/
+bagian/unit/masa terakhir; `isian` & `rincian` JSON TERENKRIPSI), `hrd_pph21_awal` (saldo awal tahun berjalan
+di luar aplikasi), `App\Services\Hrd\Penggajian`. Karyawan layak = sudah masuk & aktif, atau keluar di bulan
+itu. Slip = komponen tetap akhir bulan + isian tidak tetap; BPJS; PPh 21 TER, masa terakhir (Des/bulan
+keluar) = setahun − PPh yang sungguh sudah dipotong (slip lalu + saldo awal); cicilan = termin jatuh tempo −
+terbayar − yang tertahan di paket lain belum disetujui (HRD boleh menimpa). Peringatan per slip.
+Belum: pro-rata karyawan masuk/keluar di tengah bulan; THR/bonus memakai TER yang sama (sesuai PP 58).
+
+**6b berikutnya:** pemetaan akun, pengajuan (ringkasan jurnal terbuka), persetujuan keuangan, posting,
+cicilan tercatat, pembatalan lewat jurnal balik.
+
+Rencana awal:
 - Paket gaji per periode: **Draf → Diajukan → Disetujui keuangan (jurnal diposting) → Dibayar**; ditolak → kembali Draf dengan catatan.
 - Perhitungan di sesi HRD (butuh kunci terbuka): komponen, PPh 21, BPJS, **potongan cicilan pinjaman** lewat cara bayar baru "potong gaji" di `PinjamanKaryawanService` (saldo pinjaman tetap satu sumber).
 - Saat **Diajukan**: sistem menyimpan jurnal yang sudah dijumlah per akun & unit (terbuka) — itulah yang dilihat keuangan.

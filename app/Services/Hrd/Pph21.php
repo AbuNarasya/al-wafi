@@ -117,17 +117,28 @@ final class Pph21
             return ['bulanan' => $bulanan, 'akhir' => null, 'total_pph' => $sebelumnya];
         }
 
-        $brutoSetahun = array_sum($brutoPerBulan);
-        $jumlahBulan = count($brutoPerBulan);
+        $akhir = ['bulan' => $bulanAkhir, 'bruto' => $brutoPerBulan[$bulanAkhir]]
+            + self::masaTerakhir(array_sum($brutoPerBulan), count($brutoPerBulan), $statusPtkp, $a, $iuranPensiun, $zakat, $sebelumnya);
+
+        return ['bulanan' => $bulanan, 'akhir' => $akhir, 'total_pph' => $akhir['pph_setahun']];
+    }
+
+    /**
+     * Hitungan masa pajak terakhir dari angka setahun yang sudah dijumlah — dipakai penggajian, di mana
+     * PPh masa-masa sebelumnya adalah yang BENAR-BENAR dipotong (slip lama / saldo awal), bukan hitung ulang.
+     *
+     * @return array<string,mixed>
+     */
+    public static function masaTerakhir(int $brutoSetahun, int $jumlahBulan, string $statusPtkp, AturanPph21 $a,
+        int $iuranPensiun, int $zakat, int $sebelumnya): array
+    {
         $biayaJabatan = min(self::persenDari($brutoSetahun, (string) $a->biaya_jabatan_persen), $a->biaya_jabatan_maks_bulan * $jumlahBulan);
         $neto = $brutoSetahun - $biayaJabatan - $iuranPensiun - $zakat;
         $ptkp = self::ptkp($statusPtkp, $a);
         $pkp = intdiv(max(0, $neto - $ptkp), 1000) * 1000;
         $p17 = self::pasal17($pkp, $a);
 
-        $akhir = [
-            'bulan' => $bulanAkhir,
-            'bruto' => $brutoPerBulan[$bulanAkhir],
+        return [
             'jumlah_bulan' => $jumlahBulan,
             'bruto_setahun' => $brutoSetahun,
             'biaya_jabatan' => $biayaJabatan,
@@ -142,8 +153,6 @@ final class Pph21
             'pph_sebelumnya' => $sebelumnya,
             'pph_akhir' => $p17['total'] - $sebelumnya,
         ];
-
-        return ['bulanan' => $bulanan, 'akhir' => $akhir, 'total_pph' => $p17['total']];
     }
 
     /** $nilai × $persen% dibulatkan ke bawah ke rupiah utuh, tanpa float. */

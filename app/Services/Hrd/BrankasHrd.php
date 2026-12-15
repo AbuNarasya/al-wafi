@@ -61,6 +61,8 @@ final class BrankasHrd
         'hrd_templat_gaji_rinci' => ['kunci' => 'id', 'kolom' => ['nominal']],
         'hrd_gaji_karyawan' => ['kunci' => 'id', 'kolom' => ['nominal']],
         'hrd_kepesertaan_bpjs' => ['kunci' => 'kode_karyawan', 'kolom' => ['dasar_upah']],
+        'hrd_slip_gaji' => ['kunci' => 'id', 'kolom' => ['isian', 'rincian']],
+        'hrd_pph21_awal' => ['kunci' => 'id', 'kolom' => ['bruto', 'pph', 'iuran_pensiun']],
     ];
 
     // ── Status ────────────────────────────────────────────────────────────

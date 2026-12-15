@@ -6,6 +6,7 @@ use App\Http\Controllers\Hrd\BpjsKaryawanController;
 use App\Http\Controllers\Hrd\BrankasController;
 use App\Http\Controllers\Hrd\GajiKaryawanController;
 use App\Http\Controllers\Hrd\KomponenGajiController;
+use App\Http\Controllers\Hrd\PenggajianController;
 use App\Http\Controllers\Hrd\SimulasiPph21Controller;
 use App\Http\Controllers\Hrd\TemplatGajiController;
 use Illuminate\Support\Facades\Route;
@@ -67,6 +68,19 @@ Route::middleware('brankas.hrd')->group(function () {
         Route::get('/', 'index')->name('index');
         Route::get('/{kode}', 'show')->name('show');
         Route::put('/{kode}', 'update')->name('update');
+    });
+    // Fase 6a: proses gaji bulanan (paket draf + slip).
+    Route::prefix('hrd/penggajian')->name('hrd.penggajian.')->controller(PenggajianController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->name('store');
+        Route::get('/saldo-awal', 'saldoAwal')->name('saldo_awal');
+        Route::post('/saldo-awal', 'simpanSaldoAwal')->name('saldo_awal.simpan');
+        Route::get('/{id}', 'show')->name('show')->whereNumber('id');
+        Route::post('/{id}/hitung', 'hitungUlang')->name('hitung')->whereNumber('id');
+        Route::delete('/{id}', 'destroy')->name('destroy')->whereNumber('id');
+        Route::get('/{id}/slip/{slip}', 'slip')->name('slip')->whereNumber(['id', 'slip']);
+        Route::put('/{id}/slip/{slip}', 'simpanSlip')->name('slip.simpan')->whereNumber(['id', 'slip']);
+        Route::delete('/{id}/slip/{slip}', 'keluarkan')->name('slip.keluarkan')->whereNumber(['id', 'slip']);
     });
 });
 
