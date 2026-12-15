@@ -138,8 +138,23 @@ Kas Keluar — jurnal langsung, supaya gaji per orang tak masuk dokumen keuangan
   Batal bayar = jurnal dibalik, kembali Siap. HRD boleh **Tarik** selagi Siap (rincian terbuka dihapus). Membatalkan
   persetujuan paket ikut menarik pembayaran Siap; paket Dibayar tak bisa dibatalkan sebelum pembayarannya dibatalkan.
 - Satu pembayaran berlaku per paket (indeks unik parsial). Tugas Saya keuangan: "gaji siap dibayar menunggu dicatat".
-- Belum: gaji tunai (karyawan tanpa rekening harus dilengkapi rekeningnya dulu), sebagian dibayar, 7b (setoran PPh 21 &
-  BPJS, rekonsiliasi BPJS).
+- Belum: gaji tunai (karyawan tanpa rekening harus dilengkapi rekeningnya dulu), sebagian dibayar.
+
+**7b terlaksana (15 Des 2026)** — `hrd_setoran_gaji`, satu baris per (paket, jenis): `pph21`, `bpjs_kesehatan`,
+`bpjs_ketenagakerjaan` (JHT/JKK/JKM/JP). Dibuat saat paket disetujui (`App\Services\Hrd\SetorGaji::buatUntuk`); ringkasan
+jurnal kini menyimpan `bpjs_badan` (total per badan, tanpa angka per orang). Paket lama tanpa `bpjs_badan` dilengkapi dari
+slip HANYA saat HRD membuka Tagihan BPJS (halaman keuangan tak pernah menyentuh brankas).
+- Status: `tagihan` (BPJS menunggu HRD) → `siap` bila tagihan = payroll, atau `penyesuaian` bila berbeda → keuangan (BUKAN
+  pengisi tagihan) setujui (jurnal `PB-YYYY-MM-KES/TK`: selisih lebih D Beban BPJS dibagi sebanding beban BPJS per
+  bagian·unit bulan itu / K Utang BPJS; selisih kurang kebalikannya; tanggal dipilih, bawaan akhir bulan) atau kembalikan ke
+  HRD → `siap` → keuangan setor (`SG-YYYY-MM-PPH/KES/TK`: D Utang PPh 21 / Utang BPJS, K Bank sebesar tagihan; bukti
+  NTPN / nomor bukti wajib) → `disetor`. PPh 21 langsung `siap` sebesar utang.
+- Batal setor & batal penyesuaian = jurnal dibalik. Tagihan tak bisa diubah HRD sesudah penyesuaian dijurnal. Membatalkan
+  persetujuan paket ditolak selama ada setoran/penyesuaian berjurnal; selain itu baris setoran dihapus.
+- Jatuh tempo: PPh 21 & BPJS TK tgl 15, BPJS Kesehatan tgl 10 bulan berikutnya (penanda "lewat"). Halaman keuangan
+  menampilkan saldo buku besar Utang PPh 21 & Utang BPJS. Tugas Saya: setoran siap, selisih menunggu, tagihan belum diisi (HRD).
+- Belum: denda / bunga keterlambatan (lewat kas keluar biasa), setoran sebagian, pembetulan SPT / penyesuaian PPh 21
+  (dikoreksi lewat gaji bulan berikutnya).
 
 ### Fase 8 — Laporan & slip (S)
 - Rekap gaji per periode / unit, rekap PPh 21 (bahan e-Bupot), rekap BPJS.

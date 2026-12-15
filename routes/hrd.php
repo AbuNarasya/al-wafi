@@ -10,6 +10,7 @@ use App\Http\Controllers\Hrd\LaporanGajiController;
 use App\Http\Controllers\Hrd\PembayaranGajiController;
 use App\Http\Controllers\Hrd\PenggajianController;
 use App\Http\Controllers\Hrd\PersetujuanGajiController;
+use App\Http\Controllers\Hrd\SetoranGajiController;
 use App\Http\Controllers\Hrd\SimulasiPph21Controller;
 use App\Http\Controllers\Hrd\SlipEmailController;
 use App\Http\Controllers\Hrd\TemplatGajiController;
@@ -100,6 +101,9 @@ Route::middleware('brankas.hrd')->group(function () {
     // Fase 7a: setelan cara bayar gaji (menentukan apakah gaji per orang terbuka ke keuangan).
     Route::get('hrd/pembayaran-gaji', [PembayaranGajiController::class, 'index'])->name('hrd.pembayaran_gaji.index');
     Route::post('hrd/pembayaran-gaji/cara', [PembayaranGajiController::class, 'simpanCara'])->name('hrd.pembayaran_gaji.cara');
+    // Fase 7b: HRD mengisi nominal tagihan BPJS asli (rekonsiliasi dengan hasil payroll).
+    Route::get('hrd/tagihan-bpjs', [SetoranGajiController::class, 'tagihan'])->name('hrd.tagihan_bpjs.index');
+    Route::post('hrd/tagihan-bpjs/{id}', [SetoranGajiController::class, 'simpanTagihan'])->name('hrd.tagihan_bpjs.simpan')->whereNumber('id');
     // Fase 8: laporan gaji (angka per orang).
     Route::prefix('hrd/laporan-gaji')->name('hrd.laporan_gaji.')->controller(LaporanGajiController::class)->group(function () {
         Route::get('/', 'rekap')->name('rekap');
@@ -132,6 +136,15 @@ Route::prefix('hrd/persetujuan-gaji')->name('hrd.persetujuan_gaji.')->controller
     Route::post('/{id}/bayar', 'bayar')->name('bayar')->whereNumber('id')->middleware('hakakses:hrd-persetujuan-gaji,ubah');
     Route::post('/{id}/batal-bayar', 'batalBayar')->name('batal_bayar')->whereNumber('id')->middleware('hakakses:hrd-persetujuan-gaji,ubah');
     Route::get('/{id}/rincian-bayar', 'rincianBayar')->name('rincian_bayar')->whereNumber('id')->middleware('hakakses:hrd-persetujuan-gaji,lihat');
+});
+// ── Fase 7b: setoran PPh 21 & BPJS, putusan selisih tagihan BPJS (keuangan) ──
+Route::prefix('hrd/setoran-gaji')->name('hrd.setoran_gaji.')->controller(SetoranGajiController::class)->group(function () {
+    Route::get('/', 'index')->name('index')->middleware('hakakses:hrd-persetujuan-gaji,lihat');
+    Route::post('/{id}/setor', 'setor')->name('setor')->whereNumber('id')->middleware('hakakses:hrd-persetujuan-gaji,ubah');
+    Route::post('/{id}/batal-setor', 'batalSetor')->name('batal_setor')->whereNumber('id')->middleware('hakakses:hrd-persetujuan-gaji,ubah');
+    Route::post('/{id}/penyesuaian/setujui', 'setujuiPenyesuaian')->name('penyesuaian.setujui')->whereNumber('id')->middleware('hakakses:hrd-persetujuan-gaji,ubah');
+    Route::post('/{id}/penyesuaian/tolak', 'tolakPenyesuaian')->name('penyesuaian.tolak')->whereNumber('id')->middleware('hakakses:hrd-persetujuan-gaji,ubah');
+    Route::post('/{id}/penyesuaian/batal', 'batalPenyesuaian')->name('penyesuaian.batal')->whereNumber('id')->middleware('hakakses:hrd-persetujuan-gaji,ubah');
 });
 Route::prefix('hrd/akun-penggajian')->name('hrd.akun_penggajian.')->controller(PersetujuanGajiController::class)->group(function () {
     Route::get('/', 'akun')->name('index')->middleware('hakakses:hrd-persetujuan-gaji,lihat');

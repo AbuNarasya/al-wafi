@@ -191,6 +191,7 @@ final class Navigation
         ['url' => '/hrd/templat-gaji', 'label' => 'Templat Gaji', 'group' => 'HRD', 'modul' => 'hrd-gaji'],
         ['url' => '/hrd/penggajian', 'label' => 'Proses Gaji', 'group' => 'HRD', 'modul' => 'hrd-gaji'],
         ['url' => '/hrd/pembayaran-gaji', 'label' => 'Pembayaran Gaji', 'group' => 'HRD', 'modul' => 'hrd-gaji'],
+        ['url' => '/hrd/tagihan-bpjs', 'label' => 'Tagihan BPJS', 'group' => 'HRD', 'modul' => 'hrd-gaji'],
         ['url' => '/hrd/laporan-gaji', 'label' => 'Laporan Gaji', 'group' => 'HRD', 'modul' => 'hrd-gaji'],
         ['url' => '/hrd/bpjs', 'label' => 'BPJS Karyawan', 'group' => 'HRD', 'modul' => 'hrd-gaji'],
         ['url' => '/hrd/pph21', 'label' => 'Simulasi PPh 21', 'group' => 'HRD', 'modul' => 'hrd-gaji'],
@@ -198,6 +199,7 @@ final class Navigation
         ['url' => '/hrd/aturan-pajak', 'label' => 'Aturan Pajak', 'group' => 'HRD', 'modul' => 'hrd-aturan-pajak'],
         ['url' => '/hrd/aturan-bpjs', 'label' => 'Aturan BPJS', 'group' => 'HRD', 'modul' => 'hrd-aturan-pajak'],
         ['url' => '/hrd/persetujuan-gaji', 'label' => 'Persetujuan Gaji', 'group' => 'HRD', 'modul' => 'hrd-persetujuan-gaji'],
+        ['url' => '/hrd/setoran-gaji', 'label' => 'Setoran PPh 21 & BPJS', 'group' => 'HRD', 'modul' => 'hrd-persetujuan-gaji'],
         ['url' => '/hrd/akun-penggajian', 'label' => 'Akun Penggajian', 'group' => 'HRD', 'modul' => 'hrd-persetujuan-gaji'],
         ['url' => '/hrd/brankas', 'label' => 'Brankas Gaji', 'group' => 'HRD', 'modul' => 'hrd-gaji'],
 

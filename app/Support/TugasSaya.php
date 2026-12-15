@@ -144,6 +144,16 @@ final class TugasSaya
             ['/hrd/persetujuan-gaji', Akses::boleh('hrd-persetujuan-gaji', 'ubah')
                 ? \App\Models\Hrd\PembayaranGaji::where('status', 'siap')->where('disiapkan_oleh', '!=', $user->id_pengguna)->count() : 0,
                 'gaji siap dibayar menunggu dicatat', $K],
+            // HRD Fase 7b: setoran PPh 21 / BPJS siap disetor, dan selisih tagihan BPJS menunggu putusan.
+            ['/hrd/setoran-gaji', Akses::boleh('hrd-persetujuan-gaji', 'ubah')
+                ? \App\Models\Hrd\SetoranGaji::where('status', 'siap')->count() : 0,
+                'setoran PPh 21 / BPJS belum dicatat', $K],
+            ['/hrd/setoran-gaji', Akses::boleh('hrd-persetujuan-gaji', 'ubah')
+                ? \App\Models\Hrd\SetoranGaji::where('status', 'penyesuaian')->where('tagihan_oleh', '!=', $user->id_pengguna)->count() : 0,
+                'selisih tagihan BPJS menunggu persetujuan', $K],
+            ['/hrd/tagihan-bpjs', Akses::boleh('hrd-gaji', 'lihat') && \App\Services\Hrd\BrankasHrd::pegangan($user)?->jenis === 'anggota'
+                ? \App\Models\Hrd\SetoranGaji::where('status', 'tagihan')->count() : 0,
+                'tagihan BPJS belum diisi', $K],
 
             // ---- Wafi Mart & pencairan antar-entitas (10 Nov 2026) ----
             // Akses::boleh sudah menyaring per instans: modulnya mati di instans yang tak memakainya.

@@ -9,6 +9,7 @@ use App\Models\CoaDetail;
 use App\Models\Hrd\AkunPenggajian;
 use App\Models\Hrd\KomponenGaji;
 use App\Models\Hrd\PaketGaji;
+use App\Models\Hrd\SetoranGaji;
 use App\Models\PinjamanKaryawan;
 use App\Models\User;
 use App\Services\Ledger\PostingService;
@@ -119,6 +120,7 @@ final class JurnalGaji
         };
         $total = ['pendapatan' => 0, 'potongan' => 0, 'bpjs_pegawai' => 0, 'bpjs_yayasan' => 0, 'pph' => 0, 'cicilan' => 0, 'bersih' => 0];
         $cicilan = [];
+        $badan = ['bpjs_kesehatan' => 0, 'bpjs_ketenagakerjaan' => 0];
         foreach ($slip as $s) {
             $r = $s->dataRincian();
             foreach ($r['komponen'] as $c) {
@@ -142,6 +144,9 @@ final class JurnalGaji
             $total['potongan'] += $r['potongan'];
             $total['bpjs_pegawai'] += $r['bpjs']['potongan_gaji'];
             $total['bpjs_yayasan'] += $r['bpjs']['beban_yayasan'];
+            foreach ($r['bpjs']['program'] ?? [] as $program => $v) {
+                $badan[SetoranGaji::badan($program)] += (int) $v['yayasan'] + (int) $v['pegawai'];
+            }
             $total['pph'] += $r['pph']['pph'];
             $total['bersih'] += $r['bersih'];
         }
@@ -173,7 +178,8 @@ final class JurnalGaji
             throw new AppException(500, "Ringkasan jurnal gaji tidak seimbang ({$d} ≠ {$k}).");
         }
 
-        return ['baris' => $baris, 'total' => $total, 'jumlah_slip' => count($slip), 'cicilan' => array_values($cicilan), 'total_debet' => $d];
+        return ['baris' => $baris, 'total' => $total, 'jumlah_slip' => count($slip), 'cicilan' => array_values($cicilan), 'total_debet' => $d,
+            'bpjs_badan' => $badan];
     }
 
     public static function setujui(PaketGaji $paket, User $oleh): PaketGaji
@@ -205,6 +211,7 @@ final class JurnalGaji
             $paket->fill(['status' => 'disetujui', 'journal_entry_id' => $entry->id, 'diputus_oleh' => $oleh->id_pengguna, 'diputus_pada' => now()]);
             $paket->catat('disetujui', $oleh);
             $paket->save();
+            SetorGaji::buatUntuk($paket); // Fase 7b: baris setoran PPh 21 & BPJS
             self::kabari(array_filter([$paket->diajukan_oleh]), $paket, 'Paket gaji disetujui', 'Gaji '.$paket->namaPeriode().' disetujui keuangan; jurnal sudah diposting.');
 
             return $paket;
@@ -230,6 +237,7 @@ final class JurnalGaji
         }
 
         return DB::transaction(function () use ($paket, $oleh, $alasan) {
+            SetorGaji::lepasDariPaket($paket);
             if ($paket->journal_entry_id) {
                 ReversalService::reverseJournalEntry($paket->journal_entry_id, ['id_pengguna' => $oleh->id_pengguna, 'keteranganPrefix' => 'Batal — ']);
             }
