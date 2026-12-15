@@ -136,6 +136,11 @@ final class TugasSaya
             ['/kesantrian/penagihan-tunggakan', Akses::boleh('penagihan-tunggakan', 'buat')
                 ? \App\Services\Modules\PenagihanTunggakanService::jumlahJanjiLewat() : 0, 'santri janji bayarnya sudah lewat', $K],
 
+            // HRD Fase 6b: paket gaji menunggu keputusan keuangan (modul hrd-* mati selama HRD_AKTIF mati).
+            ['/hrd/persetujuan-gaji', Akses::boleh('hrd-persetujuan-gaji', 'ubah')
+                ? \App\Models\Hrd\PaketGaji::where('status', 'diajukan')->where('diajukan_oleh', '!=', $user->id_pengguna)->count() : 0,
+                'paket gaji menunggu persetujuan', $K],
+
             // ---- Wafi Mart & pencairan antar-entitas (10 Nov 2026) ----
             // Akses::boleh sudah menyaring per instans: modulnya mati di instans yang tak memakainya.
             ['/mitra-kantin', Akses::boleh('mitra-kantin', 'ubah')

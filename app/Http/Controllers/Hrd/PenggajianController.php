@@ -58,6 +58,17 @@ class PenggajianController extends Controller
         });
     }
 
+    public function ajukan(Request $request, int $id): RedirectResponse
+    {
+        $paket = PaketGaji::findOrFail($id);
+
+        return $this->jalankan(function () use ($paket, $request) {
+            \App\Services\Hrd\JurnalGaji::ajukan($paket, $request->user());
+
+            return back()->with('status', 'Paket gaji '.$paket->namaPeriode().' diajukan ke keuangan. Slip terkunci sampai diputus.');
+        });
+    }
+
     public function destroy(int $id): RedirectResponse
     {
         $paket = PaketGaji::findOrFail($id);

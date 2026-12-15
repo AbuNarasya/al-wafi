@@ -482,6 +482,11 @@ final class BrankasHrd
             throw new BrankasTerkunci('Brankas terkunci otomatis karena '.self::MENIT_DIAM.' menit tidak dipakai.');
         }
         $p = PemegangKunci::find($sesi['pemegang']);
+        // Sesi brankas milik pengguna lain (sesi peramban bergantian akun) tak boleh terpakai.
+        if ($p && (int) $p->id_pengguna !== (int) auth()->id()) {
+            self::kunci(false);
+            throw new BrankasTerkunci;
+        }
         if (! $p || $p->status !== 'aktif' || $p->kedaluwarsa()) {
             self::kunci(false);
             throw new BrankasTerkunci('Izin brankas Anda sudah tidak berlaku.');

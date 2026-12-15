@@ -7,6 +7,7 @@ use App\Http\Controllers\Hrd\BrankasController;
 use App\Http\Controllers\Hrd\GajiKaryawanController;
 use App\Http\Controllers\Hrd\KomponenGajiController;
 use App\Http\Controllers\Hrd\PenggajianController;
+use App\Http\Controllers\Hrd\PersetujuanGajiController;
 use App\Http\Controllers\Hrd\SimulasiPph21Controller;
 use App\Http\Controllers\Hrd\TemplatGajiController;
 use Illuminate\Support\Facades\Route;
@@ -77,6 +78,7 @@ Route::middleware('brankas.hrd')->group(function () {
         Route::post('/saldo-awal', 'simpanSaldoAwal')->name('saldo_awal.simpan');
         Route::get('/{id}', 'show')->name('show')->whereNumber('id');
         Route::post('/{id}/hitung', 'hitungUlang')->name('hitung')->whereNumber('id');
+        Route::post('/{id}/ajukan', 'ajukan')->name('ajukan')->whereNumber('id');
         Route::delete('/{id}', 'destroy')->name('destroy')->whereNumber('id');
         Route::get('/{id}/slip/{slip}', 'slip')->name('slip')->whereNumber(['id', 'slip']);
         Route::put('/{id}/slip/{slip}', 'simpanSlip')->name('slip.simpan')->whereNumber(['id', 'slip']);
@@ -95,4 +97,17 @@ Route::prefix('hrd/aturan-pajak')->name('hrd.aturan_pajak.')->controller(AturanP
 Route::prefix('hrd/aturan-bpjs')->name('hrd.aturan_bpjs.')->controller(AturanBpjsController::class)->group(function () {
     Route::get('/', 'index')->name('index')->middleware('hakakses:hrd-aturan-pajak,lihat');
     Route::post('/', 'store')->name('store')->middleware('hakakses:hrd-aturan-pajak,buat');
+});
+
+// ── Fase 6b: sisi keuangan penggajian — ringkasan jurnal terbuka, tanpa brankas ──
+Route::prefix('hrd/persetujuan-gaji')->name('hrd.persetujuan_gaji.')->controller(PersetujuanGajiController::class)->group(function () {
+    Route::get('/', 'index')->name('index')->middleware('hakakses:hrd-persetujuan-gaji,lihat');
+    Route::get('/{id}', 'show')->name('show')->whereNumber('id')->middleware('hakakses:hrd-persetujuan-gaji,lihat');
+    Route::post('/{id}/setujui', 'setujui')->name('setujui')->whereNumber('id')->middleware('hakakses:hrd-persetujuan-gaji,ubah');
+    Route::post('/{id}/tolak', 'tolak')->name('tolak')->whereNumber('id')->middleware('hakakses:hrd-persetujuan-gaji,ubah');
+    Route::post('/{id}/batalkan', 'batalkan')->name('batalkan')->whereNumber('id')->middleware('hakakses:hrd-persetujuan-gaji,ubah');
+});
+Route::prefix('hrd/akun-penggajian')->name('hrd.akun_penggajian.')->controller(PersetujuanGajiController::class)->group(function () {
+    Route::get('/', 'akun')->name('index')->middleware('hakakses:hrd-persetujuan-gaji,lihat');
+    Route::post('/', 'simpanAkun')->name('simpan')->middleware('hakakses:hrd-persetujuan-gaji,ubah');
 });

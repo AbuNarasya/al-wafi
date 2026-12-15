@@ -104,8 +104,14 @@ keluar) = setahun − PPh yang sungguh sudah dipotong (slip lalu + saldo awal); 
 terbayar − yang tertahan di paket lain belum disetujui (HRD boleh menimpa). Peringatan per slip.
 Belum: pro-rata karyawan masuk/keluar di tengah bulan; THR/bonus memakai TER yang sama (sesuai PP 58).
 
-**6b berikutnya:** pemetaan akun, pengajuan (ringkasan jurnal terbuka), persetujuan keuangan, posting,
-cicilan tercatat, pembatalan lewat jurnal balik.
+**6b terlaksana (15 Des 2026):** `hrd_komponen_gaji.kode_coa` + `hrd_akun_penggajian` (utang gaji/PPh 21/
+BPJS, beban BPJS) di layar Akun Penggajian; `App\Services\Hrd\JurnalGaji`: ajukan (hitung ulang, tolak bila
+ada peringatan / akun belum lengkap, simpan ringkasan jurnal TERBUKA per akun·bagian·unit), setujui (posting
+persis ringkasan, sumber `Penggajian`, tanggal akhir bulan, ref `GJ-YYYY-MM`; cicilan dicatat lewat
+`PinjamanKaryawanService::catatPotongGaji` tanpa jurnal kedua; PENGAJU TAK BOLEH MENYETUJUI SENDIRI), tolak
+(catatan wajib), batalkan (jurnal balik + cicilan dibatalkan, kembali Draf). Hak baru `hrd-persetujuan-gaji`
+(keuangan, tanpa brankas); Tugas Saya + notifikasi. Pengaman tambahan: sesi brankas hanya sah untuk
+pengguna yang membukanya.
 
 Rencana awal:
 - Paket gaji per periode: **Draf → Diajukan → Disetujui keuangan (jurnal diposting) → Dibayar**; ditolak → kembali Draf dengan catatan.

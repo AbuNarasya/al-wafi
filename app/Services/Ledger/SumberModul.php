@@ -77,6 +77,9 @@ final class SumberModul
         'PenerimaanAlWafi',
         // Kasir Wafi Mart (3 Des 2026): pelunasan tagihan tempo bulanan (D Kas/Bank / K Piutang Tempo).
         'TagihanTempo',
+        // HRD Fase 6b: jurnal akrual paket gaji bulanan (disetujui keuangan) — beban per komponen & bagian,
+        // utang PPh 21 / BPJS / gaji, cicilan pinjaman potong gaji.
+        'Penggajian',
     ];
 
     public static function isValid(string $v): bool

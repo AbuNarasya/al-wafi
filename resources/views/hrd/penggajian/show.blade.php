@@ -13,6 +13,9 @@
             </div>
             @if ($paket->draf())
                 <div class="flex gap-2">
+                    <form method="POST" action="{{ route('hrd.penggajian.ajukan', $paket->id) }}" data-confirm="Ajukan gaji {{ $paket->namaPeriode() }} ke keuangan? Semua slip dihitung ulang dulu, lalu terkunci sampai keuangan memutus.">
+                        @csrf <button class="rounded-lg bg-brand px-3 py-2 text-sm font-semibold text-white hover:bg-brand-dark">Ajukan ke keuangan</button>
+                    </form>
                     <form method="POST" action="{{ route('hrd.penggajian.hitung', $paket->id) }}" data-confirm="Hitung ulang semua slip dari gaji, BPJS, PPh 21, dan pinjaman terkini? Isian per slip tetap dipakai.">
                         @csrf <button class="rounded-lg border border-gray-300 px-3 py-2 text-sm hover:bg-gray-50">Hitung ulang</button>
                     </form>
@@ -23,6 +26,13 @@
             @endif
         </div>
 
+        @if ($paket->draf() && $paket->catatan_keuangan)
+            <div class="rounded bg-red-50 px-3 py-2 text-sm text-red-800">Dikembalikan keuangan: {{ $paket->catatan_keuangan }}</div>
+        @elseif ($paket->status === 'diajukan')
+            <div class="rounded bg-blue-50 px-3 py-2 text-sm text-blue-800">Diajukan {{ $paket->diajukan_pada?->format('d/m/Y H:i') }} — menunggu persetujuan keuangan. Slip terkunci.</div>
+        @elseif ($paket->status === 'disetujui')
+            <div class="rounded bg-green-50 px-3 py-2 text-sm text-green-800">Disetujui keuangan {{ $paket->diputus_pada?->format('d/m/Y H:i') }}; jurnal gaji sudah diposting. Pembayaran (transfer) menyusul di Fase 7.</div>
+        @endif
         @if ($total['peringatan'])
             <div class="rounded bg-amber-50 px-3 py-2 text-sm text-amber-800">{{ $total['peringatan'] }} peringatan pada slip — periksa baris bertanda ⚠. Paket berperingatan kelak tak bisa diajukan.</div>
         @endif

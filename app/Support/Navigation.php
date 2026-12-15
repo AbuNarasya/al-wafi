@@ -195,6 +195,8 @@ final class Navigation
         ['url' => '/hrd/komponen-gaji', 'label' => 'Komponen Gaji', 'group' => 'HRD', 'modul' => 'hrd-komponen-gaji'],
         ['url' => '/hrd/aturan-pajak', 'label' => 'Aturan Pajak', 'group' => 'HRD', 'modul' => 'hrd-aturan-pajak'],
         ['url' => '/hrd/aturan-bpjs', 'label' => 'Aturan BPJS', 'group' => 'HRD', 'modul' => 'hrd-aturan-pajak'],
+        ['url' => '/hrd/persetujuan-gaji', 'label' => 'Persetujuan Gaji', 'group' => 'HRD', 'modul' => 'hrd-persetujuan-gaji'],
+        ['url' => '/hrd/akun-penggajian', 'label' => 'Akun Penggajian', 'group' => 'HRD', 'modul' => 'hrd-persetujuan-gaji'],
         ['url' => '/hrd/brankas', 'label' => 'Brankas Gaji', 'group' => 'HRD', 'modul' => 'hrd-gaji'],
 
         // ---- 5. Data Siswa/Santri ----

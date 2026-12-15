@@ -21,7 +21,7 @@ class KomponenGaji extends Model
 
     public const OBJEK_PPH = ['teratur' => 'Teratur', 'tidak_teratur' => 'Tidak teratur (THR, bonus)'];
 
-    protected $fillable = ['kode', 'nama', 'jenis', 'sifat', 'kena_pph', 'objek_pph', 'dasar_bpjs', 'urutan', 'aktif', 'keterangan'];
+    protected $fillable = ['kode', 'nama', 'jenis', 'sifat', 'kena_pph', 'objek_pph', 'dasar_bpjs', 'kode_coa', 'urutan', 'aktif', 'keterangan'];
 
     protected $casts = ['kena_pph' => 'boolean', 'dasar_bpjs' => 'boolean', 'aktif' => 'boolean', 'urutan' => 'integer'];
 

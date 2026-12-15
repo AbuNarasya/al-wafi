@@ -227,6 +227,53 @@ class PinjamanKaryawanService
         });
     }
 
+    /**
+     * Cicilan POTONG GAJI dari paket gaji HRD (Fase 6b). TIDAK memposting jurnal: baris kredit Piutang
+     * Karyawan sudah ada di jurnal gaji `$journalEntryId`; di sini hanya catatan pembayaran + saldo.
+     * Dipanggil di dalam transaksi persetujuan paket — gagal (nonaktif / melebihi sisa) = seluruh
+     * persetujuan batal.
+     */
+    public function catatPotongGaji(int $id, string $tanggal, int $nominal, int $journalEntryId, int $idPaketGaji,
+        ?string $kodeCoaLawan, string $keterangan, ?int $idPengguna): PembayaranPinjamanKaryawan
+    {
+        $pinjaman = PinjamanKaryawan::lockForUpdate()->find($id) ?? throw new AppException(404, 'Pinjaman tidak ditemukan.');
+        if ($pinjaman->status !== 'aktif') {
+            throw new AppException(422, "Pinjaman {$pinjaman->nomor} berstatus \"{$pinjaman->status}\" — cicilan gaji tak bisa dicatat. Tolak paket agar HRD menghitung ulang.");
+        }
+        $nominalUang = Money::of((string) $nominal);
+        if (Money::gt($nominalUang, Money::of($pinjaman->sisa))) {
+            throw new AppException(422, "Cicilan {$pinjaman->nomor} melebihi sisa pinjaman (sudah dibayar lewat jalur lain?). Tolak paket agar HRD menghitung ulang.");
+        }
+
+        $base = DocNumber::docBase('BPK', $tanggal);
+        $last = PembayaranPinjamanKaryawan::where('nomor', 'like', $base.'%')->orderByDesc('nomor')->value('nomor');
+        $bayar = PembayaranPinjamanKaryawan::create([
+            'nomor' => DocNumber::nextDocNumber($base, $last), 'id_pinjaman' => $pinjaman->id, 'tanggal' => $tanggal,
+            'nominal' => $nominalUang, 'cara' => 'potong_gaji', 'kode_rekening' => null, 'kode_coa_lawan' => $kodeCoaLawan,
+            'keterangan' => $keterangan, 'journal_entry_id' => $journalEntryId, 'id_pengguna' => $idPengguna,
+            'id_paket_gaji' => $idPaketGaji,
+        ]);
+        $terbayar = Money::add($pinjaman->terbayar, $nominalUang);
+        $pinjaman->update(['terbayar' => $terbayar, 'status' => Money::gte($terbayar, $pinjaman->pokok) ? 'lunas' : 'aktif']);
+
+        return $bayar;
+    }
+
+    /** Batalkan seluruh cicilan potong gaji milik satu paket gaji (jurnalnya dibalik oleh pemanggil). @return int jumlah */
+    public function batalkanPotongGaji(int $idPaketGaji): int
+    {
+        $n = 0;
+        foreach (PembayaranPinjamanKaryawan::where('id_paket_gaji', $idPaketGaji)->get() as $b) {
+            $pinjaman = PinjamanKaryawan::lockForUpdate()->find($b->id_pinjaman);
+            $terbayar = Money::sub($pinjaman->terbayar, $b->nominal);
+            $pinjaman->update(['terbayar' => $terbayar, 'status' => $pinjaman->status === 'lunas' && Money::gt($pinjaman->pokok, $terbayar) ? 'aktif' : $pinjaman->status]);
+            $b->delete();
+            $n++;
+        }
+
+        return $n;
+    }
+
     /** Daftar pinjaman + sisa, untuk halaman index. */
     public function list(?string $status = null, ?string $cari = null)
     {

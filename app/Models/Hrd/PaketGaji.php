@@ -2,13 +2,15 @@
 
 namespace App\Models\Hrd;
 
+use App\Models\JournalEntry;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * Paket gaji satu bulan (HRD Fase 6). Diolah lewat App\Services\Hrd\Penggajian.
+ * Paket gaji satu bulan (HRD Fase 6). Diolah lewat App\Services\Hrd\Penggajian (hitung, rahasia) dan
+ * App\Services\Hrd\JurnalGaji (ajukan / setujui / tolak / batalkan — ringkasan jurnalnya TERBUKA).
  */
 class PaketGaji extends Model
 {
@@ -16,9 +18,13 @@ class PaketGaji extends Model
 
     public const STATUS = ['draf' => 'Draf', 'diajukan' => 'Diajukan', 'disetujui' => 'Disetujui', 'dibayar' => 'Dibayar'];
 
-    protected $fillable = ['periode', 'status', 'catatan', 'dibuat_oleh', 'dihitung_pada'];
+    protected $fillable = ['periode', 'status', 'catatan', 'dibuat_oleh', 'dihitung_pada', 'ringkasan_jurnal',
+        'diajukan_oleh', 'diajukan_pada', 'diputus_oleh', 'diputus_pada', 'catatan_keuangan', 'journal_entry_id', 'riwayat'];
 
-    protected $casts = ['periode' => 'date:Y-m-d', 'dihitung_pada' => 'datetime'];
+    protected $casts = [
+        'periode' => 'date:Y-m-d', 'dihitung_pada' => 'datetime', 'diajukan_pada' => 'datetime', 'diputus_pada' => 'datetime',
+        'ringkasan_jurnal' => 'array', 'riwayat' => 'array',
+    ];
 
     public function slip(): HasMany
     {
@@ -30,6 +36,21 @@ class PaketGaji extends Model
         return $this->belongsTo(User::class, 'dibuat_oleh', 'id_pengguna');
     }
 
+    public function pengaju(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'diajukan_oleh', 'id_pengguna');
+    }
+
+    public function pemutus(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'diputus_oleh', 'id_pengguna');
+    }
+
+    public function jurnal(): BelongsTo
+    {
+        return $this->belongsTo(JournalEntry::class, 'journal_entry_id');
+    }
+
     public function namaPeriode(): string
     {
         return \App\Http\Controllers\Hrd\SimulasiPph21Controller::BULAN[$this->periode->month].' '.$this->periode->year;
@@ -38,5 +59,13 @@ class PaketGaji extends Model
     public function draf(): bool
     {
         return $this->status === 'draf';
+    }
+
+    /** Tambah satu peristiwa ke riwayat (tanpa menyimpan). */
+    public function catat(string $aksi, ?User $oleh, ?string $catatan = null): void
+    {
+        $r = $this->riwayat ?? [];
+        $r[] = ['waktu' => now()->toDateTimeString(), 'aksi' => $aksi, 'oleh' => $oleh?->nama, 'catatan' => $catatan];
+        $this->riwayat = $r;
     }
 }

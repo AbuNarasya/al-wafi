@@ -154,6 +154,9 @@ final class ModulRegistry
         ['kode' => 'hrd-komponen-gaji', 'nama' => 'Komponen Gaji (HRD)', 'grup' => 'HRD'],
         // Aturan PPh 21 (TER, PTKP, Pasal 17) & tarif BPJS = peraturan publik → hak biasa, untuk keuangan/IT/HRD.
         ['kode' => 'hrd-aturan-pajak', 'nama' => 'Aturan Pajak & BPJS (HRD)', 'grup' => 'HRD'],
+        // Persetujuan paket gaji & pemetaan akun penggajian = untuk KEUANGAN. Hanya melihat ringkasan jurnal
+        // (per akun & bagian, terbuka) — tanpa brankas, tanpa angka per orang.
+        ['kode' => 'hrd-persetujuan-gaji', 'nama' => 'Persetujuan Gaji & Akun Penggajian (HRD)', 'grup' => 'HRD'],
 
         // ---- Data Siswa/Santri ----
         // Sekelompok dengan grup sidebar bernama sama. Satu modul `santri`
