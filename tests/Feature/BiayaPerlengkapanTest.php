@@ -377,6 +377,9 @@ class BiayaPerlengkapanTest extends TestCase
      */
     public function test_satu_form_menjadwalkan_kedua_komponen(): void
     {
+        // Termin pertama = tenggat potongan (hari ini + 7); termin lain bertanggal tetap Sep/Okt 2026.
+        // Tanpa dikunci, sejak akhir Agustus urutan uang pangkal → perlengkapan jadi terbalik dan ditolak.
+        $this->travelTo('2026-07-29 09:00:00');
         $this->buatPotonganGelombang(self::TA, '1', $this->jenjangUji(), '1000000');
         $this->masterPerlengkapan();
         $santri = $this->buatSantriDiterima();
