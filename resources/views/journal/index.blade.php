@@ -69,7 +69,7 @@
                                 <td rowspan="{{ $span }}" class="whitespace-nowrap px-4 py-2 align-top">{{ $e->tanggal->format('d M Y') }}</td>
                                 <td rowspan="{{ $span }}" class="px-4 py-2 align-top font-mono text-xs">{{ $e->referensi }}</td>
                             @endif
-                            <td class="px-4 py-2">{{ $l->kode_coa }}{{ $l->nama_coa ? ' — '.$l->nama_coa : '' }}</td>
+                            <td class="px-4 py-2">{{ $l->kode_coa }}{{ $l->namaAkun() ? ' — '.$l->namaAkun() : '' }}</td>
                             <td class="px-4 py-2 text-gray-600">{{ $l->keterangan ?? $e->keterangan }}</td>
                             <td class="px-4 py-2 text-right tabular-nums">@if ((float) $l->debet != 0)@rp($l->debet)@endif</td>
                             <td class="px-4 py-2 text-right tabular-nums">@if ((float) $l->kredit != 0)@rp($l->kredit)@endif</td>

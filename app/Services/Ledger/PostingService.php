@@ -4,6 +4,7 @@ namespace App\Services\Ledger;
 
 use App\Exceptions\AppException;
 use App\Models\BankAccount;
+use App\Models\CoaDetail;
 use App\Models\CompanySettings;
 use App\Models\JournalEntry;
 use App\Models\UnitDefault;
@@ -173,10 +174,20 @@ final class PostingService
                 'id_pengguna' => $input['id_pengguna'] ?? null,
             ]);
 
+            // Salinan nama akun saat posting. Pemanggil yang tak menyebutnya
+            // (jurnal otomatis DOKU, dompet, dll.) diisi dari daftar akun.
+            $tanpaNama = collect($input['lines'])
+                ->filter(fn ($l) => trim((string) ($l['nama_coa'] ?? '')) === '')
+                ->pluck('kode_coa')->unique()->values()->all();
+            $namaAkun = $tanpaNama === []
+                ? []
+                : CoaDetail::whereIn('kode_coa', $tanpaNama)->pluck('nama_coa', 'kode_coa')->all();
+
             foreach ($input['lines'] as $l) {
+                $nama = trim((string) ($l['nama_coa'] ?? ''));
                 $entry->lines()->create([
                     'kode_coa' => $l['kode_coa'],
-                    'nama_coa' => $l['nama_coa'] ?? null,
+                    'nama_coa' => $nama !== '' ? $nama : ($namaAkun[$l['kode_coa']] ?? null),
                     'debet' => Money::of($l['debet'] ?? 0),
                     'kredit' => Money::of($l['kredit'] ?? 0),
                     'keterangan' => $l['keterangan'] ?? null,

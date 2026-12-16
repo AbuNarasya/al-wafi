@@ -34,7 +34,7 @@ class JournalController extends Controller
         // Jurnal Umum = General Journal: tampilkan SEMUA entri jurnal (dari modul
         // mana pun), bukan hanya yang dibuat manual. Void tetap khusus JurnalUmum.
         $entries = JournalEntry::query()
-            ->with('lines')
+            ->with('lines.coa')
             ->when($from, fn ($query) => $query->whereDate('tanggal', '>=', $from))
             ->when($to, fn ($query) => $query->whereDate('tanggal', '<=', $to))
             ->when($q !== '', fn ($query) => $query->where(fn ($w) => $w
@@ -42,7 +42,8 @@ class JournalController extends Controller
                 ->orWhere('keterangan', 'ilike', "%{$q}%")
                 ->orWhere('sumber_modul', 'ilike', "%{$q}%")
                 ->orWhereHas('lines', fn ($lq) => $lq->where('kode_coa', 'ilike', "%{$q}%")
-                    ->orWhere('nama_coa', 'ilike', "%{$q}%")->orWhere('keterangan', 'ilike', "%{$q}%")),
+                    ->orWhere('nama_coa', 'ilike', "%{$q}%")->orWhere('keterangan', 'ilike', "%{$q}%"))
+                ->orWhereHas('lines.coa', fn ($cq) => $cq->where('nama_coa', 'ilike', "%{$q}%")),
             ))
             ->when($fSumber !== '', fn ($query) => $query->where('sumber_modul', $fSumber))
             ->when($fStatus !== '', fn ($query) => $query->where('status', $fStatus))
@@ -89,7 +90,7 @@ class JournalController extends Controller
         // Semua entri jurnal boleh dilihat (general journal); hanya JurnalUmum
         // yang bisa di-void dari sini (yang lain via modul asalnya).
         // Bagian & unit ikut dimuat: kolomnya menyebut NAMA, bukan kodenya.
-        $journal->load(['lines', 'lines.bagian', 'lines.unit', 'user']);
+        $journal->load(['lines', 'lines.coa', 'lines.bagian', 'lines.unit', 'user']);
 
         return view('journal.show', ['entry' => $journal]);
     }

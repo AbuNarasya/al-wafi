@@ -205,7 +205,7 @@ kata kunci: jurnal umum, jurnal manual, input jurnal, buat jurnal, jurnal memori
 3. Isi baris: **Akun**, **Debet** atau **Kredit**, **Bagian** (wajib untuk akun Beban), dan keterangan baris. Tekan **+ Tambah baris** bila perlu.
 4. Pastikan tanda **✓ Balance** muncul, lalu tekan **Posting Jurnal**.
 
-Satu baris hanya boleh berisi debet atau kredit, tidak keduanya, dan minimal dua baris. Daftar Jurnal Umum menampilkan seluruh jurnal, baik otomatis dari modul maupun manual; saring dengan tanggal atau kata kunci. Butuh hak Jurnal Umum (Buat).
+Satu baris hanya boleh berisi debet atau kredit, tidak keduanya, dan minimal dua baris. Daftar Jurnal Umum menampilkan seluruh jurnal, baik otomatis dari modul maupun manual (termasuk pembayaran VA DOKU dan potongan biaya adminnya); kolom **Akun** menampilkan kode beserta nama akunnya. Saring dengan tanggal, sumber, status, atau kata kunci — kata kunci bisa berupa referensi, kode akun, atau nama akun. Butuh hak Jurnal Umum (Buat).
 
 ## Muncul pesan "Jurnal tidak balance", apa artinya?
 kata kunci: jurnal tidak balance, tidak seimbang, debet kredit beda, selisih jurnal, gagal posting jurnal, unbalance
