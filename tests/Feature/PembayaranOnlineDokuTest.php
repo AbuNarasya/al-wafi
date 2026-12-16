@@ -6,6 +6,7 @@ use App\Models\BankAccount;
 use App\Models\BusinessUnit;
 use App\Models\CoaDetail;
 use App\Models\CoaGroup;
+use App\Models\CompanySettings;
 use App\Models\DompetWali;
 use App\Models\JenisBiaya;
 use App\Models\JournalEntry;
@@ -22,6 +23,7 @@ use App\Models\TransaksiGateway;
 use App\Models\User;
 use App\Models\Wali;
 use App\Services\PembayaranOnline\KlienDoku;
+use App\Services\PembayaranOnline\PembayaranOnline;
 use App\Services\Ppsb\DompetPolicy;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as PermintaanHttp;
@@ -234,6 +236,46 @@ class PembayaranOnlineDokuTest extends TestCase
         $this->assertEqualsWithDelta(100000, $this->saldoAkun(self::REK), 0.001, 'yang menunggu cair = nominal');
         $this->assertEqualsWithDelta(0, $this->saldoAkun(self::BIAYA), 0.001, 'biaya dari wali habis dipotong DOKU');
         $this->assertEqualsWithDelta(-100000, $this->saldoAkun(DompetPolicy::COA_TITIPAN['wali']), 0.001);
+    }
+
+    /** Akun DOKU dipilih di Pengaturan Perusahaan: pembayaran berikutnya ke akun baru, tanpa menyentuh `.env`. */
+    public function test_akun_doku_dari_pengaturan_perusahaan(): void
+    {
+        CoaDetail::create(['kode_coa' => '1.ZZMT.9', 'nama_coa' => 'DOKU Baru', 'kode_grup' => self::GRP, 'jenis_saldo' => 'debet']);
+        CoaDetail::create(['kode_coa' => '2.ZZMT.9', 'nama_coa' => 'Titipan VA Baru', 'kode_grup' => self::GRP, 'jenis_saldo' => 'kredit']);
+        BankAccount::create(['kode_coa' => '1.ZZMT.9', 'nama_rekening' => 'DOKU Baru', 'jenis_rekening' => 'bank',
+            'nama_bank' => 'DOKU', 'status' => 'aktif']);
+        $staf = User::where('username', 'zzmt_keu')->sole();
+
+        // Akun kewajiban saja untuk titipan biaya; rekening harus rekening bank aktif.
+        $isian = ['nama_perusahaan' => 'Al Wafi', 'jenis_perusahaan' => 'Yayasan', 'mata_uang' => 'IDR',
+            'periode_awal_pembukuan' => '2026-01-01', 'bulan_awal_anggaran' => 1];
+        $this->actingAs($staf)->put(route('company_settings.update'), $isian + ['kode_coa_doku' => '4.ZZMT.1',
+            'kode_coa_titipan_biaya_va' => '1.ZZMT.9'])->assertSessionHasErrors(['kode_coa_doku', 'kode_coa_titipan_biaya_va']);
+        $this->actingAs($staf)->put(route('company_settings.update'), $isian + ['kode_coa_doku' => '1.ZZMT.9',
+            'kode_coa_titipan_biaya_va' => '2.ZZMT.9'])->assertSessionHasNoErrors();
+        $this->assertSame(['1.ZZMT.9', '2.ZZMT.9'], [PembayaranOnline::kodeRekening(), PembayaranOnline::akunBiaya()]);
+
+        $this->santri('Ahmad', 'aktif');
+        $this->sebagaiIbu()->post(route('portal.online.dompet'), ['nominal' => 100000]);
+        $t = TransaksiGateway::sole();
+        $this->apiMenjawab($t, 'SUCCESS');
+        $this->notifikasi($t)->assertOk();
+
+        $this->assertSame('1.ZZMT.9', MutasiDompet::sole()->kode_rekening);
+        $this->assertEqualsWithDelta(100000, $this->saldoAkun('1.ZZMT.9'), 0.001);
+        $this->assertEqualsWithDelta(0, $this->saldoAkun(self::REK), 0.001, 'akun lama tak tersentuh');
+        $this->assertEqualsWithDelta(0, $this->saldoAkun('2.ZZMT.9'), 0.001);
+        $this->assertTrue(\App\Models\ActivityLog::where('ref_jenis', 'CompanySettings')->exists(), 'perubahan akun berjejak');
+
+        // Rekening dinonaktifkan → VA tak siap (pilihan hilang dari portal), tak salah catat.
+        BankAccount::whereKey('1.ZZMT.9')->update(['status' => 'nonaktif']);
+        $this->assertFalse(PembayaranOnline::siap());
+
+        // Dikosongkan → kembali ke pengaturan server.
+        CompanySettings::whereKey(1)->update(['kode_coa_doku' => null, 'kode_coa_titipan_biaya_va' => null]);
+        $this->assertSame([self::REK, self::BIAYA], [PembayaranOnline::kodeRekening(), PembayaranOnline::akunBiaya()]);
+        $this->assertTrue(PembayaranOnline::siap());
     }
 
     /** Jam bayar dari DOKU (UTC) dibukukan pada tanggal WIB. */

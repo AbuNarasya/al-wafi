@@ -32,6 +32,15 @@ class CompanySettingsController extends Controller
                 'terjadwal' => \App\Services\PembayaranOnline\TarifVa::terjadwal(),
                 'riwayat' => \App\Services\PembayaranOnline\TarifVa::riwayat(),
             ] : null,
+            // Akun pembayaran online DOKU (16 Des 2026) — kosong = pengaturan server.
+            'akunDoku' => \App\Support\Instans::portalWali() ? [
+                'rekening' => \App\Models\BankAccount::where('status', 'aktif')->orderBy('kode_coa')->get()
+                    ->mapWithKeys(fn ($b) => [$b->kode_coa => "{$b->kode_coa} — {$b->nama_rekening}"])->all(),
+                'kewajiban' => CoaDetail::where('status', 'aktif')->where('kode_coa', 'like', '2%')->orderBy('kode_coa')->get()
+                    ->mapWithKeys(fn ($c) => [$c->kode_coa => "{$c->kode_coa} — {$c->nama_coa}"])->all(),
+                'bawaanRekening' => (string) config('services.doku.kode_rekening'),
+                'bawaanBiaya' => (string) config('services.doku.akun_biaya'),
+            ] : null,
             'opsiGrni' => CoaDetail::where('status', 'aktif')->where('kode_coa', 'like', '2%')->orderBy('kode_coa')->get()
                 ->mapWithKeys(fn ($c) => [$c->kode_coa => "{$c->kode_coa} — {$c->nama_coa}"])->all(),
             // Al Wafi saja: Hutang ke Wafi Mart (akun liabilitas, kelompok 2) — 11 Nov 2026.
@@ -74,6 +83,8 @@ class CompanySettingsController extends Controller
             'kode_coa_qris' => ['nullable', 'string', 'exists:coa_detail,kode_coa'],
             'kode_coa_piutang_tempo' => ['nullable', 'string', 'exists:coa_detail,kode_coa'],
             'kode_coa_saldo_pelanggan' => ['nullable', 'string', 'exists:coa_detail,kode_coa'],
+            'kode_coa_doku' => ['nullable', 'string', \Illuminate\Validation\Rule::exists('bank_accounts', 'kode_coa')->where('status', 'aktif')],
+            'kode_coa_titipan_biaya_va' => ['nullable', 'string', 'starts_with:2', 'exists:coa_detail,kode_coa'],
             'batas_jajan_harian' => ['nullable', 'numeric', 'min:0'],
             'kode_unit_wafimart' => ['nullable', 'string', 'exists:business_units,kode_unit'],
             'keterangan' => ['nullable', 'string'],
@@ -96,7 +107,8 @@ class CompanySettingsController extends Controller
             unset($data['kode_coa_hutang_toko']);
         }
         // Akun kasir (3 Des 2026) — isiannya hanya tampil bila modul kasir hidup; tak terkirim = biarkan.
-        foreach (['kode_coa_qris', 'kode_coa_piutang_tempo', 'kode_coa_saldo_pelanggan'] as $kolom) {
+        // Akun DOKU (16 Des 2026) ikut aturan yang sama: isiannya hanya tampil di instans ber-portal wali.
+        foreach (['kode_coa_qris', 'kode_coa_piutang_tempo', 'kode_coa_saldo_pelanggan', 'kode_coa_doku', 'kode_coa_titipan_biaya_va'] as $kolom) {
             if ($request->has($kolom)) {
                 $data[$kolom] = ($data[$kolom] ?? null) ?: null;
             } else {

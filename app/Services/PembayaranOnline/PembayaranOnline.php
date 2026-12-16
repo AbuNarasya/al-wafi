@@ -5,6 +5,7 @@ namespace App\Services\PembayaranOnline;
 use App\Exceptions\AppException;
 use App\Models\BankAccount;
 use App\Models\CoaDetail;
+use App\Models\CompanySettings;
 use App\Models\TagihanSantri;
 use App\Models\TransaksiGateway;
 use App\Models\Wali;
@@ -71,9 +72,24 @@ class PembayaranOnline
         if (! KlienDoku::siap()) {
             return false;
         }
-        $rek = BankAccount::find(config('services.doku.kode_rekening'));
+        $rek = BankAccount::find(self::kodeRekening());
 
-        return $rek && $rek->status === 'aktif' && CoaDetail::whereKey(config('services.doku.akun_biaya'))->exists();
+        return $rek && $rek->status === 'aktif' && CoaDetail::whereKey(self::akunBiaya())->exists();
+    }
+
+    /**
+     * Rekening DOKU (penampung VA): pilihan di Pengaturan Perusahaan; kosong = `.env` / bawaan.
+     * Dibaca saat dipakai — mengganti akun di layar langsung berlaku untuk pembukuan berikutnya.
+     */
+    public static function kodeRekening(): string
+    {
+        return (string) (CompanySettings::whereKey(1)->value('kode_coa_doku') ?: config('services.doku.kode_rekening'));
+    }
+
+    /** Titipan biaya admin VA: pilihan di Pengaturan Perusahaan; kosong = `.env` / bawaan. */
+    public static function akunBiaya(): string
+    {
+        return (string) (CompanySettings::whereKey(1)->value('kode_coa_titipan_biaya_va') ?: config('services.doku.akun_biaya'));
     }
 
     /** Siap DAN dinyalakan admin (MetodeBayar) — yang menentukan tombol VA tampil untuk wali. */
@@ -385,8 +401,8 @@ class PembayaranOnline
             ? Carbon::parse($s['transaction']['date'])->setTimezone('Asia/Jakarta')->toDateString()
             : Carbon::now()->toDateString();
         $umum = [
-            'tanggal' => $tanggal, 'kode_rekening' => (string) config('services.doku.kode_rekening'),
-            'akun_biaya' => (string) config('services.doku.akun_biaya'),
+            'tanggal' => $tanggal, 'kode_rekening' => self::kodeRekening(),
+            'akun_biaya' => self::akunBiaya(),
             'pencatat' => ['id' => $t->id_wali, 'peran' => $t->peran],
         ];
         $biaya = Money::of($t->biaya);

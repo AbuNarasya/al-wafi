@@ -109,6 +109,22 @@
                 </div>
             @endif
 
+            @if ($akunDoku !== null)
+                {{-- Akun pembayaran online DOKU (16 Des 2026): kosong = pengaturan server. --}}
+                <div class="space-y-3 rounded-lg border border-gray-200 bg-gray-50 p-4">
+                    <div class="text-sm font-semibold text-gray-800">Akun pembayaran online (VA DOKU)</div>
+                    <x-field name="kode_coa_doku" label="Rekening DOKU (penampung uang VA)" :value="$s->kode_coa_doku"
+                             :options="['' => '— ikut pengaturan server ('.$akunDoku['bawaanRekening'].') —'] + $akunDoku['rekening']" />
+                    <x-field name="kode_coa_titipan_biaya_va" label="Akun Titipan Biaya Admin VA" :value="$s->kode_coa_titipan_biaya_va"
+                             :options="['' => '— ikut pengaturan server ('.$akunDoku['bawaanBiaya'].') —'] + $akunDoku['kewajiban']" />
+                    <p class="text-xs text-gray-500">
+                        Berlaku untuk pembayaran VA yang lunas <b>sesudah</b> disimpan; jurnal lama tetap di akun lamanya.
+                        Saat mengganti rekening, pindahkan saldo akun lama dengan <b>Pindah Buku</b>.
+                        Rekening yang dinonaktifkan membuat pilihan bayar online hilang dari portal sampai diganti.
+                    </p>
+                </div>
+            @endif
+
             @if ($isianSantri)
             <div class="rounded-lg border border-gray-200 bg-gray-50 p-4">
                 <label class="mb-1 block text-sm font-medium text-gray-700">Batas belanja kartu harian (bawaan)</label>
