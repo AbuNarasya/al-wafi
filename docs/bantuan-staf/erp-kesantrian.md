@@ -824,6 +824,22 @@ kata kunci: metode pembayaran, cara bayar portal, matikan va, transfer bukti, pe
 
 Buka **SETTING AWAL › Setting Umum › Metode Pembayaran Portal**. Nyalakan atau matikan **Virtual Account** (lewat DOKU) dan **Transfer + bukti**. **Dompet Wali selalu aktif**, dan minimal satu metode lain harus tetap nyala. Isi **Pengumuman untuk wali** bila perlu (mis. "VA sedang gangguan, silakan gunakan Transfer + bukti"), lalu **Simpan**. Mematikan metode hanya menahan pesanan baru: VA yang sudah terbit tetap bisa dibayar dan bukti transfer yang menunggu tetap diverifikasi. Butuh hak Metode Pembayaran Portal (Ubah).
 
+## Bagaimana mengubah biaya payment gateway (biaya Virtual Account DOKU)?
+kata kunci: biaya payment gateway, biaya va, biaya virtual account, tarif doku, biaya admin va, ubah biaya va, potongan doku, fee doku
+
+Buka **SETTING AWAL › Setting Umum › Pengaturan Perusahaan**, gulir ke kotak **Biaya Virtual Account (DOKU)** di bawah formulir utama:
+
+1. Isi **Biaya VA baru (termasuk PPN)**, yaitu biaya yang dipungut dari wali per VA.
+2. Isi **Berlaku mulai**: hari ini berarti langsung berlaku; tanggal nanti berarti terjadwal (bisa **Batalkan** selama belum berlaku).
+3. Isi **Catatan** (mis. dasar perubahan dari DOKU), lalu tekan **Simpan biaya VA**.
+
+Biaya ini harus **sama** dengan potongan DOKU per transaksi (lihat Fee Scheme di dashboard DOKU), supaya Titipan Biaya Admin VA kembali nol. VA yang sudah terbit tidak berubah; biaya baru berlaku untuk VA yang terbit sesudahnya. Riwayat perubahan tampil di tabel di bawahnya. Butuh hak Pengaturan Perusahaan (Ubah).
+
+## Bagaimana mengganti akun (COA) Rekening DOKU?
+kata kunci: rekening doku, akun doku, coa doku, ganti akun payment gateway, titipan biaya admin va, susun ulang coa bank
+
+Di **Pengaturan Perusahaan**, kotak **Akun pembayaran online (VA DOKU)**, pilih **Rekening DOKU (penampung uang VA)** dari rekening bank aktif dan **Akun Titipan Biaya Admin VA** dari akun kewajiban, lalu **Simpan**. Pembayaran VA yang lunas sesudahnya dijurnal ke akun baru; jurnal lama tetap di akun lama, jadi pindahkan saldo akun lama dengan **Pindah Buku**. Bila rekening yang dipilih dinonaktifkan, pilihan bayar online hilang dari portal sampai rekeningnya diganti.
+
 ## Bagaimana mengatur Asisten Bantuan dan artikel panduannya?
 kata kunci: asisten bantuan, artikel panduan, ai portal, bantuan wali, bantuan staf, riwayat pertanyaan, uji ai
 
