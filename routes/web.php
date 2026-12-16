@@ -771,7 +771,6 @@ Route::middleware('auth')->group(function () {
         Route::get('/{id}/edit', [$s, 'edit'])->name('edit')->middleware('hakakses:surat-pernyataan,ubah')->whereNumber('id');
         Route::put('/{id}', [$s, 'update'])->name('update')->middleware('hakakses:surat-pernyataan,ubah')->whereNumber('id');
         Route::post('/{id}/aktifkan', [$s, 'aktifkan'])->name('aktifkan')->middleware('hakakses:surat-pernyataan,ubah')->whereNumber('id');
-        Route::put('/pendaftaran-portal', [$s, 'saklarPendaftaran'])->name('saklar_pendaftaran')->middleware('hakakses:surat-pernyataan,ubah');
         Route::delete('/{id}', [$s, 'destroy'])->name('destroy')->middleware('hakakses:surat-pernyataan,hapus')->whereNumber('id');
     });
 
@@ -1359,6 +1358,8 @@ Route::middleware('auth')->group(function () {
     Route::prefix('ppsb/jalur-pendaftaran')->name('jalur_pendaftaran.')->group(function () {
         $j = JalurPendaftaranController::class;
         Route::get('/', [$j, 'index'])->name('index')->middleware('hakakses:jalur-pendaftaran,lihat');
+        // Didaftarkan sebelum PUT /{kode} supaya tak tertangkap sebagai kode jalur.
+        Route::put('/pendaftaran-portal', [$j, 'saklarPendaftaran'])->name('saklar_pendaftaran')->middleware('hakakses:jalur-pendaftaran,ubah');
         Route::get('/create', [$j, 'create'])->name('create')->middleware('hakakses:jalur-pendaftaran,buat');
         Route::post('/', [$j, 'store'])->name('store')->middleware('hakakses:jalur-pendaftaran,buat');
         Route::get('/{kode}/edit', [$j, 'edit'])->name('edit')->middleware('hakakses:jalur-pendaftaran,ubah');

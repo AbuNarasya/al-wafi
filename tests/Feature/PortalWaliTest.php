@@ -478,10 +478,12 @@ class PortalWaliTest extends TestCase
 
     public function test_staf_membuka_dan_menutup_saklar_pendaftaran(): void
     {
-        $this->actingAs($this->admin)->get(route('surat_pernyataan.index'))->assertOk()->assertSee('Pendaftaran baru lewat portal: DIBUKA');
-        $this->put(route('surat_pernyataan.saklar_pendaftaran'), ['buka' => 0])->assertRedirect(route('surat_pernyataan.index'));
+        $this->actingAs($this->admin)->get(route('jalur_pendaftaran.index'))->assertOk()->assertSee('Pendaftaran baru lewat portal: DIBUKA');
+        $this->put(route('jalur_pendaftaran.saklar_pendaftaran'), ['buka' => 0])->assertRedirect(route('jalur_pendaftaran.index'));
         $this->assertFalse(SaklarPendaftaran::buka());
-        $this->get(route('surat_pernyataan.index'))->assertSee('Pendaftaran baru lewat portal: DITUTUP')->assertSee('Buka Pendaftaran');
+        $this->get(route('jalur_pendaftaran.index'))->assertSee('Pendaftaran baru lewat portal: DITUTUP')->assertSee('Buka Pendaftaran');
+        // Tak lagi di halaman Surat Pernyataan Wali (permintaan user 16 Des 2026).
+        $this->get(route('surat_pernyataan.index'))->assertOk()->assertDontSee('Pendaftaran baru lewat portal');
         $this->assertDatabaseHas('activity_log', ['aksi' => 'pendaftaran_portal_ditutup']);
     }
 

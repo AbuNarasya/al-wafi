@@ -5,7 +5,7 @@ namespace App\Services\PortalWali;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Saklar "Pendaftaran baru lewat portal" (PPSB → Setting Awal → Surat Pernyataan Wali; hak `surat-pernyataan`).
+ * Saklar "Pendaftaran baru lewat portal" (PPSB → Setting Awal → Jalur Pendaftaran; hak `jalur-pendaftaran` ubah).
  * MATI = tak ada akun keluarga baru yang terbentuk dari portal (email tak terdaftar ditolak di semua pintu) dan
  * wali lama tak bisa "Daftarkan santri baru". Staf tetap mendaftarkan santri dari layar PPSB.
  */
@@ -24,7 +24,7 @@ class SaklarPendaftaran
             ['buka' => $buka, 'diubah_oleh' => $idPengguna, 'updated_at' => now()]);
         try {
             \App\Support\Audit\Jejak::catat($buka ? 'pendaftaran_portal_dibuka' : 'pendaftaran_portal_ditutup', [
-                'modul' => 'surat-pernyataan', 'id_pengguna' => $idPengguna,
+                'modul' => 'jalur-pendaftaran', 'id_pengguna' => $idPengguna,
                 'detail' => 'Pendaftaran baru lewat portal '.($buka ? 'dibuka' : 'ditutup').'.',
             ]);
         } catch (\Throwable) {

@@ -20,38 +20,6 @@
         @endif
     </div>
 
-    {{-- Saklar Pendaftaran baru lewat portal (keputusan user 16 Des 2026). --}}
-    <div @class(['mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4 text-sm',
-                 'border-emerald-300 bg-emerald-50 text-emerald-900' => $saklar?->buka,
-                 'border-rose-300 bg-rose-50 text-rose-900' => ! $saklar?->buka])>
-        <div class="max-w-3xl">
-            <p class="font-semibold">Pendaftaran baru lewat portal: {{ $saklar?->buka ? 'DIBUKA' : 'DITUTUP' }}</p>
-            <p class="mt-0.5">
-                @if ($saklar?->buka)
-                    Siapa pun bisa membuat akun keluarga baru di portal, dan wali bisa mendaftarkan calon santri sendiri.
-                @else
-                    Portal tidak bisa membuat akun keluarga baru, dan wali yang sudah punya akun tidak bisa menekan
-                    &ldquo;Daftarkan anak lain&rdquo;. Pendaftaran tetap bisa dicatat staf dari layar PPSB.
-                @endif
-            </p>
-            @if ($saklar?->oleh)
-                <p class="mt-1 text-xs opacity-75">Terakhir diubah {{ $saklar->oleh }} &middot; {{ \Illuminate\Support\Carbon::parse($saklar->pada)->translatedFormat('d M Y H:i') }}</p>
-            @endif
-        </div>
-        @if ($bolehUbah)
-            <form method="POST" action="{{ route('surat_pernyataan.saklar_pendaftaran') }}"
-                  data-confirm="{{ $saklar?->buka ? 'Tutup pendaftaran baru lewat portal?' : 'Buka pendaftaran baru lewat portal? Siapa pun bisa membuat akun & mendaftarkan calon santri.' }}">
-                @csrf @method('PUT')
-                <input type="hidden" name="buka" value="{{ $saklar?->buka ? 0 : 1 }}">
-                <button @class(['rounded-lg px-3 py-1.5 text-sm font-semibold text-white',
-                                'bg-rose-600 hover:bg-rose-700' => $saklar?->buka,
-                                'bg-emerald-600 hover:bg-emerald-700' => ! $saklar?->buka])>
-                    {{ $saklar?->buka ? 'Tutup Pendaftaran' : 'Buka Pendaftaran' }}
-                </button>
-            </form>
-        @endif
-    </div>
-
     @if ($rows->isEmpty())
         <div class="rounded-xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-800">
             Belum ada surat pernyataan. Selama kosong, wali <b>tidak bisa menyelesaikan pendaftaran</b> di portal.

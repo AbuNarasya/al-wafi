@@ -261,6 +261,8 @@ kata kunci: jalur pendaftaran, jalur reguler, jalur beasiswa, jalur pindahan, ta
 
 Buka **PPSB › Setting Awal › Jalur Pendaftaran**. Isi **Kode**, **Nama Jalur**, **Jalur Setelah Naik Jenjang** (jalur yang berlaku sesudah santri naik ke jenjang berikutnya — menentukan tarif uang pangkal lanjutannya), keterangan, dan status. Jalur berlaku untuk semua tahun ajaran; besaran biayanya per jalur diisi di menu **Tarif**. Jalur bertanda bebas uang pangkal tidak ditagih uang pangkal sama sekali, apa pun isi sel tarifnya. Butuh hak Jalur Pendaftaran (Buat/Ubah).
 
+Di bagian atas halaman yang sama ada saklar **Pendaftaran baru lewat portal** (Buka / Tutup Pendaftaran) — lihat artikel tentang membuka atau menutup pendaftaran santri baru lewat portal wali.
+
 ## Bagaimana mengatur gelombang pendaftaran dan potongannya?
 kata kunci: gelombang, potongan gelombang, diskon gelombang, gelombang 1, early bird, masa berlaku potongan, potongan uang pangkal
 
