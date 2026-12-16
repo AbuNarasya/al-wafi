@@ -26,11 +26,11 @@ class CompanySettingsController extends Controller
             's' => $s,
             'opsiUnit' => BusinessUnit::orderBy('kode_unit')->pluck('nama_unit', 'kode_unit')->all(),
             // Akun liabilitas saja (kelompok 2) — penampung barang diterima belum ditagih.
-            // Biaya VA Midtrans (24 Okt 2026) — hanya instans yang punya portal wali.
+            // Biaya VA pembayaran online (24 Okt 2026; DOKU sejak 16 Des 2026) — hanya instans yang punya portal wali.
             'biayaVa' => \App\Support\Instans::portalWali() ? [
-                'berlaku' => \App\Services\Midtrans\TarifVa::berlaku(),
-                'terjadwal' => \App\Services\Midtrans\TarifVa::terjadwal(),
-                'riwayat' => \App\Services\Midtrans\TarifVa::riwayat(),
+                'berlaku' => \App\Services\PembayaranOnline\TarifVa::berlaku(),
+                'terjadwal' => \App\Services\PembayaranOnline\TarifVa::terjadwal(),
+                'riwayat' => \App\Services\PembayaranOnline\TarifVa::riwayat(),
             ] : null,
             'opsiGrni' => CoaDetail::where('status', 'aktif')->where('kode_coa', 'like', '2%')->orderBy('kode_coa')->get()
                 ->mapWithKeys(fn ($c) => [$c->kode_coa => "{$c->kode_coa} — {$c->nama_coa}"])->all(),
@@ -122,7 +122,7 @@ class CompanySettingsController extends Controller
         return redirect()->route('company_settings.edit')->with('status', 'Pengaturan perusahaan berhasil disimpan.');
     }
 
-    /** Tarif biaya Virtual Account Midtrans — lihat App\Services\Midtrans\TarifVa. */
+    /** Tarif biaya Virtual Account DOKU — lihat App\Services\PembayaranOnline\TarifVa. */
     public function simpanBiayaVa(Request $request): RedirectResponse
     {
         $d = $request->validate([
@@ -131,7 +131,7 @@ class CompanySettingsController extends Controller
             'catatan_va' => ['nullable', 'string', 'max:500'],
         ], ['berlaku_mulai.after_or_equal' => 'Tanggal mulai berlaku tidak boleh lampau.']);
         try {
-            \App\Services\Midtrans\TarifVa::simpan($d['biaya_va'], $d['berlaku_mulai'], $d['catatan_va'] ?? null, $request->user()->id_pengguna);
+            \App\Services\PembayaranOnline\TarifVa::simpan($d['biaya_va'], $d['berlaku_mulai'], $d['catatan_va'] ?? null, $request->user()->id_pengguna);
         } catch (\App\Exceptions\AppException $e) {
             return back()->withInput()->with('error', $e->getMessage());
         }
@@ -144,7 +144,7 @@ class CompanySettingsController extends Controller
     public function batalBiayaVa(Request $request, int $id): RedirectResponse
     {
         try {
-            \App\Services\Midtrans\TarifVa::batalkan($id, $request->user()->id_pengguna);
+            \App\Services\PembayaranOnline\TarifVa::batalkan($id, $request->user()->id_pengguna);
         } catch (\App\Exceptions\AppException $e) {
             return back()->with('error', $e->getMessage());
         }

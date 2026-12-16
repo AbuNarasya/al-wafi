@@ -37,10 +37,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // Paling depan — pengalihan tak perlu membuka sesi.
         $middleware->web(prepend: [\App\Http\Middleware\DomainPortal::class]);
 
-        // Notifikasi Midtrans datang dari server Midtrans, tanpa sesi & token CSRF.
+        // Notifikasi DOKU datang dari server DOKU, tanpa sesi & token CSRF.
         // Pengamannya tanda tangan SHA-512 + status yang ditanyakan ulang ke API.
         // Penghubung dompet toko: pengamannya tanda tangan HMAC (TandaTanganToko).
-        $middleware->validateCsrfTokens(except: ['midtrans/notifikasi', 'api/dompet-toko/*', 'api/ise/*']);
+        $middleware->validateCsrfTokens(except: ['doku/notifikasi', 'api/dompet-toko/*', 'api/ise/*']);
 
         // Rute web belum ditemukan / tamu diarahkan ke halaman login.
         $middleware->redirectGuestsTo(fn () => route('login'));

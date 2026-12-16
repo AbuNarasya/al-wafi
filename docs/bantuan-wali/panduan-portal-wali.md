@@ -223,15 +223,15 @@ kata kunci: bayar pakai dompet, bayar dari saldo, potong saldo, dompet wali, bay
 Saldo langsung terpotong setelah PIN benar. Bila saldo belum cukup, isi Dompet Wali dulu lewat **Isi saldo**. Anda perlu sudah membuat PIN transaksi (lihat panduan PIN).
 
 ## Bagaimana cara membayar lewat Virtual Account (bayar online)?
-kata kunci: virtual account, VA, bayar online, nomor VA, bayar lewat bank, m-banking, mobile banking, ATM, bayar via bank, midtrans
+kata kunci: virtual account, VA, bayar online, nomor VA, bayar lewat bank, m-banking, mobile banking, ATM, bayar via bank, doku
 
 Bila cara ini tersedia:
 1. Buka **Tagihan**, ketuk **Bayar**, lalu pilih **Online (VA)**.
 2. Periksa nominal, biaya layanan Virtual Account (bila ada), dan total yang harus dibayar, lalu ketuk **Lanjut ke pembayaran**.
-3. Ketuk **Pilih bank & bayar**, pilih bank Anda, lalu salin nomor Virtual Account dengan tombol **Salin**.
+3. Ketuk **Pilih bank & bayar**. Anda dibawa ke halaman pembayaran DOKU; pilih bank Anda, lalu catat atau salin nomor Virtual Account yang muncul.
 4. Bayar dari m-banking, internet banking, atau ATM sebelum batas waktu yang tertera ("Bayar sebelum ... WIB").
 
-Pembayaran dicatat otomatis begitu diterima, tanpa kirim bukti. Setelah membayar, Anda bisa menunggu di halaman itu atau ketuk **Saya sudah bayar — cek status**. Bila muncul "Pembayaran sedang diproses", halaman boleh ditutup; tagihan akan diperbarui otomatis.
+Pembayaran dicatat otomatis begitu diterima, tanpa kirim bukti. Setelah membayar, ketuk tombol kembali ke merchant di halaman DOKU (atau buka lagi portal). Anda bisa menunggu di halaman itu atau ketuk **Saya sudah bayar — cek status**. Bila muncul "Pembayaran sedang diproses", halaman boleh ditutup; tagihan akan diperbarui otomatis.
 
 ## Saya ingin membatalkan Virtual Account atau mengganti cara bayar, bagaimana?
 kata kunci: batal VA, ganti metode, batalkan pesanan, salah pilih bank, VA kedaluwarsa, ganti cara bayar, tidak jadi bayar VA

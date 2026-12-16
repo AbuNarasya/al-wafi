@@ -218,7 +218,7 @@ Route::prefix('wali/bayar-banyak')->name('portal.bayar_banyak.')->middleware('po
     Route::post('/transfer', 'transfer')->name('transfer')->middleware('throttle:10,1');
     Route::post('/online', 'online')->name('online')->middleware('throttle:10,1');
 });
-// Bayar online lewat Midtrans (Virtual Account) — PembayaranMidtrans.
+// Bayar online lewat DOKU (Virtual Account) — App/Services/PembayaranOnline/PembayaranOnline.
 Route::prefix('wali/online')->name('portal.online.')->middleware('portal.wali')->controller(\App\Http\Controllers\PortalBayarOnlineController::class)->group(function () {
     Route::post('/dompet', 'isiDompet')->name('dompet')->middleware('throttle:10,1');
     Route::post('/tagihan/{id}', 'bayarTagihan')->name('tagihan')->whereNumber('id')->middleware('throttle:10,1');
@@ -226,7 +226,6 @@ Route::prefix('wali/online')->name('portal.online.')->middleware('portal.wali')-
     Route::get('/{order}/status', 'status')->name('status')->middleware('throttle:30,1');
     Route::post('/{order}/batal', 'batal')->name('batal')->middleware('throttle:10,1');
 });
-// Notifikasi Midtrans — tanpa sesi & dikecualikan dari CSRF (bootstrap/app.php).
 // Penghubung dompet santri untuk kasir Wafi Mart (instans lain) — tanpa sesi login & tanpa CSRF; pengamannya
 // tanda tangan HMAC (TandaTanganToko). Mati (404) bila kunci rahasianya belum dipasang.
 Route::prefix('api/dompet-toko/v1')->middleware([\App\Http\Middleware\TandaTanganToko::class, 'throttle:240,1'])
@@ -248,8 +247,9 @@ Route::prefix('api/ise/v1')->middleware([\App\Http\Middleware\TokenIse::class, '
     Route::post('/kartu/tangguhkan', [$c, 'tangguhkanKartu'])->name('api.ise.kartu_tangguhkan');
     Route::get('/kartu/penangguhan', [$c, 'penangguhanKartu'])->name('api.ise.kartu_penangguhan');
 });
-Route::post('/midtrans/notifikasi', \App\Http\Controllers\MidtransNotifikasiController::class)
-    ->name('midtrans.notifikasi')->middleware('throttle:120,1');
+// Notifikasi DOKU — tanpa sesi & dikecualikan dari CSRF (bootstrap/app.php). Alamat ini dipasang di Back Office DOKU.
+Route::post('/doku/notifikasi', \App\Http\Controllers\DokuNotifikasiController::class)
+    ->name('doku.notifikasi')->middleware('throttle:120,1');
 // Kartu belanja Wafi Mart per anak — di bawah /wali/anak, BUKAN /wali/data (mode verifikasi).
 // Laundry di portal wali (tahap 3, 26 Okt 2026): kuota, cucian berjalan, riwayat, tagihan kelebihan.
 Route::prefix('wali')->name('portal.')->middleware('portal.wali')->group(function () {

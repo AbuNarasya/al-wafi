@@ -56,7 +56,7 @@ class AutoDebetService
      * Jalankan auto-debet untuk seluruh keluarga yang mengizinkan (atau subset).
      * @param  array<int>|null  $hanyaWali
      * @param  array{id:int,peran:string}|null  $wali  pencatat bila tak ada staf yang memicu —
-     *         mis. sesudah top-up Midtrans yang lunas sendiri (lihat PembayaranMidtrans)
+     *         mis. sesudah top-up online (DOKU) yang lunas sendiri (lihat PembayaranOnline)
      */
     public function jalankan(?int $idPengguna, ?string $tanggal = null, ?array $hanyaWali = null, ?array $wali = null): array
     {

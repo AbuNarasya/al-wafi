@@ -1,12 +1,12 @@
 <?php
 
-namespace App\Services\Midtrans;
+namespace App\Services\PembayaranOnline;
 
 use App\Exceptions\AppException;
 use App\Models\BankAccount;
 use App\Models\CoaDetail;
 use App\Models\TagihanSantri;
-use App\Models\TransaksiMidtrans;
+use App\Models\TransaksiGateway;
 use App\Models\Wali;
 use App\Services\Modules\AutoDebetService;
 use App\Services\Modules\DompetService;
@@ -20,30 +20,44 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 /**
- * PEMBAYARAN ONLINE PORTAL WALI LEWAT MIDTRANS (Snap, Virtual Account saja).
+ * PEMBAYARAN ONLINE PORTAL WALI LEWAT DOKU (DOKU Checkout, Virtual Account saja — keputusan user
+ * 16 Des 2026; sebelumnya Midtrans, yang tak pernah aktif di produksi).
  *
  * Dua alur, sama dengan aturan portal yang sudah ada:
  *  • ISI DOMPET WALI — keluarga yang punya santri aktif.
- *  • BAYAR TAGIHAN PSB — calon santri (alur 'transfer'/'keduanya').
+ *  • BAYAR TAGIHAN — satu tagihan, atau beberapa sekaligus (keranjang).
  *
  * Tiga tahap:
- *  1. mulai*()   — pesanan `transaksi_midtrans` + token Snap. Tak ada jurnal,
+ *  1. mulai*()   — pesanan `transaksi_gateway` + halaman bayar DOKU. Tak ada jurnal,
  *                  tak ada saldo; nominalnya cuma "dipesan".
- *  2. sinkron()  — status DITANYAKAN ULANG ke API Midtrans (bukan dipercaya dari
+ *  2. sinkron()  — status DITANYAKAN ULANG ke API Cek Status DOKU (bukan dipercaya dari
  *                  isi notifikasi). Dipanggil notifikasi, halaman pesanan, & batal.
- *  3. bukukan()  — saat `settlement`: top-up / pembayaran lahir LANGSUNG
- *                  terverifikasi beserta jurnalnya (JurnalGateway). Pesanan yang
- *                  sudah bukan `menunggu` tak pernah diproses ulang, jadi
- *                  notifikasi ganda aman.
+ *  3. bukukan()  — saat SUCCESS: top-up / pembayaran lahir LANGSUNG terverifikasi beserta
+ *                  jurnalnya (JurnalGateway). Pesanan yang sudah lunas tak pernah diproses
+ *                  ulang, jadi notifikasi ganda aman.
  *
- * Biaya VA ditanggung wali: total = nominal + biaya; saldo/tagihan bertambah
- * utuh sebesar nominal.
+ * Biaya VA ditanggung wali: total = nominal + biaya; saldo/tagihan bertambah utuh sebesar nominal.
  */
-class PembayaranMidtrans
+class PembayaranOnline
 {
     public const MIN_ISI_DOMPET = 10000;
 
-    public function __construct(private readonly KlienMidtrans $klien = new KlienMidtrans) {}
+    /** channel.id DOKU → kode bank singkat (TransaksiGateway::LABEL_BANK). */
+    private const BANK = [
+        'VIRTUAL_ACCOUNT_BCA' => 'bca', 'VIRTUAL_ACCOUNT_BANK_MANDIRI' => 'mandiri', 'VIRTUAL_ACCOUNT_BANK_SYARIAH_MANDIRI' => 'bsi',
+        'VIRTUAL_ACCOUNT_BRI' => 'bri', 'VIRTUAL_ACCOUNT_BNI' => 'bni', 'VIRTUAL_ACCOUNT_BANK_PERMATA' => 'permata',
+        'VIRTUAL_ACCOUNT_BANK_CIMB' => 'cimb', 'VIRTUAL_ACCOUNT_BANK_DANAMON' => 'danamon', 'VIRTUAL_ACCOUNT_BTN' => 'btn',
+        'VIRTUAL_ACCOUNT_DOKU' => 'doku', 'VIRTUAL_ACCOUNT_BJB' => 'bjb', 'VIRTUAL_ACCOUNT_BSS' => 'bss', 'VIRTUAL_ACCOUNT_BNC' => 'bnc',
+    ];
+
+    /**
+     * Pesanan yang DOKU belum kenal (wali tak pernah memilih bank) ditutup sendiri setelah batas bayarnya
+     * lewat sejauh ini — supaya tak terus "memesan" sisa tagihan. Bila ternyata kemudian dibayar juga,
+     * notifikasinya tetap dibukukan (lihat sinkron(bukaUlang)).
+     */
+    private const TUTUP_SESUDAH_MENIT = 60;
+
+    public function __construct(private readonly KlienDoku $klien = new KlienDoku) {}
 
     /** Biaya VA yang berlaku saat ini — diatur di Pengaturan Perusahaan (TarifVa); belum diatur = angka `.env`. */
     public static function biaya(): string
@@ -54,24 +68,24 @@ class PembayaranMidtrans
     /** Kunci terpasang + rekening & akun biaya ada. Bila tidak, tombol bayar online tak ditampilkan. */
     public static function siap(): bool
     {
-        if (! KlienMidtrans::siap()) {
+        if (! KlienDoku::siap()) {
             return false;
         }
-        $rek = BankAccount::find(config('services.midtrans.kode_rekening'));
+        $rek = BankAccount::find(config('services.doku.kode_rekening'));
 
-        return $rek && $rek->status === 'aktif' && CoaDetail::whereKey(config('services.midtrans.akun_biaya'))->exists();
+        return $rek && $rek->status === 'aktif' && CoaDetail::whereKey(config('services.doku.akun_biaya'))->exists();
     }
 
     /** Siap DAN dinyalakan admin (MetodeBayar) — yang menentukan tombol VA tampil untuk wali. */
     public static function tersedia(): bool
     {
-        return self::siap() && \App\Support\MetodeBayar::aktif('midtrans');
+        return self::siap() && \App\Support\MetodeBayar::aktif('online');
     }
 
     // ---- 1. Pesanan ----
 
     /** @param  array{id:int,peran:string}  $pencatat */
-    public function mulaiIsiDompet(Wali $wali, array $pencatat, string $nominal): TransaksiMidtrans
+    public function mulaiIsiDompet(Wali $wali, array $pencatat, string $nominal): TransaksiGateway
     {
         $this->assertSiap();
         if (! PembayaranPortal::keluargaBerdompet($wali->id)) {
@@ -86,7 +100,7 @@ class PembayaranMidtrans
     }
 
     /** @param  array{id:int,peran:string}  $pencatat */
-    public function mulaiBayarTagihan(Wali $wali, array $pencatat, TagihanSantri $tagihan, string $nominal): TransaksiMidtrans
+    public function mulaiBayarTagihan(Wali $wali, array $pencatat, TagihanSantri $tagihan, string $nominal): TransaksiGateway
     {
         $this->assertSiap();
         $tagihan->loadMissing(['santri', 'jenis']);
@@ -100,7 +114,7 @@ class PembayaranMidtrans
 
         // Satu tagihan, satu VA yang hidup: pesanan lama dibatalkan dulu supaya wali tak
         // membayar dua VA untuk tagihan yang sama.
-        foreach (TransaksiMidtrans::where('id_tagihan', $tagihan->id)->where('status', 'menunggu')->get() as $lama) {
+        foreach (TransaksiGateway::where('id_tagihan', $tagihan->id)->where('status', 'menunggu')->get() as $lama) {
             $this->batalkan($lama);
         }
         $tagihan->refresh();
@@ -121,12 +135,12 @@ class PembayaranMidtrans
     }
 
     /**
-     * SATU VA untuk beberapa tagihan PSB calon (keranjang). Biaya VA dipungut sekali.
+     * SATU VA untuk beberapa tagihan (keranjang). Biaya VA dipungut sekali.
      *
      * @param  array{id:int,peran:string}  $pencatat
      * @param  array<int|string,int|string>  $isian  [id_tagihan => nominal]
      */
-    public function mulaiBayarKelompok(Wali $wali, array $pencatat, array $isian): TransaksiMidtrans
+    public function mulaiBayarKelompok(Wali $wali, array $pencatat, array $isian): TransaksiGateway
     {
         $this->assertSiap();
         $portal = PembayaranPortal::dari($wali, $pencatat['peran']);
@@ -137,7 +151,7 @@ class PembayaranMidtrans
 
         // VA lama yang menyentuh salah satu tagihan ini dibatalkan dulu (satu tagihan, satu VA hidup).
         $ids = $k['tagihan']->pluck('id');
-        $lama = TransaksiMidtrans::where('status', 'menunggu')->where(fn ($q) => $q->whereIn('id_tagihan', $ids)
+        $lama = TransaksiGateway::where('status', 'menunggu')->where(fn ($q) => $q->whereIn('id_tagihan', $ids)
             ->orWhereHas('rincian', fn ($r) => $r->whereIn('id_tagihan', $ids)))->get();
         foreach ($lama as $l) {
             $this->batalkan($l);
@@ -158,12 +172,12 @@ class PembayaranMidtrans
      * @param  array{id:int,peran:string}  $pencatat
      * @param  array{tagihan:\Illuminate\Support\Collection, nominal:array<int,string>}|null  $keranjang
      */
-    private function buatPesanan(Wali $wali, array $pencatat, ?TagihanSantri $tagihan, string $nominal, string $nama, ?array $keranjang = null): TransaksiMidtrans
+    private function buatPesanan(Wali $wali, array $pencatat, ?TagihanSantri $tagihan, string $nominal, string $nama, ?array $keranjang = null): TransaksiGateway
     {
         $biaya = self::biaya();
-        $jam = max(1, (int) config('services.midtrans.kedaluwarsa_jam'));
+        $jam = max(1, (int) config('services.doku.kedaluwarsa_jam'));
         $t = DB::transaction(function () use ($wali, $pencatat, $tagihan, $nominal, $biaya, $jam, $keranjang) {
-            $t = TransaksiMidtrans::create([
+            $t = TransaksiGateway::create([
                 'order_id' => 'AW-'.now()->format('ymdHis').'-'.Str::upper(Str::random(6)),
                 'jenis' => $keranjang ? 'bayar_kelompok' : ($tagihan ? 'bayar_tagihan' : 'isi_dompet'),
                 'id_wali' => $wali->id, 'peran' => $pencatat['peran'],
@@ -177,35 +191,41 @@ class PembayaranMidtrans
             return $t;
         });
 
-        // Satu baris per tagihan di halaman Midtrans (jumlahnya wajib = gross_amount).
+        // Satu baris per tagihan di halaman DOKU (jumlahnya = order.amount).
         $item = $keranjang
             ? $keranjang['tagihan']->map(fn ($kt) => [
                 'id' => 'T'.$kt->id, 'price' => (int) $keranjang['nominal'][$kt->id], 'quantity' => 1,
                 'name' => mb_substr(\App\Http\Controllers\PortalKeluargaController::namaTagihan($kt).' — '.$kt->santri->nama, 0, 50),
             ])->values()->all()
             : [['id' => 'NOMINAL', 'price' => (int) $nominal, 'quantity' => 1, 'name' => mb_substr($nama, 0, 50)]];
+        if (Money::gtZero($biaya)) {
+            $item[] = ['id' => 'BIAYA-VA', 'price' => (int) $biaya, 'quantity' => 1, 'name' => 'Biaya layanan Virtual Account'];
+        }
 
         $email = (string) $wali->{'email_'.$pencatat['peran']};
         try {
-            $snap = $this->klien->buatSnap([
-                'transaction_details' => ['order_id' => $t->order_id, 'gross_amount' => (int) $t->total],
-                'item_details' => [
-                    ...$item,
-                    ['id' => 'BIAYA-VA', 'price' => (int) $biaya, 'quantity' => 1, 'name' => 'Biaya layanan Virtual Account'],
+            $bayar = $this->klien->buatCheckout([
+                'order' => [
+                    'amount' => (int) $t->total, 'invoice_number' => $t->order_id, 'currency' => 'IDR',
+                    // Tombol "kembali ke merchant" DOKU → halaman pesanan, yang lalu menunggu konfirmasinya.
+                    'callback_url' => route('portal.online.lihat', [$t->order_id, 'dari' => 'doku']),
+                    'auto_redirect' => true, 'line_items' => $item,
                 ],
-                'customer_details' => array_filter([
-                    'first_name' => mb_substr((string) ($wali->{'nama_'.$pencatat['peran']} ?: $wali->nama), 0, 50),
+                'payment' => [
+                    'payment_due_date' => $jam * 60,
+                    'payment_method_types' => array_values((array) config('services.doku.metode_va')),
+                ],
+                'customer' => array_filter([
+                    'id' => 'W'.$wali->id,
+                    'name' => mb_substr((string) ($wali->{'nama_'.$pencatat['peran']} ?: $wali->nama), 0, 50),
                     'email' => $email ?: null,
                 ]),
-                'enabled_payments' => config('services.midtrans.bank_va'),
-                'expiry' => ['unit' => 'hour', 'duration' => $jam],
-                'callbacks' => ['finish' => route('portal.online.lihat', $t->order_id)],
             ]);
         } catch (AppException $e) {
-            $t->update(['status' => 'gagal', 'catatan' => 'Snap gagal dibuat: '.$e->getMessage()]);
+            $t->update(['status' => 'gagal', 'catatan' => 'Halaman bayar DOKU gagal dibuat: '.$e->getMessage()]);
             throw $e;
         }
-        $t->update(['snap_token' => $snap['token'], 'snap_url' => $snap['redirect_url']]);
+        $t->update(['token_bayar' => $bayar['token'], 'url_bayar' => $bayar['url'], 'request_id' => $bayar['request_id']]);
 
         return $t;
     }
@@ -213,87 +233,39 @@ class PembayaranMidtrans
     // ---- 2. Status ----
 
     /**
-     * Tanyakan status ke Midtrans lalu terapkan. `$id` = order_id kita ATAU transaction_id
-     * Midtrans (notifikasi akun platform baru membawa yang kedua). Tak dikenal → null.
-     */
-    public function sinkron(string $id): ?TransaksiMidtrans
-    {
-        $t = TransaksiMidtrans::where('order_id', $id)->orWhere('transaction_id', $id)->first()
-            ?? $this->cariLewatSnap($id);
-        if (! $t || $t->status !== 'menunggu') {
-            return $t;
-        }
-
-        return $this->terapkan($t, $this->statusResmi($t));
-    }
-
-    /**
-     * Status dari Core API (terautentikasi Server Key) — satu-satunya yang dibukukan.
-     * Akun Midtrans platform baru tak mengenal order_id kita di Core API (selalu 404);
-     * transaction_id-nya diambil dari status Snap lalu Core API ditanya dengan itu.
+     * Tanyakan status ke DOKU lalu terapkan. Tak dikenal → null.
      *
-     * @return array<string,mixed>
+     * `$bukaUlang` (notifikasi DOKU): pesanan yang di sisi kita sudah batal/kedaluwarsa tetap dibukukan bila
+     * DOKU menyatakan LUNAS — uangnya sudah diterima (pembatalan di DOKU bisa saja tak berlaku), dan
+     * bukukan() menitipkan kelebihannya ke Dompet Wali, jadi tak ada yang dobel.
      */
-    private function statusResmi(TransaksiMidtrans $t): array
+    public function sinkron(string $id, bool $bukaUlang = false): ?TransaksiGateway
     {
-        foreach (array_filter([$t->transaction_id, $t->order_id]) as $id) {
-            $s = $this->klien->status($id);
-            if ((string) ($s['status_code'] ?? '') !== '404') {
-                return $s;
-            }
-        }
-        if (! $t->snap_token || $t->transaction_id) {
-            return ['status_code' => '404'];
+        $t = TransaksiGateway::where('order_id', $id)->first();
+        $bolehDiperiksa = $t && ($t->status === 'menunggu' || ($bukaUlang && in_array($t->status, ['batal', 'kedaluwarsa'], true)));
+        if (! $bolehDiperiksa) {
+            return $t;
         }
 
-        $snap = $this->klien->statusSnap($t->snap_token);
-        if (($snap['order_id'] ?? null) !== $t->order_id || empty($snap['transaction_id'])) {
-            return ['status_code' => '404']; // bank belum dipilih
-        }
-        $t->update(['transaction_id' => $snap['transaction_id']]);
-
-        return $this->klien->status($snap['transaction_id']);
+        return $this->terapkan($t, $this->klien->status($t->order_id), $bukaUlang);
     }
 
-    /**
-     * Notifikasi dengan transaction_id yang belum pernah kita lihat (pesanan yang wali
-     * bayar tanpa sempat membuka halaman pesanan lagi): cocokkan lewat status Snap
-     * pesanan yang masih menunggu. Dibatasi yang baru & sedikit — tiap cek satu panggilan HTTP.
-     */
-    private function cariLewatSnap(string $transactionId): ?TransaksiMidtrans
-    {
-        $calon = TransaksiMidtrans::where('status', 'menunggu')->whereNull('transaction_id')->whereNotNull('snap_token')
-            ->where('created_at', '>=', now()->subDays(3))->latest('id')->limit(30)->get();
-        foreach ($calon as $t) {
-            $snap = $this->klien->statusSnap($t->snap_token);
-            if (($snap['transaction_id'] ?? null) === $transactionId && ($snap['order_id'] ?? null) === $t->order_id) {
-                $t->update(['transaction_id' => $transactionId]);
-
-                return $t;
-            }
-        }
-
-        return null;
-    }
-
-    /** Batalkan pesanan yang belum dibayar — kecuali ternyata sudah lunas di Midtrans. */
-    public function batalkan(TransaksiMidtrans $t, string $catatan = 'Dibatalkan wali / diganti pesanan baru.'): TransaksiMidtrans
+    /** Batalkan pesanan yang belum dibayar — kecuali ternyata sudah lunas di DOKU. */
+    public function batalkan(TransaksiGateway $t, string $catatan = 'Dibatalkan wali / diganti pesanan baru.'): TransaksiGateway
     {
         if ($t->status !== 'menunggu') {
             return $t;
         }
-        // Lebih dulu: barangkali sudah dibayar (dan ini sekaligus menemukan transaction_id-nya).
-        $t = $this->terapkan($t, $this->statusResmi($t));
+        // Lebih dulu: barangkali sudah dibayar.
+        $t = $this->terapkan($t, $this->klien->status($t->order_id));
         if ($t->status !== 'menunggu') {
             return $t;
         }
-        foreach (array_filter([$t->order_id, $t->transaction_id]) as $id) {
-            $this->klien->batalkan($id);
-        }
-        $t = $this->terapkan($t, $this->statusResmi($t));
+        $this->klien->batalkan($t->order_id, $t->request_id, $catatan);
+        $t = $this->terapkan($t, $this->klien->status($t->order_id));
         if ($t->status === 'menunggu') {
-            // Belum pernah memilih bank (Midtrans menjawab 404) atau masih pending sesudah dibatalkan:
-            // pesanan ditutup di sisi kita. VA-nya — bila ada — ikut dibatalkan di atas.
+            // Belum pernah memilih bank, atau DOKU belum menutupnya: pesanan ditutup di sisi kita.
+            // Bila VA-nya ternyata tetap dibayar, notifikasi DOKU masih membukukannya (sinkron bukaUlang).
             $t->update(['status' => 'batal', 'catatan' => $catatan]);
         }
 
@@ -304,9 +276,9 @@ class PembayaranMidtrans
      * VA BASI (21 Okt 2026): tagihan dibayar lewat jalan lain (dicatat staf, dompet) selagi VA wali untuk
      * tagihan itu masih menunggu → VA-nya kini melebihi sisa (ruang portal minus) dan, bila tetap dibayar,
      * wali membayar dua kali. VA semacam itu dibatalkan — lewat batalkan(), yang lebih dulu bertanya ke
-     * Midtrans: yang ternyata sudah dibayar dibukukan (kelebihannya ke Dompet Wali), bukan dibatalkan.
+     * DOKU: yang ternyata sudah dibayar dibukukan (kelebihannya ke Dompet Wali), bukan dibatalkan.
      *
-     * Dipanggil SESUDAH pembayaran staf tersimpan dan TAK PERNAH menggagalkannya: Midtrans yang tak bisa
+     * Dipanggil SESUDAH pembayaran staf tersimpan dan TAK PERNAH menggagalkannya: DOKU yang tak bisa
      * dihubungi hanya dicatat di log; VA-nya tetap tampil di portal dengan tombol "Ganti metode".
      */
     public function tutupVaBasi(int $idTagihan): void
@@ -315,7 +287,7 @@ class PembayaranMidtrans
         if (! $tagihan || ! Money::isNegative(PembayaranPortal::ruangMentah($tagihan))) {
             return;
         }
-        $basi = TransaksiMidtrans::where('status', 'menunggu')
+        $basi = TransaksiGateway::where('status', 'menunggu')
             ->where(fn ($q) => $q->where('id_tagihan', $idTagihan)->orWhereHas('rincian', fn ($r) => $r->where('id_tagihan', $idTagihan)))
             ->get();
         foreach ($basi as $t) {
@@ -332,40 +304,43 @@ class PembayaranMidtrans
                     'pesan' => \App\Support\Teks::k('VA :nomor (:nominal) dibatalkan karena tagihannya sudah dibayar lewat cara lain. Mohon tidak membayar VA tersebut.', [
                         'nomor' => $t->order_id, 'nominal' => 'Rp '.number_format((float) $t->total, 0, ',', '.'),
                     ]),
-                    'jenis' => 'va_dibatalkan', 'ref_jenis' => 'TransaksiMidtrans', 'ref_id' => (string) $t->id,
+                    'jenis' => 'va_dibatalkan', 'ref_jenis' => 'TransaksiGateway', 'ref_id' => (string) $t->id,
                     'id_santri' => $tagihan->id_santri,
                 ]);
             }
         }
     }
 
-    /** @param  array<string,mixed>  $s  jawaban API status Midtrans */
-    private function terapkan(TransaksiMidtrans $t, array $s): TransaksiMidtrans
+    /** @param  array<string,mixed>  $s  jawaban API Cek Status DOKU (kosong = pesanan belum dikenal DOKU) */
+    private function terapkan(TransaksiGateway $t, array $s, bool $bukaUlang = false): TransaksiGateway
     {
-        if ((string) ($s['status_code'] ?? '') === '404') {
-            return $t; // Snap dibuat tapi bank belum dipilih — tetap menunggu.
+        if ($s === [] || ! isset($s['transaction']['status'])) {
+            // Belum memilih bank. Lewat batas bayar (dengan kelonggaran) → ditutup di sisi kita.
+            if ($t->status === 'menunggu' && $t->kedaluwarsa_pada?->lt(now()->subMinutes(self::TUTUP_SESUDAH_MENIT))) {
+                $t->update(['status' => 'kedaluwarsa']);
+            }
+
+            return $t;
         }
-        // Platform lama menjawab dengan order_id kita; platform baru dengan transaction_id-nya.
-        $cocok = ($s['order_id'] ?? null) === $t->order_id
-            || ($t->transaction_id !== null && ($s['transaction_id'] ?? null) === $t->transaction_id);
-        if (! $cocok) {
-            throw new AppException(502, __('Jawaban Midtrans tidak cocok dengan pesanan.'));
+        if ((string) ($s['order']['invoice_number'] ?? '') !== $t->order_id) {
+            throw new AppException(502, __('Jawaban penyedia pembayaran tidak cocok dengan pesanan.'));
         }
 
-        $status = (string) ($s['transaction_status'] ?? '');
-        $hasil = DB::transaction(function () use ($t, $s, $status) {
-            $t = TransaksiMidtrans::whereKey($t->id)->lockForUpdate()->first();
-            if ($t->status !== 'menunggu') {
+        $status = strtoupper((string) $s['transaction']['status']);
+        $hasil = DB::transaction(function () use ($t, $s, $status, $bukaUlang) {
+            $t = TransaksiGateway::whereKey($t->id)->lockForUpdate()->first();
+            $lunas = $status === 'SUCCESS';
+            $terbuka = $t->status === 'menunggu' || ($bukaUlang && $lunas && in_array($t->status, ['batal', 'kedaluwarsa'], true));
+            if (! $terbuka) {
                 return [$t, false];
             }
-            $t->fill($this->infoVa($s) + ['status_midtrans' => $status]);
+            $t->fill($this->infoVa($s) + ['status_penyedia' => $status]);
 
-            $lunas = $status === 'settlement' || ($status === 'capture' && ($s['fraud_status'] ?? 'accept') === 'accept');
             if ($lunas) {
-                if (! Money::eq((string) ($s['gross_amount'] ?? '0'), $t->total)) {
-                    // Nominal di Midtrans berbeda dari pesanan — jangan dibukukan otomatis.
-                    Log::error('Midtrans: gross_amount tak cocok', ['order_id' => $t->order_id, 'midtrans' => $s['gross_amount'] ?? null, 'pesanan' => $t->total]);
-                    $t->update(['catatan' => 'Nominal di Midtrans tidak cocok dengan pesanan — periksa manual.']);
+                if (! Money::eq((string) ($s['order']['amount'] ?? '0'), $t->total)) {
+                    // Nominal di DOKU berbeda dari pesanan — jangan dibukukan otomatis.
+                    Log::error('DOKU: order.amount tak cocok', ['order_id' => $t->order_id, 'doku' => $s['order']['amount'] ?? null, 'pesanan' => $t->total]);
+                    $t->fill(['catatan' => 'Nominal di DOKU tidak cocok dengan pesanan — periksa manual.'])->save();
 
                     return [$t, false];
                 }
@@ -374,10 +349,8 @@ class PembayaranMidtrans
                 return [$t, true];
             }
 
-            $akhir = match ($status) {
-                'expire' => 'kedaluwarsa', 'cancel' => 'batal', 'deny', 'failure' => 'gagal', default => null,
-            };
-            $t->fill($akhir ? ['status' => $akhir] : [])->save();
+            // FAILED/TIMEOUT/REDIRECT bukan status akhir menurut DOKU — pesanan tetap menunggu.
+            $t->fill($status === 'EXPIRED' ? ['status' => 'kedaluwarsa'] : [])->save();
 
             return [$t, false];
         });
@@ -393,29 +366,27 @@ class PembayaranMidtrans
     /** @return array<string,mixed> */
     private function infoVa(array $s): array
     {
-        $info = ['transaction_id' => $s['transaction_id'] ?? null];
-        if (! empty($s['va_numbers'][0])) {
-            $info += ['bank' => $s['va_numbers'][0]['bank'] ?? null, 'nomor_va' => $s['va_numbers'][0]['va_number'] ?? null];
-        } elseif (! empty($s['permata_va_number'])) {
-            $info += ['bank' => 'permata', 'nomor_va' => $s['permata_va_number']];
-        } elseif (! empty($s['bill_key'])) {
-            $info += ['bank' => 'mandiri', 'nomor_va' => ($s['biller_code'] ?? '').' / '.$s['bill_key']];
-        }
+        $kanal = (string) ($s['channel']['id'] ?? '');
+        $info = [
+            'ref_penyedia' => $s['transaction']['original_request_id'] ?? null,
+            'bank' => self::BANK[$kanal] ?? ($kanal !== '' ? Str::lower(Str::after($kanal, 'VIRTUAL_ACCOUNT_')) : null),
+            'nomor_va' => $s['virtual_account_info']['virtual_account_number'] ?? null,
+        ];
 
-        return array_filter($info, fn ($v) => $v !== null);
+        return array_filter($info, fn ($v) => $v !== null && $v !== '');
     }
 
     // ---- 3. Pembukuan ----
 
     /** Di dalam transaksi terapkan(), pesanan sudah dikunci. */
-    private function bukukan(TransaksiMidtrans $t, array $s): void
+    private function bukukan(TransaksiGateway $t, array $s): void
     {
-        $tanggal = isset($s['settlement_time'])
-            ? Carbon::parse($s['settlement_time'], 'Asia/Jakarta')->toDateString()
+        $tanggal = isset($s['transaction']['date'])
+            ? Carbon::parse($s['transaction']['date'])->setTimezone('Asia/Jakarta')->toDateString()
             : Carbon::now()->toDateString();
         $umum = [
-            'tanggal' => $tanggal, 'kode_rekening' => (string) config('services.midtrans.kode_rekening'),
-            'akun_biaya' => (string) config('services.midtrans.akun_biaya'),
+            'tanggal' => $tanggal, 'kode_rekening' => (string) config('services.doku.kode_rekening'),
+            'akun_biaya' => (string) config('services.doku.akun_biaya'),
             'pencatat' => ['id' => $t->id_wali, 'peran' => $t->peran],
         ];
         $biaya = Money::of($t->biaya);
@@ -427,7 +398,7 @@ class PembayaranMidtrans
             default => [],
         };
         $keDompet = $t->jenis === 'isi_dompet' ? Money::of($t->nominal) : '0';
-        $trx = $s['transaction_id'] ?? null;
+        $ref = $t->ref_penyedia;
 
         foreach ($daftar as [$idTagihan, $n, $rinci]) {
             $tagihan = TagihanSantri::whereKey($idTagihan)->lockForUpdate()->first();
@@ -436,10 +407,10 @@ class PembayaranMidtrans
                 ? (Money::lt($tagihan->sisa, $n) ? Money::of($tagihan->sisa) : $n) : '0';
             if (Money::gtZero($porsi)) {
                 $p = (new PembayaranSantriService)->bukukanGateway($tagihan, $umum + [
-                    'nominal' => $porsi, 'biaya' => $biaya, 'metode' => 'va_'.($t->bank ?? 'midtrans'),
+                    'nominal' => $porsi, 'biaya' => $biaya, 'metode' => 'va_'.($t->bank ?? 'doku'),
                     // external_id & provider_ref UNIK per pembayaran — satu VA kelompok = beberapa baris.
                     'external_id' => $kelompok ? "{$t->order_id}#{$idTagihan}" : $t->order_id,
-                    'provider_ref' => $trx && $kelompok ? "{$trx}#{$idTagihan}" : $trx,
+                    'provider_ref' => $ref && $kelompok ? "{$ref}#{$idTagihan}" : $ref,
                     'kelompok_bayar' => $kelompok ? $t->order_id : null,
                 ]);
                 $t->id_pembayaran ??= $p->id;
@@ -455,7 +426,7 @@ class PembayaranMidtrans
             $m = (new DompetService)->topUpGateway($umum + [
                 'id_wali' => $t->id_wali, 'nominal' => $keDompet, 'biaya' => $biaya,
                 // Biaya VA ikut ke sini hanya bila tak ada tagihan yang terbayar sama sekali.
-                'keterangan' => ($t->jenis === 'isi_dompet' ? 'Isi dompet online (Midtrans VA)' : 'Kelebihan bayar online tagihan (Midtrans VA)')
+                'keterangan' => ($t->jenis === 'isi_dompet' ? 'Isi dompet online (VA DOKU)' : 'Kelebihan bayar online tagihan (VA DOKU)')
                     .' — '.$t->order_id,
             ]);
             $t->id_mutasi = $m->id;
@@ -465,7 +436,7 @@ class PembayaranMidtrans
     }
 
     /** Di LUAR transaksi — kegagalannya tak membatalkan pembayaran yang sudah sah. */
-    private function sesudahLunas(TransaksiMidtrans $t): void
+    private function sesudahLunas(TransaksiGateway $t): void
     {
         try {
             $layanan = new PembayaranSantriService;
@@ -487,11 +458,11 @@ class PembayaranMidtrans
                     'pesan' => \App\Support\Teks::k(':nominal sudah kami terima (:nomor).', [
                         'nominal' => 'Rp '.number_format((float) $t->nominal, 0, ',', '.'), 'nomor' => $t->order_id,
                     ]),
-                    'jenis' => 'midtrans_lunas', 'ref_jenis' => 'TransaksiMidtrans', 'ref_id' => (string) $t->id,
+                    'jenis' => 'online_lunas', 'ref_jenis' => 'TransaksiGateway', 'ref_id' => (string) $t->id,
                 ]);
             }
         } catch (\Throwable $e) {
-            Log::warning('Langkah susulan Midtrans gagal', ['order_id' => $t->order_id, 'pesan' => $e->getMessage()]);
+            Log::warning('Langkah susulan pembayaran online gagal', ['order_id' => $t->order_id, 'pesan' => $e->getMessage()]);
         }
     }
 
@@ -501,7 +472,7 @@ class PembayaranMidtrans
             throw new AppException(422, __('Pembayaran online belum tersedia. Silakan pakai transfer bank.'));
         }
         // Saklar admin (MetodeBayar) — hanya menahan pesanan BARU; VA yang sudah terbit tetap bisa dibayar/dibatalkan.
-        \App\Support\MetodeBayar::pastikan('midtrans');
+        \App\Support\MetodeBayar::pastikan('online');
     }
 
     private function rupiahBulat(string $nominal): string

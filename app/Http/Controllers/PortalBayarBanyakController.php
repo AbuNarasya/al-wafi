@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Exceptions\AppException;
 use App\Models\BankAccount;
 use App\Models\DompetWali;
-use App\Services\Midtrans\PembayaranMidtrans;
+use App\Services\PembayaranOnline\PembayaranOnline;
 use App\Services\PortalWali\PembayaranPortal;
 use App\Services\PortalWali\SesiWali;
 use App\Support\Unggahan;
@@ -51,7 +51,7 @@ class PortalBayarBanyakController extends Controller
 
         return view('portal.bayar-banyak', $k + [
             'saldo' => DompetWali::where('id_wali', SesiWali::wali()->id)->value('saldo') ?? '0',
-            'biaya' => PembayaranMidtrans::biaya(),
+            'biaya' => PembayaranOnline::biaya(),
             'rekening' => in_array('transfer', $k['cara'], true) ? BankAccount::untukPortal()->map(fn (BankAccount $r) => [
                 'kode' => $r->kode_coa, 'bank' => $r->nama_bank, 'nomor' => $r->no_rekening, 'atas_nama' => $r->atas_nama ?: $lembaga,
             ])->all() : [],
@@ -100,11 +100,11 @@ class PortalBayarBanyakController extends Controller
         ]));
     }
 
-    public function online(Request $request, PembayaranMidtrans $midtrans): RedirectResponse
+    public function online(Request $request, PembayaranOnline $layanan): RedirectResponse
     {
         $isian = $this->isian($request);
         try {
-            $t = $midtrans->mulaiBayarKelompok(SesiWali::wali(),
+            $t = $layanan->mulaiBayarKelompok(SesiWali::wali(),
                 ['id' => SesiWali::wali()->id, 'peran' => (string) SesiWali::peran($request)], $isian);
         } catch (AppException $e) {
             return back()->withInput()->with('error', $e->getMessage());

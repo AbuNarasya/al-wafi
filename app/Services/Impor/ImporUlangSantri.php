@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Schema;
  * KOSONGKAN SELURUH SANTRI & WALI LALU IMPOR ULANG — dalam SATU transaksi (keputusan user 5 Nov 2026).
  *
  * Yang dibuang: semua santri (aktif, calon, keluar) dan semua wali beserta SELURUH yang menempel —
- * tagihan, pembayaran, dompet/tabungan/prabayar, VA Midtrans, tarik tunai, belanja kartu, laundry,
+ * tagihan, pembayaran, dompet/tabungan/prabayar, VA pembayaran online, tarik tunai, belanja kartu, laundry,
  * perizinan, klinik, kartu RFID, PIN, akun portal wali (password, perangkat, langganan push,
  * verifikasi) — dan JURNAL yang lahir dari modul santri (SUMBER_JURNAL). Data itu masih uji coba;
  * user memutuskan dihapus, bukan dibalik.
@@ -42,7 +42,7 @@ final class ImporUlangSantri
      * anak lebih dulu, santri, lalu wali beserta akun portalnya.
      */
     public const TABEL = [
-        'transaksi_midtrans_tagihan', 'transaksi_midtrans',
+        'transaksi_gateway_tagihan', 'transaksi_gateway',
         'pengajuan_tarik_tabungan', 'pengajuan_tarik_tunai', 'peserta_tarik_tunai', 'sesi_tarik_tunai',
         'transaksi_dompet_toko', 'rekonsiliasi_dompet_toko', 'pencairan_toko',
         'mutasi_dompet', 'pembayaran_santri',

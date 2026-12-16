@@ -72,7 +72,7 @@ class InstansTest extends TestCase
             $this->actingAs($this->admin)->get($url)->assertNotFound();
         }
         $this->get('/wali')->assertNotFound();          // Portal Wali, tanpa login pun
-        $this->post('/midtrans/notifikasi')->assertNotFound();
+        $this->post('/doku/notifikasi')->assertNotFound();
 
         // Yang tetap hidup: keuangan & toko.
         $this->actingAs($this->admin)->get('/inventory')->assertOk();

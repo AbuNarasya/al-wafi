@@ -6,12 +6,12 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Pesanan pembayaran online (Midtrans Snap, Virtual Account) dari Portal Wali.
- * Pesanan sendiri tak pernah menyentuh buku besar — lihat PembayaranMidtrans.
+ * Pesanan pembayaran online (DOKU Checkout, Virtual Account) dari Portal Wali.
+ * Pesanan sendiri tak pernah menyentuh buku besar — lihat App\Services\PembayaranOnline\PembayaranOnline.
  */
-class TransaksiMidtrans extends Model
+class TransaksiGateway extends Model
 {
-    protected $table = 'transaksi_midtrans';
+    protected $table = 'transaksi_gateway';
 
     protected $guarded = ['id'];
 
@@ -22,7 +22,8 @@ class TransaksiMidtrans extends Model
 
     public const LABEL_BANK = [
         'bca' => 'BCA', 'bni' => 'BNI', 'bri' => 'BRI', 'mandiri' => 'Mandiri', 'permata' => 'Permata',
-        'bsi' => 'BSI', 'cimb' => 'CIMB Niaga',
+        'bsi' => 'BSI', 'cimb' => 'CIMB Niaga', 'danamon' => 'Danamon', 'btn' => 'BTN', 'doku' => 'DOKU',
+        'bjb' => 'BJB',
     ];
 
     protected function casts(): array
@@ -46,7 +47,7 @@ class TransaksiMidtrans extends Model
     /** Rincian tagihan untuk pesanan `bayar_kelompok`. */
     public function rincian(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
-        return $this->hasMany(TransaksiMidtransTagihan::class, 'id_transaksi')->orderBy('id');
+        return $this->hasMany(TransaksiGatewayTagihan::class, 'id_transaksi')->orderBy('id');
     }
 
     public function pembayaran(): BelongsTo

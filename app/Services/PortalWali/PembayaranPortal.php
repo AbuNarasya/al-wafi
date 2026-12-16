@@ -125,7 +125,7 @@ class PembayaranPortal
 
     /**
      * Sisa yang belum tertutup setoran lain yang masih menunggu verifikasi — termasuk
-     * VA Midtrans yang sudah dipesan tapi belum dibayar.
+     * VA online (DOKU) yang sudah dipesan tapi belum dibayar.
      */
     public const PESAN_RUANG_HABIS = 'seluruh sisanya sedang menunggu — Virtual Account yang belum dibayar atau bukti transfer yang sedang diperiksa keuangan. Lihat kotak di halaman Tagihan untuk melanjutkan atau mengganti metode.';
 
@@ -142,8 +142,8 @@ class PembayaranPortal
     public static function ruangMentah(TagihanSantri $t): string
     {
         $menunggu = PembayaranSantri::where('id_tagihan', $t->id)->where('status', 'menunggu_verifikasi')->sum('nominal');
-        $online = \App\Models\TransaksiMidtrans::where('id_tagihan', $t->id)->where('status', 'menunggu')->sum('nominal');
-        $onlineKelompok = \App\Models\TransaksiMidtransTagihan::where('id_tagihan', $t->id)
+        $online = \App\Models\TransaksiGateway::where('id_tagihan', $t->id)->where('status', 'menunggu')->sum('nominal');
+        $onlineKelompok = \App\Models\TransaksiGatewayTagihan::where('id_tagihan', $t->id)
             ->whereHas('transaksi', fn ($q) => $q->where('status', 'menunggu'))->sum('nominal');
 
         return Money::sub(Money::sub(Money::sub($t->sisa, (string) $menunggu), (string) $online), (string) $onlineKelompok);
@@ -162,11 +162,11 @@ class PembayaranPortal
      * ruang() sampai VA kedaluwarsa.
      *
      * @param  int[]|null  $idTagihan  hanya pesanan yang memuat salah satu tagihan ini
-     * @return Collection<int, \App\Models\TransaksiMidtrans>
+     * @return Collection<int, \App\Models\TransaksiGateway>
      */
     public static function vaMenunggu(int $idWali, ?array $idTagihan = null): Collection
     {
-        return \App\Models\TransaksiMidtrans::with(['tagihan.santri', 'tagihan.jenis', 'rincian.tagihan.santri', 'rincian.tagihan.jenis'])
+        return \App\Models\TransaksiGateway::with(['tagihan.santri', 'tagihan.jenis', 'rincian.tagihan.santri', 'rincian.tagihan.jenis'])
             ->where('id_wali', $idWali)->where('status', 'menunggu')->whereIn('jenis', ['bayar_tagihan', 'bayar_kelompok'])
             ->when($idTagihan !== null, fn ($q) => $q->where(fn ($q) => $q->whereIn('id_tagihan', $idTagihan)
                 ->orWhereHas('rincian', fn ($r) => $r->whereIn('id_tagihan', $idTagihan))))
@@ -174,7 +174,7 @@ class PembayaranPortal
     }
 
     /** Bagian satu tagihan di dalam pesanan VA (pesanan gabungan memuat beberapa tagihan). */
-    public static function bagianVa(\App\Models\TransaksiMidtrans $p, int $idTagihan): string
+    public static function bagianVa(\App\Models\TransaksiGateway $p, int $idTagihan): string
     {
         if ($p->jenis !== 'bayar_kelompok') {
             return (int) $p->id_tagihan === $idTagihan ? Money::of($p->nominal) : '0';
@@ -234,7 +234,7 @@ class PembayaranPortal
 
         $cara = array_values(array_filter([
             $semuaDompet ? 'dompet' : null,
-            $semuaTransfer && \App\Services\Midtrans\PembayaranMidtrans::tersedia() ? 'online' : null,
+            $semuaTransfer && \App\Services\PembayaranOnline\PembayaranOnline::tersedia() ? 'online' : null,
             $semuaTransfer && \App\Support\MetodeBayar::aktif('transfer') ? 'transfer' : null,
         ]));
         if ($cara === []) {

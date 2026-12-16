@@ -45,7 +45,7 @@
         @if ($online)
             <div x-show="cara === 'online'" @if ($caraAwal !== 'online') x-cloak @endif>
                 @include('portal._online', ['aksi' => route('portal.online.dompet'), 'nominalAwal' => 100000,
-                    'min' => \App\Services\Midtrans\PembayaranMidtrans::MIN_ISI_DOMPET, 'maks' => null, 'biaya' => $biaya])
+                    'min' => \App\Services\PembayaranOnline\PembayaranOnline::MIN_ISI_DOMPET, 'maks' => null, 'biaya' => $biaya])
             </div>
         @endif
 

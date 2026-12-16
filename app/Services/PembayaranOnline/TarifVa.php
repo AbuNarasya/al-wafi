@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\Midtrans;
+namespace App\Services\PembayaranOnline;
 
 use App\Exceptions\AppException;
 use App\Support\Audit\Jejak;
@@ -11,11 +11,11 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * TARIF BIAYA VIRTUAL ACCOUNT (24 Okt 2026) — biaya layanan VA yang dipungut dari wali, harus SAMA dengan yang
- * dipotong Midtrans; kalau tidak, Rekening Midtrans di buku besar perlahan tak cocok dengan saldo Midtrans.
+ * dipotong DOKU; kalau tidak, Rekening DOKU di buku besar perlahan tak cocok dengan saldo DOKU.
  *
- * Diatur dari Pengaturan Perusahaan dengan tanggal mulai berlaku, supaya perubahan tarif Midtrans yang diumumkan
+ * Diatur dari Pengaturan Perusahaan dengan tanggal mulai berlaku, supaya perubahan tarif DOKU yang diumumkan
  * lebih dulu bisa dipasang sebelum harinya. Yang dipakai = baris terakhir yang SUDAH berlaku; belum ada baris =
- * angka `.env` (MIDTRANS_BIAYA_VA). VA yang sudah terbit menyimpan biayanya sendiri — tarif baru tak mengubahnya.
+ * angka `.env` (DOKU_BIAYA_VA). VA yang sudah terbit menyimpan biayanya sendiri — tarif baru tak mengubahnya.
  */
 final class TarifVa
 {
@@ -24,7 +24,7 @@ final class TarifVa
         $biaya = DB::table('tarif_biaya_va')->where('berlaku_mulai', '<=', $pada ?? now())
             ->orderByDesc('berlaku_mulai')->orderByDesc('id')->value('biaya');
 
-        return Money::of($biaya ?? (int) config('services.midtrans.biaya_va'));
+        return Money::of($biaya ?? (int) config('services.doku.biaya_va'));
     }
 
     /** Tarif terjadwal yang belum berlaku (paling dekat dulu). */

@@ -516,7 +516,7 @@ Pembayaran ini **langsung berlaku** tanpa menunggu verifikasi, karena dananya su
 ## Apakah pembayaran wali lewat Virtual Account perlu diverifikasi?
 kata kunci: virtual account, va, midtrans, bayar online, pembayaran otomatis, va lunas, va belum masuk
 
-Tidak. Pembayaran lewat Virtual Account (Midtrans) dicatat **langsung terverifikasi** beserta jurnalnya begitu bank melaporkan lunas. Biaya VA ditanggung wali; tagihan berkurang sebesar nominal tagihannya. Bila staf mencatat pembayaran manual untuk tagihan yang masih punya VA belum dibayar, layar memperingatkan bahwa VA itu dapat dibatalkan bila nominalnya tak lagi muat di sisa tagihan. Yang perlu diverifikasi manual hanya transfer dengan unggahan bukti.
+Tidak. Pembayaran lewat Virtual Account (DOKU) dicatat **langsung terverifikasi** beserta jurnalnya begitu bank melaporkan lunas. Biaya VA ditanggung wali; tagihan berkurang sebesar nominal tagihannya. Bila staf mencatat pembayaran manual untuk tagihan yang masih punya VA belum dibayar, layar memperingatkan bahwa VA itu dapat dibatalkan bila nominalnya tak lagi muat di sisa tagihan. Yang perlu diverifikasi manual hanya transfer dengan unggahan bukti.
 
 ## Muncul pesan "Tagihan berjenis ... bukan urusan modul ...", apa artinya?
 kata kunci: bukan urusan modul, salah modul pembayaran, tagihan tidak muncul, pakai modul ppsb, pakai modul kependidikan
@@ -822,7 +822,7 @@ Jenis biaya harus bertipe Lain-lain dan aktif (misalnya "Biaya Klinik"); bila be
 ## Bagaimana mengatur metode pembayaran di portal wali?
 kata kunci: metode pembayaran, cara bayar portal, matikan va, transfer bukti, pengumuman wali, va gangguan, midtrans mati
 
-Buka **SETTING AWAL › Setting Umum › Metode Pembayaran Portal**. Nyalakan atau matikan **Virtual Account** (lewat Midtrans) dan **Transfer + bukti**. **Dompet Wali selalu aktif**, dan minimal satu metode lain harus tetap nyala. Isi **Pengumuman untuk wali** bila perlu (mis. "VA sedang gangguan, silakan gunakan Transfer + bukti"), lalu **Simpan**. Mematikan metode hanya menahan pesanan baru: VA yang sudah terbit tetap bisa dibayar dan bukti transfer yang menunggu tetap diverifikasi. Butuh hak Metode Pembayaran Portal (Ubah).
+Buka **SETTING AWAL › Setting Umum › Metode Pembayaran Portal**. Nyalakan atau matikan **Virtual Account** (lewat DOKU) dan **Transfer + bukti**. **Dompet Wali selalu aktif**, dan minimal satu metode lain harus tetap nyala. Isi **Pengumuman untuk wali** bila perlu (mis. "VA sedang gangguan, silakan gunakan Transfer + bukti"), lalu **Simpan**. Mematikan metode hanya menahan pesanan baru: VA yang sudah terbit tetap bisa dibayar dan bukti transfer yang menunggu tetap diverifikasi. Butuh hak Metode Pembayaran Portal (Ubah).
 
 ## Bagaimana mengatur Asisten Bantuan dan artikel panduannya?
 kata kunci: asisten bantuan, artikel panduan, ai portal, bantuan wali, bantuan staf, riwayat pertanyaan, uji ai

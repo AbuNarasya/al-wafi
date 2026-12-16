@@ -6,7 +6,7 @@
 @php
     $rp = fn ($n) => 'Rp '.number_format((float) $n, 0, ',', '.');
     // Label tombol bayar mengikuti metode yang sedang nyala (MetodeBayar) — Dompet Wali selalu ada.
-    $vaNyala = \App\Services\Midtrans\PembayaranMidtrans::tersedia();
+    $vaNyala = \App\Services\PembayaranOnline\PembayaranOnline::tersedia();
     $trfNyala = \App\Support\MetodeBayar::aktif('transfer');
     $labelBayar = [
         'dompet' => __('Bayar dari Dompet'),

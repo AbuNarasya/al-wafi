@@ -1,5 +1,5 @@
 {{--
-  Isian bayar online (Midtrans, Virtual Account). Dipakai Isi Dompet & bayar tagihan calon.
+  Isian bayar online (DOKU, Virtual Account). Dipakai Isi Dompet & bayar tagihan calon.
   Variabel: $aksi (URL POST), $nominalAwal, $min, $maks (null = tanpa batas atas), $biaya.
   Biaya layanan ditanggung wali — total ditampilkan SEBELUM tombol ditekan.
 --}}

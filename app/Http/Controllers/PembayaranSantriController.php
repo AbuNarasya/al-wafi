@@ -125,8 +125,8 @@ class PembayaranSantriController extends Controller
         // disebut lewat NAMA — kode `J001` tak bercerita apa pun bagi pembaca.
         $petaJenjang = Jenjang::pluck('nama', 'kode')->all();
         // VA wali yang belum dibayar per tagihan — petugas diperingatkan: mencatat pembayaran bisa membatalkannya.
-        $va = \App\Models\TransaksiMidtrans::where('status', 'menunggu')->whereIn('id_tagihan', $tagihan->pluck('id'))
-            ->get(['id_tagihan', 'nominal'])->concat(\App\Models\TransaksiMidtransTagihan::whereIn('id_tagihan', $tagihan->pluck('id'))
+        $va = \App\Models\TransaksiGateway::where('status', 'menunggu')->whereIn('id_tagihan', $tagihan->pluck('id'))
+            ->get(['id_tagihan', 'nominal'])->concat(\App\Models\TransaksiGatewayTagihan::whereIn('id_tagihan', $tagihan->pluck('id'))
                 ->whereHas('transaksi', fn ($q) => $q->where('status', 'menunggu'))->get(['id_tagihan', 'nominal']))
             ->groupBy('id_tagihan')->map(fn ($g) => $g->sum(fn ($x) => (float) $x->nominal));
         $santriData = $tagihan->groupBy('id_santri')->map(fn ($items) => [

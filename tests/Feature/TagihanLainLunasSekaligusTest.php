@@ -145,7 +145,7 @@ class TagihanLainLunasSekaligusTest extends TestCase
     {
         $t = $this->tagihan('LDR', 'lain', '87500');
         $this->isiDompet('100000');
-        \App\Models\TransaksiMidtrans::create(['order_id' => 'AW-UJI-1', 'id_wali' => $this->wali->id, 'peran' => 'ayah', 'jenis' => 'bayar_tagihan',
+        \App\Models\TransaksiGateway::create(['order_id' => 'AW-UJI-1', 'id_wali' => $this->wali->id, 'peran' => 'ayah', 'jenis' => 'bayar_tagihan',
             'id_tagihan' => $t->id, 'nominal' => 87500, 'biaya' => 4440, 'total' => 91940, 'status' => 'menunggu']);
 
         $hasil = (new AutoDebetService)->jalankan($this->petugas->id_pengguna, '2026-09-01');

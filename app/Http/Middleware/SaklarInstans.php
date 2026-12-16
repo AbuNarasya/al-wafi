@@ -9,7 +9,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Menutup (404) rute yang TAK dijaga modul hak akses tetapi tak berlaku di instans ini —
- * mis. Portal Wali & notifikasi Midtrans di instans Wafi Mart. Rute ber-modul sudah tertutup
+ * mis. Portal Wali & notifikasi DOKU di instans Wafi Mart. Rute ber-modul sudah tertutup
  * lewat HakAksesModul; daftar awalannya di config/instans.php (`awalan_mati`).
  */
 class SaklarInstans

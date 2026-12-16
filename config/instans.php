@@ -57,7 +57,7 @@ return [
             // Belum ada: komponen <x-logo> menampilkan huruf awal nama sampai berkasnya dipasang.
             'logo' => 'ikon-wafimart/logo.png',
             'manifest' => '/manifest-wafimart.json?v=2',   // ?v= : lihat instans alwafi
-            // Portal wali, Midtrans, & santri hanya ada di ERP Al Wafi (penerbit dompet santri).
+            // Portal wali, pembayaran online (DOKU), & santri hanya ada di ERP Al Wafi (penerbit dompet santri).
             'portal_wali' => false,
             'grup_mati' => ['DATA SISWA/SANTRI', 'PPSB', 'KEPENDIDIKAN', 'TAGIHAN LAIN-LAIN', 'LAUNDRY', 'KLINIK'],
             'modul_mati' => [
@@ -70,7 +70,7 @@ return [
                 'dana',
             ],
             // Rute yang tak dijaga modul tersendiri: awalan alamat (tanpa "/" depan) → 404 & hilang dari menu.
-            'alamat_mati' => ['wali', 'midtrans', 'santri-manual', 'rekening-portal', 'reports/perubahan-aset-neto'],
+            'alamat_mati' => ['wali', 'doku', 'santri-manual', 'rekening-portal', 'reports/perubahan-aset-neto'],
             // Layar persediaan sudah ada di grup WAFI MART — di instans ini tak perlu kembar di KEUANGAN.
             'menu_sembunyi' => [
                 'KEUANGAN|/inventory', 'KEUANGAN|/transfer-persediaan', 'KEUANGAN|/opname-persediaan',

@@ -1,22 +1,22 @@
 <?php
 
-namespace App\Services\Midtrans;
+namespace App\Services\PembayaranOnline;
 
 use App\Support\Money;
 
 /**
  * Dua jurnal pembayaran lewat payment gateway (keputusan user 13 Okt 2026):
  *
- *  1. Penerimaan:  D Rekening Midtrans  (nominal + biaya)
+ *  1. Penerimaan:  D Rekening DOKU      (nominal + biaya)
  *                  K akun tujuan        nominal    (Titipan Dompet Wali / Pendapatan / Piutang)
  *                  K Titipan Biaya Admin biaya     (dipungut dari wali)
- *  2. Potongan admin Midtrans (hanya bila biaya > 0):
+ *  2. Potongan admin DOKU (hanya bila biaya > 0):
  *                  D Titipan Biaya Admin biaya
- *                  K Rekening Midtrans  biaya
+ *                  K Rekening DOKU      biaya
  *
- * Saldo Rekening Midtrans sesudahnya = dana yang menunggu cair ke bank (lewat
+ * Saldo Rekening DOKU sesudahnya = dana yang menunggu cair ke bank (lewat
  * Pindah Buku). Dua jurnal, bukan satu: potongan admin terbaca sebagai peristiwa
- * sendiri di buku besar rekening Midtrans, sama seperti di laporan Midtrans.
+ * sendiri di buku besar rekening gateway, sama seperti di laporan DOKU.
  */
 final class JurnalGateway
 {
@@ -39,7 +39,7 @@ final class JurnalGateway
         if ($ada) {
             $jurnal[] = array_merge($dasar, [
                 'id_pengguna' => null,
-                'keterangan' => 'Potongan biaya admin Midtrans — '.$dasar['referensi'],
+                'keterangan' => 'Potongan biaya admin DOKU — '.$dasar['referensi'],
                 'lines' => [
                     ['kode_coa' => $akunBiaya, 'debet' => $biaya, 'kredit' => '0'],
                     ['kode_coa' => $rekening, 'debet' => '0', 'kredit' => $biaya],

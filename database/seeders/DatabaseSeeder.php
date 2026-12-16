@@ -137,7 +137,7 @@ class DatabaseSeeder extends Seeder
             // Kas & bank
             ['kode_coa' => '1.1.01.001', 'nama_coa' => 'Kas Ditangan', 'kode_grup' => '1.1.01', 'jenis_saldo' => 'debet'],
             ['kode_coa' => '1.1.01.002', 'nama_coa' => 'Bank', 'kode_grup' => '1.1.01', 'jenis_saldo' => 'debet'],
-            ['kode_coa' => '1.1.01.003', 'nama_coa' => 'Rekening Midtrans', 'kode_grup' => '1.1.01', 'jenis_saldo' => 'debet'],
+            ['kode_coa' => '1.1.01.003', 'nama_coa' => 'Rekening DOKU', 'kode_grup' => '1.1.01', 'jenis_saldo' => 'debet'],
             // Piutang santri
             ['kode_coa' => '1.1.02.001', 'nama_coa' => 'Piutang SPP', 'kode_grup' => '1.1.02', 'jenis_saldo' => 'debet'],
             ['kode_coa' => '1.1.02.003', 'nama_coa' => 'Piutang Uang Pangkal', 'kode_grup' => '1.1.02', 'jenis_saldo' => 'debet'],
@@ -161,10 +161,10 @@ class DatabaseSeeder extends Seeder
             CoaDetail::updateOrCreate(['kode_coa' => $a['kode_coa']], $a);
         }
 
-        // Rekening Midtrans = kas/rekening tersendiri (dipindahbukukan ke bank saat dana cair).
+        // Rekening DOKU (payment gateway) = kas/rekening tersendiri (dipindahbukukan ke bank saat dana cair).
         // firstOrCreate: setelan yang sudah diubah keuangan tak ditimpa.
         \App\Models\BankAccount::firstOrCreate(['kode_coa' => '1.1.01.003'], [
-            'nama_rekening' => 'Rekening Midtrans', 'jenis_rekening' => 'bank', 'nama_bank' => 'Midtrans', 'status' => 'aktif',
+            'nama_rekening' => 'Rekening DOKU', 'jenis_rekening' => 'bank', 'nama_bank' => 'DOKU', 'status' => 'aktif',
         ]);
     }
 

@@ -3,7 +3,7 @@
 namespace App\Support;
 
 use App\Exceptions\AppException;
-use App\Services\Midtrans\PembayaranMidtrans;
+use App\Services\PembayaranOnline\PembayaranOnline;
 use App\Support\Audit\Jejak;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -22,7 +22,7 @@ final class MetodeBayar
 {
     /** kode => label. Menambah metode (mis. VA BSI) = kolom baru + baris di sini. */
     public const METODE = [
-        'midtrans' => 'Online (VA Midtrans)',
+        'online' => 'Online (VA DOKU)',
         'transfer' => 'Transfer + bukti',
     ];
 
@@ -67,11 +67,11 @@ final class MetodeBayar
         foreach (array_keys(self::METODE) as $k) {
             $baru[$k] = (bool) ($aktif[$k] ?? false);
         }
-        // Minimal satu metode di luar Dompet Wali yang BENAR-BENAR bisa dipakai — VA Midtrans yang belum
+        // Minimal satu metode di luar Dompet Wali yang BENAR-BENAR bisa dipakai — VA DOKU yang belum
         // terpasang (kunci/rekening) tak dihitung. Tanpa itu wali tak punya jalan memasukkan uang sama sekali.
-        $bisaDipakai = $baru['transfer'] || ($baru['midtrans'] && PembayaranMidtrans::siap());
+        $bisaDipakai = $baru['transfer'] || ($baru['online'] && PembayaranOnline::siap());
         if (! $bisaDipakai) {
-            throw new AppException(422, 'Minimal satu metode pembayaran selain Dompet Wali harus tetap nyala (VA Midtrans dihitung hanya bila sudah terpasang).');
+            throw new AppException(422, 'Minimal satu metode pembayaran selain Dompet Wali harus tetap nyala (VA DOKU dihitung hanya bila sudah terpasang).');
         }
 
         $lama = self::baris();

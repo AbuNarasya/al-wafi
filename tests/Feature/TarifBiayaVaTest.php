@@ -4,14 +4,14 @@ namespace Tests\Feature;
 
 use App\Models\Level;
 use App\Models\User;
-use App\Services\Midtrans\PembayaranMidtrans;
-use App\Services\Midtrans\TarifVa;
+use App\Services\PembayaranOnline\PembayaranOnline;
+use App\Services\PembayaranOnline\TarifVa;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
-/** Biaya VA Midtrans diatur dari Pengaturan Perusahaan, bertanggal berlaku & berriwayat (24 Okt 2026). */
+/** Biaya VA DOKU diatur dari Pengaturan Perusahaan, bertanggal berlaku & berriwayat (24 Okt 2026). */
 class TarifBiayaVaTest extends TestCase
 {
     use RefreshDatabase;
@@ -21,28 +21,28 @@ class TarifBiayaVaTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        config(['services.midtrans.biaya_va' => 4440]);
+        config(['services.doku.biaya_va' => 4440]);
         Level::create(['kode_level' => 'L1', 'nama_level' => 'Admin', 'max_transaksi' => null]);
         $this->admin = User::create(['username' => 'adm', 'nama' => 'Admin Keuangan', 'password_hash' => 'x', 'kode_level' => 'L1', 'is_admin' => true, 'status' => 'aktif']);
     }
 
     public function test_tanpa_pengaturan_memakai_angka_server(): void
     {
-        $this->assertSame('4440.00', PembayaranMidtrans::biaya());
+        $this->assertSame('4440.00', PembayaranOnline::biaya());
     }
 
     public function test_tarif_hari_ini_berlaku_seketika_tarif_terjadwal_menunggu_harinya(): void
     {
-        $this->actingAs($this->admin)->post(route('company_settings.biaya_va'), ['biaya_va' => '4995', 'berlaku_mulai' => today()->toDateString(), 'catatan_va' => 'Surat Midtrans'])
+        $this->actingAs($this->admin)->post(route('company_settings.biaya_va'), ['biaya_va' => '4995', 'berlaku_mulai' => today()->toDateString(), 'catatan_va' => 'Surat DOKU'])
             ->assertSessionHas('status');
-        $this->assertSame('4995.00', PembayaranMidtrans::biaya());
+        $this->assertSame('4995.00', PembayaranOnline::biaya());
 
         $this->actingAs($this->admin)->post(route('company_settings.biaya_va'), ['biaya_va' => '5550', 'berlaku_mulai' => today()->addDays(10)->toDateString()]);
-        $this->assertSame('4995.00', PembayaranMidtrans::biaya(), 'belum harinya');
+        $this->assertSame('4995.00', PembayaranOnline::biaya(), 'belum harinya');
         $this->assertSame('5550.00', TarifVa::berlaku(Carbon::today()->addDays(10)));
 
         $this->actingAs($this->admin)->get(route('company_settings.edit'))->assertOk()
-            ->assertSee('Biaya Virtual Account (Midtrans)')->assertSee('Terjadwal')->assertSee('Admin Keuangan')->assertSee('Surat Midtrans');
+            ->assertSee('Biaya Virtual Account (DOKU)')->assertSee('Terjadwal')->assertSee('Admin Keuangan')->assertSee('Surat DOKU');
 
         // Terjadwal boleh dibatalkan; yang sudah berlaku tidak.
         $jadwal = DB::table('tarif_biaya_va')->where('biaya', 5550)->value('id');

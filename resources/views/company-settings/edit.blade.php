@@ -142,13 +142,13 @@
             </div>
         </form>
 
-        {{-- Biaya Virtual Account Midtrans (24 Okt 2026) — lihat App\Services\Midtrans\TarifVa. --}}
+        {{-- Biaya Virtual Account DOKU (24 Okt 2026) — lihat App\Services\PembayaranOnline\TarifVa. --}}
         @if ($biayaVa)
             <div class="mt-6 rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-                <h2 class="text-base font-semibold text-gray-900">Biaya Virtual Account (Midtrans)</h2>
+                <h2 class="text-base font-semibold text-gray-900">Biaya Virtual Account (DOKU)</h2>
                 <p class="mt-1 text-sm text-gray-500">
-                    Biaya layanan VA yang dipungut dari wali. Harus <b>sama</b> dengan tarif yang dipotong Midtrans (termasuk PPN),
-                    supaya Rekening Midtrans di buku besar tetap cocok dengan saldo Midtrans. VA yang sudah terbit tidak berubah.
+                    Biaya layanan VA yang dipungut dari wali. Harus <b>sama</b> dengan tarif yang dipotong DOKU (termasuk PPN),
+                    supaya Rekening DOKU di buku besar tetap cocok dengan saldo DOKU. VA yang sudah terbit tidak berubah.
                 </p>
 
                 <div class="mt-4 rounded-lg bg-gray-50 px-4 py-3 text-sm">
@@ -176,7 +176,7 @@
                     </div>
                     <x-field name="berlaku_mulai" label="Berlaku mulai" type="date" :value="old('berlaku_mulai', now()->toDateString())" required />
                     <div class="sm:col-span-2">
-                        <x-field name="catatan_va" label="Catatan (mis. dasar perubahan dari Midtrans)" :value="old('catatan_va')" />
+                        <x-field name="catatan_va" label="Catatan (mis. dasar perubahan dari DOKU)" :value="old('catatan_va')" />
                     </div>
                     <div class="flex justify-end sm:col-span-2">
                         <button class="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark">Simpan biaya VA</button>

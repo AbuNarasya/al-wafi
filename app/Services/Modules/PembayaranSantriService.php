@@ -287,9 +287,9 @@ class PembayaranSantriService
     }
 
     /**
-     * Pembayaran lewat payment gateway (Midtrans) — LANGSUNG terverifikasi & berjurnal,
-     * tanpa tangan kedua: lunasnya sudah dipastikan ke API Midtrans. Dipanggil dari
-     * dalam transaksi PembayaranMidtrans, dengan tagihan yang SUDAH dikunci; nominal
+     * Pembayaran lewat payment gateway (DOKU) — LANGSUNG terverifikasi & berjurnal,
+     * tanpa tangan kedua: lunasnya sudah dipastikan ke API DOKU. Dipanggil dari
+     * dalam transaksi PembayaranOnline, dengan tagihan yang SUDAH dikunci; nominal
      * di sini tak pernah melebihi sisa (kelebihannya dialihkan ke Dompet Wali di sana).
      * Sesudah transaksinya selesai, pemanggil wajib memanggil sesudahBayarGateway().
      *
@@ -314,17 +314,17 @@ class PembayaranSantriService
                 'nomor' => DocNumber::nextDocNumber($base, $last),
                 'id_santri' => $tagihan->id_santri, 'id_tagihan' => $tagihan->id,
                 'tanggal' => $d['tanggal'], 'nominal' => $nominal, 'kode_rekening' => $d['kode_rekening'],
-                'metode' => $d['metode'] ?? null, 'sumber' => 'midtrans',
+                'metode' => $d['metode'] ?? null, 'sumber' => 'doku',
                 'external_id' => $d['external_id'], 'provider_ref' => $d['provider_ref'] ?? null,
-                'catatan' => 'Dibayar online lewat Midtrans (Virtual Account).',
+                'catatan' => 'Dibayar online lewat DOKU (Virtual Account).',
                 'status' => 'terverifikasi', 'diverifikasi_pada' => Carbon::now(),
                 'kelompok_bayar' => $d['kelompok_bayar'] ?? null,
             ] + \App\Services\PortalWali\Pencatat::kolom(null, $d['pencatat']));
 
-            [$entry] = PostingService::postJournals(\App\Services\Midtrans\JurnalGateway::susun([
+            [$entry] = PostingService::postJournals(\App\Services\PembayaranOnline\JurnalGateway::susun([
                 'referensi' => $pembayaran->nomor, 'tanggal' => $d['tanggal'], 'kode_unit' => $jenis->kode_unit,
                 'sumber_modul' => 'PembayaranSantri', 'id_sumber' => (string) $pembayaran->id,
-                'keterangan' => "{$jenis->nama} (Midtrans) — {$tagihan->santri->nama} ({$tagihan->santri->no_pendaftaran})",
+                'keterangan' => "{$jenis->nama} (VA DOKU) — {$tagihan->santri->nama} ({$tagihan->santri->no_pendaftaran})",
             ], $d['kode_rekening'], $this->akunKredit($tagihan), $nominal, Money::of($d['biaya']), $d['akun_biaya']));
 
             $tagihan->update(['sisa' => $sisaBaru, 'status' => Money::isZero($sisaBaru) ? 'lunas' : 'sebagian']);
@@ -520,14 +520,14 @@ class PembayaranSantriService
 
     /**
      * Pembayaran di sini tak memperhitungkan VA wali yang belum dibayar (uang tunai di loket tak boleh
-     * ditolak), jadi VA itu bisa jadi melebihi sisa → dibatalkan (PembayaranMidtrans::tutupVaBasi).
+     * ditolak), jadi VA itu bisa jadi melebihi sisa → dibatalkan (PembayaranOnline::tutupVaBasi).
      * Sesudah transaksi tersimpan & tak pernah menggagalkannya.
      */
     private function tutupVaBasiSesudahnya(int $idTagihan): void
     {
         DB::afterCommit(function () use ($idTagihan) {
             try {
-                (new \App\Services\Midtrans\PembayaranMidtrans)->tutupVaBasi($idTagihan);
+                (new \App\Services\PembayaranOnline\PembayaranOnline)->tutupVaBasi($idTagihan);
             } catch (\Throwable $e) {
                 report($e);
             }

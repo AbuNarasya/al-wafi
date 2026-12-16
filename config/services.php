@@ -29,23 +29,25 @@ return [
     ],
 
     /*
-    | Payment gateway Midtrans (Snap) untuk Portal Wali — keputusan user 13 Okt 2026:
-    | Virtual Account SAJA (biayanya flat), biaya ditanggung wali.
+    | Payment gateway DOKU (DOKU Checkout, non-SNAP) untuk Portal Wali — keputusan user
+    | 16 Des 2026 (menggantikan Midtrans): Virtual Account SAJA, biaya ditanggung wali.
     |
-    | `biaya_va` = tarif VA Midtrans TERMASUK PPN (Rp 4.000 + 11%). Ikuti tarif di
-    | akun Midtrans; yang dipungut dari wali harus sama dengan yang dipotong
-    | Midtrans, kalau tidak saldo akun titipan biaya admin tak kembali ke nol.
+    | `biaya_va` = angka awal tarif VA sebelum diatur di Pengaturan Perusahaan. Ikuti tarif
+    | di kontrak DOKU (termasuk PPN); yang dipungut dari wali harus sama dengan yang dipotong
+    | DOKU, kalau tidak saldo akun titipan biaya admin tak kembali ke nol.
+    | `metode_va` = payment_method_types DOKU Checkout yang ditawarkan ke wali.
     */
-    'midtrans' => [
-        'server_key' => env('MIDTRANS_SERVER_KEY'),
-        'client_key' => env('MIDTRANS_CLIENT_KEY'),
-        'production' => (bool) env('MIDTRANS_PRODUCTION', false),
-        'biaya_va' => (int) env('MIDTRANS_BIAYA_VA', 4440),
-        'kedaluwarsa_jam' => (int) env('MIDTRANS_KEDALUWARSA_JAM', 24),
-        // Rekening Midtrans (kas/rekening tersendiri) & titipan biaya admin dari wali.
-        'kode_rekening' => env('MIDTRANS_KODE_REKENING', '1.1.01.003'),
-        'akun_biaya' => env('MIDTRANS_AKUN_BIAYA', '2.1.01.010'),
-        'bank_va' => ['bca_va', 'bni_va', 'bri_va', 'echannel', 'permata_va', 'bsi_va', 'cimb_va'],
+    'doku' => [
+        'client_id' => env('DOKU_CLIENT_ID'),
+        'secret_key' => env('DOKU_SECRET_KEY'),
+        'production' => (bool) env('DOKU_PRODUCTION', false),
+        'biaya_va' => (int) env('DOKU_BIAYA_VA', 4440),
+        'kedaluwarsa_jam' => (int) env('DOKU_KEDALUWARSA_JAM', 24),
+        // Rekening DOKU (kas/rekening tersendiri) & titipan biaya admin dari wali.
+        'kode_rekening' => env('DOKU_KODE_REKENING', '1.1.01.003'),
+        'akun_biaya' => env('DOKU_AKUN_BIAYA', '2.1.01.010'),
+        'metode_va' => array_values(array_filter(array_map('trim', explode(',', (string) env('DOKU_METODE_VA',
+            'VIRTUAL_ACCOUNT_BANK_SYARIAH_MANDIRI,VIRTUAL_ACCOUNT_BCA,VIRTUAL_ACCOUNT_BANK_MANDIRI,VIRTUAL_ACCOUNT_BRI,VIRTUAL_ACCOUNT_BNI,VIRTUAL_ACCOUNT_BANK_PERMATA,VIRTUAL_ACCOUNT_BANK_CIMB'))))),
     ],
 
     // Asisten bantuan AI portal wali (11 Nov 2026) — kunci API paket gratis; kosong = penyedia itu tak terpakai

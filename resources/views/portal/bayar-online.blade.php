@@ -60,12 +60,13 @@
         @endif
     </div>
 
-    @if ($t->status === 'menunggu' && $t->snap_token)
+    @if ($t->status === 'menunggu' && $t->url_bayar)
       {{-- Halaman memantau dirinya sendiri (tiap 5 detik, ringan — lihat PortalBayarOnlineController::status)
-           supaya tak tampak macet: berganti sendiri begitu notifikasi Midtrans membukukan pembayarannya.
+           supaya tak tampak macet: berganti sendiri begitu notifikasi DOKU membukukan pembayarannya.
+           Wali yang kembali dari halaman bayar DOKU (?dari=doku) langsung melihat tanda "sedang diproses".
            Berhenti saat tab tak dilihat & sesudah 10 menit, supaya database tak terus terbangun. --}}
       <div x-data="{
-              memproses: false, lama: false, memeriksa: false, mulai: Date.now(), selesai: Date.now(),
+              memproses: @js(request('dari') === 'doku'), lama: false, memeriksa: false, mulai: Date.now(), selesai: Date.now(),
               async cek() {
                   try {
                       const r = await fetch(@js(route('portal.online.status', $t->order_id)), { headers: { Accept: 'application/json' } });
@@ -78,7 +79,7 @@
                       if (this.memproses && Date.now() - this.selesai > 45000) this.lama = true;
                       if (! document.hidden) this.cek();
                   }, 5000);
-                  window.addEventListener('midtrans-dibayar', () => { this.memproses = true; this.selesai = Date.now(); this.cek(); });
+                  if (this.memproses) this.cek();
               },
            }">
         <p class="mt-4 flex items-center justify-center gap-2 text-xs text-slate-500">
@@ -86,16 +87,16 @@
             {{ __('Menunggu pembayaran — halaman ini diperbarui otomatis') }}
         </p>
 
-        <button type="button" id="tombol-bayar" class="mt-3 w-full rounded-2xl bg-brand py-3 text-sm font-bold text-white">
+        <a href="{{ $t->url_bayar }}" rel="noopener" class="mt-3 block w-full rounded-2xl bg-brand py-3 text-center text-sm font-bold text-white">
             {{ $t->nomor_va ? __('Lihat cara bayar') : __('Pilih bank & bayar') }}
-        </button>
+        </a>
         <a href="{{ route('portal.online.lihat', $t->order_id) }}" @click="memeriksa = true"
            class="mt-3 flex items-center justify-center gap-2 rounded-2xl bg-white py-3 text-center text-sm font-semibold text-brand shadow-sm ring-1 ring-slate-200">
             <svg x-show="memeriksa" x-cloak class="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" class="opacity-25"/><path d="M22 12a10 10 0 0 0-10-10" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
-            <span x-text="memeriksa ? @js(__('Memeriksa ke Midtrans…')) : @js(__('Saya sudah bayar — cek status'))">{{ __('Saya sudah bayar — cek status') }}</span>
+            <span x-text="memeriksa ? @js(__('Memeriksa status pembayaran…')) : @js(__('Saya sudah bayar — cek status'))">{{ __('Saya sudah bayar — cek status') }}</span>
         </a>
 
-        {{-- Sesudah membayar di popup Midtrans: tanda "sedang diproses" sampai lunas tercatat. --}}
+        {{-- Kembali dari halaman bayar DOKU: tanda "sedang diproses" sampai lunas tercatat. --}}
         <div x-show="memproses" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/70 p-6">
             <div class="w-full max-w-sm rounded-3xl bg-white p-6 text-center shadow-xl">
                 <svg class="mx-auto h-10 w-10 animate-spin text-brand" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" class="opacity-25"/><path d="M22 12a10 10 0 0 0-10-10" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
@@ -103,13 +104,14 @@
                 <p class="mt-1 text-sm text-slate-500" x-show="! lama">{{ __('Mohon tunggu sebentar, kami sedang menerima konfirmasi dari bank.') }}</p>
                 <p class="mt-1 text-sm text-slate-500" x-show="lama" x-cloak>
                     {{ $t->jenis === 'isi_dompet'
-                        ? __('Konfirmasi dari Midtrans sedang dalam perjalanan. Saldo akan diperbarui otomatis — halaman ini boleh ditutup.')
-                        : __('Konfirmasi dari Midtrans sedang dalam perjalanan. Tagihan akan diperbarui otomatis — halaman ini boleh ditutup.') }}
+                        ? __('Konfirmasi dari bank sedang dalam perjalanan. Saldo akan diperbarui otomatis — halaman ini boleh ditutup.')
+                        : __('Konfirmasi dari bank sedang dalam perjalanan. Tagihan akan diperbarui otomatis — halaman ini boleh ditutup.') }}
                 </p>
+                <button type="button" @click="memproses = false" class="mt-4 text-sm font-semibold text-slate-500">{{ __('Belum membayar? Tutup') }}</button>
             </div>
         </div>
       </div>
-        {{-- Ganti metode = batalkan VA ini (dicek dulu ke Midtrans) lalu kembali ke layar bayar. --}}
+        {{-- Ganti metode = batalkan VA ini (dicek dulu ke DOKU) lalu kembali ke layar bayar. --}}
         <form method="POST" action="{{ route('portal.online.batal', $t->order_id) }}" class="mt-3"
               data-confirm="{{ $t->rincian->count() > 1
                   ? __('Batalkan Virtual Account ini? Ke-:jumlah tagihan di dalamnya akan terbuka untuk dibayar dengan cara lain. Nomor VA-nya tidak bisa dipakai lagi.', ['jumlah' => $t->rincian->count()])
@@ -124,19 +126,6 @@
             <button class="text-sm font-semibold text-red-700">{{ __('Batalkan pesanan') }}</button>
         </form>
 
-        <script src="{{ $snapJs }}" data-client-key="{{ $clientKey }}"></script>
-        <script>
-            document.getElementById('tombol-bayar').addEventListener('click', function () {
-                if (! window.snap) { location.href = @js($t->snap_url); return; }
-                const muatUlang = () => location.reload();
-                window.snap.pay(@js($t->snap_token), {
-                    // Lunas di Midtrans → tunggu pembukuannya dengan tanda "sedang diproses".
-                    onSuccess: () => window.dispatchEvent(new CustomEvent('midtrans-dibayar')),
-                    // VA baru terbit (belum dibayar) → muat ulang supaya nomornya tampil.
-                    onPending: muatUlang, onError: muatUlang,
-                });
-            });
-        </script>
     @elseif ($t->status === 'lunas')
         <div class="mt-4 rounded-3xl bg-emerald-50 p-5 text-center text-sm text-emerald-800 ring-1 ring-emerald-200">
             <p class="text-base font-bold">{{ __('Alhamdulillah, pembayaran diterima.') }}</p>

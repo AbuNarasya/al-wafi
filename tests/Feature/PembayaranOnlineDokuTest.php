@@ -18,9 +18,10 @@ use App\Models\Santri;
 use App\Models\TagihanSantri;
 use App\Models\TahunAjaran;
 use App\Models\TipeBiaya;
-use App\Models\TransaksiMidtrans;
+use App\Models\TransaksiGateway;
 use App\Models\User;
 use App\Models\Wali;
+use App\Services\PembayaranOnline\KlienDoku;
 use App\Services\Ppsb\DompetPolicy;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as PermintaanHttp;
@@ -28,13 +29,13 @@ use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 /**
- * PAYMENT GATEWAY MIDTRANS (Snap, Virtual Account) — keputusan user 13 Okt 2026.
+ * PAYMENT GATEWAY DOKU (DOKU Checkout, Virtual Account) — keputusan user 16 Des 2026, menggantikan Midtrans.
  *
- * Yang dijaga: pesanan tak menyentuh buku besar; hanya status yang ditanyakan ulang
- * ke API (bukan isi notifikasi) yang membukukan; notifikasi ganda tak membukukan dua
- * kali; biaya VA ditanggung wali & potongan admin Midtrans dijurnal otomatis.
+ * Yang dijaga: pesanan tak menyentuh buku besar; hanya status yang ditanyakan ulang ke API Cek Status
+ * (bukan isi notifikasi) yang membukukan; notifikasi ganda tak membukukan dua kali; biaya VA ditanggung
+ * wali & potongan admin DOKU dijurnal otomatis; permintaan ke DOKU bertanda tangan HMAC-SHA256.
  */
-class MidtransTest extends TestCase
+class PembayaranOnlineDokuTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -42,7 +43,9 @@ class MidtransTest extends TestCase
 
     private const GRP = 'ZZMT';
 
-    private const KUNCI = 'SB-Mid-server-UJI';
+    private const CLIENT = 'BRN-0000-UJI';
+
+    private const RAHASIA = 'SK-UJI-rahasia';
 
     private const REK = '1.1.01.003';
 
@@ -50,18 +53,15 @@ class MidtransTest extends TestCase
 
     private Wali $wali;
 
-    /** @var array<string,array<string,mixed>> jawaban API status per order_id / transaction_id */
+    /** @var array<string,array<string,mixed>> jawaban API Cek Status per invoice */
     private array $statusApi = [];
-
-    /** @var array<string,array<string,mixed>> jawaban status Snap per token */
-    private array $statusSnap = [];
 
     protected function setUp(): void
     {
         parent::setUp();
         TipeBiaya::lupakan();
-        config(['services.midtrans.server_key' => self::KUNCI, 'services.midtrans.client_key' => 'SB-Mid-client-UJI',
-            'services.midtrans.production' => false, 'services.midtrans.biaya_va' => 4440]);
+        config(['services.doku.client_id' => self::CLIENT, 'services.doku.secret_key' => self::RAHASIA,
+            'services.doku.production' => false, 'services.doku.biaya_va' => 4440]);
 
         Level::create(['kode_level' => 'L1', 'nama_level' => 'L1', 'max_transaksi' => null]);
         User::create(['username' => 'zzmt_keu', 'nama' => 'Keuangan', 'password_hash' => 'x',
@@ -69,13 +69,13 @@ class MidtransTest extends TestCase
         Jenjang::create(['kode' => 'SMP', 'nama' => 'SMP', 'jumlah_tingkat' => 3]);
         TahunAjaran::create(['kode' => self::TA, 'nama' => 'TA Uji']);
         BusinessUnit::create(['kode_unit' => 'ZZMTU', 'nama_unit' => 'Unit']);
-        CoaGroup::create(['kode_grup' => self::GRP, 'nama_grup' => 'Midtrans']);
-        foreach ([['4.ZZMT.1', 'Pendapatan', 'kredit'], ['1.ZZMT.2', 'Piutang', 'debet'], [self::REK, 'Rekening Midtrans', 'debet'],
+        CoaGroup::create(['kode_grup' => self::GRP, 'nama_grup' => 'Gateway']);
+        foreach ([['4.ZZMT.1', 'Pendapatan', 'kredit'], ['1.ZZMT.2', 'Piutang', 'debet'], [self::REK, 'Rekening DOKU', 'debet'],
             [self::BIAYA, 'Titipan Biaya Admin PG', 'kredit'], [DompetPolicy::COA_TITIPAN['wali'], 'Titipan Wali', 'kredit']] as [$k, $n, $s]) {
             CoaDetail::create(['kode_coa' => $k, 'nama_coa' => $n, 'kode_grup' => self::GRP, 'jenis_saldo' => $s]);
         }
-        BankAccount::create(['kode_coa' => self::REK, 'nama_rekening' => 'Rekening Midtrans', 'jenis_rekening' => 'bank',
-            'nama_bank' => 'Midtrans', 'status' => 'aktif']);
+        BankAccount::create(['kode_coa' => self::REK, 'nama_rekening' => 'Rekening DOKU', 'jenis_rekening' => 'bank',
+            'nama_bank' => 'DOKU', 'status' => 'aktif']);
         foreach ([['spp', 'SPP'], ['registrasi', 'Registrasi']] as [$kode, $nama]) {
             TipeBiaya::firstOrCreate(['kode' => $kode], ['nama' => $nama, 'perilaku' => $kode, 'urutan' => 1, 'bawaan' => true, 'status' => 'aktif']);
             JenisBiaya::create(['kode' => strtoupper($kode), 'nama' => $nama, 'tipe' => $kode, 'kode_coa_pendapatan' => '4.ZZMT.1',
@@ -86,17 +86,22 @@ class MidtransTest extends TestCase
             'email_ibu' => 'aminah@contoh.id', 'nama' => 'Ibu Aminah', 'telepon' => '0811', 'status' => 'aktif']);
 
         Http::fake(function (PermintaanHttp $r) {
-            if (preg_match('#/snap/v1/transactions/([^/]+)/status$#', $r->url(), $m)) {
-                return Http::response($this->statusSnap[urldecode($m[1])] ?? ['status_code' => '404'], isset($this->statusSnap[urldecode($m[1])]) ? 200 : 404);
+            if (str_ends_with($r->url(), '/checkout/v1/payment')) {
+                $inv = $r['order']['invoice_number'];
+
+                return Http::response(['message' => ['SUCCESS'], 'response' => [
+                    'order' => ['invoice_number' => $inv, 'amount' => $r['order']['amount']],
+                    'payment' => ['token_id' => 'TOKEN-'.$inv, 'url' => 'https://sandbox.doku.com/checkout-link-v2/TOKEN-'.$inv,
+                        'expired_date' => '20261017100000'],
+                ]]);
             }
-            if (str_contains($r->url(), '/snap/v1/transactions')) {
-                return Http::response(['token' => 'TOKEN-'.$r['transaction_details']['order_id'], 'redirect_url' => 'https://app.sandbox.midtrans.com/snap/v4/x'], 201);
-            }
-            if (preg_match('#/v2/([^/]+)/status$#', $r->url(), $m)) {
-                return Http::response($this->statusApi[urldecode($m[1])] ?? ['status_code' => '404', 'status_message' => "Transaction doesn't exist."]);
+            if (preg_match('#/orders/v1/status/([^/]+)$#', $r->url(), $m)) {
+                $s = $this->statusApi[urldecode($m[1])] ?? null;
+
+                return $s ? Http::response($s) : Http::response(['error' => ['message' => 'Invoice not found']], 404);
             }
 
-            return Http::response(['status_code' => '200']);
+            return Http::response(['message' => ['SUCCESS']]);
         });
     }
 
@@ -121,34 +126,52 @@ class MidtransTest extends TestCase
         return $this->actingAs($this->wali, 'wali')->withSession(['portal.peran' => 'ibu', 'portal.punya_sandi' => true]);
     }
 
-    /** Midtrans mencatat status ini untuk pesanan tsb (yang dijawab API status). */
-    private function apiMenjawab(TransaksiMidtrans $t, string $status, array $tambahan = []): void
+    /** DOKU mencatat status ini untuk pesanan tsb (yang dijawab API Cek Status). */
+    private function apiMenjawab(TransaksiGateway $t, string $status, array $tambahan = []): void
     {
-        $this->statusApi[$t->order_id] = $tambahan + [
-            'status_code' => $status === 'settlement' ? '200' : '201', 'order_id' => $t->order_id,
-            'transaction_status' => $status, 'transaction_id' => 'TRX-'.$t->order_id,
-            'gross_amount' => number_format((float) $t->total, 2, '.', ''), 'payment_type' => 'bank_transfer',
-            'va_numbers' => [['bank' => 'bca', 'va_number' => '12345678901']],
-            'settlement_time' => '2026-10-13 10:00:00',
-        ];
+        $this->statusApi[$t->order_id] = array_replace_recursive([
+            'order' => ['invoice_number' => $t->order_id, 'amount' => (int) $t->total],
+            'transaction' => ['status' => $status, 'date' => '2026-10-13T03:00:00Z', 'original_request_id' => 'REQ-'.$t->order_id],
+            'service' => ['id' => 'VIRTUAL_ACCOUNT'], 'channel' => ['id' => 'VIRTUAL_ACCOUNT_BANK_SYARIAH_MANDIRI'],
+            'virtual_account_info' => ['virtual_account_number' => '6059000012345678'],
+        ], $tambahan);
     }
 
     /** Notifikasi bertanda tangan sah — isinya boleh saja berbohong. */
-    private function notifikasi(TransaksiMidtrans $t, string $statusDiKlaim = 'settlement', ?string $tandaTangan = null)
+    private function notifikasi(TransaksiGateway|string $t, string $statusDiKlaim = 'SUCCESS', ?string $tandaTangan = null)
     {
-        $kode = '200';
-        $gross = number_format((float) $t->total, 2, '.', '');
+        $inv = is_string($t) ? $t : $t->order_id;
+        $body = json_encode(['order' => ['invoice_number' => $inv, 'amount' => 1], 'transaction' => ['status' => $statusDiKlaim]]);
+        $rid = 'NOTIF-'.uniqid();
+        $ts = '2026-10-13T03:00:01Z';
 
-        return $this->postJson(route('midtrans.notifikasi'), [
-            'order_id' => $t->order_id, 'status_code' => $kode, 'gross_amount' => $gross,
-            'transaction_status' => $statusDiKlaim,
-            'signature_key' => $tandaTangan ?? hash('sha512', $t->order_id.$kode.$gross.self::KUNCI),
-        ]);
+        return $this->call('POST', route('doku.notifikasi'), [], [], [], [
+            'CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json',
+            'HTTP_CLIENT_ID' => self::CLIENT, 'HTTP_REQUEST_ID' => $rid, 'HTTP_REQUEST_TIMESTAMP' => $ts,
+            'HTTP_SIGNATURE' => $tandaTangan ?? KlienDoku::tandaTangan(self::CLIENT, $rid, $ts, '/doku/notifikasi', $body),
+        ], $body);
     }
 
     private function saldoAkun(string $kode): float
     {
         return (float) JournalLine::where('kode_coa', $kode)->sum('debet') - (float) JournalLine::where('kode_coa', $kode)->sum('kredit');
+    }
+
+    // ---- Tanda tangan ----
+
+    /** Rumus DOKU non-SNAP, dihitung manual: komponen per baris, Digest = base64(sha256(badan)). */
+    public function test_tanda_tangan_sesuai_rumus_doku(): void
+    {
+        $body = '{"order":{"amount":20000}}';
+        $komponen = "Client-Id:C\nRequest-Id:R\nRequest-Timestamp:2020-08-11T08:45:42Z\nRequest-Target:/checkout/v1/payment\nDigest:"
+            .base64_encode(hash('sha256', $body, true));
+        $this->assertSame('HMACSHA256='.base64_encode(hash_hmac('sha256', $komponen, self::RAHASIA, true)),
+            KlienDoku::tandaTangan('C', 'R', '2020-08-11T08:45:42Z', '/checkout/v1/payment', $body));
+
+        // GET (Cek Status) tanpa Digest.
+        $tanpa = "Client-Id:C\nRequest-Id:R\nRequest-Timestamp:T\nRequest-Target:/orders/v1/status/INV";
+        $this->assertSame('HMACSHA256='.base64_encode(hash_hmac('sha256', $tanpa, self::RAHASIA, true)),
+            KlienDoku::tandaTangan('C', 'R', 'T', '/orders/v1/status/INV', null));
     }
 
     // ---- Isi dompet ----
@@ -159,58 +182,81 @@ class MidtransTest extends TestCase
 
         $res = $this->sebagaiIbu()->post(route('portal.online.dompet'), ['nominal' => 100000]);
 
-        $t = TransaksiMidtrans::sole();
+        $t = TransaksiGateway::sole();
         $res->assertRedirect(route('portal.online.lihat', $t->order_id));
         $this->assertSame(['isi_dompet', 'menunggu', '100000.00', '4440.00', '104440.00'],
             [$t->jenis, $t->status, (string) $t->nominal, (string) $t->biaya, (string) $t->total]);
-        $this->assertSame('TOKEN-'.$t->order_id, $t->snap_token);
-        Http::assertSent(fn (PermintaanHttp $r) => str_contains($r->url(), 'app.sandbox.midtrans.com/snap/v1/transactions')
-            && $r['transaction_details']['gross_amount'] === 104440
-            && $r['enabled_payments'] === config('services.midtrans.bank_va')
-            && $r->hasHeader('Authorization', 'Basic '.base64_encode(self::KUNCI.':')));
+        $this->assertSame('https://sandbox.doku.com/checkout-link-v2/TOKEN-'.$t->order_id, $t->url_bayar);
+        $this->assertNotEmpty($t->request_id);
+        Http::assertSent(function (PermintaanHttp $r) use ($t) {
+            if (! str_starts_with($r->url(), 'https://api-sandbox.doku.com/checkout/v1/payment')) {
+                return false;
+            }
+            $harap = KlienDoku::tandaTangan(self::CLIENT, $r->header('Request-Id')[0], $r->header('Request-Timestamp')[0],
+                '/checkout/v1/payment', $r->body());
+
+            return $r['order']['amount'] === 104440 && $r['order']['invoice_number'] === $t->order_id
+                && $r['payment']['payment_method_types'] === config('services.doku.metode_va')
+                && $r['payment']['payment_due_date'] === 24 * 60
+                && array_sum(array_column($r['order']['line_items'], 'price')) === 104440
+                && $r->header('Client-Id')[0] === self::CLIENT && $r->header('Signature')[0] === $harap
+                && $r->header('Request-Id')[0] === $t->request_id;
+        });
         $this->assertSame(0, JournalEntry::count());
         $this->assertSame(0, MutasiDompet::count());
 
         $this->sebagaiIbu()->get(route('portal.online.lihat', $t->order_id))->assertOk()
-            ->assertSee('Rp 104.440')->assertSee('Pilih bank &amp; bayar', false);
+            ->assertSee('Rp 104.440')->assertSee('Pilih bank &amp; bayar', false)->assertSee($t->url_bayar, false);
     }
 
     public function test_lunas_menambah_saldo_utuh_dan_menjurnal_potongan_admin(): void
     {
         $this->santri('Ahmad', 'aktif');
         $this->sebagaiIbu()->post(route('portal.online.dompet'), ['nominal' => 100000]);
-        $t = TransaksiMidtrans::sole();
-        $this->apiMenjawab($t, 'settlement');
+        $t = TransaksiGateway::sole();
+        $this->apiMenjawab($t, 'SUCCESS');
 
         $this->notifikasi($t)->assertOk();
         $this->notifikasi($t)->assertOk(); // notifikasi ganda
 
         $t->refresh();
         $this->assertSame('lunas', $t->status);
-        $this->assertSame(['bca', '12345678901'], [$t->bank, $t->nomor_va]);
+        $this->assertSame(['bsi', '6059000012345678', 'SUCCESS'], [$t->bank, $t->nomor_va, $t->status_penyedia]);
         $this->assertSame('100000.00', (string) DompetWali::where('id_wali', $this->wali->id)->value('saldo'));
 
         $m = MutasiDompet::sole();
-        $this->assertSame(['topup', 'terverifikasi', 'midtrans', self::REK, '2026-10-13'],
+        $this->assertSame(['topup', 'terverifikasi', 'doku', self::REK, '2026-10-13'],
             [$m->jenis, $m->status, $m->sumber, $m->kode_rekening, $m->tanggal->toDateString()]);
         $this->assertSame($this->wali->id, $m->dicatat_oleh_wali);
 
         // Dua jurnal: penerimaan + potongan admin. Tak berlipat walau notifikasinya dua kali.
         $this->assertSame(2, JournalEntry::count());
         $this->assertEqualsWithDelta(100000, $this->saldoAkun(self::REK), 0.001, 'yang menunggu cair = nominal');
-        $this->assertEqualsWithDelta(0, $this->saldoAkun(self::BIAYA), 0.001, 'biaya dari wali habis dipotong Midtrans');
+        $this->assertEqualsWithDelta(0, $this->saldoAkun(self::BIAYA), 0.001, 'biaya dari wali habis dipotong DOKU');
         $this->assertEqualsWithDelta(-100000, $this->saldoAkun(DompetPolicy::COA_TITIPAN['wali']), 0.001);
-        $this->assertSame(1, JournalLine::where('kode_coa', self::REK)->where('debet', 104440)->count());
+    }
+
+    /** Jam bayar dari DOKU (UTC) dibukukan pada tanggal WIB. */
+    public function test_tanggal_pembukuan_mengikuti_wib(): void
+    {
+        $this->santri('Ahmad', 'aktif');
+        $this->sebagaiIbu()->post(route('portal.online.dompet'), ['nominal' => 100000]);
+        $t = TransaksiGateway::sole();
+        $this->apiMenjawab($t, 'SUCCESS', ['transaction' => ['date' => '2026-10-13T18:30:00Z']]); // 01.30 WIB tgl 14
+
+        $this->notifikasi($t)->assertOk();
+
+        $this->assertSame('2026-10-14', MutasiDompet::sole()->tanggal->toDateString());
     }
 
     public function test_tanda_tangan_palsu_ditolak(): void
     {
         $this->santri('Ahmad', 'aktif');
         $this->sebagaiIbu()->post(route('portal.online.dompet'), ['nominal' => 100000]);
-        $t = TransaksiMidtrans::sole();
-        $this->apiMenjawab($t, 'settlement');
+        $t = TransaksiGateway::sole();
+        $this->apiMenjawab($t, 'SUCCESS');
 
-        $this->notifikasi($t, 'settlement', str_repeat('a', 128))->assertForbidden();
+        $this->notifikasi($t, 'SUCCESS', 'HMACSHA256='.base64_encode(str_repeat('a', 32)))->assertForbidden();
 
         $this->assertSame('menunggu', $t->refresh()->status);
         $this->assertSame(0, JournalEntry::count());
@@ -221,14 +267,28 @@ class MidtransTest extends TestCase
     {
         $this->santri('Ahmad', 'aktif');
         $this->sebagaiIbu()->post(route('portal.online.dompet'), ['nominal' => 100000]);
-        $t = TransaksiMidtrans::sole();
-        $this->apiMenjawab($t, 'pending');
+        $t = TransaksiGateway::sole();
+        $this->apiMenjawab($t, 'PENDING');
 
-        $this->notifikasi($t, 'settlement')->assertOk();
+        $this->notifikasi($t, 'SUCCESS')->assertOk();
 
         $t->refresh();
         $this->assertSame('menunggu', $t->status);
-        $this->assertSame('12345678901', $t->nomor_va, 'nomor VA tetap dicatat untuk ditampilkan ke wali');
+        $this->assertSame('6059000012345678', $t->nomor_va, 'nomor VA tetap dicatat untuk ditampilkan ke wali');
+        $this->assertSame(0, JournalEntry::count());
+    }
+
+    public function test_nominal_berbeda_tidak_dibukukan(): void
+    {
+        $this->santri('Ahmad', 'aktif');
+        $this->sebagaiIbu()->post(route('portal.online.dompet'), ['nominal' => 100000]);
+        $t = TransaksiGateway::sole();
+        $this->apiMenjawab($t, 'SUCCESS', ['order' => ['amount' => 1000]]);
+
+        $this->notifikasi($t)->assertOk();
+
+        $this->assertSame('menunggu', $t->refresh()->status);
+        $this->assertStringContainsString('tidak cocok', (string) $t->catatan);
         $this->assertSame(0, JournalEntry::count());
     }
 
@@ -237,13 +297,13 @@ class MidtransTest extends TestCase
     {
         $this->santri('Ahmad', 'aktif');
         $this->sebagaiIbu()->post(route('portal.online.dompet'), ['nominal' => 100000]);
-        $t = TransaksiMidtrans::sole();
+        $t = TransaksiGateway::sole();
 
         $this->sebagaiIbu()->getJson(route('portal.online.status', $t->order_id))->assertExactJson(['status' => 'menunggu']);
         $this->sebagaiIbu()->get(route('portal.online.lihat', $t->order_id))->assertSee('diperbarui otomatis')
             ->assertSee('Pembayaran sedang diproses');
 
-        $this->apiMenjawab($t, 'settlement');
+        $this->apiMenjawab($t, 'SUCCESS');
         $this->notifikasi($t)->assertOk();
         $this->sebagaiIbu()->getJson(route('portal.online.status', $t->order_id))->assertExactJson(['status' => 'lunas']);
 
@@ -257,8 +317,8 @@ class MidtransTest extends TestCase
     {
         $this->santri('Ahmad', 'aktif');
         $this->sebagaiIbu()->post(route('portal.online.dompet'), ['nominal' => 100000]);
-        $t = TransaksiMidtrans::sole();
-        $this->apiMenjawab($t, 'expire');
+        $t = TransaksiGateway::sole();
+        $this->apiMenjawab($t, 'EXPIRED');
 
         $this->sebagaiIbu()->get(route('portal.online.lihat', $t->order_id))->assertOk()->assertSee('Kedaluwarsa');
 
@@ -266,77 +326,61 @@ class MidtransTest extends TestCase
         $this->assertSame(0, JournalEntry::count());
     }
 
-    /**
-     * Akun Midtrans platform baru (ditemukan saat uji sandbox 13 Okt 2026): Core API tak
-     * mengenal order_id kita — transaksinya bernomor transaction_id (`A1…`), dan notifikasi
-     * pun membawa nomor itu. Penghubungnya status Snap (lewat token).
-     */
-    private function platformBaru(TransaksiMidtrans $t, string $trx, string $status = 'settlement'): void
-    {
-        $this->statusSnap[$t->snap_token] = ['status_code' => '200', 'order_id' => $t->order_id, 'transaction_id' => $trx,
-            'transaction_status' => $status];
-        $this->statusApi[$trx] = ['status_code' => '200', 'order_id' => $trx, 'transaction_id' => $trx,
-            'transaction_status' => $status, 'fraud_status' => 'accept',
-            'gross_amount' => number_format((float) $t->total, 2, '.', ''), 'payment_type' => 'bank_transfer',
-            'va_numbers' => [['bank' => 'bsi', 'va_number' => '92617201012154537']], 'settlement_time' => '2026-10-13 12:47:44'];
-    }
-
-    public function test_platform_baru_notifikasi_bernomor_transaction_id(): void
+    /** Bank tak pernah dipilih (DOKU tak mengenal invoice-nya): lewat batas bayar + 1 jam → ditutup di sisi kita. */
+    public function test_pesanan_tanpa_bank_ditutup_sesudah_batas_bayar(): void
     {
         $this->santri('Ahmad', 'aktif');
         $this->sebagaiIbu()->post(route('portal.online.dompet'), ['nominal' => 100000]);
-        $t = TransaksiMidtrans::sole();
-        $this->platformBaru($t, 'A1UJI0001');
+        $t = TransaksiGateway::sole();
 
-        $kode = '200';
-        $gross = number_format((float) $t->total, 2, '.', '');
-        $this->postJson(route('midtrans.notifikasi'), [
-            'order_id' => 'A1UJI0001', 'status_code' => $kode, 'gross_amount' => $gross, 'transaction_status' => 'settlement',
-            'signature_key' => hash('sha512', 'A1UJI0001'.$kode.$gross.self::KUNCI),
-        ])->assertOk();
+        $this->sebagaiIbu()->get(route('portal.online.lihat', $t->order_id))->assertOk();
+        $this->assertSame('menunggu', $t->refresh()->status, 'belum lewat batas');
 
-        $t->refresh();
-        $this->assertSame(['lunas', 'A1UJI0001', 'bsi'], [$t->status, $t->transaction_id, $t->bank]);
-        $this->assertSame('100000.00', (string) DompetWali::where('id_wali', $this->wali->id)->value('saldo'));
-        $this->assertSame(2, JournalEntry::count());
+        $this->travel(26)->hours();
+        $this->sebagaiIbu()->get(route('portal.online.lihat', $t->order_id))->assertOk();
+        $this->assertSame('kedaluwarsa', $t->refresh()->status);
     }
 
-    public function test_platform_baru_cek_status_dari_halaman_pesanan(): void
+    /** VA dibatalkan di sisi kita tapi ternyata tetap dibayar: uangnya sudah diterima → tetap dibukukan. */
+    public function test_va_batal_yang_tetap_dibayar_dibukukan_lewat_notifikasi(): void
     {
         $reg = $this->tagihan($this->santri('Calon', 'calon'), 'registrasi', 500000);
         $this->sebagaiIbu()->post(route('portal.online.tagihan', $reg->id), ['nominal' => 500000]);
-        $t = TransaksiMidtrans::sole();
-        $this->platformBaru($t, 'A1UJI0002');
+        $t = TransaksiGateway::sole();
+        $this->sebagaiIbu()->post(route('portal.online.batal', $t->order_id));
+        $this->assertSame('batal', $t->refresh()->status);
+        Http::assertSent(fn (PermintaanHttp $r) => str_ends_with($r->url(), '/checkout/v3/cancellations')
+            && $r['order']['invoice_number'] === $t->order_id && $r['payment']['original_request_id'] === $t->request_id);
 
-        $this->sebagaiIbu()->get(route('portal.online.lihat', $t->order_id))->assertOk()->assertSee('pembayaran diterima');
+        $this->apiMenjawab($t, 'SUCCESS');
+        $this->notifikasi($t)->assertOk();
 
         $this->assertSame('lunas', $t->refresh()->status);
-        $this->assertSame('A1UJI0002', PembayaranSantri::sole()->provider_ref);
         $this->assertSame('lunas', $reg->refresh()->status);
     }
 
     public function test_belum_dikonfigurasi_pilihan_online_tak_tampil(): void
     {
         $this->santri('Ahmad', 'aktif');
-        config(['services.midtrans.server_key' => null]);
+        config(['services.doku.secret_key' => null]);
 
         $this->sebagaiIbu()->get(route('portal.dompet.isi'))->assertOk()->assertDontSee('Bayar online (VA)');
         $this->sebagaiIbu()->post(route('portal.online.dompet'), ['nominal' => 100000])->assertSessionHas('error');
-        $this->assertSame(0, TransaksiMidtrans::count());
+        $this->assertSame(0, TransaksiGateway::count());
     }
 
     // ---- Saklar metode pembayaran (MetodeBayar, 9 Nov 2026) ----
 
-    private function saklar(bool $midtrans, bool $transfer, ?string $pengumuman = null): void
+    private function saklar(bool $online, bool $transfer, ?string $pengumuman = null): void
     {
-        \Illuminate\Support\Facades\DB::table('pengaturan_metode_bayar')->update(['midtrans' => $midtrans, 'transfer' => $transfer, 'pengumuman' => $pengumuman]);
+        \Illuminate\Support\Facades\DB::table('pengaturan_metode_bayar')->update(['online' => $online, 'transfer' => $transfer, 'pengumuman' => $pengumuman]);
     }
 
     public function test_va_dimatikan_pesanan_baru_ditolak_tapi_va_lama_tetap_bisa_dibuka_dan_dibatalkan(): void
     {
         $this->santri('Ahmad', 'aktif');
         $this->sebagaiIbu()->post(route('portal.online.dompet'), ['nominal' => 100000]);
-        $lama = TransaksiMidtrans::sole();
+        $lama = TransaksiGateway::sole();
 
         $this->saklar(false, true, 'VA sedang gangguan, pakai transfer dulu.');
 
@@ -345,7 +389,7 @@ class MidtransTest extends TestCase
             ->assertSee('Pengumuman pembayaran')->assertSee('VA sedang gangguan, pakai transfer dulu.');
         $this->sebagaiIbu()->post(route('portal.online.dompet'), ['nominal' => 50000])
             ->assertSessionHas('error', 'Metode pembayaran ini sedang tidak tersedia. Silakan pilih cara bayar lain.');
-        $this->assertSame(1, TransaksiMidtrans::count());
+        $this->assertSame(1, TransaksiGateway::count());
 
         // VA yang sudah terbit tak terganggu saklar.
         $this->sebagaiIbu()->get(route('portal.online.lihat', $lama->order_id))->assertOk();
@@ -371,20 +415,21 @@ class MidtransTest extends TestCase
     {
         $admin = User::where('username', 'zzmt_keu')->sole();
 
-        $this->actingAs($admin)->get(route('metode_pembayaran.edit'))->assertOk()->assertSee('Selalu nyala');
-        $this->actingAs($admin)->put(route('metode_pembayaran.update'), ['aktif' => ['midtrans' => '0', 'transfer' => '0']])
+        $this->actingAs($admin)->get(route('metode_pembayaran.edit'))->assertOk()->assertSee('Selalu nyala')
+            ->assertSee('Online (VA DOKU)');
+        $this->actingAs($admin)->put(route('metode_pembayaran.update'), ['aktif' => ['online' => '0', 'transfer' => '0']])
             ->assertSessionHas('error');
         $this->assertTrue(\App\Support\MetodeBayar::aktif('transfer'), 'ditolak: tak boleh semua mati');
 
-        $this->actingAs($admin)->put(route('metode_pembayaran.update'), ['aktif' => ['midtrans' => '1', 'transfer' => '0'], 'pengumuman' => 'Uji'])
+        $this->actingAs($admin)->put(route('metode_pembayaran.update'), ['aktif' => ['online' => '1', 'transfer' => '0'], 'pengumuman' => 'Uji'])
             ->assertRedirect(route('metode_pembayaran.edit'));
         $this->assertFalse(\App\Support\MetodeBayar::aktif('transfer'));
         $this->assertSame('Uji', \App\Support\MetodeBayar::pengumuman());
         $this->assertSame(1, \App\Models\ActivityLog::where('aksi', 'ubah_metode_pembayaran')->count());
 
-        // VA Midtrans yang belum terpasang tak dihitung "bisa dipakai": transfer jadi satu-satunya → tak boleh dimatikan.
-        config(['services.midtrans.server_key' => null]);
-        $this->actingAs($admin)->put(route('metode_pembayaran.update'), ['aktif' => ['midtrans' => '1', 'transfer' => '0']])
+        // VA DOKU yang belum terpasang tak dihitung "bisa dipakai": transfer jadi satu-satunya → tak boleh dimatikan.
+        config(['services.doku.secret_key' => null]);
+        $this->actingAs($admin)->put(route('metode_pembayaran.update'), ['aktif' => ['online' => '1', 'transfer' => '0']])
             ->assertSessionHas('error');
     }
 
@@ -396,7 +441,7 @@ class MidtransTest extends TestCase
         \App\Models\HakAksesModul::create(['id_pengguna' => $staf->id_pengguna, 'kode_modul' => 'metode-pembayaran',
             'lihat' => true, 'buat' => false, 'ubah' => false, 'hapus' => false, 'menu' => true]);
         $this->actingAs($staf)->get(route('metode_pembayaran.edit'))->assertOk()->assertDontSee('>Simpan<', false);
-        $this->actingAs($staf)->put(route('metode_pembayaran.update'), ['aktif' => ['midtrans' => '1', 'transfer' => '1']])->assertForbidden();
+        $this->actingAs($staf)->put(route('metode_pembayaran.update'), ['aktif' => ['online' => '1', 'transfer' => '1']])->assertForbidden();
     }
 
     // ---- Tagihan calon ----
@@ -408,15 +453,15 @@ class MidtransTest extends TestCase
 
         $this->sebagaiIbu()->get(route('portal.bayar', $reg->id))->assertOk()->assertSee('Online (VA)');
         $this->sebagaiIbu()->post(route('portal.online.tagihan', $reg->id), ['nominal' => 500000]);
-        $t = TransaksiMidtrans::sole();
+        $t = TransaksiGateway::sole();
         $this->assertSame(['bayar_tagihan', $reg->id], [$t->jenis, $t->id_tagihan]);
-        $this->apiMenjawab($t, 'settlement');
+        $this->apiMenjawab($t, 'SUCCESS');
 
         $this->notifikasi($t)->assertOk();
 
         $p = PembayaranSantri::sole();
-        $this->assertSame(['terverifikasi', 'midtrans', $t->order_id, 'TRX-'.$t->order_id, '500000.00'],
-            [$p->status, $p->sumber, $p->external_id, $p->provider_ref, (string) $p->nominal]);
+        $this->assertSame(['terverifikasi', 'doku', $t->order_id, 'REQ-'.$t->order_id, '500000.00', 'va_bsi'],
+            [$p->status, $p->sumber, $p->external_id, $p->provider_ref, (string) $p->nominal, $p->metode]);
         $this->assertSame('lunas', $reg->refresh()->status);
         $this->assertSame('terbayar', $calon->refresh()->status, 'registrasi lunas memajukan tahap seperti verifikasi biasa');
         $this->assertEqualsWithDelta(-500000, $this->saldoAkun('4.ZZMT.1'), 0.001);
@@ -430,10 +475,10 @@ class MidtransTest extends TestCase
         $spp = $this->tagihan($this->santri('Ahmad', 'aktif'), 'spp', 300000);
 
         $this->sebagaiIbu()->post(route('portal.online.tagihan', $spp->id), ['nominal' => 100000])->assertSessionHas('error');
-        $this->assertSame(0, TransaksiMidtrans::count());
+        $this->assertSame(0, TransaksiGateway::count());
         $this->sebagaiIbu()->post(route('portal.online.tagihan', $spp->id), ['nominal' => 300000]);
-        $t = TransaksiMidtrans::sole();
-        $this->apiMenjawab($t, 'settlement');
+        $t = TransaksiGateway::sole();
+        $this->apiMenjawab($t, 'SUCCESS');
         $this->notifikasi($t)->assertOk();
         $this->assertSame('lunas', $spp->refresh()->status);
     }
@@ -442,14 +487,15 @@ class MidtransTest extends TestCase
     {
         $reg = $this->tagihan($this->santri('Calon', 'calon'), 'registrasi', 500000);
         $this->sebagaiIbu()->post(route('portal.online.tagihan', $reg->id), ['nominal' => 500000]);
-        $lama = TransaksiMidtrans::sole();
-        $this->apiMenjawab($lama, 'pending'); // VA sudah terbit, belum dibayar
+        $lama = TransaksiGateway::sole();
+        $this->apiMenjawab($lama, 'PENDING'); // VA sudah terbit, belum dibayar
 
         $this->sebagaiIbu()->post(route('portal.online.tagihan', $reg->id), ['nominal' => 500000]);
 
         $this->assertSame('batal', $lama->refresh()->status);
-        $this->assertSame(1, TransaksiMidtrans::where('status', 'menunggu')->count());
-        Http::assertSent(fn (PermintaanHttp $r) => str_ends_with($r->url(), '/v2/'.$lama->order_id.'/cancel'));
+        $this->assertSame(1, TransaksiGateway::where('status', 'menunggu')->count());
+        Http::assertSent(fn (PermintaanHttp $r) => str_ends_with($r->url(), '/checkout/v3/cancellations')
+            && $r['order']['invoice_number'] === $lama->order_id);
     }
 
     /** Sisa tagihan berkurang sebelum VA dibayar: kelebihannya dititipkan ke Dompet Wali, bukan hilang. */
@@ -457,9 +503,9 @@ class MidtransTest extends TestCase
     {
         $reg = $this->tagihan($this->santri('Calon', 'calon'), 'registrasi', 500000);
         $this->sebagaiIbu()->post(route('portal.online.tagihan', $reg->id), ['nominal' => 500000]);
-        $t = TransaksiMidtrans::sole();
+        $t = TransaksiGateway::sole();
         $reg->update(['sisa' => 200000, 'status' => 'sebagian']); // setoran lain keburu diverifikasi
-        $this->apiMenjawab($t, 'settlement');
+        $this->apiMenjawab($t, 'SUCCESS');
 
         $this->notifikasi($t)->assertOk();
 
@@ -468,5 +514,10 @@ class MidtransTest extends TestCase
         $this->assertSame('300000.00', (string) DompetWali::where('id_wali', $this->wali->id)->value('saldo'));
         $this->assertEqualsWithDelta(500000, $this->saldoAkun(self::REK), 0.001);
         $this->assertEqualsWithDelta(0, $this->saldoAkun(self::BIAYA), 0.001);
+    }
+
+    public function test_notifikasi_invoice_tak_dikenal_dijawab_ok(): void
+    {
+        $this->notifikasi('AW-TIDAK-ADA')->assertOk()->assertJson(['ok' => true, 'status' => null]);
     }
 }

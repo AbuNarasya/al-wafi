@@ -5,10 +5,10 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** Rincian satu VA Midtrans yang membayar beberapa tagihan sekaligus (jenis `bayar_kelompok`). */
-class TransaksiMidtransTagihan extends Model
+/** Rincian satu VA pembayaran online yang membayar beberapa tagihan sekaligus (jenis `bayar_kelompok`). */
+class TransaksiGatewayTagihan extends Model
 {
-    protected $table = 'transaksi_midtrans_tagihan';
+    protected $table = 'transaksi_gateway_tagihan';
 
     protected $guarded = ['id'];
 
@@ -19,7 +19,7 @@ class TransaksiMidtransTagihan extends Model
 
     public function transaksi(): BelongsTo
     {
-        return $this->belongsTo(TransaksiMidtrans::class, 'id_transaksi');
+        return $this->belongsTo(TransaksiGateway::class, 'id_transaksi');
     }
 
     public function tagihan(): BelongsTo
