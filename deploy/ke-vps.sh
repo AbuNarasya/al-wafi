@@ -39,6 +39,10 @@ composer install --no-dev --optimize-autoloader --no-interaction --quiet
 npm ci --no-audit --no-fund --loglevel=error >/dev/null
 npm run build --silent >/dev/null 2>&1
 php artisan migrate --force --no-interaction | grep -E "DONE|Nothing to migrate" || true
+# Asisten Bantuan membaca artikel dari DATABASE — samakan dengan docs/bantuan-* tiap kirim (aturan 16 Des 2026).
+# Gagal tak menghentikan rilis, hanya diberi peringatan.
+php artisan bantuan:sinkron --no-interaction >/dev/null 2>&1 && echo "Asisten Bantuan: artikel disamakan." \
+    || echo "PERINGATAN: sinkron artikel Asisten Bantuan gagal — periksa: php artisan bantuan:sinkron --uji"
 php artisan optimize --no-interaction >/dev/null
 php artisan up >/dev/null
 echo "Server: $SEBELUM -> $(git log -1 --format='%h %s' | cut -c1-90)"

@@ -287,6 +287,29 @@ class AsistenWaliTest extends TestCase
         $this->sebagaiWali()->get('/wali/akun')->assertOk()->assertSee('0 > 0 ? navigator.setAppBadge(0) : navigator.clearAppBadge()', false);
     }
 
+    /**
+     * Berkas panduan sungguhan masuk ke Asisten Bantuan lewat `bantuan:sinkron` (dijalankan skrip kirim/rilis).
+     * Sekaligus penjaga: berkas di docs/ tak boleh berisi artikel bertanda [PERLU DICEK] — sinkron akan gagal.
+     */
+    public function test_sinkron_artikel_dari_berkas_docs(): void
+    {
+        $awal = DB::table('artikel_bantuan')->count();
+        $this->artisan('bantuan:sinkron', ['--uji' => true])->assertSuccessful();
+        $this->assertSame($awal, DB::table('artikel_bantuan')->count(), 'uji-kering tak menyimpan');
+
+        $this->artisan('bantuan:sinkron')->assertSuccessful();
+        $this->assertDatabaseHas('artikel_bantuan', ['audiens' => 'staf', 'aktif' => true,
+            'judul' => 'Bagaimana mengubah biaya payment gateway (biaya Virtual Account DOKU)?']);
+        $this->assertTrue(DB::table('artikel_bantuan')->where('audiens', 'wali')->exists());
+        $this->assertNotEmpty(AsistenWali::cariArtikel('bagaimana cara ubah coa payment gateway', 4, 'staf')
+            ->where('judul', 'Bagaimana mengganti akun (COA) Rekening DOKU?'));
+
+        // Dijalankan ulang (rilis berikutnya) = diperbarui, tak berlipat.
+        $jumlah = DB::table('artikel_bantuan')->count();
+        $this->artisan('bantuan:sinkron')->assertSuccessful();
+        $this->assertSame($jumlah, DB::table('artikel_bantuan')->count());
+    }
+
     public function test_urai_berkas_artikel(): void
     {
         $md = "Pengantar singkat.\n\n## Bagaimana cara masuk portal?\nkata kunci: masuk, login, otp\n\n1. Buka portal.\n2. Masukkan email.\n\n---\n\n## Cara ganti PIN?\nIsi tanpa kata kunci. [PERLU DICEK: jalur menu]\n";
