@@ -25,6 +25,7 @@ class BankLoan extends Model
         'tenor_bulan', 'tanggal_mulai', 'tanggal_jatuh_tempo', 'kode_coa_hutang',
         'kode_coa_beban_bunga', 'kode_rekening', 'pokok_terbayar', 'status',
         'keterangan', 'void_reason', 'void_by', 'void_at', 'id_pengguna', 'saldo_awal',
+        'cicilan_per_bulan', 'hari_jatuh_tempo', 'kode_rekening_bayar', 'kode_unit_bayar', 'kode_bagian_bayar',
     ];
 
     protected function casts(): array
@@ -37,6 +38,8 @@ class BankLoan extends Model
             'tanggal_mulai' => 'date',
             'tanggal_jatuh_tempo' => 'date',
             'pokok_terbayar' => 'decimal:2',
+            'cicilan_per_bulan' => 'decimal:2',
+            'hari_jatuh_tempo' => 'integer',
             'void_at' => 'datetime',
         ];
     }
@@ -47,6 +50,11 @@ class BankLoan extends Model
         return Attribute::make(
             get: fn () => Money::sub($this->pokok_awal ?? 0, $this->pokok_terbayar ?? 0),
         );
+    }
+
+    public function jadwal(): HasMany
+    {
+        return $this->hasMany(JadwalCicilan::class, 'id_bank_loan', 'id')->orderBy('termin_ke');
     }
 
     public function cashOuts(): HasMany

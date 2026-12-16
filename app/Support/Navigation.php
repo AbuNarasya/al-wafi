@@ -102,15 +102,21 @@ final class Navigation
         ['url' => '/perintah-pembayaran', 'label' => 'Perintah Pembayaran', 'group' => 'KEUANGAN', 'sub' => 'Transaksi', 'modul' => 'perintah-pembayaran'],
         ['url' => '/cash-in', 'label' => 'Kas Masuk', 'group' => 'KEUANGAN', 'sub' => 'Transaksi', 'modul' => 'cash-in'],
         ['url' => '/cash-out', 'label' => 'Kas Keluar', 'group' => 'KEUANGAN', 'sub' => 'Transaksi', 'modul' => 'cash-out'],
-        ['url' => '/invoices', 'label' => 'Invoice Vendor', 'group' => 'KEUANGAN', 'sub' => 'Transaksi', 'modul' => 'invoices'],
         ['url' => '/operational-advance', 'label' => 'Uang Muka Operasional', 'group' => 'KEUANGAN', 'sub' => 'Transaksi', 'modul' => 'operational-advance'],
         ['url' => '/advance-settlement', 'label' => 'Penyelesaian Uang Muka', 'group' => 'KEUANGAN', 'sub' => 'Transaksi', 'modul' => 'advance-settlement'],
         ['url' => '/accrue', 'label' => 'Accrue & Prepaid', 'group' => 'KEUANGAN', 'sub' => 'Transaksi', 'modul' => 'accrue'],
         ['url' => '/book-transfer', 'label' => 'Pindah Buku', 'group' => 'KEUANGAN', 'sub' => 'Transaksi', 'modul' => 'book-transfer'],
-        ['url' => '/bank-loans', 'label' => 'Pembiayaan', 'group' => 'KEUANGAN', 'sub' => 'Transaksi', 'modul' => 'bank-loans'],
         ['url' => '/pinjaman-karyawan', 'label' => 'Pinjaman Karyawan', 'group' => 'KEUANGAN', 'sub' => 'Transaksi', 'modul' => 'pinjaman-karyawan'],
         ['url' => '/bank-reconciliation', 'label' => 'Rekonsiliasi Bank', 'group' => 'KEUANGAN', 'sub' => 'Transaksi', 'modul' => 'bank-reconciliation'],
         ['url' => '/journal', 'label' => 'Jurnal Umum', 'group' => 'KEUANGAN', 'sub' => 'Transaksi', 'modul' => 'journal'],
+
+        // Sub Kewajiban (16 Des 2026): register hutang berangsur + pengingat cicilannya, hutang vendor,
+        // dan dua laporan kontrolnya — DIPINDAH (bukan disalin) dari Transaksi & Kontrol.
+        ['url' => '/bank-loans', 'label' => 'Register Kewajiban', 'group' => 'KEUANGAN', 'sub' => 'Kewajiban', 'modul' => 'bank-loans'],
+        ['url' => '/cicilan-bulanan', 'label' => 'Pengingat Cicilan Bulanan', 'group' => 'KEUANGAN', 'sub' => 'Kewajiban', 'modul' => 'bank-loans', 'lonceng' => true],
+        ['url' => '/invoices', 'label' => 'Invoice Vendor', 'group' => 'KEUANGAN', 'sub' => 'Kewajiban', 'modul' => 'invoices'],
+        ['url' => '/kontrol/aging-ap', 'label' => 'Aging AP', 'group' => 'KEUANGAN', 'sub' => 'Kewajiban', 'modul' => 'outstanding'],
+        ['url' => '/kontrol/rekap-pembiayaan', 'label' => 'Rekap Kewajiban', 'group' => 'KEUANGAN', 'sub' => 'Kewajiban', 'modul' => 'outstanding'],
 
         ['url' => '/reports/neraca', 'label' => 'Laporan Posisi Keuangan', 'group' => 'KEUANGAN', 'sub' => 'Laporan', 'modul' => 'reports'],
         ['url' => '/reports/laba-rugi', 'label' => 'Penghasilan Komprehensif', 'group' => 'KEUANGAN', 'sub' => 'Laporan', 'modul' => 'reports'],
@@ -136,11 +142,9 @@ final class Navigation
         // per satu, dan layar sepenting ini tak boleh lahir tak terlihat.
         ['url' => '/kontrol/rekonsiliasi', 'label' => 'Rekonsiliasi Buku Pembantu', 'group' => 'KEUANGAN', 'sub' => 'Kontrol', 'modul' => 'outstanding'],
         ['url' => '/kontrol/ringkasan', 'label' => 'Ringkasan Outstanding', 'group' => 'KEUANGAN', 'sub' => 'Kontrol', 'modul' => 'outstanding'],
-        ['url' => '/kontrol/aging-ap', 'label' => 'Aging AP', 'group' => 'KEUANGAN', 'sub' => 'Kontrol', 'modul' => 'outstanding'],
         ['url' => '/kontrol/uang-muka-customer', 'label' => 'Uang Muka Customer', 'group' => 'KEUANGAN', 'sub' => 'Kontrol', 'modul' => 'outstanding'],
-        ['url' => '/kontrol/uang-muka-operasional', 'label' => 'Uang Muka Operasional', 'group' => 'KEUANGAN', 'sub' => 'Kontrol', 'modul' => 'outstanding'],
-        ['url' => '/kontrol/accrue-prepaid', 'label' => 'Accrue & Prepaid', 'group' => 'KEUANGAN', 'sub' => 'Kontrol', 'modul' => 'outstanding'],
-        ['url' => '/kontrol/rekap-pembiayaan', 'label' => 'Rekap Pembiayaan', 'group' => 'KEUANGAN', 'sub' => 'Kontrol', 'modul' => 'outstanding'],
+        ['url' => '/kontrol/uang-muka-operasional', 'label' => 'Outstanding Uang Muka Operasional', 'group' => 'KEUANGAN', 'sub' => 'Kontrol', 'modul' => 'outstanding'],
+        ['url' => '/kontrol/accrue-prepaid', 'label' => 'Outstanding Accrue & Prepaid', 'group' => 'KEUANGAN', 'sub' => 'Kontrol', 'modul' => 'outstanding'],
         ['url' => '/coa', 'label' => 'Chart of Account', 'group' => 'KEUANGAN', 'sub' => 'Kontrol', 'modul' => 'coa-detail'],
         ['url' => '/business-units', 'label' => 'Unit Bisnis', 'group' => 'KEUANGAN', 'sub' => 'Kontrol', 'modul' => 'business-units'],
         ['url' => '/unit-default', 'label' => 'Default Unit Bisnis', 'group' => 'KEUANGAN', 'sub' => 'Kontrol', 'modul' => 'unit-default'],
@@ -343,7 +347,7 @@ final class Navigation
     public const SUB_ORDER = [
         'SETTING AWAL' => ['Setting Umum', 'Setting Biaya'],
         'PENGAJUAN PEMBAYARAN' => ['Buat Pengajuan', 'Pengajuan'],
-        'KEUANGAN' => ['Vendor & Customer', 'Aset & Persediaan', 'Transaksi', 'Laporan', 'Kontrol'],
+        'KEUANGAN' => ['Vendor & Customer', 'Aset & Persediaan', 'Transaksi', 'Kewajiban', 'Laporan', 'Kontrol'],
         'WAFI MART' => ['Setting Awal', 'Persediaan', 'Transaksi', 'Laporan'],
         // DATA SISWA/SANTRI sengaja TANPA sub: tujuh menunya satu deret menurut
         // perjalanan santri, dan memecahnya jadi sub cuma menambah satu ketukan
@@ -573,6 +577,8 @@ final class Navigation
 
         return array_map(fn ($n) => [
             'url' => $n['url'], 'label' => $n['label'], 'href' => self::href($n),
+            // Ikon lonceng di samping angka tugas (Pengingat Cicilan Bulanan).
+            'lonceng' => ! empty($n['lonceng']),
             // Disorot hanya di grup yang terbuka — URL yang sama di dua grup tak menyala dua kali.
             'aktif' => $aktif !== null && $n['url'] === $aktif['url'] && $n['group'] === $aktif['group'],
         ], $items);

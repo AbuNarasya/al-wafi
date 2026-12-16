@@ -147,6 +147,11 @@ final class TugasSaya
                 'tanggal rekonsiliasi kartu perlu diputus', $W],
             ...self::pencairanTerlambat(),
 
+            // Cicilan kewajiban (pembiayaan bank, kendaraan, …) yang belum lunas bulan ini — lonceng
+            // Pengingat Cicilan Bulanan (16 Des 2026). Bukan keputusan → tak dipintas di Persetujuan Saya.
+            ['/cicilan-bulanan', Akses::boleh('bank-loans', 'lihat')
+                ? (new \App\Services\Modules\CicilanService)->jumlahOutstanding() : 0, 'cicilan bulanan belum lunas', null],
+
             ...self::jatuhTempo(),
         ];
     }

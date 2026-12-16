@@ -1191,6 +1191,17 @@ Route::middleware('auth')->group(function () {
         Route::post('/', [$l, 'store'])->name('store')->middleware('hakakses:bank-loans,buat');
         Route::get('/{bank_loan}', [$l, 'show'])->name('show')->middleware('hakakses:bank-loans,lihat');
         Route::delete('/{bank_loan}', [$l, 'void'])->name('void')->middleware('hakakses:bank-loans,hapus');
+        // Jadwal cicilan (termin, nominal bulanan, tanggal jatuh tempo) diatur di Register Kewajiban.
+        Route::get('/{bank_loan}/jadwal', [$l, 'jadwal'])->name('jadwal')->middleware('hakakses:bank-loans,ubah');
+        Route::post('/{bank_loan}/jadwal', [$l, 'simpanJadwal'])->name('jadwal.simpan')->middleware('hakakses:bank-loans,ubah');
+    });
+
+    // Pengingat Cicilan Bulanan — menagih & membayar cicilan berjadwal (16 Des 2026). Hak ikut
+    // Register Kewajiban (bank-loans): lihat = membuka, buat = membayar (membuat Kas Keluar).
+    Route::prefix('cicilan-bulanan')->name('cicilan_bulanan.')->group(function () {
+        $c = \App\Http\Controllers\CicilanBulananController::class;
+        Route::get('/', [$c, 'index'])->name('index')->middleware('hakakses:bank-loans,lihat');
+        Route::post('/{bank_loan}/bayar', [$c, 'bayar'])->name('bayar')->middleware('hakakses:bank-loans,buat');
     });
 
     // Pindah Buku (Debit rekening tujuan; Kredit rekening asal).
