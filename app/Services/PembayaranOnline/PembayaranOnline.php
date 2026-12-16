@@ -86,6 +86,20 @@ class PembayaranOnline
         return (string) (CompanySettings::whereKey(1)->value('kode_coa_doku') ?: config('services.doku.kode_rekening'));
     }
 
+    /**
+     * Nama bank VA yang ditawarkan (ikut `DOKU_METODE_VA`, urutan sama) — untuk keterangan di portal, supaya
+     * wali tak dijanjikan bank yang belum aktif di akun DOKU.
+     *
+     * @return list<string>
+     */
+    public static function namaBank(): array
+    {
+        return array_values(array_unique(array_filter(array_map(
+            fn ($kanal) => TransaksiGateway::LABEL_BANK[self::BANK[$kanal] ?? ''] ?? null,
+            (array) config('services.doku.metode_va'),
+        ))));
+    }
+
     /** Titipan biaya admin VA: pilihan di Pengaturan Perusahaan; kosong = `.env` / bawaan. */
     public static function akunBiaya(): string
     {

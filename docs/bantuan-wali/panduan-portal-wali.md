@@ -231,7 +231,7 @@ Bila cara ini tersedia:
 3. Ketuk **Pilih bank & bayar**. Anda dibawa ke halaman pembayaran DOKU; pilih bank Anda, lalu catat atau salin nomor Virtual Account yang muncul.
 4. Bayar dari m-banking, internet banking, atau ATM sebelum batas waktu yang tertera ("Bayar sebelum ... WIB").
 
-Pembayaran dicatat otomatis begitu diterima, tanpa kirim bukti. Setelah membayar, ketuk tombol kembali ke merchant di halaman DOKU (atau buka lagi portal). Anda bisa menunggu di halaman itu atau ketuk **Saya sudah bayar — cek status**. Bila muncul "Pembayaran sedang diproses", halaman boleh ditutup; tagihan akan diperbarui otomatis.
+Pembayaran dicatat otomatis begitu diterima, tanpa kirim bukti. Setelah membayar, ketuk tombol kembali ke merchant di halaman DOKU (atau buka lagi portal). Anda bisa menunggu di halaman itu atau ketuk **Saya sudah bayar — cek status**. Bila muncul "Pembayaran sedang diproses", halaman boleh ditutup; tagihan akan diperbarui otomatis. Bank yang bisa dipilih adalah yang tampil di halaman DOKU; bila bank Anda tidak ada, pilih bank lain yang bisa Anda bayar, atau gunakan Transfer + bukti.
 
 ## Saya ingin membatalkan Virtual Account atau mengganti cara bayar, bagaimana?
 kata kunci: batal VA, ganti metode, batalkan pesanan, salah pilih bank, VA kedaluwarsa, ganti cara bayar, tidak jadi bayar VA
@@ -284,7 +284,7 @@ kata kunci: isi saldo, top up, topup, isi dompet, tambah saldo, deposit, setor s
 
 1. Buka **Menu Lengkap › Keuangan › Isi saldo** (atau tombol **Isi saldo** di halaman Dompet).
 2. Pilih cara yang tersedia:
-   - **Bayar online (VA)**: isi nominal, lanjutkan, lalu bayar nomor Virtual Account-nya. Saldo bertambah otomatis begitu pembayaran diterima.
+   - **Bayar online (VA)**: isi nominal, ketuk **Lanjutkan**, periksa biaya layanan lalu **Lanjut ke pembayaran**, ketuk **Pilih bank & bayar**, pilih bank di halaman DOKU, lalu bayar nomor Virtual Account-nya. Saldo bertambah otomatis begitu pembayaran diterima.
    - **Transfer + bukti**: transfer ke rekening pesantren yang tertera, lalu kirim bukti transfer.
 3. Ikuti langkah di layar.
 
@@ -363,7 +363,7 @@ kata kunci: kartu belanja, kartu santri, wafi mart, batas belanja, limit jajan, 
    - **Pasang PIN** / **Ganti PIN**: buat PIN belanja 6 angka untuk anak, lalu beri tahu anak Anda.
    - **Blokir kartu**: kartu langsung tidak bisa dipakai belanja.
 
-Belanja sampai batas harian cukup dengan menempelkan kartu; di atas batas, anak harus mengetik PIN belanjanya. Bila PIN anak belum dipasang, belanja di atas batas akan ditolak. Membuka blokir atau membuat kartu baru hanya bisa di kantor pesantren.
+Belanja sampai batas harian cukup dengan menempelkan kartu; di atas batas, anak harus mengetik PIN belanjanya. Bila PIN anak belum dipasang, belanja di atas batas akan ditolak. Membuka blokir atau membuat kartu baru hanya bisa di kantor pesantren. Bila kartu anak sedang ditangguhkan pesantren, bagian ini menampilkan "Kartu sedang ditangguhkan sampai ...", alasannya, dan pemakaian yang ditolak; kartu aktif kembali otomatis setelah waktunya habis.
 
 ## Bagaimana mengatur belanja anak di kantin?
 kata kunci: kantin, belanja kantin, batas kantin, jajan kantin, matikan kantin, kantin mitra, limit kantin
@@ -518,7 +518,7 @@ kata kunci: laundry, cucian, kuota laundry, sisa kuota, berat cucian, kg, laundr
 
 Buka **Menu Lengkap › Lainnya › Laundry**. Bila punya lebih dari satu anak aktif, pilih anaknya. Di sana tampil:
 - **Kuota** bulan ini dan sisanya (dalam kg). Kuota berlaku per bulan dan tidak terbawa ke bulan berikutnya.
-- **Sedang di laundry**: cucian yang sedang diproses, beratnya, jumlah potong, dan daftar pakaian. Status "Siap diambil" berarti cucian sudah selesai.
+- **Sedang di laundry**: cucian yang sedang diproses, beratnya, jumlah potong, dan daftar pakaian. Tahapannya: Cucian diterima → Sudah diperiksa → Sedang dicuci → Selesai dicuci → Siap diambil → Sudah diambil. "Selesai dicuci" berarti cucian sudah bersih tetapi belum sampai di meja penyerahan; anak baru bisa mengambilnya setelah berstatus **Siap diambil**, dan saat itulah Anda menerima kabar.
 - **Tagihan kelebihan kuota**, bila ada.
 - **Riwayat** cucian, termasuk catatan petugas bila ada pakaian yang kurang.
 
@@ -560,3 +560,19 @@ Menu **Akun** (di bawah layar atau lingkaran inisial di pojok kanan atas) berisi
 - **Notifikasi** di HP dan pilihan jenis kabar.
 - **Perangkat saya** untuk melihat dan mencabut perangkat yang masih masuk.
 - **Daftarkan anak lain** dan tombol **Keluar**.
+
+## Apa saja keterangan kunjungan klinik yang bisa saya lihat?
+kata kunci: keterangan klinik, dicatat oleh, lama di klinik, istirahat di klinik, tindak lanjut klinik, petugas klinik, dirawat, riwayat klinik
+
+Di **Menu Lengkap › Lainnya › Riwayat klinik**, tiap kunjungan menampilkan:
+- waktu datang, keluhan, tanda vital (suhu, tensi, nadi, berat), pemeriksaan, tindakan, dan obat;
+- **Tindak lanjut**, misalnya kembali ke kelas, istirahat di asrama, dirawat, dirujuk, atau dijemput wali;
+- waktu selesai dan catatan selesai;
+- **Dicatat oleh**: nama petugas klinik.
+
+Bila anak dirawat di klinik, muncul "Masih istirahat di klinik — sudah ..." selama ia belum pulang ke asrama, dan **Lama di klinik** setelah selesai. Keterangan yang kosong tidak ditampilkan.
+
+## Apa arti "Fitur ini belum bisa digunakan — aplikasi masih versi demo"?
+kata kunci: versi demo, belum bisa digunakan, fitur dikunci, tidak bisa bayar, tombol ditolak, masa uji coba
+
+Selama masa uji coba, semua menu portal bisa dibuka untuk dilihat, tetapi sebagian tindakan belum bisa dijalankan. Yang sudah bisa: memperbarui data keluarga dan santri, mengunggah berkas santri, mengatur akun (kata sandi, PIN, notifikasi, bahasa, menu), mendaftarkan santri baru, dan membayar tagihan pendaftaran calon santri. Tindakan lain akan menampilkan pesan ini. Pesantren akan memberi tahu bila semua fitur sudah dibuka.

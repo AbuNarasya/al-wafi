@@ -77,11 +77,11 @@ Setiap diskon manual WAJIB disetujui pengawas. Saat Anda menekan BAYAR, muncul k
 ## Bagaimana cara membayar dengan kartu santri (RFID)?
 kata kunci: kartu santri, rfid, bayar kartu, tap kartu, tempel kartu, uang saku, dompet santri, F8, kartu belanja, e-money santri
 
-1. Setelah keranjang terisi, tekan "BAYAR KARTU SANTRI" atau F8.
+1. Setelah keranjang terisi, tekan "BAYAR KARTU (F8)" atau F8.
 2. Minta santri menempelkan kartunya ke pembaca. Nama dan NIS santri akan tampil.
 3. Kalau belanja melewati batas harian, santri mengetik PIN belanjanya sendiri.
 4. Selesaikan pembayaran. Struk mencetak nama santri dan sisa uang saku.
-Kasir tidak bisa melihat saldo santri. Kalau saldo kurang, pembayaran akan ditolak. Kartu dibayar persis sebesar total, jadi tidak ada kembalian. Penjualan kartu tidak masuk ke laci, sehingga tidak ikut dihitung saat tutup shift. Kartu didaftarkan, diblokir, dan diberi batas oleh ERP Al Wafi, bukan dari Wafi Mart.
+Saldo santri tidak tampil saat bayar kartu; untuk melihatnya pakai tombol Cek Saldo Kartu (tanpa PIN). Kalau saldo kurang, pembayaran akan ditolak. Kartu dibayar persis sebesar total, jadi tidak ada kembalian. Penjualan kartu tidak masuk ke laci, sehingga tidak ikut dihitung saat tutup shift. Kartu didaftarkan, diblokir, dan diberi batas oleh ERP Al Wafi, bukan dari Wafi Mart.
 
 ## Apa arti pesan galat saat bayar dengan kartu santri?
 kata kunci: kartu ditolak, kartu tidak dikenal, saldo tidak cukup, pin belanja salah, batas harian, kartu diblokir, kartu error, uang saku kurang
@@ -115,7 +115,7 @@ kata kunci: cetak ulang struk, print struk, riwayat struk, struk hilang, daftar 
 
 1. Struk terakhir: tekan "Cetak ulang struk" di kotak hijau setelah transaksi.
 2. Struk lain di shift ini: tekan Riwayat Struk di bagian atas layar kasir, lalu tekan "Cetak ulang" di baris yang dicari.
-Riwayat Struk hanya memuat struk shift Anda yang sedang terbuka. Struk dicetak untuk printer kecil (kertas termal 58 mm). Struk kartu mencetak nama santri dan sisa uang saku. Struk yang dibatalkan bertanda DIBATALKAN. Pengawas bisa melihat struk semua shift di WAFI MART › Shift Kasir & Setoran.
+Riwayat Struk hanya memuat struk shift Anda yang sedang terbuka. Struk dicetak untuk printer kecil (kertas termal 58 mm). Struk kartu mencetak nama santri dan sisa uang saku. Struk yang dibatalkan bertanda DIBATALKAN. Pengawas bisa melihat struk semua shift di WAFI MART › Shift Kasir & Setoran. Di rincian shift, pengawas bisa menekan "Cetak ulang" pada struk penjualan, struk retur, dan struk top-up kartu; hasilnya bertanda ** CETAK ULANG ** beserta jam cetaknya. Halaman itu juga memuat "Rekap per pelanggan shift ini".
 
 ## Saya salah input transaksi, bagaimana membatalkan struk?
 kata kunci: batal struk, salah scan, salah transaksi, hapus transaksi, void struk, cancel struk, membatalkan penjualan, struk salah
@@ -123,7 +123,7 @@ kata kunci: batal struk, salah scan, salah transaksi, hapus transaksi, void stru
 Kasir tidak bisa membatalkan struknya sendiri. Minta pengawas yang melakukannya:
 1. Pengawas membuka WAFI MART › Shift Kasir & Setoran, lalu memilih nomor shift Anda.
 2. Di daftar Struk, pengawas menekan "Batalkan" pada struk itu, menulis alasan (mis. salah scan), lalu menekan "Batalkan struk".
-Stok barang kembali ke toko. Kalau struk dibayar kartu, uangnya kembali ke uang saku santri, bukan dari laci. Pembatalan hanya bisa selama shift masih terbuka. Struk yang sudah pernah diretur tidak bisa dibatalkan utuh, gunakan retur. Pembatalan harus oleh orang lain, bukan kasir struk itu. Butuh hak Shift Kasir & Setoran (Ubah).
+Stok barang kembali ke toko. Kalau struk dibayar kartu, uangnya kembali ke uang saku santri, bukan dari laci. Pembatalan hanya bisa selama shift masih terbuka. Struk yang sudah pernah diretur tidak bisa dibatalkan utuh, gunakan retur. Pembatalan harus oleh orang lain, bukan kasir struk itu. Struk QRIS tidak bisa dibatalkan karena uangnya sudah masuk rekening; pakai Retur. Butuh hak Shift Kasir & Setoran (Ubah).
 
 ## Bagaimana cara melayani retur penjualan?
 kata kunci: retur, pengembalian barang, tukar barang, barang dikembalikan, refund, uang kembali, retur struk, barang rusak dikembalikan, return
@@ -134,7 +134,7 @@ kata kunci: retur, pengembalian barang, tukar barang, barang dikembalikan, refun
 4. Isi Jumlah retur tiap barang dan pilih Kondisi: "Layak jual — kembali ke rak" atau "Rusak — dibuang".
 5. Tulis alasan retur, pilih pengawas, dan minta pengawas mengetik PIN.
 6. Tekan Simpan Retur. Struk retur tercetak.
-Uang kembali dihitung dari harga yang DIBAYAR di struk itu (sudah termasuk promo dan diskon), bukan harga hari ini. Kalau struk asal dibayar kartu santri, uangnya kembali ke uang saku santri. Barang layak kembali ke stok, barang rusak tidak.
+Uang kembali dihitung dari harga yang DIBAYAR di struk itu (sudah termasuk promo dan diskon), bukan harga hari ini. Kalau struk asal dibayar kartu santri, uangnya kembali ke uang saku santri. Barang layak kembali ke stok, barang rusak tidak. Struk QRIS diretur dengan uang tunai dari laci. Struk kartu saldo karyawan uangnya kembali ke saldo kartu. Struk tempo mengurangi piutang pelanggan dan hanya bisa diretur sebelum masuk tagihan bulanan.
 
 ## Kenapa retur ditolak?
 kata kunci: retur ditolak, tidak bisa retur, lewat batas retur, struk tidak ditemukan, retur melebihi, retur gagal, beda toko
@@ -162,7 +162,8 @@ kata kunci: laporan tutup shift, selisih kas, kurang kas, lebih kas, uang kurang
 
 Laporan tutup shift tampil otomatis setelah Anda menutup shift dan bisa dicetak. Isinya:
 - Modal awal, Penjualan tunai, Penjualan kartu (tidak masuk laci), dan Uang retur dikembalikan.
-- Seharusnya di laci = modal awal + penjualan tunai − uang retur tunai.
+- Penjualan QRIS, tempo, dan kartu saldo tampil terpisah dan tidak masuk laci. Top-up kartu saldo (tunai) masuk laci.
+- Seharusnya di laci = modal awal + penjualan tunai + top-up kartu − uang retur tunai.
 - Uang dihitung = hasil hitungan Anda.
 - Selisih: "Pas" bila sama, "Kurang Rp …" bila uang kurang, "Lebih Rp …" bila uang lebih.
 - Disetor ke keuangan = uang dihitung − modal awal. Modal tetap di laci untuk shift berikutnya.
@@ -192,7 +193,7 @@ kata kunci: rekap shift, rekap harian, omzet harian, laba kotor, daftar shift, p
 WAFI MART › Shift Kasir & Setoran adalah layar pengawas kasir. Saring dengan tanggal Dari–Sampai, toko, dan status, lalu tekan Tampilkan.
 - Rekap harian per toko: jumlah shift, struk, Omzet, Laba Kotor, Selisih Kas, dan status setoran ("… belum diterima" atau "Lengkap"). Omzet sudah dikurangi retur.
 - Daftar shift: nomor shift, toko, kasir, waktu buka, penjualan, selisih, dan status (Buka, Ditutup — menunggu serah terima, Sudah diserahkan).
-Klik nomor shift untuk melihat rincian struk dan retur, membatalkan struk, menutup shift yang terlupa, atau menerima setoran. Melihat butuh hak Shift Kasir & Setoran (Lihat). Tindakan butuh hak yang sama (Ubah).
+Klik nomor shift untuk melihat rincian struk dan retur, membatalkan struk, menutup shift yang terlupa, atau menerima setoran. Tombol "Rekap per pelanggan" membuka rekap belanja per pelanggan untuk rentang tanggal yang dipilih. Melihat butuh hak Shift Kasir & Setoran (Lihat). Tindakan butuh hak yang sama (Ubah).
 
 ## Bagaimana cara memasang PIN pengawas kasir?
 kata kunci: pin pengawas, pasang pin, ganti pin, pin supervisor, pin approval, lupa pin pengawas, pin terkunci, profil
@@ -539,6 +540,8 @@ Pengaturan yang memengaruhi pekerjaan toko:
 - Akun "Barang Diterima Belum Ditagih" (wajib sebelum penerimaan barang pertama): SETTING AWAL › Pengaturan Perusahaan.
 - Akun "Hutang ke Mitra Kantin": di bagian bawah layar WAFI MART › Mitra Kantin.
 - Akun "Piutang ke Al Wafi" untuk belanja kartu santri: SETTING AWAL › Setting Umum › Pengaturan Perusahaan, isian "Akun Piutang ke Al Wafi". Bila muncul pesan bahwa akun ini belum ditetapkan, isi di sana (butuh hak Pengaturan Perusahaan).
+- Akun cara bayar kasir: SETTING AWAL › Setting Umum › Pengaturan Perusahaan, isian Akun Penampung QRIS, Akun Piutang Tempo (bila pelanggan tak punya akun piutang sendiri), dan Akun Titipan Saldo Pelanggan (kartu saldo karyawan). Bila dikosongkan, tombol QRIS atau Top-up Kartu tidak tampil di kasir, dan belanja tempo ditolak bila pelanggan juga tak punya akun piutang.
+- Pelanggan tempo dan kartu saldo karyawan: KEUANGAN › Vendor & Customer › Customer.
 - PIN pengawas: Profil & Kata Sandi masing-masing pengawas.
 - Hak akses: SETTING AWAL › Hak Akses Modul (khusus admin).
 Batas belanja harian santri, PIN belanja, blokir kartu, dan izin belanja kantin diatur di ERP Al Wafi atau oleh wali, bukan di Wafi Mart.
@@ -556,3 +559,117 @@ Mintalah admin membuka hak berikut di matriks hak akses sesuai tugas Anda:
 - Kartu santri: Rekonsiliasi Belanja Kartu Santri (Wafi Mart ↔ Al Wafi), Penerimaan Pencairan dari Al Wafi.
 - Laporan: Laporan Toko (terlaris, margin, perlu dibeli, tidak laku).
 - Impor: Impor Data Awal (pindahan sistem).
+- Titipan: Konsinyasi (barang titipan & setoran ke penitip).
+- Tempo: Tagihan Tempo Pelanggan (belanja kasir ditagih bulanan), dan Customer untuk mengatur pelanggan tempo serta kartu saldo karyawan.
+
+## Bagaimana cara mendaftarkan barang titipan (konsinyasi)?
+kata kunci: konsinyasi, barang titipan, titip jual, penitip, harga titip, consignment, barang milik penitip, daftar titipan
+
+Barang titipan adalah barang milik penitip yang dijual toko; hutang ke penitip baru timbul saat barangnya laku.
+1. Pastikan penitip terdaftar di **KEUANGAN › Vendor & Customer › Vendor**. Bila perlu atur **Jadwal setoran konsinyasi** (**Mingguan** atau **Bulanan**); **— tanpa jadwal (manual) —** berarti setoran disusun sendiri.
+2. Buka **WAFI MART › Persediaan › Data Barang & Stok**, tambah atau ubah barangnya.
+3. Centang **Barang titipan (konsinyasi)**, isi **Penitip (vendor)** dan **Harga titip per satuan dasar (dibayar ke penitip)**. Akun Persediaan barang itu otomatis diganti Hutang Konsinyasi.
+4. Simpan. Barang muncul di **WAFI MART › Persediaan › Konsinyasi (Titipan)**, tab **Barang & penitip**.
+Status titipan, penitip, dan harga titip tidak bisa diubah selama barangnya masih berstok. Barang titipan tidak masuk Purchase Order atau Penerimaan Barang; stoknya masuk lewat **+ Terima titipan**. Butuh hak Persediaan (Ubah) dan Vendor.
+
+## Bagaimana mencatat barang titipan yang datang atau dikembalikan ke penitip?
+kata kunci: terima titipan, penerimaan titipan, kembalikan titipan, retur ke penitip, titipan tidak laku, stok titipan masuk, dokumen titipan
+
+1. Buka **WAFI MART › Persediaan › Konsinyasi (Titipan)**.
+2. Tekan **+ Terima titipan** untuk barang yang datang, atau **Kembalikan ke penitip** untuk barang tidak laku yang dibawa pulang.
+3. Pilih **Penitip**, **Lokasi**, dan **Tanggal**.
+4. Di tiap baris pilih **Barang titipan** dan isi **Jumlah (satuan dasar)**; **+ Tambah baris** untuk barang berikutnya.
+5. Tekan **Simpan**.
+Stok bertambah atau berkurang tanpa jurnal, karena barangnya masih milik penitip. Pilihan barang hanya memuat titipan milik penitip yang dipilih. Dokumennya tersimpan di tab **Terima / kembali titipan**. Butuh hak Konsinyasi (barang titipan & setoran ke penitip) (Buat; Hapus untuk membatalkan dokumen).
+
+## Bagaimana membayar hasil penjualan barang titipan ke penitip (setoran konsinyasi)?
+kata kunci: setoran konsinyasi, bayar penitip, settlement titipan, hutang konsinyasi, susun setoran, terbitkan invoice titipan, pembayaran penitip
+
+1. Buka **WAFI MART › Persediaan › Konsinyasi (Titipan)**, tab **Barang & penitip**. Kolom **Belum disetor** menunjukkan nilai yang menjadi hak tiap penitip.
+2. Pilih tanggal batas, lalu tekan **Susun setoran**. Penitip berjadwal otomatis mendapat draf setoran pada harinya.
+3. Buka drafnya dan periksa rinciannya: jumlah bersih = terjual + hilang/rusak (opname) − retur pembeli. Hanya penjualan dari shift yang sudah ditutup yang dihitung.
+4. Di kotak **Terbitkan jadi invoice**, isi **Tanggal invoice** dan **Akun hutang usaha**, lalu tekan **Terbitkan**.
+5. Bayar invoice itu lewat **KEUANGAN › Transaksi › Kas Keluar**, jenis **Pembayaran Invoice**.
+Satu penitip hanya boleh punya satu draf; terbitkan atau batalkan dulu draf yang ada. Butuh hak Konsinyasi (barang titipan & setoran ke penitip): menyusun (Buat), menerbitkan (Ubah), membatalkan draf (Hapus).
+
+## Kenapa daftar penitip di form Terima titipan kosong?
+kata kunci: konsinyasi kosong, penitip tidak muncul, belum ada barang titipan, form titipan kosong, barang titipan tidak ada di pilihan
+
+Kotak "Belum ada barang titipan." berarti belum ada barang aktif yang bertanda titipan; daftar penitip dan barang diambil dari data barang.
+1. Buka **WAFI MART › Persediaan › Data Barang & Stok**.
+2. Ubah atau tambah barangnya, centang **Barang titipan (konsinyasi)**, lalu isi **Penitip (vendor)** dan harga titipnya.
+3. Kembali ke **Konsinyasi (Titipan)** dan tekan **+ Terima titipan**.
+Bila penitip tampil tetapi barangnya tidak muncul, cek apakah barang itu tercatat atas nama penitip lain. Bila muncul pesan "Akun Hutang Konsinyasi belum diatur", hubungi admin aplikasi.
+
+## Bagaimana menerima pembayaran QRIS di kasir?
+kata kunci: qris, bayar qris, scan qr, pembayaran qr, nomor referensi qris, aplikasi merchant, e-wallet, non tunai
+
+1. Setelah keranjang terisi, tekan **QRIS** (di bawah tombol bayar, atau di jendela Bayar).
+2. Pembeli memindai QRIS toko dan membayar sebesar total.
+3. Cocokkan notifikasi uang masuk di aplikasi merchant toko, bukan di layar HP pembeli.
+4. Ketik **Nomor referensi QRIS** dari notifikasi itu, lalu tekan **Simpan**.
+Satu nomor referensi hanya untuk satu struk; nomor yang dipakai lagi ditolak dengan pesan "sudah dipakai struk …". Uang QRIS tidak masuk laci. Struk QRIS tidak bisa dibatalkan; bila salah, layani lewat Retur (uang dikembalikan tunai dari laci). Tombol QRIS hanya tampil bila **Akun Penampung QRIS** sudah diisi di Pengaturan Perusahaan.
+
+## Bagaimana melayani belanja tempo (ambil barang dulu, ditagih bulanan)?
+kata kunci: tempo, belanja tempo, ngebon, utang belanja, kredit pelanggan, ambil barang dulu, unit al wafi ambil barang, ditagih bulanan
+
+1. Daftarkan pelanggannya di **KEUANGAN › Vendor & Customer › Customer**: centang **Boleh belanja tempo (ditagih bulanan)** dan isi **Batas piutang tempo** bila perlu (kosong = tanpa batas).
+2. Di kasir, setelah keranjang terisi, tekan **TEMPO**.
+3. Pilih pelanggan, lalu ketik **Nama orang yang mengambil barang**.
+4. Tekan **Simpan**. Struk tercetak dengan kolom tanda tangan penerima barang.
+Bila piutang berjalan ditambah belanja ini melewati batas, muncul pesan "Melewati batas piutang …". Tombol TEMPO hanya tampil bila ada pelanggan aktif yang boleh tempo. Retur struk tempo hanya bisa sebelum struk itu masuk tagihan bulanan. Mengatur pelanggan butuh hak Customer (Ubah).
+
+## Bagaimana menerbitkan tagihan tempo bulanan dan mencatat pembayarannya?
+kata kunci: tagihan tempo, tagih pelanggan, tagihan bulanan, piutang tempo, pelunasan tempo, cicil tagihan, bayar tagihan tempo, cetak tagihan
+
+1. Buka **WAFI MART › Transaksi › Tagihan Tempo Pelanggan**.
+2. Di kotak **Terbitkan tagihan bulanan**, pilih **Bulan (struk s.d. akhir bulan ini)**, isi **Jatuh tempo (opsional)**, lalu tekan **Terbitkan**. Terbit satu tagihan per pelanggan; retur dikurangkan otomatis.
+3. Buka nomor tagihan, tekan **Cetak tagihan** untuk dikirim ke pelanggan.
+4. Saat pelanggan membayar, isi kotak **Catat pembayaran (boleh dicicil)**: **Tanggal**, **Nominal**, **Masuk ke kas/bank**, **Keterangan**, lalu **Simpan**. Jurnal langsung terbit.
+Struk dari shift yang masih buka belum bisa ditagih. Pembayaran tidak boleh melebihi sisa. Tagihan yang belum ada pembayarannya bisa **Batalkan**, lalu struknya ditagih ulang. Kotak **Piutang berjalan per pelanggan** menunjukkan piutang dan batasnya. Butuh hak Tagihan Tempo Pelanggan (belanja kasir ditagih bulanan): menerbitkan (Buat), mencatat bayar (Ubah), membatalkan (Hapus).
+
+## Bagaimana mendaftarkan kartu saldo untuk karyawan?
+kata kunci: kartu karyawan, kartu saldo, daftar kartu karyawan, saldo pelanggan, kartu belanja karyawan, rfid karyawan, pin kartu karyawan, blokir kartu karyawan
+
+1. Buka **KEUANGAN › Vendor & Customer › Customer**, tambah atau ubah data karyawannya.
+2. Di bagian **Kartu saldo (mis. karyawan)**, klik kotak **Nomor kartu** dan tempelkan kartu ke pembaca.
+3. Bila perlu isi **Batas belanja harian** (kosong = tanpa batas) dan **PIN baru 6 digit**; PIN diminta saat belanja melewati batas harian.
+4. Tekan **Simpan** atau **Perbarui**.
+Kartu santri tidak boleh didaftarkan di sini. Kartu hilang: centang **Blokir kartu (hilang)**. Saldo diisi lewat top-up tunai di kasir, bukan dari layar ini. Kartu saldo hanya berfungsi bila **Akun Titipan Saldo Pelanggan** sudah diisi di Pengaturan Perusahaan. Butuh hak Customer (Ubah).
+
+## Bagaimana mengisi (top-up) saldo kartu karyawan dan membayar dengan kartu itu?
+kata kunci: top-up kartu, isi saldo kartu, topup karyawan, bayar kartu karyawan, saldo kartu, deposit kartu, kartu saldo tidak cukup
+
+Top-up tunai:
+1. Di layar kasir tekan **Top-up Kartu (tunai)**, lalu tempelkan kartu. Nama dan saldo sekarang tampil.
+2. Ketik nominal atau pilih tombol nominal cepat, lalu tekan **Simpan top-up …**. Struk top-up tercetak.
+Uang top-up masuk laci dan ikut "Seharusnya di laci", tetapi bukan omzet.
+
+Bayar belanja: tekan **BAYAR KARTU (F8)** atau **TAP KARTU — santri / karyawan**, lalu tempelkan kartu. Bila "Saldo tidak cukup", top-up dulu atau bayar cara lain. Bila melewati batas harian, pemilik kartu mengetik PIN-nya. Kartu yang diblokir atau pemiliknya nonaktif ditolak. Struk yang dibatalkan atau diretur mengembalikan uangnya ke saldo kartu. Butuh hak Kasir Toko / POS (buka shift & berjualan) (Buat).
+
+## Bagaimana mengecek saldo kartu santri atau karyawan di kasir?
+kata kunci: cek saldo, lihat saldo kartu, sisa saldo, saldo santri, saldo karyawan, sisa batas harian, cek kartu
+
+1. Di layar kasir (shift harus terbuka) tekan **Cek Saldo Kartu**.
+2. Tempelkan kartu ke pembaca, lalu tekan **Baca kartu**.
+3. Tampil nama, jenis kartu (santri dengan NIS, atau kartu saldo), saldo, dan **Sisa batas belanja hari ini** bila ada batasnya.
+4. Tekan **Cek kartu lain** untuk kartu berikutnya, atau **Tutup**.
+Cek saldo tidak memakai PIN. Kartu karyawan yang diblokir bertanda "Kartu DIBLOKIR". Saldo santri dibaca dari ERP Al Wafi; bila sambungannya putus muncul pesan galat, coba lagi nanti. Butuh hak Kasir Toko / POS (buka shift & berjualan) (Buat).
+
+## Bagaimana melihat rekap belanja per pelanggan?
+kata kunci: rekap pelanggan, belanja per pelanggan, rekap per customer, total belanja karyawan, belanja santri per orang, rekap tempo
+
+1. Buka **WAFI MART › Transaksi › Shift Kasir & Setoran**, tekan **Rekap per pelanggan**.
+2. Isi **Dari**, **Sampai**, dan **Toko**, lalu tekan **Tampilkan**.
+Tabel menampilkan per pelanggan: Jenis, jumlah Struk, Belanja, Retur, dan Bersih; pembeli umum di baris paling bawah. Rekap dihitung menurut tanggal struk, struk batal tidak dihitung, dan retur atas struk di rentang itu mengurangi belanja. Rekap satu shift ada di rincian shift ("Rekap per pelanggan shift ini"). Butuh hak Shift Kasir & Setoran (rekap, batal struk, terima setoran) (Lihat).
+
+## Di mana laporan laba rugi, neraca saldo, arus kas, dan buku besar Wafi Mart?
+kata kunci: laba rugi wafi mart, laporan keuangan toko, neraca saldo toko, arus kas toko, buku besar toko, laporan wafi mart
+
+Di ERP Wafi Mart seluruh buku milik Wafi Mart, jadi laporan keuangannya ada di **KEUANGAN › Laporan**:
+- **Penghasilan Komprehensif** (laba rugi): pendapatan, beban, dan laba/rugi bersih untuk periode **Dari**–**Sampai**.
+- **Neraca Saldo**: saldo awal, mutasi, dan saldo akhir per akun.
+- **Arus Kas**: arus kas operasi, investasi, dan pendanaan.
+- **Buku Besar**: mutasi satu akun beserta saldo berjalannya.
+- **Laporan Posisi Keuangan**: posisi pada satu tanggal.
+Laporan stok ada di **WAFI MART › Laporan › Laporan Persediaan**, dan barang terlaris/margin di **Laporan Toko**. Penjualan baru masuk laporan keuangan setelah shift kasir ditutup. Butuh hak Laporan (Neraca, Laba Rugi, … & Export Data).

@@ -90,7 +90,16 @@ Aturannya: kata sandi baru minimal 6 karakter, harus berbeda dari yang lama, dan
 ## Saya lupa kata sandi, bagaimana?
 kata kunci: lupa password, lupa kata sandi, reset password, reset sandi, atur ulang sandi, tidak ingat password, forgot password
 
-Aplikasi staf belum menyediakan reset kata sandi lewat email. Hubungi admin aplikasi. Admin membuka **SETTING AWAL › Setting Umum › Pengguna**, menekan ubah pada akun Anda, lalu mengisi kolom **Kata Sandi Baru**. Sesudah berhasil masuk dengan kata sandi dari admin, segera ganti dengan kata sandi Anda sendiri lewat **Profil & Kata Sandi**.
+1. Di halaman masuk, tekan **Lupa kata sandi?**.
+2. Isi **Username atau email**, lalu tekan **Kirim tautan reset**. Tautan dikirim ke email yang tercatat di akun Anda.
+3. Buka tautan itu (berlaku 30 menit, sekali pakai), isi **Kata sandi baru** dan **Ulangi kata sandi baru** (minimal 6 karakter), lalu tekan **Simpan kata sandi baru**.
+
+Semua perangkat yang sedang masuk dengan akun itu akan dikeluarkan. Meminta tautan lagi menggugurkan tautan lama. Bila akun belum punya email, minta admin mengisi kata sandi baru lewat **SETTING AWAL › Setting Umum › Pengguna**; sesudah masuk, Anda wajib membuat kata sandi sendiri. Isi **Email untuk Lupa Kata Sandi** di **Profil & Kata Sandi** agar bisa memakai cara ini.
+
+## Kenapa saya hanya bisa membuka Profil dan diminta membuat kata sandi sendiri?
+kata kunci: wajib ganti sandi, kata sandi dari admin, harus ganti password, diarahkan ke profil, sandi sementara
+
+Kata sandi yang dibuat administrator (untuk akun baru atau lewat Ubah Pengguna) hanya sementara. Sampai Anda menggantinya, setiap halaman diarahkan ke **Profil & Kata Sandi** dengan pesan "Kata sandi Anda dibuat oleh administrator...". Isi kotak **Ganti Kata Sandi** (kata sandi lama = yang dari admin), lalu simpan; sesudah itu semua menu terbuka kembali. Isi juga **Email untuk Lupa Kata Sandi** agar kelak bisa mengatur ulang sandi sendiri.
 
 ## Bagaimana cara menyalakan notifikasi di HP atau komputer (push notification)?
 kata kunci: notifikasi hp, push, push notification, nyalakan notifikasi, pemberitahuan, bunyi notif, notif tidak muncul, aktifkan notifikasi

@@ -34,7 +34,10 @@
 
     <button class="w-full rounded-2xl bg-brand py-3 text-sm font-bold text-white">{{ __('Lanjut ke pembayaran') }}</button>
     <p class="text-center text-xs text-slate-500">
-        {{ __('Bayar lewat Virtual Account BCA, BNI, BRI, Mandiri, Permata, BSI, atau CIMB.') }}
+        @php $bankVa = \App\Services\PembayaranOnline\PembayaranOnline::namaBank(); @endphp
+        @if ($bankVa !== [])
+            {{ __('Bayar lewat Virtual Account :bank.', ['bank' => implode(', ', $bankVa)]) }}
+        @endif
         {{ __('Dicatat otomatis begitu pembayaran diterima — tanpa kirim bukti.') }}
     </p>
 </form>

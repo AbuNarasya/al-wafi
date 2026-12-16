@@ -439,6 +439,18 @@ class PembayaranOnlineDokuTest extends TestCase
         $this->assertSame('batal', $lama->fresh()->status);
     }
 
+    /** Keterangan bank di portal mengikuti DOKU_METODE_VA — wali tak dijanjikan bank yang belum aktif. */
+    public function test_keterangan_bank_va_mengikuti_pengaturan(): void
+    {
+        $this->santri('Ahmad', 'aktif');
+        $this->saklar(true, false);
+        config(['services.doku.metode_va' => ['VIRTUAL_ACCOUNT_BANK_SYARIAH_MANDIRI', 'VIRTUAL_ACCOUNT_BRI', 'VIRTUAL_ACCOUNT_DOKU']]);
+
+        $this->assertSame(['BSI', 'BRI', 'DOKU'], PembayaranOnline::namaBank());
+        $this->sebagaiIbu()->get(route('portal.dompet.isi'))->assertOk()
+            ->assertSee('Bayar lewat Virtual Account BSI, BRI, DOKU.')->assertDontSee('Mandiri,');
+    }
+
     public function test_transfer_dimatikan_formulir_bukti_hilang_dan_kiriman_ditolak(): void
     {
         $this->santri('Ahmad', 'aktif');

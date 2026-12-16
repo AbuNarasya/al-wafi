@@ -111,7 +111,7 @@ kata kunci: aktivasi santri, aktifkan santri, siap diaktifkan, daftar ulang calo
 2. Aktivasinya menyala sendiri saat tahun ajaran masuknya dimulai, beserta jurnal akrual uang pangkal dan perlengkapan. Sampai saat itu ia belum ditagih SPP dan belum ikut kenaikan tingkat.
 3. Untuk santri yang masuk di tengah tahun ajaran, tekan **Aktifkan Sekarang** di detailnya.
 
-Pesan "Santri ini tidak punya jadwal aktivasi yang menunggu" berarti tombol **Siap di Aktifkan** belum ditekan. Butuh hak Calon Santri & Santri (Ubah).
+Pesan "Santri ini tidak punya jadwal aktivasi yang menunggu" berarti tombol **Siap di Aktifkan** belum ditekan. Semua berkas wajib harus sudah **diterima** staf di Berkas Santri; bila belum, tombol menolak dengan pesan "Berkas ... belum lengkap". Butuh hak Calon Santri & Santri (Ubah).
 
 ## Bagaimana mengaktifkan banyak calon sekaligus?
 kata kunci: aktivasi massal, aktifkan banyak, aktifkan semua, centang santri, aktifkan yang dicentang, satu angkatan
@@ -624,12 +624,12 @@ Buka **KEPENDIDIKAN › Kontrol › Daftar Saldo Dompet**. Layar ini menampilkan
 ## Bagaimana memasang, mengganti, atau memblokir kartu santri (RFID)?
 kata kunci: kartu santri, rfid, pasang kartu, ganti kartu, kartu hilang, blokir kartu, buka blokir, kartu belanja
 
-1. Buka **DATA SISWA/SANTRI › Kartu Santri (RFID)**, cari santri (centang **Hanya yang belum berkartu** bila perlu).
+1. Buka **DATA SISWA/SANTRI › Kartu Santri (RFID)**, cari santri (saring **Belum berkartu** bila perlu).
 2. Tekan **Pasang kartu** atau **Ganti kartu**, tempelkan kartu ke pembaca, lalu **Simpan**.
 3. Kartu hilang: tekan **Blokir**. Bila ditemukan, buka blokir dari daftar kartu terblokir.
 4. **Hapus pendaftaran** melepas kartu agar bisa dipasang ke santri lain; riwayat transaksinya tetap atas nama santri lama.
 
-Banyak kartu sekaligus lewat **Impor Data Awal → Kartu Santri (RFID)**. Batas harian dan PIN belanja diatur wali dari portal. Butuh hak Kartu Santri (Buat untuk pasang/ganti, Ubah untuk blokir/buka, Hapus untuk hapus pendaftaran).
+Kartu bisa juga ditangguhkan sementara lewat tombol **Tangguhkan**. Banyak kartu sekaligus lewat **Impor Data Awal → Kartu Santri (RFID)**. Batas harian dan PIN belanja diatur wali dari portal. Butuh hak Kartu Santri (Buat untuk pasang/ganti, Ubah untuk blokir/buka, Hapus untuk hapus pendaftaran).
 
 ## Bagaimana mengatur belanja kartu santri di kantin mitra?
 kata kunci: belanja kantin, kantin mitra, batas kantin, gabung pisah, batas jajan, kantin basah, saklar wali kantin
@@ -681,17 +681,17 @@ Berat pemeriksaan inilah yang menjadi berat final, dipakai kuota, dan dilihat wa
 ## Bagaimana memajukan proses cucian di papan laundry?
 kata kunci: papan laundry, proses cucian, cucian selesai, status laundry, diproses, ikhwan, akhwat, majukan status
 
-Buka **LAUNDRY › Papan Laundry**, lalu pilih **Ikhwan** atau **Akhwat** di atas papan (pilihan hanya muncul bila Anda berhak atas keduanya). Kolomnya: Diterima → (meja Pemeriksaan) → Diperiksa → Diproses → Selesai. Centang kantong di sebuah kolom, lalu tekan tombol **... kantong → Diproses** (atau **→ Selesai**). Kantong yang Selesai diambil lewat menu Serahkan Cucian. Membuka papan butuh hak Laundry Ikhwan/Akhwat (Lihat); memajukan butuh (Ubah). Petugas hanya melihat cucian bagiannya.
+Buka **LAUNDRY › Papan Laundry**, lalu pilih **Ikhwan** atau **Akhwat** di atas papan (pilihan hanya muncul bila Anda berhak atas keduanya). Kolomnya: Diterima → (meja Pemeriksaan) → Diperiksa → Diproses → Selesai → Siap Diambil. Centang kantong di sebuah kolom, lalu tekan tombol **... kantong → Diproses** (atau **→ Selesai**). Selesai → Siap Diambil hanya bisa dilakukan tim penyerahan; hanya kantong Siap Diambil yang bisa diserahkan lewat Serahkan Cucian. Membuka papan butuh hak Laundry Ikhwan/Akhwat (Lihat); memajukan butuh (Ubah). Petugas hanya melihat cucian bagiannya.
 
 ## Bagaimana menyerahkan cucian bersih ke santri?
 kata kunci: serahkan cucian, ambil laundry, cucian bersih, cocokkan kantong, pakaian kurang, tap kartu serahkan
 
 1. Buka **LAUNDRY › Serahkan Cucian (tap kartu)**. Santri menempelkan kartu (atau cari manual).
-2. Muncul kantong santri yang berstatus Selesai. Bila ingin mencocokkan, ketik nomor di label lalu Enter atau tekan **Cocok** — tidak wajib.
+2. Muncul kantong santri yang berstatus **Siap Diambil**. Bila ingin mencocokkan, ketik nomor di label lalu Enter atau tekan **Cocok** — tidak wajib.
 3. Periksa jumlah pakaian. Bila ada yang kurang, isi catatan (dicari dulu / diganti / sudah dikonfirmasi santri).
 4. Tekan **Serahkan**.
 
-Peringatan "... BUKAN kantong santri ini — jangan diserahkan" muncul bila nomor yang diketik milik santri lain. Butuh hak Laundry Ikhwan atau Laundry Akhwat (Ubah).
+Peringatan "... BUKAN kantong santri ini — jangan diserahkan" muncul bila nomor yang diketik milik santri lain. Kantong yang masih Selesai belum bisa diserahkan — majukan dulu ke Siap Diambil dari Papan Laundry. Butuh hak Laundry Ikhwan atau Laundry Akhwat (Ubah) dan Laundry · Tahap Penyerahan (Lihat).
 
 ## Kenapa cucian santri "TERTAHAN" dan bagaimana memberi izin mendesak?
 kata kunci: cucian tertahan, laundry ditahan, tunggakan laundry, izin mendesak, tidak bisa ambil cucian, tahan cucian
@@ -730,7 +730,7 @@ kata kunci: monitor laundry, dashboard laundry, pemakaian laundry, tunggakan lau
 
 - **LAUNDRY › Monitor Kelebihan Laundry**: pemakaian dibanding kuota, tagihan kelebihan yang sudah terbit, dan daftar tunggakan yang lewat jatuh tempo. Butuh hak Laundry — Monitor Kelebihan (Lihat).
 - **LAUNDRY › Dashboard Laundry**: grafik dan angka 12 bulan (pemakaian, penyerahan per santri, lama proses, jenis pakaian terbanyak, nilai tagihan). Tanda ≈ berarti perkiraan karena tagihan bulan itu belum disusun. Butuh hak Laundry — Dashboard (Lihat).
-- **LAUNDRY › Riwayat Laundry**: riwayat kantong; centang **hanya yang kurang** untuk penyerahan dengan pakaian kurang.
+- **LAUNDRY › Riwayat Laundry**: riwayat kantong; centang **hanya yang kurang** untuk penyerahan dengan pakaian kurang; saringan **Diubah** menampilkan kantong yang datanya pernah dikoreksi.
 
 ## Bagaimana menambah jenis pakaian laundry?
 kata kunci: jenis pakaian, tambah pakaian, daftar pakaian, master pakaian, nonaktifkan pakaian
@@ -853,3 +853,109 @@ Buka **SETTING AWAL › Setting Umum › Asisten Bantuan Portal**:
 Artikel bawaan aplikasi diperbarui otomatis setiap ada pembaruan aplikasi. Artikel bawaan yang diubah lewat layar akan kembali ke isi bawaan pada pembaruan berikutnya; untuk catatan khusus pesantren, buat artikel baru dengan judul sendiri.
 
 AI hanya menjawab dari artikel dan tidak melihat data. Jangan memuat tarif, nomor rekening, kata sandi, atau nama orang di artikel. Bila AI tidak bisa dipakai, penanya tetap mendapat hasil pencarian artikel. Butuh hak Asisten Bantuan Portal (Lihat; Buat/Ubah/Hapus untuk artikel; Ubah untuk pengaturan).
+
+## Bagaimana menandai cucian "Siap Diambil" sebelum diserahkan ke santri?
+kata kunci: siap diambil, cucian siap, majukan siap, meja penyerahan, tidak bisa serahkan, kantong selesai, tim penyerahan
+
+1. Setelah cucian bersih sampai di meja penyerahan, buka **LAUNDRY › Papan Laundry**, kolom **Selesai**.
+2. Centang kantongnya, lalu tekan **... kantong → Siap Diambil**.
+3. Serahkan lewat **LAUNDRY › Serahkan Cucian (tap kartu)**.
+
+Hanya kantong **Siap Diambil** yang bisa diserahkan; kantong yang masih Selesai tampil di layar Serahkan dengan keterangan "belum sampai di bagian penyerahan". Wali menerima kabar "siap diambil" saat kantong dimajukan ke Siap Diambil. Tombolnya hanya muncul bagi tim penyerahan. Butuh hak Laundry Ikhwan/Akhwat (Ubah) dan Laundry · Tahap Penyerahan (Lihat).
+
+## Bagaimana memindahkan kantong laundry ke santri lain (salah pilih santri)?
+kata kunci: pindah santri laundry, salah santri, salah nama laundry, kantong salah orang, pindahkan kantong, salah pilih santri
+
+1. Buka kantongnya dari Papan Laundry atau **LAUNDRY › Riwayat Laundry**.
+2. Tekan **Salah santri? Pindahkan ke santri lain**.
+3. Ketik nama atau NIS di **Nama / NIS santri yang benar**, lalu tekan **Cari**.
+4. Pilih santrinya, isi **Alasan pemindahan**, lalu tekan **Pindahkan**.
+
+Hanya kantong yang masih berjalan (belum diserahkan atau dibatalkan). Santri tujuan harus aktif, di bagian laundry yang sama (ikhwan/akhwat), dan jenjangnya memakai laundry. Ditolak bila kelebihan bulan itu sudah ditagih, pada santri lama maupun baru. Berat, pakaian, dan riwayat status tetap; label perlu dicetak ulang karena status cetaknya kembali "belum". Pemindahan tercatat di riwayat ubah kantong. Butuh hak Laundry Ikhwan/Akhwat (Ubah).
+
+## Bagaimana mencetak label laundry, satu per satu atau banyak sekaligus?
+kata kunci: cetak label, label laundry, cetak massal, label belum dicetak, cetak ulang label, label kantong, printer label
+
+- **Satu kantong:** tekan **Cetak label** sesudah **Simpan & terima**, atau **Cetak label kantong** di detail kantong.
+- **Banyak kantong:** di **LAUNDRY › Papan Laundry**, tekan **Pilih untuk cetak label**, centang kartunya (atau **Pilih yang belum dicetak** / **Pilih semua**), lalu tekan **Cetak label (n)**. Paling banyak 50 label sekali cetak.
+
+Sesudah dialog cetak ditutup, jawab **Ya, sudah** atau **Belum**; hanya "Ya" yang dicatat sebagai sudah dicetak. Tiap kartu dan detail kantong menunjukkan **Label belum dicetak**, **Label perlu dicetak ulang (sesudah diperiksa)**, atau **Label ✓ n×**. Cetak ulang sesudah pemeriksaan agar daftar cucian ikut tercetak. Butuh hak Laundry Ikhwan/Akhwat (Lihat).
+
+## Bagaimana mencetak label laundry langsung ke printer USB?
+kata kunci: printer usb, cetak langsung, printer thermal, otg, tablet printer, sambungkan printer, label usb
+
+1. Buka halaman label, lalu buka **Pengaturan printer USB**.
+2. Tekan **Sambungkan printer USB** dan pilih printernya.
+3. Atur **Lebar** (512 titik untuk printer 80 mm umum, 384 titik untuk 58 mm), **Cara**, dan **Potong kertas** bila perlu.
+4. Tekan **Cetak langsung (USB)**; untuk banyak kantong tombolnya **Cetak n label langsung (USB)**.
+
+Centang **Pakai printer USB di tablet ini**: bila printer terputus, muncul **Sambungkan ulang & cetak (USB)**, bukan dialog cetak biasa. Tombol USB hanya tampil di Chrome atau aplikasi ERP terpasang yang mendukung. Setelan tersimpan per perangkat. Butuh hak Laundry Ikhwan/Akhwat (Lihat).
+
+## Bagaimana mengatur jenjang yang memakai fasilitas laundry?
+kata kunci: laundry per jenjang, jenjang tanpa laundry, santri tidak muncul laundry, matikan laundry jenjang, centang jenjang laundry
+
+Buka **LAUNDRY › Pengaturan Laundry (tarif & kuota)**. Di **Matriks kuota per bulan (kg)**, centang jenjang yang memakai laundry, lalu tekan **Simpan pengaturan**.
+
+Santri dari jenjang yang tidak dicentang tidak muncul dan ditolak di **Terima Cucian** dengan pesan "... di jenjang ..., yang tidak memakai fasilitas laundry", dan tidak bisa menjadi tujuan pemindahan kantong. Kantong yang sudah berjalan tetap bisa diproses dan diserahkan. Butuh hak Laundry — Jenis Pakaian & Pengaturan (Ubah).
+
+## Bagaimana mencari kantong laundry yang datanya pernah diubah?
+kata kunci: laundry diubah, riwayat ubah laundry, berat diubah, dipindah santri, timbang ulang beda, audit laundry, saringan diubah
+
+Buka **LAUNDRY › Riwayat Laundry**, pilih saringan **Diubah** (**Semua yang diubah**, **Berat diubah**, **Jenis / jumlah pakaian diubah**, **Dipindah ke santri lain**, **Catatan diubah**, atau **Berat beda saat pemeriksaan**), lalu tekan **Tampilkan**. Baris yang pernah diubah diberi tanda "diubah: ..."; rincian dan alasannya ada di detail kantong. Butuh hak Laundry Ikhwan/Akhwat (Lihat).
+
+## Bagaimana menyaring daftar Kartu Santri dan mengirim kartu ke ISE?
+kata kunci: saring kartu santri, belum berkartu, pin belum, urut kartu, kirim ke ise, kartu ise gagal, kirim ulang ise
+
+Buka **DATA SISWA/SANTRI › Kartu Santri (RFID)**, tab **Santri aktif**. Dropdown langsung menyaring: jenjang dan kelas (termasuk **Belum ada kelas**); **Sudah berkartu** / **Belum berkartu** / **Sedang ditangguhkan**; **PIN terpasang** / **PIN belum**; **ISE: gagal dikirim** / **ISE: menunggu**; serta urutan nama, NIS, atau jenjang & kelas. **Hapus saringan** mengembalikan semua.
+
+Saat kartu dipasang, diganti, atau dibuka blokirnya, nomornya diantrekan ke ISE bila kiriman menyala (keadaannya tertulis "Kirim kartu ke ISE: ..."). Bila gagal, tekan **Kirim ke ISE** / **Kirim ulang ke ISE** pada baris santri; tombol itu hanya muncul untuk santri berkartu yang masuk cakupan kiriman. Butuh hak Kartu Santri (Lihat; Ubah untuk mengirim ke ISE).
+
+## Bagaimana menangguhkan kartu santri sementara (misalnya karena spam tap)?
+kata kunci: tangguhkan kartu, penangguhan kartu, hukuman kartu, spam tap, kartu ditangguhkan, cabut penangguhan, blokir sementara
+
+1. Di **DATA SISWA/SANTRI › Kartu Santri (RFID)**, tab **Santri aktif**, tekan **Tangguhkan** pada baris santri.
+2. Pilih lamanya (4 jam, 24 jam, 3 hari, 7 hari, atau **Atur sendiri…**), isi **Alasan…**, lalu tekan **Tangguhkan**.
+3. Tab **Penangguhan** berisi yang **Sedang berlaku** dan riwayatnya, dengan tombol **Ubah lama** dan **Cabut** (keduanya dengan alasan).
+
+Di **Pengaturan penangguhan**, centang pemakaian yang ditolak (bawaan: kasir Wafi Mart, kantin/toko mitra, penarikan tunai kegiatan) dan **Lama bawaan**, lalu **Simpan pengaturan**. Pemakaian yang tidak dicentang tetap dilayani dengan keterangan kuning. Penangguhan melekat pada santri (ganti kartu tidak menghapusnya) dan berakhir otomatis; laporan spam dari ISE juga masuk ke sini. Wali melihat keterangan penangguhan di portal. Butuh hak Kartu Santri (Ubah).
+
+## Bagaimana memantau verifikasi data wali per kelas?
+kata kunci: verifikasi per kelas, rekap kelas verifikasi, saring kelas, kelas tertinggal, persen selesai verifikasi
+
+Buka **DATA SISWA/SANTRI › Wali / Keluarga**, tekan **Verifikasi Data Wali**.
+- **Saring kelas**: pilih kelas di dropdown. Hanya keluarga dengan anak di kelas itu yang muncul, dan angka di tiap tombol status ikut kelas itu.
+- **Rekap per kelas** tertutup secara bawaan; ketuk untuk membuka. Isinya per kelas: Santri, Selesai, Dibuka belum selesai, Belum dibuka, dan % selesai (dihitung per santri), dengan kelas paling tertinggal di atas. Tekan nama kelas untuk menyaring.
+
+Nama kelas tampil di samping tiap santri. **semua kelas** melepas saringan. Butuh hak Wali / Keluarga Santri (Lihat).
+
+## Kenapa calon tidak bisa ditandai Siap di Aktifkan dengan pesan "Berkas ... belum lengkap"?
+kata kunci: berkas belum lengkap, tidak bisa aktivasi, siap aktivasi ditolak, berkas belum diterima, ktp wali, aktivasi gagal
+
+Tombol **Siap di Aktifkan** dan aktivasinya (termasuk aktivasi otomatis dan massal) ditahan sampai semua berkas wajib **diterima** staf; sekadar diunggah wali belum cukup. Pesannya menyebut berkas yang kurang beserta keadaannya: belum diunggah, belum diperiksa, atau perlu diganti.
+
+Buka **📎 Berkas Santri** di detail calon, lalu tekan **Terima** atau **Terima (fisik)**. **KTP Wali** hanya wajib bila keluarga punya wali tersendiri (kontak utamanya Wali atau nama wali diisi). Pemeriksaan diulang saat aktivasi menyala, jadi berkas yang diminta ganti di antara keduanya akan menahan aktivasi lagi. Butuh hak Berkas Santri (Buat) untuk menerima berkas.
+
+## Bagaimana mengisi Kalender Libur?
+kata kunci: kalender libur, hari libur, libur semester, libur nasional, kepulangan, absensi libur, tambah libur
+
+1. Buka **KEPENDIDIKAN › Absensi dan Perizinan › Kalender Libur**.
+2. Isi **Nama libur**, **Mulai**, **Selesai**, **Jenjang** (kosong = **Semua jenjang**), dan **Berlaku untuk**: **Sekolah saja** (santri tetap di asrama, mis. libur nasional), atau **Asrama saja** / **Sekolah & asrama** (santri pulang; absen asrama juga libur).
+3. Isi **Keterangan** bila perlu, lalu tekan **Tambah**.
+
+Sabtu dan Ahad sudah otomatis libur sekolah. Di menu Absensi portal wali, tanggal libur tampil sebagai "Hari Libur" beserta namanya. Daftar per tahun bisa digeser dengan tombol tahun; **Ubah** dan **Hapus** ada per baris. Butuh hak Kalender Libur (Buat/Ubah/Hapus).
+
+## Apa itu "Akun uji portal" pada data wali?
+kata kunci: akun uji, akun uji portal, jadikan akun uji, portal demo, mode terbatas, wali uji coba, versi demo
+
+Selama masa uji coba, portal wali berjalan dalam mode terbatas: semua menu bisa dibuka, tetapi wali biasa hanya bisa memperbarui data keluarga/santri, mengunggah berkas, mengatur akun, mendaftarkan santri baru, dan membayar tagihan PPSB calon santri. Tindakan lain (bayar tagihan santri aktif, dompet, kartu, perizinan, dan sebagainya) ditolak dengan pesan versi demo.
+
+Keluarga bertanda akun uji bisa memakai semua fungsi. Buka **DATA SISWA/SANTRI › Wali / Keluarga**, tekan **Ubah** pada keluarganya, lalu di kotak **Akun uji portal** tekan **Jadikan akun uji** (atau **Lepas tanda akun uji**). Keluarga ini berlabel "AKUN UJI" di daftar. Hanya admin, dengan hak Wali / Keluarga Santri (Ubah).
+
+## Santri datang ke klinik tanpa kartu, bagaimana mencatatnya?
+kata kunci: klinik tanpa kartu, kartu tertinggal klinik, cari santri klinik, alasan tanpa kartu, catat manual klinik
+
+1. Di **KLINIK › Catat Kunjungan (tap kartu)**, ketik nama atau NIS di kotak **Tidak bawa kartu? Cari nama / NIS**, lalu tekan **Cari**.
+2. Pilih santrinya; pastikan orangnya benar (tanya nama dan kamar).
+3. Isi **Tanpa kartu — alasan** (wajib), lengkapi kunjungan seperti biasa, lalu tekan **Simpan kunjungan**.
+
+Kunjungan ditandai "tanpa kartu" di **Klinik Hari Ini** dan di detail kunjungan; keterangan ini tidak tampil di portal wali. Untuk tindak lanjut **Dirawat di klinik**, portal wali menampilkan lama di klinik sampai kunjungan ditandai selesai. Butuh hak Klinik (Buat).

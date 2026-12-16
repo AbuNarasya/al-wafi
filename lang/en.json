@@ -177,7 +177,7 @@
     "Bayar :nama dari Dompet Wali": "Pay :nama from the Parent Wallet",
     "Bayar :nominal dari Dompet": "Pay :nominal from Wallet",
     "Bayar dari Dompet": "Pay from Wallet",
-    "Bayar lewat Virtual Account BCA, BNI, BRI, Mandiri, Permata, BSI, atau CIMB.": "Pay via BCA, BNI, BRI, Mandiri, Permata, BSI, or CIMB Virtual Account.",
+    "Bayar lewat Virtual Account :bank.": "Pay via Virtual Account: :bank.",
     "Bayar lewat transfer": "Pay by bank transfer",
     "Bayar online": "Pay online",
     "Bayar online (VA)": "Pay online (VA)",

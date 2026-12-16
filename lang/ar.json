@@ -177,7 +177,7 @@
     "Bayar :nama dari Dompet Wali": "دفع :nama من محفظة ولي الأمر",
     "Bayar :nominal dari Dompet": "دفع :nominal من المحفظة",
     "Bayar dari Dompet": "الدفع من المحفظة",
-    "Bayar lewat Virtual Account BCA, BNI, BRI, Mandiri, Permata, BSI, atau CIMB.": "ادفعوا عبر الحساب الافتراضي لدى BCA أو BNI أو BRI أو Mandiri أو Permata أو BSI أو CIMB.",
+    "Bayar lewat Virtual Account :bank.": "ادفعوا عبر الحساب الافتراضي لدى: :bank.",
     "Bayar lewat transfer": "الدفع بتحويل بنكي",
     "Bayar online": "الدفع الإلكتروني",
     "Bayar online (VA)": "الدفع الإلكتروني (VA)",

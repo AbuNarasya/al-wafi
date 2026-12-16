@@ -252,7 +252,7 @@ kata kunci: accrue, akrual, prepaid, prabayar, jurnal penyesuaian, biaya masih h
 3. Biarkan centang **Posting jurnal penyesuaian sekarang** menyala untuk transaksi biasa.
 4. Tekan **Posting Accrue**.
 
-Matikan centang itu hanya untuk saldo awal pindahan sistem: dokumennya tercatat tanpa jurnal dan nilainya ikut sebagai baris turunan di Saldo Awal. Accrue yang masih aktif bisa dipantau di **KEUANGAN › Kontrol › Accrue & Prepaid**. Butuh hak Accrue & Prepaid (Buat).
+Matikan centang itu hanya untuk saldo awal pindahan sistem: dokumennya tercatat tanpa jurnal dan nilainya ikut sebagai baris turunan di Saldo Awal. Accrue yang masih aktif bisa dipantau di **KEUANGAN › Kontrol › Outstanding Accrue & Prepaid**. Butuh hak Accrue & Prepaid (Buat).
 
 ## Apa fungsi tombol Reversal Awal Bulan di Accrue & Prepaid?
 kata kunci: reversal awal bulan, balik accrue, reverse akrual, pembalikan jurnal penyesuaian, accrue bulan lalu
@@ -407,7 +407,7 @@ Customer bisa dipilih di Kas Masuk dan muncul di daftar Uang Muka Customer. Butu
 ## Bagaimana mencatat invoice vendor untuk jasa atau beban (bukan barang)?
 kata kunci: invoice vendor, tagihan jasa, hutang usaha, faktur vendor, catat hutang, invoice beban, tagihan supplier
 
-1. Buka **KEUANGAN › Transaksi › Invoice Vendor**, tekan **+ Invoice Baru**.
+1. Buka **KEUANGAN › Kewajiban › Invoice Vendor**, tekan **+ Invoice Baru**.
 2. Isi **Nomor Invoice (dari vendor)**, **Tanggal Invoice**, **Jatuh Tempo**, **Vendor**, **Unit Bisnis**, dan **Akun Hutang Usaha**.
 3. Di **Rincian Item**, isi **Akun (Beban/Aset)**, Qty, Harga, keterangan, dan **Bagian** (wajib untuk akun Beban).
 4. Tekan **Posting Invoice**.
@@ -417,7 +417,7 @@ Jurnalnya: debit akun beban/aset, kredit hutang usaha. Hutangnya muncul di Aging
 ## Bagaimana mencatat hutang vendor lama dari sistem sebelumnya?
 kata kunci: hutang vendor lama, saldo awal hutang, invoice lama, pindahan sistem hutang, akun perantara saldo awal, cut-off
 
-Pakai layar **KEUANGAN › Transaksi › Invoice Vendor** dengan dua penyesuaian:
+Pakai layar **KEUANGAN › Kewajiban › Invoice Vendor** dengan dua penyesuaian:
 
 1. **Tanggal Invoice** diisi tanggal cut-off pembukuan, sedangkan **Jatuh Tempo** tetap tanggal aslinya supaya umur hutangnya benar.
 2. Baris rinciannya diarahkan ke **akun perantara saldo awal**, bukan akun beban, karena bebannya milik periode lalu.
@@ -427,7 +427,7 @@ Invoice ini menerbitkan jurnal (debit perantara, kredit hutang), jadi hutangnya 
 ## Bagaimana membatalkan invoice vendor yang salah?
 kata kunci: void invoice, batalkan invoice, invoice salah, hapus tagihan vendor, invoice dobel, koreksi invoice
 
-1. Buka invoicenya dari **KEUANGAN › Transaksi › Invoice Vendor** (tekan **Lihat**).
+1. Buka invoicenya dari **KEUANGAN › Kewajiban › Invoice Vendor** (tekan **Lihat**).
 2. Tekan **Void**, isi **Alasan void**, lalu **Konfirmasi Void**.
 
 Void hanya bisa dilakukan bila belum ada pembayaran. Pesan "Invoice sudah dibayar sebagian/lunas. Void pembayaran (Kas Keluar) terkait terlebih dahulu." berarti Anda harus membatalkan voucher Kas Keluar yang membayarnya dulu. Sesudah di-void, catat ulang invoice yang benar. Butuh hak Invoice Vendor (Hapus).
@@ -441,8 +441,8 @@ Saat ini tidak ada menu khusus untuk menerbitkan invoice ke customer. Penerimaan
 kata kunci: aging ap, umur hutang, hutang jatuh tempo, ringkasan outstanding, hutang vendor belum lunas, outstanding
 
 - **KEUANGAN › Kontrol › Ringkasan Outstanding** — kartu ringkas Hutang Vendor, Uang Muka Operasional, Uang Muka Customer, serta Accrue & Prepaid aktif, ditambah tabel umur hutang (Belum Jatuh Tempo, 1–30 hari, 31–60, 61–90, >90).
-- **KEUANGAN › Kontrol › Aging AP** — daftar invoice belum lunas: vendor, unit, jatuh tempo, hari lewat, sisa hutang, plus total per vendor.
-- **KEUANGAN › Kontrol › Uang Muka Operasional**, **Accrue & Prepaid**, **Rekap Pembiayaan** — rincian masing-masing.
+- **KEUANGAN › Kewajiban › Aging AP** — daftar invoice belum lunas: vendor, unit, jatuh tempo, hari lewat, sisa hutang, plus total per vendor.
+- **KEUANGAN › Kontrol › Outstanding Uang Muka Operasional**, **Outstanding Accrue & Prepaid**, dan **KEUANGAN › Kewajiban › Rekap Kewajiban** — rincian masing-masing.
 
 Semua layar ini hanya membaca, tidak membuat jurnal, dan bisa diunduh. Butuh hak Kontrol Outstanding (Aging, Uang Muka, Rekap).
 
@@ -723,13 +723,60 @@ Jurnalnya otomatis memakai harga pokok persediaan. Tombol **Kartu Stok** menampi
 ## Bagaimana mencatat pembiayaan bank dan membayar angsurannya?
 kata kunci: pembiayaan bank, pinjaman bank, angsuran bank, kredit bank, margin, bagi hasil, akad, cicilan bank, hutang bank
 
-**Mencatat pembiayaan:**
+Pembiayaan bank, leasing, dan kewajiban berangsur lain dicatat di **Register Kewajiban**:
 
-1. Buka **KEUANGAN › Transaksi › Pembiayaan**, tekan **+ Pembiayaan Baru**.
-2. Isi **Nama Bank / Lembaga**, **Nomor Kontrak**, **Jenis Akad**, **Pokok Pembiayaan**, **Margin/Bagi Hasil**, **Tenor (bulan)**, **Tanggal Mulai**, **Jatuh Tempo**, **Akun Hutang Pembiayaan**, **Akun Beban Margin**, dan **Rekening Pencairan**.
-3. Biarkan centang posting jurnal pencairan menyala (debit kas/bank, kredit hutang), lalu **Simpan Pembiayaan**.
+1. Buka **KEUANGAN › Kewajiban › Register Kewajiban**, tekan **+ Kewajiban Baru**.
+2. Isi **Kreditur (bank / leasing / lembaga)**, **Jenis Akad**, **Pokok Kewajiban**, **Tanggal Mulai**, **Akun Hutang Pembiayaan**, dan **Rekening Pencairan**. **Nomor Kontrak**, **Margin/Bagi Hasil**, **Tenor (bulan)**, **Jatuh Tempo**, dan **Akun Beban Margin** diisi bila ada. Biarkan **Posting jurnal pencairan sekarang** menyala, lalu tekan **Simpan Kewajiban**.
+3. Dari daftar, tekan **Lihat**, lalu **Atur jadwal cicilan**. Isi **Jumlah termin (bulan)**, **Nominal cicilan / bulan**, **Jatuh tempo tiap tanggal**, **Bulan termin pertama**, **Rekening pembayar (bawaan)**, dan **Unit bisnis (bawaan)**. Bila ada margin, pilih **Akun beban margin** dan **Bagian (beban margin)** (wajib bila ada margin).
+4. Periksa **Rincian per termin**: bawaannya rata, tetapi pokok dan margin tiap termin boleh diubah mengikuti jadwal bank (**Susun ulang rata** mengembalikannya). Tekan **Simpan Jadwal**.
 
-**Membayar angsuran:** lewat **Kas Keluar**, pilih pembiayaannya di **Angsuran Pembiayaan (opsional)**, lalu buat baris pokok ke akun hutang pembiayaan dan baris margin ke akun beban margin. Voucher wajib memuat baris pokok, dan pokok tidak boleh melebihi sisa pokok. Riwayat angsuran tampil di detail pembiayaan; rekap per bank di **KEUANGAN › Kontrol › Rekap Pembiayaan**. Butuh hak Pembiayaan Bank.
+Jumlah pokok seluruh termin harus sama dengan pokok kewajiban. Sesudah jadwal tersimpan, cicilan tiap bulan dibayar dari **Pengingat Cicilan Bulanan**. Kewajiban bisa di-**Void** (dengan alasan) hanya bila belum ada angsuran; kalau sudah ada, void dulu Kas Keluar angsurannya. Butuh hak Register Kewajiban & Pengingat Cicilan Bulanan (Buat untuk mencatat, Ubah untuk jadwal, Hapus untuk void).
+
+## Apa saja isi menu Kewajiban di Keuangan?
+kata kunci: menu kewajiban, sub kewajiban, hutang, daftar hutang, register kewajiban, cicilan bulanan, invoice vendor, aging ap, rekap kewajiban, pembiayaan
+
+**KEUANGAN › Kewajiban** mengumpulkan semua layar hutang di satu tempat:
+
+- **Register Kewajiban** — daftar kewajiban berangsur (pembiayaan bank, leasing, dan sejenisnya), tempat mencatat kewajiban baru dan mengatur jadwal cicilannya.
+- **Pengingat Cicilan Bulanan** — cicilan yang jatuh tempo bulan ini beserta tombol **Bayar**. Selama masih ada cicilan yang belum lunas, ikon lonceng menyala di samping menunya.
+- **Invoice Vendor** — mencatat hutang ke vendor.
+- **Aging AP** — umur invoice vendor yang belum lunas.
+- **Rekap Kewajiban** — ringkasan kewajiban berangsur per kreditur.
+
+Register Kewajiban dan Pengingat Cicilan Bulanan memakai hak Register Kewajiban & Pengingat Cicilan Bulanan; Invoice Vendor memakai hak Invoice Vendor; Aging AP dan Rekap Kewajiban memakai hak Kontrol Outstanding (Aging, Uang Muka, Rekap) (Lihat).
+
+## Bagaimana membayar cicilan lewat Pengingat Cicilan Bulanan?
+kata kunci: bayar cicilan, angsuran bulanan, pengingat cicilan, lonceng cicilan, cicilan jatuh tempo, bayar pembiayaan, bayar angsuran bank, cicilan belum lunas, bayar sebagian, bayar lebih
+
+1. Buka **KEUANGAN › Kewajiban › Pengingat Cicilan Bulanan**. Setiap kartu menampilkan termin, jatuh tempo, **Tagihan bulan ini**, **Sudah dibayar**, **Kurang**, **Tumpukan di termin akhir**, dan **Sisa kewajiban**.
+2. Tekan **Bayar** pada kewajibannya. Isi **Tanggal bayar** dan **Nominal dibayar**, atau tekan **Bayar penuh**. **Bagian pokok** dan **Bagian margin** terisi otomatis mengikuti komposisi termin dan boleh diubah.
+3. Periksa **Rekening** dan **Unit bisnis**, pilih **Bagian (beban margin)** bila ada margin, isi **Referensi**/**Keterangan** bila perlu, lalu tekan **Simpan Pembayaran**.
+
+Setiap pembayaran otomatis menjadi Kas Keluar yang tertaut ke kewajibannya. Bayar kurang boleh: kekurangannya ditumpuk ke termin terakhir, dan tagihan bulan berikutnya tetap sebesar nominal terminnya. Kelebihan bayar memangkas termin dari belakang. Bagian pokok tidak boleh melebihi sisa pokok, dan bagian margin tidak boleh melebihi sisa margin. Untuk membatalkan pembayaran, void Kas Keluar-nya. Kewajiban tanpa jadwal tidak muncul di layar ini; atur jadwalnya dulu di Register Kewajiban. Butuh hak Register Kewajiban & Pengingat Cicilan Bulanan (Lihat untuk membuka, Buat untuk membayar).
+
+## Apa arti status dan angka di Pengingat Cicilan Bulanan?
+kata kunci: lewat jatuh tempo, lewat tenor, belum lunas, lunas bulan ini, tumpukan termin akhir, kurang cicilan, sisa kewajiban, status cicilan
+
+- **Belum lunas** — cicilan bulan ini masih kurang tetapi belum lewat jatuh tempo.
+- **Lewat jatuh tempo** — tanggal jatuh tempo bulan ini sudah lewat dan masih ada kekurangan.
+- **Lewat tenor** — termin terakhir sudah lewat tetapi kewajiban belum lunas.
+- **Lunas bulan ini** — termin bulan ini sudah terbayar penuh.
+- **Tumpukan di termin akhir** — tanda plus berarti kekurangan bulan-bulan sebelumnya yang menunggu di termin terakhir; tanda minus (hijau) berarti kelebihan bayar yang sudah memangkas termin dari belakang.
+
+Kotak lonceng kuning di kanan atas menghitung cicilan yang belum lunas bulan ini beserta totalnya. Kewajiban yang sudah lunas, atau yang termin pertamanya belum tiba, tidak tampil. Rincian per termin ada di halaman kewajibannya di Register Kewajiban. Butuh hak Register Kewajiban & Pengingat Cicilan Bulanan (Lihat).
+
+## Apa isi Rekap Kewajiban?
+kata kunci: rekap kewajiban, rekap pembiayaan, rekap per bank, sisa pokok, pokok terbayar, margin dibayar, ringkasan hutang bank
+
+Buka **KEUANGAN › Kewajiban › Rekap Kewajiban**. Layar ini meringkas kewajiban berangsur dari Register Kewajiban per kreditur, dengan kolom **Jml Pembiayaan**, **Pokok Awal**, **Pokok Terbayar**, **Sisa Pokok**, dan **Margin Dibayar**. Layar ini hanya membaca, tidak membuat jurnal, dan bisa diunduh. Untuk rincian per termin dan riwayat angsuran, buka kewajibannya di **Register Kewajiban** lalu tekan **Lihat**. Butuh hak Kontrol Outstanding (Aging, Uang Muka, Rekap) (Lihat).
+
+## Di mana melihat uang muka operasional dan accrue yang masih outstanding?
+kata kunci: outstanding uang muka, uang muka belum diselesaikan, kasbon belum lapor, sisa uang muka, accrue aktif, prepaid aktif, accrue belum reversal, outstanding accrue
+
+- **KEUANGAN › Kontrol › Outstanding Uang Muka Operasional** — uang muka operasional yang belum diselesaikan penuh, dengan kolom **Nomor**, **Tanggal**, **Penerima**, **Akun UM**, **Nominal**, dan **Sisa**.
+- **KEUANGAN › Kontrol › Outstanding Accrue & Prepaid** — jurnal akrual/prabayar yang masih aktif (belum di-reversal), dengan kolom **Referensi**, **Tanggal**, **Periode**, **Debet → Kredit**, dan **Nominal**.
+
+Kedua layar hanya membaca dan bisa diunduh. Uang muka yang masih bersisa diselesaikan lewat **KEUANGAN › Transaksi › Penyelesaian Uang Muka**; accrue periode lalu dibalik dengan **Reversal Awal Bulan** di **KEUANGAN › Transaksi › Accrue & Prepaid**. Butuh hak Kontrol Outstanding (Aging, Uang Muka, Rekap) (Lihat).
 
 ## Bagaimana mencatat pinjaman karyawan dan cicilannya?
 kata kunci: pinjaman karyawan, kasbon karyawan, piutang karyawan, potong gaji, cicilan karyawan, hutang pegawai
