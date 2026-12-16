@@ -54,15 +54,15 @@
                 @endif
                 <dl class="grid grid-cols-[7.5rem_1fr] gap-x-2 gap-y-1">
                     @foreach ($baris as $label => $nilai)
-                        <dt class="text-slate-500">{{ $label }}</dt><dd class="whitespace-pre-line text-slate-800">: {{ $nilai }}</dd>
+                        <dt class="text-slate-500">{{ $label }}</dt><dd class="flex gap-1 text-slate-800"><span>:</span><span class="min-w-0 whitespace-pre-line">{{ $nilai }}</span></dd>
                     @endforeach
                     <dt class="text-slate-500">{{ __('Tindak lanjut') }}</dt>
-                    <dd @class(['font-semibold', 'text-amber-700' => $serius, 'text-slate-800' => ! $serius])>: {{ __($k->labelTindakLanjut()) }}{{ $k->rujukan_ke ? ' — '.$k->rujukan_ke : '' }}</dd>
+                    <dd @class(['flex gap-1 font-semibold', 'text-amber-700' => $serius, 'text-slate-800' => ! $serius])><span>:</span><span class="min-w-0">{{ __($k->labelTindakLanjut()) }}{{ $k->rujukan_ke ? ' — '.$k->rujukan_ke : '' }}</span></dd>
                     @if ($menit !== null && $k->status !== 'dirawat')
-                        <dt class="text-slate-500">{{ __('Lama di klinik') }}</dt><dd class="font-semibold text-slate-800">: {{ \App\Models\KunjunganKlinik::teksDurasi($menit) }}</dd>
+                        <dt class="text-slate-500">{{ __('Lama di klinik') }}</dt><dd class="flex gap-1 font-semibold text-slate-800"><span>:</span><span class="min-w-0">{{ \App\Models\KunjunganKlinik::teksDurasi($menit) }}</span></dd>
                     @endif
                     @foreach ($sesudah as $label => $nilai)
-                        <dt class="text-slate-500">{{ $label }}</dt><dd class="whitespace-pre-line text-slate-800">: {{ $nilai }}</dd>
+                        <dt class="text-slate-500">{{ $label }}</dt><dd class="flex gap-1 text-slate-800"><span>:</span><span class="min-w-0 whitespace-pre-line">{{ $nilai }}</span></dd>
                     @endforeach
                 </dl>
             </div>
