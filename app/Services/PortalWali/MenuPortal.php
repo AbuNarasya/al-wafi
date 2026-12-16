@@ -44,7 +44,7 @@ final class MenuPortal
         'umpan_balik' => ['portal.umpan_balik', 'Umpan Balik Guru', 'umpan_balik', '#7c3aed', 'akademik', 'ise'],
         'kegiatan' => ['portal.kegiatan', 'Kegiatan', 'kegiatan', '#0e7490', 'akademik', 'ise'],
         'penilaian_asrama' => ['portal.penilaian_asrama', 'Penilaian Asrama', 'penilaian', '#be185d', 'akademik', 'ise'],
-        'pendaftaran' => ['portal.daftar', 'Pendaftaran', 'psb', '#9b7bb0', 'administrasi', null],
+        'pendaftaran' => ['portal.daftar', 'Pendaftaran', 'psb', '#9b7bb0', 'administrasi', 'pendaftaran'],
         'klinik' => ['portal.klinik', 'Riwayat klinik', 'klinik', '#b91c1c', 'lainnya', null],
         'laundry' => ['portal.laundry', 'Laundry', 'laundry', '#0891b2', 'lainnya', null],
         'kabar' => ['portal.kabar', 'Kabar', 'lonceng', '#c98a5e', 'lainnya', null],
@@ -60,7 +60,8 @@ final class MenuPortal
     {
         $berdompet = \App\Services\PortalWali\PembayaranPortal::keluargaBerdompet((int) $wali->id);
         $ise = HistoriIse::aktifUntuk($wali);
-        $syarat = ['dompet' => $berdompet, 'bantuan' => AsistenWali::aktif(), 'ise' => $ise, 'kehadiran_lama' => ! $ise];
+        $syarat = ['dompet' => $berdompet, 'bantuan' => AsistenWali::aktif(), 'ise' => $ise, 'kehadiran_lama' => ! $ise,
+            'pendaftaran' => SaklarPendaftaran::buka()];
 
         // Label diterjemahkan di sini (bahasa portal wali) — semua layar pemakai menerima nama menu siap tampil.
         return array_map(function ($m) {

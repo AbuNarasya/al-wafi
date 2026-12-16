@@ -1463,5 +1463,7 @@
     "Masih istirahat di klinik — sudah :lama": "Still resting at the clinic — for :lama so far",
     ":n hari": ":n d",
     ":n jam": ":n h",
-    ":n menit": ":n min"
+    ":n menit": ":n min",
+    "Pendaftaran belum dibuka": "Registration not open yet",
+    "Pendaftaran santri baru lewat portal belum dibuka. Silakan hubungi panitia pendaftaran.": "New student registration through the portal is not open yet. Please contact the admissions committee."
 }

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Exceptions\AppException;
 use App\Models\TermTemplate;
 use App\Services\Modules\SuratPernyataanService;
+use App\Services\PortalWali\SaklarPendaftaran;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -16,7 +17,18 @@ class SuratPernyataanController extends Controller
 
     public function index(): View
     {
-        return view('surat-pernyataan.index', ['rows' => $this->service->list()]);
+        return view('surat-pernyataan.index', ['rows' => $this->service->list(), 'saklar' => SaklarPendaftaran::status()]);
+    }
+
+    /** Saklar "Pendaftaran baru lewat portal" — selama MATI tak ada akun keluarga / calon santri baru dari portal. */
+    public function saklarPendaftaran(Request $request): RedirectResponse
+    {
+        $buka = $request->validate(['buka' => ['required', 'boolean']])['buka'];
+        SaklarPendaftaran::atur((bool) $buka, (int) $request->user()->id_pengguna);
+
+        return redirect()->route('surat_pernyataan.index')->with('status', $buka
+            ? 'Pendaftaran baru lewat portal DIBUKA. Wali bisa membuat akun & mendaftarkan calon santri.'
+            : 'Pendaftaran baru lewat portal DITUTUP. Portal tak bisa membuat akun baru maupun calon santri baru.');
     }
 
     public function create(): View

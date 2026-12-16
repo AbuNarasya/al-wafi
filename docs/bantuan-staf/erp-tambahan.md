@@ -9,6 +9,21 @@ Surat disimpan berversi (Versi 1, 2, 3, dan seterusnya), dan hanya **satu versi 
 
 Melihat daftar butuh hak Surat Pernyataan Wali (Lihat) — minta admin.
 
+## Bagaimana membuka atau menutup pendaftaran santri baru lewat portal wali?
+kata kunci: buka pendaftaran portal, tutup pendaftaran portal, saklar pendaftaran, buat akun baru wali, akun keluarga baru, daftarkan anak lain, pendaftaran online, PSB online, wali tidak bisa daftar, cegah akun ganda
+
+1. Buka **PPSB › Setting Awal › Surat Pernyataan Wali**.
+2. Kotak paling atas menunjukkan **Pendaftaran baru lewat portal: DIBUKA** (hijau) atau **DITUTUP** (merah), lengkap dengan siapa yang terakhir mengubahnya.
+3. Tekan **Buka Pendaftaran** atau **Tutup Pendaftaran**, lalu setujui konfirmasinya.
+
+Selama **DITUTUP** (keadaan bawaan):
+- Tombol **Buat Akun & Daftarkan Calon Santri** di halaman depan dan halaman masuk portal hilang, dan halaman daftarnya menampilkan "Pendaftaran belum dibuka".
+- Email yang belum tercatat di data keluarga mana pun ditolak di semua pintu masuk portal, jadi tidak ada akun keluarga baru yang terbentuk.
+- Wali yang sudah punya akun tetap bisa masuk, tetapi tombol **Daftarkan anak lain** dan menu **Pendaftaran** hilang.
+- Pendaftaran calon santri tetap bisa dicatat petugas lewat **DATA SISWA/SANTRI › Calon Santri**.
+
+Selama **DIBUKA**, siapa pun bisa membuat akun keluarga baru dengan email aktif. Akibatnya, keluarga lama yang emailnya belum tercatat bisa tanpa sengaja membuat keluarga kedua dan mendaftarkan anaknya dua kali. Karena itu, buka hanya saat masa pendaftaran berjalan, dan pastikan email keluarga lama sudah terisi. Perubahan saklar tercatat di Log Aktivitas. Butuh hak Surat Pernyataan Wali (Ubah) — minta admin.
+
 ## Bagaimana membuat atau merevisi surat pernyataan wali?
 kata kunci: versi baru surat pernyataan, revisi surat, ubah isi surat pernyataan, tulis surat pernyataan, judul surat, berlaku mulai, tambah butir pernyataan
 

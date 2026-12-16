@@ -21,6 +21,8 @@
             <x-portal.ikon nama="kanan" kelas="h-5 w-5 text-slate-400" />
         </a>
 
+        {{-- Disembunyikan selama saklar Pendaftaran baru lewat portal MATI (SaklarPendaftaran). --}}
+        @if (\App\Services\PortalWali\SaklarPendaftaran::buka())
         <a href="{{ route('portal.daftar_baru') }}" class="flex items-center gap-4 rounded-3xl bg-amber-50 p-5 shadow-sm ring-2 ring-amber-300 hover:ring-amber-400">
             <span class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-accent text-slate-900"><x-portal.ikon nama="psb" /></span>
             <span class="min-w-0 flex-1">
@@ -29,5 +31,6 @@
             </span>
             <x-portal.ikon nama="kanan" kelas="h-5 w-5 text-slate-500" />
         </a>
+        @endif
     </div>
 @endsection

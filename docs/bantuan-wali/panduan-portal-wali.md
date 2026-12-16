@@ -433,12 +433,16 @@ Bagi keluarga yang belum punya anak di pesantren:
 4. Baca surat pernyataan (bisa diunduh sebagai PDF), centang persetujuan, lalu ketuk **Kirim pendaftaran**.
 5. Setelah terkirim, Anda mendapat nomor pendaftaran dan diminta membuat password untuk masuk berikutnya.
 
-Bila pendaftaran lewat portal sedang ditutup, layar akan memberi tahu; pantau pengumuman pesantren atau hubungi panitia PSB.
+Bila pendaftaran lewat portal belum dibuka, tombol **Buat Akun & Daftarkan Calon Santri** tidak tampil dan layar menampilkan "Pendaftaran belum dibuka". Pantau pengumuman pesantren atau hubungi panitia PSB untuk mendaftar.
+
+Bila anak Anda yang lain sudah menjadi santri di sini, jangan membuat akun baru. Masuklah dengan email yang tercatat di data keluarga (lihat **Wali terdaftar, baru pertama kali masuk?** di halaman masuk). Bila email Anda belum tercatat, hubungi bagian kesantrian agar dicatatkan.
 
 ## Bagaimana cara mendaftarkan adik atau anak berikutnya?
 kata kunci: daftar adik, anak kedua, daftarkan anak lain, tambah anak, saudara kandung, adik santri, anak lain
 
 Masuk dulu ke SANAD Wali dengan akun Anda, lalu ketuk **Daftarkan anak lain** di bagian bawah Beranda atau di halaman **Akun** (bisa juga lewat **Menu Lengkap › Administrasi › Pendaftaran**). Dengan cara ini adiknya tetap tercatat dalam satu keluarga. Jangan membuat akun baru dengan email lain untuk adiknya.
+
+Bila tombol **Daftarkan anak lain** tidak tampil, pendaftaran lewat portal sedang belum dibuka. Hubungi panitia PSB untuk mendaftarkan adiknya.
 
 ## Bagaimana memantau tahap pendaftaran calon santri?
 kata kunci: status pendaftaran, tahap pendaftaran, hasil seleksi, pengumuman, diterima, progres PSB, cek pendaftaran, lulus
@@ -559,7 +563,7 @@ Menu **Akun** (di bawah layar atau lingkaran inisial di pojok kanan atas) berisi
 - **Tampilan** terang/gelap.
 - **Notifikasi** di HP dan pilihan jenis kabar.
 - **Perangkat saya** untuk melihat dan mencabut perangkat yang masih masuk.
-- **Daftarkan anak lain** dan tombol **Keluar**.
+- **Daftarkan anak lain** (hanya saat pendaftaran lewat portal dibuka) dan tombol **Keluar**.
 
 ## Apa saja keterangan kunjungan klinik yang bisa saya lihat?
 kata kunci: keterangan klinik, dicatat oleh, lama di klinik, istirahat di klinik, tindak lanjut klinik, petugas klinik, dirawat, riwayat klinik

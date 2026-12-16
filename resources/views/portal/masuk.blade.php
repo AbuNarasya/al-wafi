@@ -53,8 +53,10 @@
         </form>
     </details>
 
+    @if (\App\Services\PortalWali\SaklarPendaftaran::buka())
     <a href="{{ route('portal.daftar_baru') }}" class="mt-3 flex items-center justify-between gap-2 rounded-3xl bg-amber-50 p-4 text-sm ring-2 ring-amber-300">
         <span><b class="text-slate-900">{{ __('Belum punya akun?') }}</b> <span class="text-slate-600">{{ __('Buat akun & daftarkan calon santri') }}</span></span>
         <x-portal.ikon nama="kanan" kelas="h-4 w-4 text-slate-500" />
     </a>
+    @endif
 @endsection

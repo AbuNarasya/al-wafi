@@ -771,6 +771,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/{id}/edit', [$s, 'edit'])->name('edit')->middleware('hakakses:surat-pernyataan,ubah')->whereNumber('id');
         Route::put('/{id}', [$s, 'update'])->name('update')->middleware('hakakses:surat-pernyataan,ubah')->whereNumber('id');
         Route::post('/{id}/aktifkan', [$s, 'aktifkan'])->name('aktifkan')->middleware('hakakses:surat-pernyataan,ubah')->whereNumber('id');
+        Route::put('/pendaftaran-portal', [$s, 'saklarPendaftaran'])->name('saklar_pendaftaran')->middleware('hakakses:surat-pernyataan,ubah');
         Route::delete('/{id}', [$s, 'destroy'])->name('destroy')->middleware('hakakses:surat-pernyataan,hapus')->whereNumber('id');
     });
 

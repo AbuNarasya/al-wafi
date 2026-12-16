@@ -1463,5 +1463,7 @@
     "Masih istirahat di klinik — sudah :lama": "ما زال يستريح في العيادة — منذ :lama",
     ":n hari": ":n يوم",
     ":n jam": ":n ساعة",
-    ":n menit": ":n دقيقة"
+    ":n menit": ":n دقيقة",
+    "Pendaftaran belum dibuka": "التسجيل لم يُفتح بعد",
+    "Pendaftaran santri baru lewat portal belum dibuka. Silakan hubungi panitia pendaftaran.": "لم يُفتح بعد تسجيل الطلاب الجدد عبر البوابة. يُرجى التواصل مع لجنة القبول."
 }

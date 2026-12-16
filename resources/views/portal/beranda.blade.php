@@ -154,9 +154,11 @@
                 <div class="rounded-3xl bg-white p-6 text-center text-sm text-slate-500 shadow-sm ring-1 ring-slate-200">{{ __('Belum ada anak yang terdaftar.') }}</div>
             @endforelse
 
+            @if (\App\Services\PortalWali\SaklarPendaftaran::buka())
             <a href="{{ route('portal.daftar') }}" class="flex items-center justify-center gap-2 rounded-3xl border-2 border-dashed border-slate-300 p-4 text-sm font-semibold text-brand">
                 <x-portal.ikon nama="isi" kelas="h-5 w-5" /> {{ __('Daftarkan anak lain') }}
             </a>
+            @endif
         </div>
     </section>
 @endsection

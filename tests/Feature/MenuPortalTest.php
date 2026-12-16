@@ -8,6 +8,7 @@ use App\Models\Santri;
 use App\Models\TahunAjaran;
 use App\Models\Wali;
 use App\Services\PortalWali\MenuPortal;
+use App\Services\PortalWali\SaklarPendaftaran;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -21,6 +22,7 @@ class MenuPortalTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        SaklarPendaftaran::atur(true, null); // bawaan menu memuat Pendaftaran; keadaan tertutup diuji tersendiri
         Jenjang::create(['kode' => 'J002', 'nama' => 'SMP', 'urutan' => 2, 'jumlah_tingkat' => 3]);
         TahunAjaran::create(['kode' => '2026/2027', 'status' => 'aktif']);
         JalurPendaftaran::create(['kode' => '001', 'nama' => 'Reguler']);
@@ -54,6 +56,16 @@ class MenuPortalTest extends TestCase
         $this->sebagaiIbu()->get(route('portal.menu'))->assertOk()
             ->assertSeeInOrder(['Keuangan', 'Pindah saldo', 'Administrasi', 'Data wali &amp; santri', 'Lainnya', 'Riwayat klinik'], false)
             ->assertDontSee('>Akademik<', false); // kelompok tanpa menu tak ditampilkan
+    }
+
+    public function test_menu_pendaftaran_hilang_saat_pendaftaran_portal_ditutup(): void
+    {
+        $this->anakAktif();
+        SaklarPendaftaran::atur(false, null);
+        $pilihan = MenuPortal::pilihan($this->wali, 'ibu');
+        $this->assertNotContains('pendaftaran', $pilihan);
+        $this->assertCount(7, $pilihan);
+        $this->assertArrayNotHasKey('pendaftaran', MenuPortal::tersedia($this->wali));
     }
 
     public function test_wali_mengatur_urutan_maks_tujuh_dan_kembali_ke_bawaan(): void

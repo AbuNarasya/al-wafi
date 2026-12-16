@@ -9,6 +9,7 @@ use App\Models\Wali;
 use App\Services\PortalWali\KataSandiWali;
 use App\Services\PortalWali\MasukWali;
 use App\Services\PortalWali\PendaftaranPortal;
+use App\Services\PortalWali\SaklarPendaftaran;
 use App\Services\PortalWali\SesiWali;
 use App\Services\Ppsb\Tahap;
 use Illuminate\Http\RedirectResponse;
@@ -65,6 +66,9 @@ class PortalWaliController extends Controller
     /** Pendaftaran baru: email → kode → formulir pendaftaran (alur kirimKode yang sama). */
     public function formDaftarBaru(Request $request): View|RedirectResponse
     {
+        if (! SaklarPendaftaran::buka()) {
+            return $this->pendaftaranTutup();
+        }
         if (SesiWali::wali() && SesiWali::peran($request)) {
             return redirect()->route('portal.daftar');
         }
@@ -89,7 +93,8 @@ class PortalWaliController extends Controller
     {
         $data = $request->validate(['email' => ['required', 'email', 'max:255'], 'lupa' => ['nullable', 'boolean']]);
         // Pintu wali terdaftar & lupa password menolak email tak terdaftar; pintu daftar baru (PSB) tidak.
-        $wajibTerdaftar = $request->boolean('lewat_kode') || $request->boolean('lupa');
+        // Selama pendaftaran portal ditutup, pintu mana pun menolak email tak terdaftar — tak ada keluarga baru.
+        $wajibTerdaftar = $request->boolean('lewat_kode') || $request->boolean('lupa') || ! SaklarPendaftaran::buka();
 
         try {
             $kodeUji = $this->masuk->mintaKode($data['email'], 'masuk', $request->ip(), $wajibTerdaftar);
@@ -171,7 +176,7 @@ class PortalWaliController extends Controller
 
         return match ($keluarga['status']) {
             'satu' => $this->masukKeluarga($keluarga['wali'], $keluarga['peran'], $request, $request->boolean('ingat')),
-            'baru' => $this->mulaiPendaftaran($email, $request),
+            'baru' => SaklarPendaftaran::buka() ? $this->mulaiPendaftaran($email, $request) : $this->pendaftaranTutup(),
             'kembar' => view('portal.ditolak', ['pesan' => __('Email ini tercatat di lebih dari satu keluarga, jadi kami tak bisa '
                 .'menentukan keluarga yang mana. Silakan hubungi panitia untuk membetulkan data email Anda.')]),
             'tutup' => view('portal.ditolak', ['pesan' => \App\Services\PortalWali\AksesPortal::pesan($keluarga['wali'])]),
@@ -202,6 +207,22 @@ class PortalWaliController extends Controller
         }
 
         return redirect()->route('portal.beranda');
+    }
+
+    private function pendaftaranTutup(): View
+    {
+        return view('portal.ditolak', ['pesan' => __(SaklarPendaftaran::PESAN), 'judul' => __('Pendaftaran belum dibuka')]);
+    }
+
+    /** Formulir pendaftaran saat saklar MATI: wali lama kembali ke beranda, pendaftar tanpa keluarga ditolak. */
+    private function tolakDaftar(): View|RedirectResponse
+    {
+        if (SesiWali::wali()) {
+            return redirect()->route('portal.beranda')->with('error', __(SaklarPendaftaran::PESAN));
+        }
+        session()->forget([SesiWali::PENDAFTAR, SesiWali::MENUNGGU]);
+
+        return $this->pendaftaranTutup();
     }
 
     private function mulaiPendaftaran(string $email, Request $request): RedirectResponse
@@ -288,8 +309,12 @@ class PortalWaliController extends Controller
 
     // ---- Pendaftaran ----
 
-    public function formDaftar(Request $request, PendaftaranPortal $pendaftaran): View
+    public function formDaftar(Request $request, PendaftaranPortal $pendaftaran): View|RedirectResponse
     {
+        if (! SaklarPendaftaran::buka()) {
+            return $this->tolakDaftar();
+        }
+
         return view('portal.daftar', $pendaftaran->pilihan() + [
             'pendaftarBaru' => ! SesiWali::wali(),
             'emailPendaftar' => SesiWali::emailPendaftar($request),
@@ -326,8 +351,11 @@ class PortalWaliController extends Controller
         return $aturan;
     }
 
-    public function simpanDaftar(Request $request, PendaftaranPortal $pendaftaran): RedirectResponse
+    public function simpanDaftar(Request $request, PendaftaranPortal $pendaftaran): View|RedirectResponse
     {
+        if (! SaklarPendaftaran::buka()) {
+            return $this->tolakDaftar();
+        }
         $wali = SesiWali::wali();
         $baru = $wali === null;
 

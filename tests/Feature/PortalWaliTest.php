@@ -26,6 +26,7 @@ use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
 use Tests\Concerns\MembuatGelombang;
+use App\Services\PortalWali\SaklarPendaftaran;
 use Tests\TestCase;
 
 /**
@@ -45,6 +46,8 @@ class PortalWaliTest extends TestCase
         parent::setUp();
         Notification::fake();
         RateLimiter::clear('portal-otp:ip:127.0.0.1');
+        // Test berkas ini menguji alur pendaftaran portal saat DIBUKA; keadaan tertutup diuji di test_saklar_pendaftaran_*.
+        SaklarPendaftaran::atur(true, null);
 
         CoaGroup::create(['kode_grup' => 'ZZPT', 'nama_grup' => 'Portal']);
         CoaDetail::create(['kode_coa' => '4.ZZPT.1', 'nama_coa' => 'Pendapatan', 'kode_grup' => 'ZZPT', 'jenis_saldo' => 'kredit']);
@@ -433,6 +436,53 @@ class PortalWaliTest extends TestCase
         $this->get(route('portal.daftar'))->assertOk()->assertSee('sedang ditutup');
         $this->post(route('portal.daftar'), $this->isianDaftar())->assertSessionHas('error');
         $this->assertSame(0, Santri::count());
+    }
+
+    /** 16 Des 2026: saklar MATI — tak ada akun keluarga baru, wali lama tak bisa mendaftarkan anak lain. */
+    public function test_saklar_pendaftaran_tutup_menolak_akun_baru_dan_daftar_anak(): void
+    {
+        SaklarPendaftaran::atur(false, null);
+
+        $this->get(route('portal.depan'))->assertOk()->assertDontSee(route('portal.daftar_baru'), false);
+        $this->get(route('portal.masuk'))->assertOk()->assertDontSee(route('portal.daftar_baru'), false);
+        $this->get(route('portal.daftar_baru'))->assertOk()->assertSee('Pendaftaran belum dibuka')->assertDontSee('Kirim kode ke email');
+
+        // Email tak terdaftar ditolak sebelum kode dikirim — juga lewat pintu daftar baru.
+        $this->post(route('portal.masuk'), ['email' => 'baru@contoh.id'])->assertSessionHas('error');
+        Notification::assertNothingSent();
+        $this->get(route('portal.daftar'))->assertRedirect(route('portal.masuk'));
+        $this->post(route('portal.daftar'), $this->isianDaftar())->assertRedirect(route('portal.masuk'));
+
+        // Wali lama tetap bisa masuk, tetapi tombol & formulir daftar anak lain tertutup.
+        $this->keluarga();
+        $this->masukSebagai('hasan@contoh.id');
+        $this->buatSandi();
+        $this->get(route('portal.beranda'))->assertOk()->assertDontSee('Daftarkan anak lain');
+        $this->get(route('portal.daftar'))->assertRedirect(route('portal.beranda'));
+        $this->post(route('portal.daftar'), $this->isianDaftar(['nama' => 'Adik Hasan']))->assertRedirect(route('portal.beranda'));
+        $this->assertSame(0, Santri::count());
+        $this->assertSame(1, Wali::count());
+    }
+
+    /** Pendaftar yang sudah lolos kode sebelum saklar dimatikan tetap tertolak di formulirnya. */
+    public function test_saklar_pendaftaran_tutup_di_tengah_jalan(): void
+    {
+        $this->masukSebagai('baru@contoh.id')->assertRedirect(route('portal.daftar'));
+        SaklarPendaftaran::atur(false, null);
+
+        $this->get(route('portal.daftar'))->assertOk()->assertSee('Pendaftaran belum dibuka');
+        // Sesi pendaftarnya sudah dibuang oleh layar tadi — kiriman formulir berikutnya dipulangkan ke halaman masuk.
+        $this->post(route('portal.daftar'), $this->isianDaftar())->assertRedirect(route('portal.masuk'));
+        $this->assertSame(0, Wali::count());
+    }
+
+    public function test_staf_membuka_dan_menutup_saklar_pendaftaran(): void
+    {
+        $this->actingAs($this->admin)->get(route('surat_pernyataan.index'))->assertOk()->assertSee('Pendaftaran baru lewat portal: DIBUKA');
+        $this->put(route('surat_pernyataan.saklar_pendaftaran'), ['buka' => 0])->assertRedirect(route('surat_pernyataan.index'));
+        $this->assertFalse(SaklarPendaftaran::buka());
+        $this->get(route('surat_pernyataan.index'))->assertSee('Pendaftaran baru lewat portal: DITUTUP')->assertSee('Buka Pendaftaran');
+        $this->assertDatabaseHas('activity_log', ['aksi' => 'pendaftaran_portal_ditutup']);
     }
 
     public function test_wali_terdaftar_mendaftarkan_adik_ke_keluarga_sendiri(): void
