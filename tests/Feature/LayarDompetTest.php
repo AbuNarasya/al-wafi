@@ -90,4 +90,47 @@ class LayarDompetTest extends TestCase
             ->assertOk()
             ->assertSee('Dompet Wali');
     }
+
+    /** Pengaturan dompet (18 Des 2026): pindah dari Pengaturan Perusahaan; petugas dompet melihat, hak terpisah mengubah. */
+    public function test_pengaturan_dompet_dilihat_petugas_diubah_hak_terpisah(): void
+    {
+        \App\Models\CompanySettings::create(['id' => 1, 'nama_perusahaan' => 'Uji', 'periode_awal_pembukuan' => '2026-01-01',
+            'topup_tunai_dompet_santri' => true, 'batas_jajan_harian' => 50000]);
+
+        $this->actingAs($this->petugas)->get(route('dompet.index'))->assertOk()->assertSee(route('dompet.pengaturan'), false);
+        $this->actingAs($this->petugas)->get(route('dompet.pengaturan'))->assertOk()
+            ->assertSee('Izinkan setor tunai langsung ke Dompet Santri')->assertSee('50.000')
+            ->assertSee('butuh hak Pengaturan Dompet Santri')->assertDontSee('pengaturan/simpan');
+        $this->actingAs($this->petugas)->put(route('dompet.pengaturan.simpan'), ['topup_tunai_dompet_santri' => 0, 'batas_jajan_harian' => 1])
+            ->assertForbidden();
+
+        HakAksesModul::create(['id_pengguna' => $this->petugas->id_pengguna, 'kode_modul' => 'pengaturan-dompet',
+            'lihat' => true, 'buat' => false, 'ubah' => true, 'hapus' => false, 'menu' => true]);
+        \App\Support\Akses::lupakan();
+        $this->actingAs($this->petugas)->put(route('dompet.pengaturan.simpan'), ['topup_tunai_dompet_santri' => 0, 'batas_jajan_harian' => 35000])
+            ->assertSessionHas('status');
+        $s = \App\Models\CompanySettings::find(1);
+        $this->assertSame([false, '35000.00'], [$s->topup_tunai_dompet_santri, (string) $s->batas_jajan_harian]);
+        $this->assertTrue(\App\Models\ActivityLog::where('ref_jenis', 'CompanySettings')->exists());
+
+        // Pengaturan Perusahaan tak lagi memuat (atau mengubah) keduanya.
+        $admin = User::create(['username' => 'zzdp_adm', 'nama' => 'Admin', 'password_hash' => 'x', 'kode_level' => 'L1', 'is_admin' => true, 'status' => 'aktif']);
+        $this->actingAs($admin)->get(route('company_settings.edit'))->assertOk()
+            ->assertDontSee('name="topup_tunai_dompet_santri"', false)->assertDontSee('name="batas_jajan_harian"', false)
+            ->assertDontSee('pindah ke');
+        $this->actingAs($admin)->put(route('company_settings.update'), ['nama_perusahaan' => 'Uji', 'jenis_perusahaan' => 'Yayasan', 'mata_uang' => 'IDR',
+            'periode_awal_pembukuan' => '2026-01-01', 'bulan_awal_anggaran' => 1, 'topup_tunai_dompet_santri' => 1, 'batas_jajan_harian' => 1])
+            ->assertSessionHasNoErrors();
+        $s->refresh();
+        $this->assertSame([false, '35000.00'], [$s->topup_tunai_dompet_santri, (string) $s->batas_jajan_harian]);
+    }
+
+    public function test_migrasi_memberi_hak_pengaturan_dompet_kepada_pemegang_pengaturan_perusahaan(): void
+    {
+        HakAksesModul::create(['id_pengguna' => $this->petugas->id_pengguna, 'kode_modul' => 'company-settings',
+            'lihat' => true, 'buat' => false, 'ubah' => true, 'hapus' => false, 'menu' => true]);
+        $m = require base_path('database/migrations/2025_01_10_000145_hak_pengaturan_dompet.php');
+        $m->up();
+        $this->assertTrue((bool) HakAksesModul::where('id_pengguna', $this->petugas->id_pengguna)->where('kode_modul', 'pengaturan-dompet')->value('ubah'));
+    }
 }

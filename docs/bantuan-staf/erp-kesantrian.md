@@ -591,8 +591,16 @@ Top-up dari portal (transfer dengan bukti) juga muncul di sini untuk diverifikas
 ## Bagaimana menyetor tunai langsung ke Dompet Santri?
 kata kunci: setor tunai santri, isi uang saku, dompet santri, titip uang saku, top up santri
 
-Di **KEPENDIDIKAN › Transaksi › Dompet & Tabungan**, tekan **Setor Tunai Santri**. Pilih santri, nominal, kas/rekening, dan keterangan, lalu **Simpan & Kirim ke Keuangan**. Saldo baru bertambah setelah diverifikasi keuangan. Jalur ini bisa dimatikan admin di Pengaturan Perusahaan; bila mati, muncul pesan agar mengisi lewat Dompet Wali lalu dipindahkan. Dompet hanya untuk santri aktif. Butuh hak Dompet & Tabungan Santri (Buat).
+Di **KEPENDIDIKAN › Transaksi › Dompet & Tabungan**, tekan **Setor Tunai Santri**. Pilih santri, nominal, kas/rekening, dan keterangan, lalu **Simpan & Kirim ke Keuangan**. Saldo baru bertambah setelah diverifikasi keuangan. Jalur ini bisa dimatikan di **Dompet & Tabungan › Pengaturan**; bila mati, muncul pesan agar mengisi lewat Dompet Wali lalu dipindahkan. Dompet hanya untuk santri aktif. Butuh hak Dompet & Tabungan Santri (Buat).
 
+## Di mana mengatur setor tunai ke Dompet Santri dan batas belanja kartu harian?
+kata kunci: pengaturan dompet, setor tunai langsung, izinkan setor tunai, batas belanja kartu, batas jajan harian, batas bawaan, hak pengaturan dompet
+
+Buka **KEPENDIDIKAN › Transaksi › Dompet & Tabungan**, tekan tombol **Pengaturan** di kanan atas:
+- **Izinkan setor tunai langsung ke Dompet Santri**: bila dimatikan, Setor Tunai Santri ditolak dan uang santri diisi lewat Dompet Wali lalu dipindahkan.
+- **Batas belanja kartu harian (bawaan)**: untuk santri yang batasnya belum diatur wali. Belanja sampai batas ini cukup tempel kartu; di atasnya santri mengetik PIN belanja yang dipasang walinya.
+
+Tekan **Simpan**; perubahannya tercatat di jejak audit. Pemegang hak Dompet & Tabungan Santri bisa melihat nilainya, tetapi mengubahnya butuh hak terpisah **Pengaturan Dompet Santri (Ubah)**. Kedua isian ini dulu ada di Pengaturan Perusahaan.
 ## Bagaimana memindahkan saldo antar dompet (wali, santri, tabungan)?
 kata kunci: pindah saldo, transfer dompet, uang saku, kirim ke santri, ke tabungan, pindah dompet, distribusi saldo
 
@@ -644,7 +652,7 @@ Buka **DATA SISWA/SANTRI › Belanja Kartu di Kantin**.
 2. Saklar pilihan wali: bila nyala, wali bisa mematikan belanja kantin per anak dari portal; bila mati, semua santri boleh belanja di kantin dan pilihan wali tetap tersimpan.
 3. Tekan **Simpan**.
 
-Uangnya tetap dari Dompet Santri, dengan PIN belanja anak bila melewati batas harian. Batas bawaan Wafi Mart diubah di Pengaturan Perusahaan. Butuh hak Belanja Kartu di Kantin (Ubah).
+Uangnya tetap dari Dompet Santri, dengan PIN belanja anak bila melewati batas harian. Batas belanja kartu harian bawaan diubah di **KEPENDIDIKAN › Transaksi › Dompet & Tabungan › Pengaturan**. Butuh hak Belanja Kartu di Kantin (Ubah).
 
 ## Bagaimana keuangan menjalankan sesi Penarikan Tunai Kegiatan (outbound, rihlah)?
 kata kunci: tarik tunai kegiatan, uang saku kegiatan, outbound, rihlah, sesi tarik tunai, distribusi uang saku, ambil dana bank

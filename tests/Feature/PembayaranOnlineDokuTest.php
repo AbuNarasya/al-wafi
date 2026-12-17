@@ -781,7 +781,7 @@ class PembayaranOnlineDokuTest extends TestCase
         $this->actingAs($staf)->put(route('pg_doku.simpan'), ['menit_kedaluwarsa_va' => 30])->assertForbidden();
 
         $this->actingAs(User::where('username', 'zzmt_keu')->sole())->get(route('company_settings.edit'))->assertOk()
-            ->assertDontSee('name="kode_coa_doku"', false)->assertSee('Pengaturan Payment Gateway › DOKU');
+            ->assertDontSee('name="kode_coa_doku"', false)->assertDontSee('Virtual Account DOKU');
     }
 
     /** Isi saldo: nominal tak lagi berisi angka awal — wali mengetik sendiri. */

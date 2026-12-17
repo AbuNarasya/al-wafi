@@ -93,7 +93,7 @@ class MenuWafiMartTest extends TestCase
             'periode_awal_pembukuan' => '2026-01-01', 'bulan_awal_anggaran' => 1, 'kode_unit_wafimart' => 'UWM']);
         config(['instans.wafimart_terpisah' => true]);
         $this->actingAs($this->admin)->get(route('company_settings.edit'))->assertOk()
-            ->assertDontSee('Unit Bisnis Wafi Mart')->assertSee('Batas belanja kartu harian');
+            ->assertDontSee('Unit Bisnis Wafi Mart')->assertSee('Unit Penampung Neraca');
 
         $this->actingAs($this->admin)->put(route('company_settings.update'), ['nama_perusahaan' => 'X', 'jenis_perusahaan' => 'Yayasan',
             'mata_uang' => 'IDR', 'periode_awal_pembukuan' => '2026-01-01', 'bulan_awal_anggaran' => 1])->assertRedirect();

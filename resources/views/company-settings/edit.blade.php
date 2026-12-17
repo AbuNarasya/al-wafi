@@ -32,17 +32,9 @@
                          :options="[1=>'Januari',2=>'Februari',3=>'Maret',4=>'April',5=>'Mei',6=>'Juni',7=>'Juli',8=>'Agustus',9=>'September',10=>'Oktober',11=>'November',12=>'Desember']" />
             </div>
 
-            {{-- Isian dompet & jajan santri hanya di instans Al Wafi (config/instans.php `pengaturan_santri`). --}}
+            {{-- Isian khusus instans Al Wafi (config/instans.php `pengaturan_santri`). Setor tunai & batas belanja kartu
+                 pindah ke KEPENDIDIKAN › Dompet & Tabungan › Pengaturan (18 Des 2026). --}}
             @php $isianSantri = \App\Support\Instans::fitur('pengaturan_santri'); @endphp
-            @if ($isianSantri)
-            <label class="flex items-center gap-2 text-sm text-gray-700">
-                <input type="hidden" name="topup_tunai_dompet_santri" value="0">
-                <input type="checkbox" name="topup_tunai_dompet_santri" value="1"
-                       @checked(old('topup_tunai_dompet_santri', $s->topup_tunai_dompet_santri ?? true))
-                       class="rounded border-gray-300 text-brand focus:ring-brand">
-                Izinkan setor tunai langsung ke Dompet Santri
-            </label>
-            @endif
 
             <div class="rounded-lg border border-gray-200 bg-gray-50 p-4">
                 <x-field name="kode_unit_neraca" label="Unit Penampung Neraca"
@@ -109,21 +101,8 @@
                 </div>
             @endif
 
-            @if (\App\Support\Instans::portalWali())
-                <p class="rounded-lg border border-gray-200 bg-gray-50 p-4 text-xs text-gray-600">
-                    Akun, biaya, dan batas bayar Virtual Account DOKU pindah ke <b>KEUANGAN › Pengaturan Payment Gateway › DOKU</b>.
-                </p>
-            @endif
 
             @if ($isianSantri)
-            <div class="rounded-lg border border-gray-200 bg-gray-50 p-4">
-                <label class="mb-1 block text-sm font-medium text-gray-700">Batas belanja kartu harian (bawaan)</label>
-                <div class="max-w-xs"><x-input-rupiah name="batas_jajan_harian" :value="$s->batas_jajan_harian ?? 20000" /></div>
-                <p class="mt-2 text-xs text-gray-500">
-                    Untuk santri yang batasnya belum diatur wali. Belanja kartu sampai batas ini cukup tempel kartu;
-                    di atasnya santri mengetik PIN belanja yang dipasang walinya.
-                </p>
-            </div>
 
             {{-- Hanya selama toko masih menumpang di ERP ini: sesudah Wafi Mart berdiri di instans sendiri
                  (WAFIMART_TERPISAH), grup menu WAFI MART disembunyikan dan isian ini tak dipakai lagi. --}}

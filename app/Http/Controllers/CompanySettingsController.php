@@ -60,7 +60,6 @@ class CompanySettingsController extends Controller
             'mata_uang' => ['required', 'string', 'max:10'],
             'periode_awal_pembukuan' => ['required', 'date'],
             'bulan_awal_anggaran' => ['required', 'integer', 'between:1,12'],
-            'topup_tunai_dompet_santri' => ['nullable', 'boolean'],
             'kode_unit_neraca' => ['nullable', 'string', 'exists:business_units,kode_unit'],
             'kode_coa_grni' => ['nullable', 'string', 'exists:coa_detail,kode_coa'],
             'kode_coa_kartu_santri' => ['nullable', 'string', 'exists:coa_detail,kode_coa'],
@@ -68,7 +67,6 @@ class CompanySettingsController extends Controller
             'kode_coa_qris' => ['nullable', 'string', 'exists:coa_detail,kode_coa'],
             'kode_coa_piutang_tempo' => ['nullable', 'string', 'exists:coa_detail,kode_coa'],
             'kode_coa_saldo_pelanggan' => ['nullable', 'string', 'exists:coa_detail,kode_coa'],
-            'batas_jajan_harian' => ['nullable', 'numeric', 'min:0'],
             'kode_unit_wafimart' => ['nullable', 'string', 'exists:business_units,kode_unit'],
             'keterangan' => ['nullable', 'string'],
         ]);
@@ -97,14 +95,7 @@ class CompanySettingsController extends Controller
                 unset($data[$kolom]);
             }
         }
-        // Tak terkirim (formulir lama) = biarkan nilai tersimpan; jangan diam-diam jadi nol.
-        if (($data['batas_jajan_harian'] ?? null) === null) {
-            unset($data['batas_jajan_harian']);
-        }
-        // Isiannya tak tampil di instans Wafi Mart — tak terkirim = biarkan nilai tersimpan.
-        if ($request->has('topup_tunai_dompet_santri')) {
-            $data['topup_tunai_dompet_santri'] = $request->boolean('topup_tunai_dompet_santri');
-        }
+        // Setor tunai & batas belanja kartu: diatur di Dompet & Tabungan › Pengaturan (hak pengaturan-dompet), bukan di sini.
         $data['kode_unit_neraca'] = ($data['kode_unit_neraca'] ?? null) ?: null;
 
         CompanySettings::updateOrCreate(['id' => self::ID], $data);

@@ -18,6 +18,7 @@
                 <p class="mt-1 max-w-2xl text-sm text-gray-500">Seluruh saldo adalah <b>titipan (wadi'ah)</b> — kewajiban yayasan kepada penitip, bukan pendapatan. Pemindahan antar-dompet tidak menggerakkan kas.</p>
             </div>
             <div class="flex gap-2">
+                <a href="{{ route('dompet.pengaturan') }}" class="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">Pengaturan</a>
                 @if ($bolehUbah)
                     <form method="POST" action="{{ route('dompet.auto_debet') }}" onsubmit="return confirm('Jalankan auto-debet? Memotong saldo Dompet Wali untuk melunasi tagihan — HANYA keluarga yang mengizinkan. Tunggakan tertua dulu.')">
                         @csrf<button class="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">Jalankan Auto-Debet</button>

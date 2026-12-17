@@ -1569,6 +1569,11 @@ Route::middleware('auth')->group(function () {
         Route::post('/kunci/{idSantri}', 'kunci')->name('kunci')->middleware('hakakses:dompet,ubah')->whereNumber('idSantri');
         Route::get('/mutasi/{mutasi}/bukti', 'bukti')->name('mutasi.bukti')->middleware('hakakses:dompet,lihat')->whereNumber('mutasi');
     });
+    // Pengaturan dompet santri (18 Des 2026): dilihat pemegang hak dompet, diubah hanya hak `pengaturan-dompet`.
+    Route::prefix('kesantrian/dompet/pengaturan')->name('dompet.')->controller(\App\Http\Controllers\PengaturanDompetController::class)->group(function () {
+        Route::get('/', 'edit')->name('pengaturan')->middleware('hakakses:dompet|pengaturan-dompet,lihat');
+        Route::put('/', 'simpan')->name('pengaturan.simpan')->middleware('hakakses:pengaturan-dompet,ubah');
+    });
 
     // SPP — tarif + generate tagihan per periode.
     Route::prefix('kesantrian/spp')->name('spp.')->controller(SppController::class)->group(function () {

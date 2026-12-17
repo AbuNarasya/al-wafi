@@ -549,7 +549,7 @@ class DompetService
     {
         $setelan = CompanySettings::query()->value('topup_tunai_dompet_santri');
         if ($setelan !== null && ! $setelan) {
-            throw new AppException(422, 'Setor tunai langsung ke Dompet Santri sedang dinonaktifkan. Isi lewat Dompet Wali lalu distribusikan, atau nyalakan kembali di Pengaturan Perusahaan.');
+            throw new AppException(422, 'Setor tunai langsung ke Dompet Santri sedang dinonaktifkan. Isi lewat Dompet Wali lalu distribusikan, atau nyalakan kembali di Dompet & Tabungan › Pengaturan.');
         }
     }
 

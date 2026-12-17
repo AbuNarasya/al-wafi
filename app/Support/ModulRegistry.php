@@ -245,6 +245,9 @@ final class ModulRegistry
 
         ['kode' => 'pembayaran-kesantrian', 'nama' => 'Pembayaran SPP & Tagihan Lain', 'grup' => 'KEPENDIDIKAN', 'sub' => 'Transaksi'],
         ['kode' => 'dompet', 'nama' => 'Dompet & Tabungan Santri', 'grup' => 'KEPENDIDIKAN', 'sub' => 'Transaksi'],
+        // TANPA MENU sendiri (18 Des 2026): tombol Pengaturan di halaman Dompet & Tabungan. Hak terpisah dari `dompet`
+        // supaya mengubah aturan setor tunai & batas belanja seluruh santri tak ikut ke setiap petugas dompet.
+        ['kode' => 'pengaturan-dompet', 'nama' => 'Pengaturan Dompet Santri', 'grup' => 'KEPENDIDIKAN', 'sub' => 'Transaksi'],
         // Kesantrian: ubah = menyetujui (boleh nominal lebih kecil) / menolak pengajuan tarik tunai kegiatan.
         ['kode' => 'penarikan-tunai', 'nama' => 'Persetujuan Penarikan Tunai Kegiatan', 'grup' => 'KEPENDIDIKAN', 'sub' => 'Transaksi'],
         // Grupnya sendiri sejak rancangan v2 — dua watak yang cara kerjanya
