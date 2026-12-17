@@ -837,18 +837,23 @@ Buka **SETTING AWAL › Setting Umum › Pengaturan Perusahaan**, gulir ke kotak
 2. Isi **Berlaku mulai**: hari ini berarti langsung berlaku; tanggal nanti berarti terjadwal (bisa **Batalkan** selama belum berlaku).
 3. Isi **Catatan** (mis. dasar perubahan dari DOKU), lalu tekan **Simpan biaya VA**.
 
-Biaya ini boleh lebih besar dari potongan DOKU. Bila berbeda, isi juga **Potongan aktual DOKU** (lihat artikel "Bagaimana mencatat potongan aktual DOKU dan selisih biaya layanan?"); bila tidak diisi, potongan DOKU dianggap sama dengan biaya ini. VA yang sudah terbit tidak berubah; biaya baru berlaku untuk VA yang terbit sesudahnya. Riwayat perubahan tampil di tabel di bawahnya. Butuh hak Pengaturan Perusahaan (Ubah).
+Biaya ini boleh berbeda dari fee DOKU: fee aktualnya baru dibukukan saat laporan settlement DOKU diimpor, dan selisihnya masuk ke Akun Pendapatan Selisih Biaya Layanan (lihat artikel "Bagaimana mencatat settlement DOKU ke rekening bank?"). VA yang sudah terbit tidak berubah; biaya baru berlaku untuk VA yang terbit sesudahnya. Riwayat perubahan tampil di tabel di bawahnya. Butuh hak Pengaturan Perusahaan (Ubah).
 
-## Bagaimana mencatat potongan aktual DOKU dan selisih biaya layanan?
-kata kunci: potongan aktual doku, selisih biaya layanan, pendapatan selisih, biaya va 5000, potongan 4440, mdr doku, fee scheme doku, settlement doku tidak cocok, rekening doku selisih
+## Bagaimana mencatat settlement DOKU ke rekening bank?
+kata kunci: settlement doku, pencairan doku, dana doku masuk bsi, laporan settlement, impor settlement, fee doku, potongan aktual doku, selisih biaya layanan, pendapatan selisih, biaya va 5000, potongan 4440, rekening doku tidak nol, pindah buku doku
 
-Dipakai bila biaya VA yang dipungut dari wali (mis. Rp 5.000) berbeda dari yang benar-benar dipotong DOKU (mis. Rp 4.440 = 4.000 + PPN 11%).
+Saat VA lunas, dana tercatat **penuh** (nominal + biaya VA) di Rekening DOKU, sama dengan saldo di dashboard DOKU. Fee DOKU baru diketahui pasti saat DOKU mencairkan dana (settlement, biasanya H+1), jadi dicatat dari laporan settlement:
 
-1. Buat akun pendapatan di COA, mis. **Pendapatan Selisih Biaya Layanan Pembayaran**.
-2. Di **SETTING AWAL › Setting Umum › Pengaturan Perusahaan**, kotak **Akun pembayaran online (VA DOKU)**, pilih akun itu di **Akun Pendapatan Selisih Biaya Layanan**, lalu **Simpan**.
-3. Gulir ke kotak **Potongan aktual DOKU**, isi **Potongan per transaksi (termasuk PPN)**, pilih **Berlaku untuk** (**Semua bank**, atau satu bank bila tarif bank itu berbeda), **Berlaku mulai**, dan **Catatan**, lalu tekan **Simpan potongan**. Tarif khusus satu bank mengalahkan baris Semua bank. Potongan yang belum berlaku bisa **Batalkan**.
+1. Di DOKU Dashboard › **Finance › Settlement**, unduh laporan settlement batch yang dananya sudah masuk ke bank (berkas **.xlsx**, mis. "Settlement BNK-….xlsx").
+2. Buka **KEUANGAN › Transaksi › Settlement DOKU**, pilih berkasnya di kotak **Impor laporan settlement**, tekan **Pratinjau**.
+3. Periksa pratinjau: jumlah transaksi, Total VA, Fee DOKU, Selisih, dan **Dana cair ke bank** harus sama dengan mutasi bank. Setiap baris harus berketerangan **Cocok**.
+4. Pilih **Rekening bank penerima dana** (mis. Bank BSI), tekan **Bukukan settlement**.
 
-Sesudahnya, setiap pembayaran VA yang lunas dijurnal: Rekening DOKU berkurang sebesar potongan aktual, Titipan Biaya Admin VA kembali nol, dan selisihnya (mis. Rp 560) masuk ke akun pendapatan selisih (sisi debet bila potongan lebih besar dari biaya). Saldo Rekening DOKU jadi persis sama dengan dana yang ditransfer DOKU saat settlement, jadi settlement dicatat dengan **Pindah Buku** dari Rekening DOKU ke rekening bank penerima sebesar dana yang masuk. Berlaku untuk pembayaran yang lunas sesudah tanggal mulai; transaksi sebelumnya dibetulkan dengan **Jurnal Umum**. Tanpa akun pendapatan selisih, potongan aktual tidak bisa disimpan. Butuh hak Pengaturan Perusahaan (Ubah).
+Satu laporan berisi puluhan atau ratusan transaksi cukup diimpor sekali; terbit satu jurnal per batch bertanggal Pay Out Date: Debet rekening bank (dana cair) dan Titipan Biaya Admin VA (biaya yang dipungut), Kredit Rekening DOKU (total VA), dan selisihnya (mis. 5.000 − 4.440 = Rp 560 per transaksi) ke **Akun Pendapatan Selisih Biaya Layanan** (sisi debet bila fee DOKU lebih besar dari biaya). Akun itu dipilih lebih dulu di **SETTING AWAL › Setting Umum › Pengaturan Perusahaan**, kotak Akun pembayaran online (VA DOKU).
+
+Laporan ditolak seluruhnya bila ada invoice yang tidak dikenal, belum lunas, nominalnya berbeda, sudah pernah di-settle, atau batch yang sama sudah diimpor. Transaksi refund belum didukung (catat dengan **Jurnal Umum**). Transaksi yang lunas sebelum layar Settlement DOKU dipasang dibukukan dengan cara lama dan ditolak impor; settlement-nya dicatat dengan **Pindah Buku**. Salah impor dibatalkan dengan **Void** di daftar settlement (jurnalnya dibalik dan laporan bisa diimpor ulang).
+
+Kotak **Belum di-settle** di layar yang sama menampilkan pembayaran VA yang dananya masih ditahan DOKU; totalnya mestinya sama dengan saldo di dashboard DOKU dan saldo Rekening DOKU di buku besar. Butuh hak Pindah Buku (Lihat untuk membuka, Buat untuk mengimpor, Hapus untuk void).
 
 ## Bagaimana mengganti akun (COA) Rekening DOKU?
 kata kunci: rekening doku, akun doku, coa doku, ganti akun payment gateway, titipan biaya admin va, susun ulang coa bank

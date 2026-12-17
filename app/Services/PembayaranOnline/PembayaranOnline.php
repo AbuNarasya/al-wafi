@@ -420,10 +420,6 @@ class PembayaranOnline
             'pencatat' => ['id' => $t->id_wali, 'peran' => $t->peran],
         ];
         $biaya = Money::of($t->biaya);
-        // Potongan aktual DOKU (per bank) & selisihnya ke pendapatan — PotonganGateway (17 Des 2026).
-        ['potongan' => $potongan, 'akun_selisih' => $akunSelisih] = PotonganGateway::untukPembukuan('doku', $t->bank, $biaya);
-        $t->potongan = $potongan;
-        $umum['akun_selisih'] = $akunSelisih;
         $kelompok = $t->jenis === 'bayar_kelompok';
         // [id_tagihan, nominal, baris rincian] — satu untuk bayar_tagihan, beberapa untuk bayar_kelompok.
         $daftar = match ($t->jenis) {
@@ -441,7 +437,7 @@ class PembayaranOnline
                 ? (Money::lt($tagihan->sisa, $n) ? Money::of($tagihan->sisa) : $n) : '0';
             if (Money::gtZero($porsi)) {
                 $p = (new PembayaranSantriService)->bukukanGateway($tagihan, $umum + [
-                    'nominal' => $porsi, 'biaya' => $biaya, 'potongan' => $potongan, 'metode' => 'va_'.($t->bank ?? 'doku'),
+                    'nominal' => $porsi, 'biaya' => $biaya, 'metode' => 'va_'.($t->bank ?? 'doku'),
                     // external_id & provider_ref UNIK per pembayaran — satu VA kelompok = beberapa baris.
                     'external_id' => $kelompok ? "{$t->order_id}#{$idTagihan}" : $t->order_id,
                     'provider_ref' => $ref && $kelompok ? "{$ref}#{$idTagihan}" : $ref,
@@ -449,8 +445,7 @@ class PembayaranOnline
                 ]);
                 $t->id_pembayaran ??= $p->id;
                 $rinci?->update(['id_pembayaran' => $p->id]);
-                $biaya = '0'; // biaya VA dipungut & dijurnal sekali saja — begitu pula potongan aktualnya
-                $potongan = '0';
+                $biaya = '0'; // biaya VA dipungut & dijurnal sekali saja
             }
             $keDompet = Money::add($keDompet, Money::sub($n, $porsi));
         }
@@ -459,7 +454,7 @@ class PembayaranOnline
         // dititipkan ke Dompet Wali alih-alih ditolak.
         if (Money::gtZero($keDompet)) {
             $m = (new DompetService)->topUpGateway($umum + [
-                'id_wali' => $t->id_wali, 'nominal' => $keDompet, 'biaya' => $biaya, 'potongan' => $potongan,
+                'id_wali' => $t->id_wali, 'nominal' => $keDompet, 'biaya' => $biaya,
                 // Biaya VA ikut ke sini hanya bila tak ada tagihan yang terbayar sama sekali.
                 'keterangan' => ($t->jenis === 'isi_dompet' ? 'Isi dompet online (VA DOKU)' : 'Kelebihan bayar online tagihan (VA DOKU)')
                     .' — '.$t->order_id,

@@ -70,7 +70,7 @@ return [
                 'dana',
             ],
             // Rute yang tak dijaga modul tersendiri: awalan alamat (tanpa "/" depan) → 404 & hilang dari menu.
-            'alamat_mati' => ['wali', 'doku', 'santri-manual', 'rekening-portal', 'reports/perubahan-aset-neto'],
+            'alamat_mati' => ['wali', 'doku', 'settlement-doku', 'santri-manual', 'rekening-portal', 'reports/perubahan-aset-neto'],
             // Layar persediaan sudah ada di grup WAFI MART — di instans ini tak perlu kembar di KEUANGAN.
             'menu_sembunyi' => [
                 'KEUANGAN|/inventory', 'KEUANGAN|/transfer-persediaan', 'KEUANGAN|/opname-persediaan',

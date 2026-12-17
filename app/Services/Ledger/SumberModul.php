@@ -23,6 +23,8 @@ final class SumberModul
         'RekonsiliasiBank',
         'PinjamanBank',
         'PindahBuku',
+        // Settlement DOKU dari laporan XLSX (17 Des 2026): D Bank, D Titipan Biaya Admin, K Rekening DOKU, K/D Selisih.
+        'SettlementDoku',
         'PengakuanPendapatan',
         'PengajuanPembayaran',
         'PembayaranSantri',

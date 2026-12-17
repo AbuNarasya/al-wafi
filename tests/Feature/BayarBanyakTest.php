@@ -11,6 +11,7 @@ use App\Models\DompetWali;
 use App\Models\JenisBiaya;
 use App\Models\Jenjang;
 use App\Models\JournalEntry;
+use App\Models\JournalLine;
 use App\Models\Level;
 use App\Models\MutasiDompet;
 use App\Models\Notification;
@@ -23,6 +24,7 @@ use App\Models\TipeBiaya;
 use App\Models\TransaksiGateway;
 use App\Models\User;
 use App\Models\Wali;
+use App\Services\PembayaranOnline\PembayaranOnline;
 use App\Services\PortalWali\PinTransaksi;
 use App\Services\Ppsb\DompetPolicy;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -360,8 +362,9 @@ class BayarBanyakTest extends TestCase
         $this->assertCount(2, $p);
         $this->assertSame([$t->order_id], $p->pluck('kelompok_bayar')->unique()->values()->all());
         $this->assertSame(['lunas', 'lunas'], [$up->refresh()->status, $plk->refresh()->status]);
-        // 2 jurnal penerimaan + SATU jurnal potongan admin.
-        $this->assertSame(3, JournalEntry::count());
+        // 2 jurnal penerimaan; biaya VA hanya di salah satunya (potongan DOKU dijurnal saat settlement).
+        $this->assertSame(2, JournalEntry::count());
+        $this->assertSame('4440.00', (string) JournalLine::where('kode_coa', PembayaranOnline::akunBiaya())->sum('kredit'));
         $this->assertSame(0, MutasiDompet::count());
     }
 

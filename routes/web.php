@@ -415,8 +415,6 @@ Route::middleware('auth')->group(function () {
         Route::put('/', [CompanySettingsController::class, 'update'])->name('update')->middleware('hakakses:company-settings,ubah');
         Route::post('/biaya-va', [CompanySettingsController::class, 'simpanBiayaVa'])->name('biaya_va')->middleware('hakakses:company-settings,ubah');
         Route::delete('/biaya-va/{id}', [CompanySettingsController::class, 'batalBiayaVa'])->name('biaya_va.batal')->middleware('hakakses:company-settings,ubah')->whereNumber('id');
-        Route::post('/potongan-va', [CompanySettingsController::class, 'simpanPotonganVa'])->name('potongan_va')->middleware('hakakses:company-settings,ubah');
-        Route::delete('/potongan-va/{id}', [CompanySettingsController::class, 'batalPotonganVa'])->name('potongan_va.batal')->middleware('hakakses:company-settings,ubah')->whereNumber('id');
     });
 
     // Master Jenjang — sumber tunggal daftar jenjang lintas modul.
@@ -1204,6 +1202,14 @@ Route::middleware('auth')->group(function () {
         $c = \App\Http\Controllers\CicilanBulananController::class;
         Route::get('/', [$c, 'index'])->name('index')->middleware('hakakses:bank-loans,lihat');
         Route::post('/{bank_loan}/bayar', [$c, 'bayar'])->name('bayar')->middleware('hakakses:bank-loans,buat');
+    });
+
+    // Settlement DOKU (17 Des 2026) — impor laporan settlement → satu jurnal per batch. Hak ikut Pindah Buku.
+    Route::prefix('settlement-doku')->name('settlement_doku.')->controller(\App\Http\Controllers\SettlementDokuController::class)->group(function () {
+        Route::get('/', 'index')->name('index')->middleware('hakakses:book-transfer,lihat');
+        Route::post('/pratinjau', 'pratinjau')->name('pratinjau')->middleware('hakakses:book-transfer,buat');
+        Route::post('/simpan', 'simpan')->name('simpan')->middleware('hakakses:book-transfer,buat');
+        Route::delete('/{id}', 'void')->name('void')->middleware('hakakses:book-transfer,hapus')->whereNumber('id');
     });
 
     // Pindah Buku (Debit rekening tujuan; Kredit rekening asal).

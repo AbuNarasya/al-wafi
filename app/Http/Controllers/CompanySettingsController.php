@@ -31,11 +31,6 @@ class CompanySettingsController extends Controller
                 'berlaku' => \App\Services\PembayaranOnline\TarifVa::berlaku(),
                 'terjadwal' => \App\Services\PembayaranOnline\TarifVa::terjadwal(),
                 'riwayat' => \App\Services\PembayaranOnline\TarifVa::riwayat(),
-                // Potongan aktual DOKU (17 Des 2026) — selisihnya ke akun pendapatan selisih.
-                'potongan' => \App\Services\PembayaranOnline\PotonganGateway::daftar(),
-                'potonganSemua' => \App\Services\PembayaranOnline\PotonganGateway::berlaku('doku', null),
-                'akunSelisih' => \App\Services\PembayaranOnline\PotonganGateway::akunSelisih(),
-                'bank' => \App\Models\TransaksiGateway::LABEL_BANK,
             ] : null,
             // Akun pembayaran online DOKU (16 Des 2026) — kosong = pengaturan server.
             'akunDoku' => \App\Support\Instans::portalWali() ? [
@@ -162,36 +157,6 @@ class CompanySettingsController extends Controller
         return redirect()->route('company_settings.edit')->with('status', \Illuminate\Support\Carbon::parse($d['berlaku_mulai'])->isToday()
             ? 'Biaya VA baru berlaku mulai sekarang untuk VA yang terbit sesudah ini.'
             : 'Biaya VA baru dijadwalkan.');
-    }
-
-    /** Potongan aktual DOKU per transaksi — lihat App\Services\PembayaranOnline\PotonganGateway. */
-    public function simpanPotonganVa(Request $request): RedirectResponse
-    {
-        $d = $request->validate([
-            'potongan' => ['required', 'numeric', 'min:0', 'max:100000'],
-            'bank' => ['nullable', 'string', \Illuminate\Validation\Rule::in(array_keys(\App\Models\TransaksiGateway::LABEL_BANK))],
-            'berlaku_mulai_potongan' => ['required', 'date', 'after_or_equal:today'],
-            'catatan_potongan' => ['nullable', 'string', 'max:500'],
-        ], ['berlaku_mulai_potongan.after_or_equal' => 'Tanggal mulai berlaku tidak boleh lampau.']);
-        try {
-            \App\Services\PembayaranOnline\PotonganGateway::simpan('doku', $d['bank'] ?? null, $d['potongan'], $d['berlaku_mulai_potongan'],
-                $d['catatan_potongan'] ?? null, $request->user()->id_pengguna);
-        } catch (\App\Exceptions\AppException $e) {
-            return back()->withInput()->with('error', $e->getMessage());
-        }
-
-        return redirect()->route('company_settings.edit')->with('status', 'Potongan aktual DOKU disimpan; berlaku untuk pembayaran VA yang lunas sesudah tanggal mulainya.');
-    }
-
-    public function batalPotonganVa(Request $request, int $id): RedirectResponse
-    {
-        try {
-            \App\Services\PembayaranOnline\PotonganGateway::batalkan($id, $request->user()->id_pengguna);
-        } catch (\App\Exceptions\AppException $e) {
-            return back()->with('error', $e->getMessage());
-        }
-
-        return back()->with('status', 'Potongan terjadwal dibatalkan.');
     }
 
     public function batalBiayaVa(Request $request, int $id): RedirectResponse

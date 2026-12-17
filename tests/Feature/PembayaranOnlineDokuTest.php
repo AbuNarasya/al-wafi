@@ -35,7 +35,7 @@ use Tests\TestCase;
  *
  * Yang dijaga: pesanan tak menyentuh buku besar; hanya status yang ditanyakan ulang ke API Cek Status
  * (bukan isi notifikasi) yang membukukan; notifikasi ganda tak membukukan dua kali; biaya VA ditanggung
- * wali & potongan admin DOKU dijurnal otomatis; permintaan ke DOKU bertanda tangan HMAC-SHA256.
+ * wali; potongan admin DOKU dijurnal saat impor laporan settlement; permintaan ke DOKU bertanda tangan HMAC-SHA256.
  */
 class PembayaranOnlineDokuTest extends TestCase
 {
@@ -231,10 +231,10 @@ class PembayaranOnlineDokuTest extends TestCase
             [$m->jenis, $m->status, $m->sumber, $m->kode_rekening, $m->tanggal->toDateString()]);
         $this->assertSame($this->wali->id, $m->dicatat_oleh_wali);
 
-        // Dua jurnal: penerimaan + potongan admin. Tak berlipat walau notifikasinya dua kali.
-        $this->assertSame(2, JournalEntry::count());
-        $this->assertEqualsWithDelta(100000, $this->saldoAkun(self::REK), 0.001, 'yang menunggu cair = nominal');
-        $this->assertEqualsWithDelta(0, $this->saldoAkun(self::BIAYA), 0.001, 'biaya dari wali habis dipotong DOKU');
+        // Satu jurnal penerimaan (potongan DOKU baru dijurnal saat settlement). Tak berlipat walau notifikasinya dua kali.
+        $this->assertSame(1, JournalEntry::count());
+        $this->assertEqualsWithDelta(104440, $this->saldoAkun(self::REK), 0.001, 'Rekening DOKU = dana penuh, sama dengan saldo dashboard DOKU');
+        $this->assertEqualsWithDelta(-4440, $this->saldoAkun(self::BIAYA), 0.001, 'biaya dari wali menunggu settlement');
         $this->assertEqualsWithDelta(-100000, $this->saldoAkun(DompetPolicy::COA_TITIPAN['wali']), 0.001);
     }
 
@@ -263,9 +263,9 @@ class PembayaranOnlineDokuTest extends TestCase
         $this->notifikasi($t)->assertOk();
 
         $this->assertSame('1.ZZMT.9', MutasiDompet::sole()->kode_rekening);
-        $this->assertEqualsWithDelta(100000, $this->saldoAkun('1.ZZMT.9'), 0.001);
+        $this->assertEqualsWithDelta(104440, $this->saldoAkun('1.ZZMT.9'), 0.001);
         $this->assertEqualsWithDelta(0, $this->saldoAkun(self::REK), 0.001, 'akun lama tak tersentuh');
-        $this->assertEqualsWithDelta(0, $this->saldoAkun('2.ZZMT.9'), 0.001);
+        $this->assertEqualsWithDelta(-4440, $this->saldoAkun('2.ZZMT.9'), 0.001);
         $this->assertTrue(\App\Models\ActivityLog::where('ref_jenis', 'CompanySettings')->exists(), 'perubahan akun berjejak');
 
         // Rekening dinonaktifkan → VA tak siap (pilihan hilang dari portal), tak salah catat.
@@ -519,7 +519,7 @@ class PembayaranOnlineDokuTest extends TestCase
         $this->assertSame('lunas', $reg->refresh()->status);
         $this->assertSame('terbayar', $calon->refresh()->status, 'registrasi lunas memajukan tahap seperti verifikasi biasa');
         $this->assertEqualsWithDelta(-500000, $this->saldoAkun('4.ZZMT.1'), 0.001);
-        $this->assertEqualsWithDelta(500000, $this->saldoAkun(self::REK), 0.001);
+        $this->assertEqualsWithDelta(504440, $this->saldoAkun(self::REK), 0.001);
         $this->assertSame(0, MutasiDompet::count());
     }
 
@@ -566,8 +566,8 @@ class PembayaranOnlineDokuTest extends TestCase
         $this->assertSame('200000.00', (string) PembayaranSantri::sole()->nominal);
         $this->assertSame('lunas', $reg->refresh()->status);
         $this->assertSame('300000.00', (string) DompetWali::where('id_wali', $this->wali->id)->value('saldo'));
-        $this->assertEqualsWithDelta(500000, $this->saldoAkun(self::REK), 0.001);
-        $this->assertEqualsWithDelta(0, $this->saldoAkun(self::BIAYA), 0.001);
+        $this->assertEqualsWithDelta(504440, $this->saldoAkun(self::REK), 0.001, 'biaya VA dipungut sekali');
+        $this->assertEqualsWithDelta(-4440, $this->saldoAkun(self::BIAYA), 0.001);
     }
 
     public function test_notifikasi_invoice_tak_dikenal_dijawab_ok(): void
@@ -575,115 +575,173 @@ class PembayaranOnlineDokuTest extends TestCase
         $this->notifikasi('AW-TIDAK-ADA')->assertOk()->assertJson(['ok' => true, 'status' => null]);
     }
 
-    // ---- Potongan aktual DOKU & selisih biaya layanan (17 Des 2026) ----
+    // ---- Settlement DOKU dari laporan XLSX (17 Des 2026) ----
 
     private const SELISIH = '4.ZZMT.9';
 
-    /** Biaya ke wali 5.000; akun pendapatan selisih dipilih; staf mencatat potongan aktual lewat layar. */
-    private function siapkanSelisih(string|int $potongan = 4440, ?string $bank = null): User
+    private const BSI = '1.ZZMT.BSI';
+
+    /** Biaya ke wali 5.000; akun pendapatan selisih dipilih; rekening BSI penerima settlement. */
+    private function siapkanSettlement(bool $akunSelisih = true): User
     {
         config(['services.doku.biaya_va' => 5000]);
-        CoaDetail::create(['kode_coa' => self::SELISIH, 'nama_coa' => 'Pendapatan Selisih Biaya Layanan', 'kode_grup' => self::GRP, 'jenis_saldo' => 'kredit']);
-        CompanySettings::updateOrCreate(['id' => 1], ['nama_perusahaan' => 'Al Wafi', 'periode_awal_pembukuan' => '2026-01-01', 'kode_coa_selisih_biaya_va' => self::SELISIH]);
-        $staf = User::where('username', 'zzmt_keu')->sole();
-        $this->actingAs($staf)->post(route('company_settings.potongan_va'), ['potongan' => $potongan, 'bank' => $bank,
-            'berlaku_mulai_potongan' => now()->toDateString(), 'catatan_potongan' => 'kontrak DOKU'])->assertSessionHasNoErrors()->assertSessionMissing('error');
+        CoaDetail::create(['kode_coa' => self::SELISIH, 'nama_coa' => 'Pendapatan Selisih Admin PG', 'kode_grup' => self::GRP, 'jenis_saldo' => 'kredit']);
+        CoaDetail::create(['kode_coa' => self::BSI, 'nama_coa' => 'Bank BSI', 'kode_grup' => self::GRP, 'jenis_saldo' => 'debet']);
+        BankAccount::create(['kode_coa' => self::BSI, 'nama_rekening' => 'Bank BSI', 'jenis_rekening' => 'bank', 'nama_bank' => 'BSI', 'status' => 'aktif']);
+        CompanySettings::updateOrCreate(['id' => 1], ['nama_perusahaan' => 'Al Wafi', 'periode_awal_pembukuan' => '2026-01-01',
+            'kode_coa_selisih_biaya_va' => $akunSelisih ? self::SELISIH : null]);
 
-        return $staf;
+        return User::where('username', 'zzmt_keu')->sole();
     }
 
     private function lunasIsiDompet(int $nominal = 100000): TransaksiGateway
     {
-        $this->santri('Ahmad', 'aktif');
+        if (! Santri::where('nama', 'Ahmad')->exists()) {
+            $this->santri('Ahmad', 'aktif');
+        }
         $this->sebagaiIbu()->post(route('portal.online.dompet'), ['nominal' => $nominal]);
-        $t = TransaksiGateway::sole();
+        $t = TransaksiGateway::latest('id')->first();
         $this->apiMenjawab($t, 'SUCCESS');
         $this->notifikasi($t)->assertOk();
 
         return $t->refresh();
     }
 
-    public function test_potongan_aktual_lebih_kecil_selisihnya_menjadi_pendapatan(): void
+    /**
+     * Laporan settlement tiruan dengan tata letak asli DOKU (ringkasan A/B, lalu tabel berkepala "DOKU INVOICE").
+     *
+     * @param  list<array{0:string,1:int,2:int}>  $baris  [invoice, amount, fee]
+     */
+    private function laporan(array $baris, string $batch = 'B-BSN-UJI-1', string $tipe = 'Purchase'): \Illuminate\Http\UploadedFile
     {
-        $this->siapkanSelisih(4440);
-        $t = $this->lunasIsiDompet();
-
-        $this->assertSame(['105000.00', '5000.00', '4440.00'], [(string) $t->total, (string) $t->biaya, (string) $t->potongan]);
-        $this->assertEqualsWithDelta(100560, $this->saldoAkun(self::REK), 0.001, 'penampung = dana yang ditransfer DOKU saat settlement');
-        $this->assertEqualsWithDelta(0, $this->saldoAkun(self::BIAYA), 0.001, 'titipan biaya habis');
-        $this->assertEqualsWithDelta(-560, $this->saldoAkun(self::SELISIH), 0.001, 'selisih 560 di sisi kredit pendapatan');
-        $this->assertEqualsWithDelta(-100000, $this->saldoAkun(DompetPolicy::COA_TITIPAN['wali']), 0.001);
-        $this->assertSame(2, JournalEntry::count());
-        foreach (JournalEntry::with('lines')->get() as $e) {
-            $this->assertEqualsWithDelta((float) $e->lines->sum('debet'), (float) $e->lines->sum('kredit'), 0.001, 'jurnal seimbang');
+        $rp = fn (int $n) => number_format($n, 0, '.', ',');
+        $data = [['Total Amount Purchase', $rp(array_sum(array_column($baris, 1)))], ['Total Fee', $rp(array_sum(array_column($baris, 2)))], ['Batch ID', $batch], [],
+            ['No', 'MERCHANT NAME', 'PAYMENT CHANNEL NAME', 'TRANSACTION DATE', 'DOKU INVOICE', 'ISSUER NAME', 'DOKUID', 'AMOUNT', 'APPROVAL CODE', 'FEE',
+                'PAY TO MERCHANT', 'PAY OUT DATE', 'TRANSACTION TYPE']];
+        foreach ($baris as $i => [$inv, $amount, $fee]) {
+            $data[] = [(string) ($i + 1), 'Al Wafi', 'Virtual Account BSI', '13-10-2026', $inv, 'Ibu', '', $rp($amount), '123', $rp($fee), $rp($amount - $fee), '14-10-2026', $tipe];
         }
+        $xml = '';
+        foreach ($data as $r => $sel) {
+            $xml .= '<row r="'.($r + 1).'">';
+            foreach (array_values($sel) as $c => $v) {
+                $xml .= '<c r="'.chr(65 + $c).($r + 1).'" t="inlineStr"><is><t>'.htmlspecialchars($v).'</t></is></c>';
+            }
+            $xml .= '</row>';
+        }
+        $path = tempnam(sys_get_temp_dir(), 'stl').'.xlsx';
+        $zip = new \ZipArchive;
+        $zip->open($path, \ZipArchive::CREATE);
+        $zip->addFromString('xl/worksheets/sheet1.xml', '<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'.$xml.'</sheetData></worksheet>');
+        $zip->close();
+
+        return new \Illuminate\Http\UploadedFile($path, 'Settlement BNK-UJI.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true);
     }
 
-    public function test_potongan_per_bank_mengalahkan_semua_bank(): void
+    /** Unggah → pratinjau → bukukan. Mengembalikan respons pratinjau. */
+    private function imporSettlement(User $staf, \Illuminate\Http\UploadedFile $berkas, bool $bukukan = true): \Illuminate\Testing\TestResponse
     {
-        $staf = $this->siapkanSelisih(4440);
-        $this->actingAs($staf)->post(route('company_settings.potongan_va'), ['potongan' => 4000, 'bank' => 'bsi',
-            'berlaku_mulai_potongan' => now()->toDateString()])->assertSessionMissing('error');
+        $p = $this->actingAs($staf)->post(route('settlement_doku.pratinjau'), ['berkas' => $berkas]);
+        $p->assertOk();
+        if ($bukukan) {
+            $this->actingAs($staf)->post(route('settlement_doku.simpan'), ['token' => $p->viewData('token'), 'kode_rekening_tujuan' => self::BSI])
+                ->assertRedirect(route('settlement_doku.index'));
+        }
 
-        $t = $this->lunasIsiDompet(); // dibayar lewat VA BSI (apiMenjawab)
-
-        $this->assertSame('4000.00', (string) $t->potongan);
-        $this->assertEqualsWithDelta(101000, $this->saldoAkun(self::REK), 0.001);
-        $this->assertEqualsWithDelta(-1000, $this->saldoAkun(self::SELISIH), 0.001);
+        return $p;
     }
 
-    public function test_potongan_lebih_besar_dari_biaya_selisihnya_di_sisi_debet(): void
+    public function test_settlement_membukukan_fee_aktual_dan_selisih(): void
     {
-        $this->siapkanSelisih(6000);
-        $this->lunasIsiDompet();
+        $staf = $this->siapkanSettlement();
+        $a = $this->lunasIsiDompet(100000);
+        $b = $this->lunasIsiDompet(300000);
+        $this->assertEqualsWithDelta(410000, $this->saldoAkun(self::REK), 0.001, 'sebelum settlement = saldo dashboard DOKU');
+        $this->assertNull($a->potongan);
 
-        $this->assertEqualsWithDelta(99000, $this->saldoAkun(self::REK), 0.001);
-        $this->assertEqualsWithDelta(1000, $this->saldoAkun(self::SELISIH), 0.001);
+        $this->imporSettlement($staf, $this->laporan([[$a->order_id, 105000, 4440], [$b->order_id, 305000, 4440]]))
+            ->assertSee('Cocok')->assertSee('Bukukan settlement');
+
+        $this->assertEqualsWithDelta(0, $this->saldoAkun(self::REK), 0.001, 'Rekening DOKU kosong sesudah cair');
+        $this->assertEqualsWithDelta(401120, $this->saldoAkun(self::BSI), 0.001);
         $this->assertEqualsWithDelta(0, $this->saldoAkun(self::BIAYA), 0.001);
+        $this->assertEqualsWithDelta(-1120, $this->saldoAkun(self::SELISIH), 0.001, 'selisih 2 × 560 di sisi kredit');
+
+        $batch = \App\Models\SettlementGateway::sole();
+        $this->assertSame(['aktif', 2, '2026-10-14', '401120.00'], [$batch->status, $batch->jumlah_transaksi, $batch->tanggal_cair->toDateString(), (string) $batch->total_cair]);
+        $this->assertSame(['4440.00', $batch->id], [(string) $a->refresh()->potongan, $a->id_settlement]);
+        $this->assertSame('2026-10-14', JournalEntry::find($batch->journal_entry_id)->tanggal->toDateString());
+        $this->actingAs($staf)->get(route('settlement_doku.index'))->assertOk()->assertSee('B-BSN-UJI-1')->assertSee('Rp&nbsp;401.120', false);
     }
 
-    public function test_tanpa_akun_selisih_potongan_tak_bisa_dicatat_dan_tak_dipakai(): void
+    public function test_fee_lebih_besar_dari_biaya_selisihnya_di_debet(): void
     {
-        config(['services.doku.biaya_va' => 5000]);
-        $staf = User::where('username', 'zzmt_keu')->sole();
-        $this->actingAs($staf)->post(route('company_settings.potongan_va'), ['potongan' => 4440,
-            'berlaku_mulai_potongan' => now()->toDateString()])->assertSessionHas('error');
-        $this->assertSame(0, \Illuminate\Support\Facades\DB::table('potongan_gateway')->count());
-
-        // Baris yang terlanjur ada sementara akun selisihnya dikosongkan: diabaikan, jurnal tetap seimbang (perilaku lama).
-        \Illuminate\Support\Facades\DB::table('potongan_gateway')->insert(['kanal' => 'doku', 'potongan' => 4440, 'berlaku_mulai' => now()->subDay(), 'created_at' => now()]);
+        $staf = $this->siapkanSettlement();
         $t = $this->lunasIsiDompet();
-        $this->assertSame('5000.00', (string) $t->potongan);
-        $this->assertEqualsWithDelta(100000, $this->saldoAkun(self::REK), 0.001);
+        $this->imporSettlement($staf, $this->laporan([[$t->order_id, 105000, 6000]]));
+
+        $this->assertEqualsWithDelta(99000, $this->saldoAkun(self::BSI), 0.001);
+        $this->assertEqualsWithDelta(1000, $this->saldoAkun(self::SELISIH), 0.001);
+        $this->assertEqualsWithDelta(0, $this->saldoAkun(self::REK), 0.001);
     }
 
-    public function test_bayar_tagihan_dengan_kelebihan_biaya_dipotong_sekali(): void
+    public function test_batch_sama_tak_bisa_diimpor_dua_kali_dan_void_membukanya_lagi(): void
     {
-        $this->siapkanSelisih(4440);
-        $reg = $this->tagihan($this->santri('Calon', 'calon'), 'registrasi', 500000);
-        $this->sebagaiIbu()->post(route('portal.online.tagihan', $reg->id), ['nominal' => 500000]);
-        $t = TransaksiGateway::sole();
-        $reg->update(['sisa' => 200000, 'status' => 'sebagian']);
-        $this->apiMenjawab($t, 'SUCCESS');
-        $this->notifikasi($t)->assertOk();
+        $staf = $this->siapkanSettlement();
+        $t = $this->lunasIsiDompet();
+        $this->imporSettlement($staf, $this->laporan([[$t->order_id, 105000, 4440]]));
 
-        $this->assertEqualsWithDelta(500560, $this->saldoAkun(self::REK), 0.001, 'potongan & selisih hanya sekali walau ada dua pembukuan');
-        $this->assertEqualsWithDelta(-560, $this->saldoAkun(self::SELISIH), 0.001);
-        $this->assertEqualsWithDelta(0, $this->saldoAkun(self::BIAYA), 0.001);
+        $this->imporSettlement($staf, $this->laporan([[$t->order_id, 105000, 4440]]), false)
+            ->assertSee('Batch ini sudah pernah diimpor.')->assertSee('Sudah pernah di-settle.')->assertDontSee('Bukukan settlement');
+        $this->assertSame(1, \App\Models\SettlementGateway::count());
+
+        $batch = \App\Models\SettlementGateway::sole();
+        $this->actingAs($staf)->delete(route('settlement_doku.void', $batch->id), ['alasan' => 'salah rekening'])->assertSessionMissing('error');
+        $this->assertSame('void', $batch->refresh()->status);
+        $this->assertNull($t->refresh()->id_settlement);
+        $this->assertEqualsWithDelta(105000, $this->saldoAkun(self::REK), 0.001, 'jurnal dibalik');
+        $this->assertEqualsWithDelta(0, $this->saldoAkun(self::BSI), 0.001);
+
+        $this->imporSettlement($staf, $this->laporan([[$t->order_id, 105000, 4440]]));
+        $this->assertSame(1, \App\Models\SettlementGateway::where('status', 'aktif')->count());
+        $this->assertEqualsWithDelta(100560, $this->saldoAkun(self::BSI), 0.001);
     }
 
-    public function test_layar_pengaturan_menampilkan_dan_membatalkan_potongan_terjadwal(): void
+    public function test_laporan_bermasalah_ditolak_seluruhnya(): void
     {
-        $staf = $this->siapkanSelisih(4440);
-        $this->actingAs($staf)->post(route('company_settings.potongan_va'), ['potongan' => 4500, 'bank' => 'bca',
-            'berlaku_mulai_potongan' => now()->addDays(5)->toDateString()])->assertSessionMissing('error');
-        $this->actingAs($staf)->get(route('company_settings.edit'))->assertOk()
-            ->assertSee('Potongan aktual DOKU')->assertSee('Akun Pendapatan Selisih Biaya Layanan')->assertSee('Semua bank')->assertSee('BCA');
+        $staf = $this->siapkanSettlement();
+        $t = $this->lunasIsiDompet();
+        $p = $this->imporSettlement($staf, $this->laporan([[$t->order_id, 105000, 4440], ['AW-ASING', 50000, 4440], [$t->order_id.'X', 1, 0]]), false);
+        $p->assertSee('Invoice tidak dikenal di ERP.')->assertDontSee('Bukukan settlement');
+        // Nominal berbeda pun ditolak.
+        $this->imporSettlement($staf, $this->laporan([[$t->order_id, 104000, 4440]], 'B-2'), false)->assertSee('Nominal berbeda');
 
-        $id = \Illuminate\Support\Facades\DB::table('potongan_gateway')->where('bank', 'bca')->value('id');
-        $this->actingAs($staf)->delete(route('company_settings.potongan_va.batal', $id))->assertSessionMissing('error');
-        $this->assertSame(1, \Illuminate\Support\Facades\DB::table('potongan_gateway')->count());
-        $lama = \Illuminate\Support\Facades\DB::table('potongan_gateway')->value('id');
-        $this->actingAs($staf)->delete(route('company_settings.potongan_va.batal', $lama))->assertSessionHas('error');
+        // Memaksa simpan dengan token pratinjau yang bermasalah tetap ditolak.
+        $this->actingAs($staf)->post(route('settlement_doku.simpan'), ['token' => $p->viewData('token'), 'kode_rekening_tujuan' => self::BSI])
+            ->assertSessionHas('error');
+        $this->assertSame(0, \App\Models\SettlementGateway::count());
+        $this->assertEqualsWithDelta(105000, $this->saldoAkun(self::REK), 0.001);
+    }
+
+    public function test_transaksi_cara_lama_dan_tanpa_akun_selisih_ditolak(): void
+    {
+        $staf = $this->siapkanSettlement(akunSelisih: false);
+        $t = $this->lunasIsiDompet();
+        $this->imporSettlement($staf, $this->laporan([[$t->order_id, 105000, 4440]]), false)
+            ->assertSee('Akun Pendapatan Selisih Biaya Layanan belum dipilih');
+
+        $t->update(['potongan' => 5000]); // dibukukan dengan cara lama (potongan sudah dijurnal saat lunas)
+        $this->imporSettlement($staf, $this->laporan([[$t->order_id, 105000, 5000]]), false)->assertSee('cara lama');
+        $this->assertSame(0, \App\Models\SettlementGateway::count());
+    }
+
+    public function test_berkas_bukan_laporan_doku_dan_tanpa_hak(): void
+    {
+        $staf = $this->siapkanSettlement();
+        $palsu = \Illuminate\Http\UploadedFile::fake()->createWithContent('a.xlsx', 'bukan zip');
+        $this->actingAs($staf)->post(route('settlement_doku.pratinjau'), ['berkas' => $palsu])->assertSessionHas('error');
+
+        $biasa = User::create(['username' => 'zzmt_biasa', 'nama' => 'Biasa', 'password_hash' => 'x', 'kode_level' => 'L1', 'status' => 'aktif']);
+        $this->actingAs($biasa)->get(route('settlement_doku.index'))->assertForbidden();
     }
 }
