@@ -46,6 +46,14 @@
                          hint="Jenjang berikutnya saat santri tamat di sini (SDTQ→SMP, SMP→SMA). Dikosongkan berarti jenjang terakhir: santrinya menjadi alumni, bukan naik." />
             </div>
 
+            @php($berasrama = old('_token') !== null ? (bool) old('berasrama') : ($row->berasrama ?? true))
+            <label class="flex items-start gap-2 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm">
+                <input type="checkbox" name="berasrama" value="1" class="mt-0.5 rounded border-gray-300" @checked($berasrama)>
+                <span><b>Berasrama</b>
+                    <span class="mt-0.5 block text-xs text-gray-500">Lepas centang untuk jenjang yang santrinya tidak tinggal di asrama (mis. SDTQ). Wali anak jenjang ini tidak melihat menu asrama di portal: Kehadiran &amp; Penilaian Asrama, Perizinan, Kegiatan, Laundry, dan tab Asrama di Absensi.</span>
+                </span>
+            </label>
+
             {{-- Urutan tampil TIDAK di sini: diatur dengan menyeret baris di
                  halaman daftar, agar susunannya terlihat sambil disusun. --}}
             <div class="grid gap-4 sm:grid-cols-2">

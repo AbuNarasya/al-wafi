@@ -313,9 +313,11 @@ Isi berurutan di **SETTING AWAL › Setting Biaya**:
 Sebelumnya pastikan **Tahun Ajaran** dan **Jalur Pendaftaran** (grup PPSB) sudah ada. Tiap tahun ajaran baru, cukup isi ulang sel Tarif-nya.
 
 ## Bagaimana mengatur jenjang pendidikan?
-kata kunci: jenjang, jenjang pendidikan, sdtq, smp, sma, jumlah tingkat, jenjang lanjutan, kepala sekolah, tingkat dimulai
+kata kunci: jenjang, jenjang pendidikan, sdtq, smp, sma, jumlah tingkat, jenjang lanjutan, kepala sekolah, tingkat dimulai, berasrama, tanpa asrama, menu asrama portal
 
-Buka **SETTING AWAL › Setting Biaya › Jenjang Pendidikan**. Isi **Kode Jenjang**, **Nama Jenjang**, **Jumlah Tingkat**, **Tingkat Dimulai Dari**, **Jenjang Lanjutan** (tujuan bila santri naik jenjang), dan **Kepala sekolah** (yang memutus pengunduran diri). Jumlah tingkat wajib diisi: tanpa itu, tarif daftar ulang per tingkat tidak bisa diisi dan muncul pesan "Jumlah tingkat jenjang ... belum diisi". Butuh hak Jenjang Pendidikan.
+Buka **SETTING AWAL › Setting Biaya › Jenjang Pendidikan**. Isi **Kode Jenjang**, **Nama Jenjang**, **Jumlah Tingkat**, **Tingkat Dimulai Dari**, **Jenjang Lanjutan** (tujuan bila santri naik jenjang), dan **Kepala sekolah** (yang memutus pengunduran diri). Jumlah tingkat wajib diisi: tanpa itu, tarif daftar ulang per tingkat tidak bisa diisi dan muncul pesan "Jumlah tingkat jenjang ... belum diisi".
+
+Centang **Berasrama** untuk jenjang yang santrinya tinggal di asrama; lepas centangnya untuk jenjang seperti SDTQ (di daftar jenjang tampil label **tanpa asrama**). Wali yang anaknya hanya di jenjang tanpa asrama tidak melihat menu Kehadiran asrama, Penilaian Asrama, Perizinan Insidental, Perizinan Rutin, Kegiatan, dan Laundry di portal, dan tab **Asrama** di menu Absensi hilang. Bila wali juga punya anak di jenjang berasrama (misalnya kakaknya di SMP), menu itu tetap tampil, tetapi pilihan anak di dalamnya hanya anak yang berasrama. Menu Laundry juga mengikuti centang jenjang di Pengaturan Laundry. Butuh hak Jenjang Pendidikan.
 
 ## Apa itu Tipe Biaya dan perilakunya?
 kata kunci: tipe biaya, perilaku biaya, jenis tagihan, registrasi, uang pangkal, daftar ulang, spp, lain-lain, tipe baru

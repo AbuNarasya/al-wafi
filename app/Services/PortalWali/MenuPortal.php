@@ -63,12 +63,16 @@ final class MenuPortal
         $syarat = ['dompet' => $berdompet, 'bantuan' => AsistenWali::aktif(), 'ise' => $ise, 'kehadiran_lama' => ! $ise,
             'pendaftaran' => SaklarPendaftaran::buka()];
 
+        // Menu asrama hanya bila ada anak aktif di jenjang berasrama (mis. bukan SDTQ) — AnakBerasrama.
+        $asrama = AnakBerasrama::menuUntuk($wali);
+
         // Label diterjemahkan di sini (bahasa portal wali) — semua layar pemakai menerima nama menu siap tampil.
         return array_map(function ($m) {
             $m[1] = __($m[1]);
 
             return $m;
-        }, array_filter(self::KATALOG, fn ($m) => $m[5] === null || ($syarat[$m[5]] ?? false)));
+        }, array_filter(self::KATALOG, fn ($m, $k) => ($m[5] === null || ($syarat[$m[5]] ?? false))
+            && (! in_array($k, AnakBerasrama::MENU, true) || in_array($k, $asrama, true)), ARRAY_FILTER_USE_BOTH));
     }
 
     /**

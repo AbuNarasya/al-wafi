@@ -150,7 +150,7 @@ Beranda menampilkan:
 Di bagian bawah layar ada menu cepat: **Beranda**, **Tagihan**, **Dompet** (bila ada), **Data Wali & Santri**, dan **Akun**.
 
 ## Apa itu Menu Lengkap?
-kata kunci: menu lengkap, semua menu, menu lain, cari menu, menu tidak ada, daftar menu, menu hilang
+kata kunci: menu lengkap, semua menu, menu lain, cari menu, menu tidak ada, daftar menu, menu hilang, menu asrama tidak ada, sdtq, perizinan tidak ada, laundry tidak ada
 
 **Menu Lengkap** (ikon terakhir di Menu utama Beranda) berisi seluruh menu, dikelompokkan menjadi:
 - **Keuangan**: Tagihan, Riwayat tagihan, Dompet, Isi saldo, Mutasi dompet anak, Pindah saldo, Tabungan, Penarikan tunai.
@@ -159,6 +159,8 @@ kata kunci: menu lengkap, semua menu, menu lain, cari menu, menu tidak ada, daft
 - **Lainnya**: Riwayat klinik, Laundry, Kabar, Akun.
 
 Menu dompet (Dompet, Isi saldo, Mutasi dompet anak, Pindah saldo, Tabungan, Penarikan tunai) hanya muncul bila keluarga Anda punya anak berstatus santri aktif.
+
+Menu asrama (Kehadiran asrama, Penilaian Asrama, Perizinan Insidental, Perizinan Rutin, Kegiatan, Laundry) hanya muncul bila Anda punya anak aktif di jenjang yang berasrama, misalnya SMP atau SMA. Bila anak Anda hanya di SDTQ, menu itu tidak ada, dan di menu Absensi hanya ada absensi sekolah (tanpa tab Asrama). Bila Anda punya anak di SDTQ dan juga di SMP/SMA, menu itu tetap ada, tetapi pilihan anak di dalamnya hanya anak SMP/SMA.
 
 ## Bagaimana cara memilih dan mengurutkan ikon di Beranda?
 kata kunci: atur menu, ubah ikon, pilih ikon beranda, ganti menu utama, susun menu, urutkan menu, tambah ikon, menu favorit

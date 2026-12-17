@@ -42,6 +42,8 @@ class JenjangRequest extends FormRequest
             'keterangan' => ['nullable', 'string'],
             // Kepala sekolah jenjang ini — memutus pengajuan pengunduran diri (21 Okt 2026).
             'id_kepala_sekolah' => ['nullable', 'integer', 'exists:users,id_pengguna'],
+            // Tidak berasrama (mis. SDTQ) = menu asrama di portal wali disembunyikan untuk anak jenjang ini.
+            'berasrama' => ['nullable', 'boolean'],
         ];
     }
 
@@ -62,6 +64,8 @@ class JenjangRequest extends FormRequest
         // Kosong = mulai dari 1 (jenjang yang berdiri sendiri).
         $data['tingkat_mulai'] = ($data['tingkat_mulai'] ?? '') !== '' ? (int) $data['tingkat_mulai'] : null;
         $data['kode_jenjang_lanjutan'] = ($data['kode_jenjang_lanjutan'] ?? '') !== '' ? $data['kode_jenjang_lanjutan'] : null;
+        // Kotak centang: tak tercentang = tak terkirim = tidak berasrama.
+        $data['berasrama'] = $this->boolean('berasrama');
 
         return $data;
     }

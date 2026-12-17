@@ -20,8 +20,9 @@ class PortalPerizinanRutinController extends Controller
 
     private function anak()
     {
-        return Santri::where('id_wali', SesiWali::wali()->id)->where('status', 'aktif')->orderBy('nama')
-            ->get(['id', 'nama', 'id_wali', 'status', 'kode_jenjang', 'jenis_kelamin']);
+        // Hanya anak di jenjang berasrama (bukan SDTQ) — keputusan user 17 Des 2026.
+        return \App\Services\PortalWali\AnakBerasrama::saring(Santri::where('id_wali', SesiWali::wali()->id)->where('status', 'aktif')->orderBy('nama')
+            ->get(['id', 'nama', 'id_wali', 'status', 'kode_jenjang', 'jenis_kelamin']), 'perizinan_rutin');
     }
 
     public function index(): View
