@@ -117,6 +117,9 @@
                              :options="['' => '— ikut pengaturan server ('.$akunDoku['bawaanRekening'].') —'] + $akunDoku['rekening']" />
                     <x-field name="kode_coa_titipan_biaya_va" label="Akun Titipan Biaya Admin VA" :value="$s->kode_coa_titipan_biaya_va"
                              :options="['' => '— ikut pengaturan server ('.$akunDoku['bawaanBiaya'].') —'] + $akunDoku['kewajiban']" />
+                    <x-field name="kode_coa_selisih_biaya_va" label="Akun Pendapatan Selisih Biaya Layanan" :value="$s->kode_coa_selisih_biaya_va"
+                             :options="['' => '— belum dipilih —'] + $akunDoku['pendapatan']"
+                             hint="Menampung selisih biaya VA yang dipungut dari wali dengan potongan aktual DOKU (mis. 5.000 − 4.440 = 560). Wajib dipilih sebelum mengisi Potongan aktual DOKU." />
                     <p class="text-xs text-gray-500">
                         Berlaku untuk pembayaran VA yang lunas <b>sesudah</b> disimpan; jurnal lama tetap di akun lamanya.
                         Saat mengganti rekening, pindahkan saldo akun lama dengan <b>Pindah Buku</b>.
@@ -163,8 +166,8 @@
             <div class="mt-6 rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
                 <h2 class="text-base font-semibold text-gray-900">Biaya Virtual Account (DOKU)</h2>
                 <p class="mt-1 text-sm text-gray-500">
-                    Biaya layanan VA yang dipungut dari wali. Harus <b>sama</b> dengan tarif yang dipotong DOKU (termasuk PPN),
-                    supaya Rekening DOKU di buku besar tetap cocok dengan saldo DOKU. VA yang sudah terbit tidak berubah.
+                    Biaya layanan VA yang dipungut dari wali. Boleh lebih besar dari yang dipotong DOKU: isi <b>Potongan aktual DOKU</b>
+                    di bawah, dan selisihnya dibukukan ke Akun Pendapatan Selisih Biaya Layanan. VA yang sudah terbit tidak berubah.
                 </p>
 
                 <div class="mt-4 rounded-lg bg-gray-50 px-4 py-3 text-sm">
@@ -211,6 +214,70 @@
                                     <td class="py-2 text-right tabular-nums">@rp($r->biaya)</td>
                                     <td class="py-2 text-gray-600">{{ $r->nama_pencatat ?? '—' }}</td>
                                     <td class="py-2 text-gray-600">{{ $r->catatan ?? '—' }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                @endif
+            </div>
+
+            {{-- Potongan aktual DOKU (17 Des 2026) — lihat App\Services\PembayaranOnline\PotonganGateway. --}}
+            <div class="mt-6 rounded-xl border border-gray-200 bg-white p-6 shadow-sm" id="potongan-va">
+                <h2 class="text-base font-semibold text-gray-900">Potongan aktual DOKU</h2>
+                <p class="mt-1 text-sm text-gray-500">
+                    Yang benar-benar dipotong DOKU per transaksi VA (termasuk PPN), sesuai kontrak/laporan settlement. Rekening DOKU di
+                    buku besar dikurangi sebesar ini, sehingga saldonya sama dengan dana yang ditransfer DOKU saat settlement.
+                    Selisih dengan biaya yang dipungut dari wali masuk ke Akun Pendapatan Selisih Biaya Layanan.
+                    Bila tarif berbeda per bank, isi baris khusus bank itu; bank lain memakai baris <b>Semua bank</b>.
+                </p>
+
+                <div class="mt-4 rounded-lg bg-gray-50 px-4 py-3 text-sm">
+                    Semua bank, berlaku sekarang:
+                    @if ($biayaVa['potonganSemua'] !== null)
+                        <b>@rp($biayaVa['potonganSemua'])</b> per transaksi
+                    @else
+                        <span class="text-gray-500">belum diatur — potongan dianggap sama dengan biaya yang dipungut.</span>
+                    @endif
+                    @if ($biayaVa['akunSelisih'] === null)
+                        <span class="mt-1 block text-amber-700">Akun Pendapatan Selisih Biaya Layanan belum dipilih di atas — potongan aktual belum bisa dipakai.</span>
+                    @endif
+                </div>
+
+                <form method="POST" action="{{ route('company_settings.potongan_va') }}" class="mt-4 grid gap-4 sm:grid-cols-2">
+                    @csrf
+                    <div>
+                        <label class="mb-1 block text-sm font-medium text-gray-700">Potongan per transaksi (termasuk PPN)</label>
+                        <x-input-rupiah name="potongan" :value="old('potongan')" required placeholder="mis. 4440" />
+                    </div>
+                    <x-field name="bank" label="Berlaku untuk" :value="old('bank')" :options="['' => 'Semua bank'] + $biayaVa['bank']" />
+                    <x-field name="berlaku_mulai_potongan" label="Berlaku mulai" type="date" :value="old('berlaku_mulai_potongan', now()->toDateString())" required />
+                    <x-field name="catatan_potongan" label="Catatan (mis. dasar dari kontrak DOKU)" :value="old('catatan_potongan')" />
+                    <div class="flex justify-end sm:col-span-2">
+                        <button class="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark">Simpan potongan</button>
+                    </div>
+                </form>
+
+                @if ($biayaVa['potongan']->isNotEmpty())
+                    <table class="mt-6 w-full text-sm">
+                        <thead class="text-left text-xs uppercase tracking-wide text-gray-500">
+                            <tr><th class="py-2">Berlaku mulai</th><th class="py-2">Bank</th><th class="py-2 text-right">Potongan</th><th class="py-2">Dicatat</th><th class="py-2">Catatan</th><th></th></tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100">
+                            @foreach ($biayaVa['potongan'] as $r)
+                                <tr>
+                                    <td class="py-2">{{ \Illuminate\Support\Carbon::parse($r->berlaku_mulai)->translatedFormat('j M Y H:i') }}</td>
+                                    <td class="py-2">{{ $r->bank ? ($biayaVa['bank'][$r->bank] ?? $r->bank) : 'Semua bank' }}</td>
+                                    <td class="py-2 text-right tabular-nums">@rp($r->potongan)</td>
+                                    <td class="py-2 text-gray-600">{{ $r->nama_pencatat ?? '—' }}</td>
+                                    <td class="py-2 text-gray-600">{{ $r->catatan ?? '—' }}</td>
+                                    <td class="py-2 text-right">
+                                        @if (\Illuminate\Support\Carbon::parse($r->berlaku_mulai)->isFuture())
+                                            <form method="POST" action="{{ route('company_settings.potongan_va.batal', $r->id) }}" data-confirm="Batalkan potongan terjadwal ini?">
+                                                @csrf @method('DELETE')
+                                                <button class="text-xs font-semibold text-amber-800 underline">Batalkan</button>
+                                            </form>
+                                        @endif
+                                    </td>
                                 </tr>
                             @endforeach
                         </tbody>

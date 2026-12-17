@@ -51,6 +51,7 @@ class CompanySettings extends Model
         // Pembayaran online DOKU (16 Des 2026): kosong = pengaturan server.
         'kode_coa_doku',
         'kode_coa_titipan_biaya_va',
+        'kode_coa_selisih_biaya_va',
         'batas_hari_pencairan_toko',
         'batas_jajan_harian',
         'kode_unit_wafimart',

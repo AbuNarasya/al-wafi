@@ -415,6 +415,8 @@ Route::middleware('auth')->group(function () {
         Route::put('/', [CompanySettingsController::class, 'update'])->name('update')->middleware('hakakses:company-settings,ubah');
         Route::post('/biaya-va', [CompanySettingsController::class, 'simpanBiayaVa'])->name('biaya_va')->middleware('hakakses:company-settings,ubah');
         Route::delete('/biaya-va/{id}', [CompanySettingsController::class, 'batalBiayaVa'])->name('biaya_va.batal')->middleware('hakakses:company-settings,ubah')->whereNumber('id');
+        Route::post('/potongan-va', [CompanySettingsController::class, 'simpanPotonganVa'])->name('potongan_va')->middleware('hakakses:company-settings,ubah');
+        Route::delete('/potongan-va/{id}', [CompanySettingsController::class, 'batalPotonganVa'])->name('potongan_va.batal')->middleware('hakakses:company-settings,ubah')->whereNumber('id');
     });
 
     // Master Jenjang — sumber tunggal daftar jenjang lintas modul.

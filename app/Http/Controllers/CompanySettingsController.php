@@ -31,6 +31,11 @@ class CompanySettingsController extends Controller
                 'berlaku' => \App\Services\PembayaranOnline\TarifVa::berlaku(),
                 'terjadwal' => \App\Services\PembayaranOnline\TarifVa::terjadwal(),
                 'riwayat' => \App\Services\PembayaranOnline\TarifVa::riwayat(),
+                // Potongan aktual DOKU (17 Des 2026) — selisihnya ke akun pendapatan selisih.
+                'potongan' => \App\Services\PembayaranOnline\PotonganGateway::daftar(),
+                'potonganSemua' => \App\Services\PembayaranOnline\PotonganGateway::berlaku('doku', null),
+                'akunSelisih' => \App\Services\PembayaranOnline\PotonganGateway::akunSelisih(),
+                'bank' => \App\Models\TransaksiGateway::LABEL_BANK,
             ] : null,
             // Akun pembayaran online DOKU (16 Des 2026) — kosong = pengaturan server.
             'akunDoku' => \App\Support\Instans::portalWali() ? [
@@ -40,6 +45,10 @@ class CompanySettingsController extends Controller
                     ->mapWithKeys(fn ($c) => [$c->kode_coa => "{$c->kode_coa} — {$c->nama_coa}"])->all(),
                 'bawaanRekening' => (string) config('services.doku.kode_rekening'),
                 'bawaanBiaya' => (string) config('services.doku.akun_biaya'),
+                // Akun laba rugi (bukan aset/kewajiban/ekuitas) untuk selisih biaya layanan.
+                'pendapatan' => CoaDetail::where('status', 'aktif')->where('kode_coa', 'not like', '1%')->where('kode_coa', 'not like', '2%')
+                    ->where('kode_coa', 'not like', '3%')->orderBy('kode_coa')->get()
+                    ->mapWithKeys(fn ($c) => [$c->kode_coa => "{$c->kode_coa} — {$c->nama_coa}"])->all(),
             ] : null,
             'opsiGrni' => CoaDetail::where('status', 'aktif')->where('kode_coa', 'like', '2%')->orderBy('kode_coa')->get()
                 ->mapWithKeys(fn ($c) => [$c->kode_coa => "{$c->kode_coa} — {$c->nama_coa}"])->all(),
@@ -85,6 +94,8 @@ class CompanySettingsController extends Controller
             'kode_coa_saldo_pelanggan' => ['nullable', 'string', 'exists:coa_detail,kode_coa'],
             'kode_coa_doku' => ['nullable', 'string', \Illuminate\Validation\Rule::exists('bank_accounts', 'kode_coa')->where('status', 'aktif')],
             'kode_coa_titipan_biaya_va' => ['nullable', 'string', 'starts_with:2', 'exists:coa_detail,kode_coa'],
+            // Pendapatan selisih biaya layanan VA (biaya dipungut − potongan aktual penyedia) — 17 Des 2026.
+            'kode_coa_selisih_biaya_va' => ['nullable', 'string', 'exists:coa_detail,kode_coa'],
             'batas_jajan_harian' => ['nullable', 'numeric', 'min:0'],
             'kode_unit_wafimart' => ['nullable', 'string', 'exists:business_units,kode_unit'],
             'keterangan' => ['nullable', 'string'],
@@ -108,7 +119,7 @@ class CompanySettingsController extends Controller
         }
         // Akun kasir (3 Des 2026) — isiannya hanya tampil bila modul kasir hidup; tak terkirim = biarkan.
         // Akun DOKU (16 Des 2026) ikut aturan yang sama: isiannya hanya tampil di instans ber-portal wali.
-        foreach (['kode_coa_qris', 'kode_coa_piutang_tempo', 'kode_coa_saldo_pelanggan', 'kode_coa_doku', 'kode_coa_titipan_biaya_va'] as $kolom) {
+        foreach (['kode_coa_qris', 'kode_coa_piutang_tempo', 'kode_coa_saldo_pelanggan', 'kode_coa_doku', 'kode_coa_titipan_biaya_va', 'kode_coa_selisih_biaya_va'] as $kolom) {
             if ($request->has($kolom)) {
                 $data[$kolom] = ($data[$kolom] ?? null) ?: null;
             } else {
@@ -151,6 +162,36 @@ class CompanySettingsController extends Controller
         return redirect()->route('company_settings.edit')->with('status', \Illuminate\Support\Carbon::parse($d['berlaku_mulai'])->isToday()
             ? 'Biaya VA baru berlaku mulai sekarang untuk VA yang terbit sesudah ini.'
             : 'Biaya VA baru dijadwalkan.');
+    }
+
+    /** Potongan aktual DOKU per transaksi — lihat App\Services\PembayaranOnline\PotonganGateway. */
+    public function simpanPotonganVa(Request $request): RedirectResponse
+    {
+        $d = $request->validate([
+            'potongan' => ['required', 'numeric', 'min:0', 'max:100000'],
+            'bank' => ['nullable', 'string', \Illuminate\Validation\Rule::in(array_keys(\App\Models\TransaksiGateway::LABEL_BANK))],
+            'berlaku_mulai_potongan' => ['required', 'date', 'after_or_equal:today'],
+            'catatan_potongan' => ['nullable', 'string', 'max:500'],
+        ], ['berlaku_mulai_potongan.after_or_equal' => 'Tanggal mulai berlaku tidak boleh lampau.']);
+        try {
+            \App\Services\PembayaranOnline\PotonganGateway::simpan('doku', $d['bank'] ?? null, $d['potongan'], $d['berlaku_mulai_potongan'],
+                $d['catatan_potongan'] ?? null, $request->user()->id_pengguna);
+        } catch (\App\Exceptions\AppException $e) {
+            return back()->withInput()->with('error', $e->getMessage());
+        }
+
+        return redirect()->route('company_settings.edit')->with('status', 'Potongan aktual DOKU disimpan; berlaku untuk pembayaran VA yang lunas sesudah tanggal mulainya.');
+    }
+
+    public function batalPotonganVa(Request $request, int $id): RedirectResponse
+    {
+        try {
+            \App\Services\PembayaranOnline\PotonganGateway::batalkan($id, $request->user()->id_pengguna);
+        } catch (\App\Exceptions\AppException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('status', 'Potongan terjadwal dibatalkan.');
     }
 
     public function batalBiayaVa(Request $request, int $id): RedirectResponse

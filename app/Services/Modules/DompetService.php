@@ -101,7 +101,8 @@ class DompetService
             [$entry] = PostingService::postJournals(\App\Services\PembayaranOnline\JurnalGateway::susun([
                 'referensi' => $mutasi->nomor, 'tanggal' => $d['tanggal'], 'keterangan' => $d['keterangan'],
                 'sumber_modul' => self::SUMBER, 'id_sumber' => (string) $mutasi->id,
-            ], $d['kode_rekening'], DompetPolicy::COA_TITIPAN['wali'], $nominal, Money::of($d['biaya']), $d['akun_biaya']));
+            ], $d['kode_rekening'], DompetPolicy::COA_TITIPAN['wali'], $nominal, Money::of($d['biaya']), $d['akun_biaya'],
+                isset($d['potongan']) ? Money::of($d['potongan']) : null, $d['akun_selisih'] ?? null));
             $mutasi->update(['journal_entry_id' => $entry->id]);
 
             return $mutasi;

@@ -574,4 +574,116 @@ class PembayaranOnlineDokuTest extends TestCase
     {
         $this->notifikasi('AW-TIDAK-ADA')->assertOk()->assertJson(['ok' => true, 'status' => null]);
     }
+
+    // ---- Potongan aktual DOKU & selisih biaya layanan (17 Des 2026) ----
+
+    private const SELISIH = '4.ZZMT.9';
+
+    /** Biaya ke wali 5.000; akun pendapatan selisih dipilih; staf mencatat potongan aktual lewat layar. */
+    private function siapkanSelisih(string|int $potongan = 4440, ?string $bank = null): User
+    {
+        config(['services.doku.biaya_va' => 5000]);
+        CoaDetail::create(['kode_coa' => self::SELISIH, 'nama_coa' => 'Pendapatan Selisih Biaya Layanan', 'kode_grup' => self::GRP, 'jenis_saldo' => 'kredit']);
+        CompanySettings::updateOrCreate(['id' => 1], ['nama_perusahaan' => 'Al Wafi', 'periode_awal_pembukuan' => '2026-01-01', 'kode_coa_selisih_biaya_va' => self::SELISIH]);
+        $staf = User::where('username', 'zzmt_keu')->sole();
+        $this->actingAs($staf)->post(route('company_settings.potongan_va'), ['potongan' => $potongan, 'bank' => $bank,
+            'berlaku_mulai_potongan' => now()->toDateString(), 'catatan_potongan' => 'kontrak DOKU'])->assertSessionHasNoErrors()->assertSessionMissing('error');
+
+        return $staf;
+    }
+
+    private function lunasIsiDompet(int $nominal = 100000): TransaksiGateway
+    {
+        $this->santri('Ahmad', 'aktif');
+        $this->sebagaiIbu()->post(route('portal.online.dompet'), ['nominal' => $nominal]);
+        $t = TransaksiGateway::sole();
+        $this->apiMenjawab($t, 'SUCCESS');
+        $this->notifikasi($t)->assertOk();
+
+        return $t->refresh();
+    }
+
+    public function test_potongan_aktual_lebih_kecil_selisihnya_menjadi_pendapatan(): void
+    {
+        $this->siapkanSelisih(4440);
+        $t = $this->lunasIsiDompet();
+
+        $this->assertSame(['105000.00', '5000.00', '4440.00'], [(string) $t->total, (string) $t->biaya, (string) $t->potongan]);
+        $this->assertEqualsWithDelta(100560, $this->saldoAkun(self::REK), 0.001, 'penampung = dana yang ditransfer DOKU saat settlement');
+        $this->assertEqualsWithDelta(0, $this->saldoAkun(self::BIAYA), 0.001, 'titipan biaya habis');
+        $this->assertEqualsWithDelta(-560, $this->saldoAkun(self::SELISIH), 0.001, 'selisih 560 di sisi kredit pendapatan');
+        $this->assertEqualsWithDelta(-100000, $this->saldoAkun(DompetPolicy::COA_TITIPAN['wali']), 0.001);
+        $this->assertSame(2, JournalEntry::count());
+        foreach (JournalEntry::with('lines')->get() as $e) {
+            $this->assertEqualsWithDelta((float) $e->lines->sum('debet'), (float) $e->lines->sum('kredit'), 0.001, 'jurnal seimbang');
+        }
+    }
+
+    public function test_potongan_per_bank_mengalahkan_semua_bank(): void
+    {
+        $staf = $this->siapkanSelisih(4440);
+        $this->actingAs($staf)->post(route('company_settings.potongan_va'), ['potongan' => 4000, 'bank' => 'bsi',
+            'berlaku_mulai_potongan' => now()->toDateString()])->assertSessionMissing('error');
+
+        $t = $this->lunasIsiDompet(); // dibayar lewat VA BSI (apiMenjawab)
+
+        $this->assertSame('4000.00', (string) $t->potongan);
+        $this->assertEqualsWithDelta(101000, $this->saldoAkun(self::REK), 0.001);
+        $this->assertEqualsWithDelta(-1000, $this->saldoAkun(self::SELISIH), 0.001);
+    }
+
+    public function test_potongan_lebih_besar_dari_biaya_selisihnya_di_sisi_debet(): void
+    {
+        $this->siapkanSelisih(6000);
+        $this->lunasIsiDompet();
+
+        $this->assertEqualsWithDelta(99000, $this->saldoAkun(self::REK), 0.001);
+        $this->assertEqualsWithDelta(1000, $this->saldoAkun(self::SELISIH), 0.001);
+        $this->assertEqualsWithDelta(0, $this->saldoAkun(self::BIAYA), 0.001);
+    }
+
+    public function test_tanpa_akun_selisih_potongan_tak_bisa_dicatat_dan_tak_dipakai(): void
+    {
+        config(['services.doku.biaya_va' => 5000]);
+        $staf = User::where('username', 'zzmt_keu')->sole();
+        $this->actingAs($staf)->post(route('company_settings.potongan_va'), ['potongan' => 4440,
+            'berlaku_mulai_potongan' => now()->toDateString()])->assertSessionHas('error');
+        $this->assertSame(0, \Illuminate\Support\Facades\DB::table('potongan_gateway')->count());
+
+        // Baris yang terlanjur ada sementara akun selisihnya dikosongkan: diabaikan, jurnal tetap seimbang (perilaku lama).
+        \Illuminate\Support\Facades\DB::table('potongan_gateway')->insert(['kanal' => 'doku', 'potongan' => 4440, 'berlaku_mulai' => now()->subDay(), 'created_at' => now()]);
+        $t = $this->lunasIsiDompet();
+        $this->assertSame('5000.00', (string) $t->potongan);
+        $this->assertEqualsWithDelta(100000, $this->saldoAkun(self::REK), 0.001);
+    }
+
+    public function test_bayar_tagihan_dengan_kelebihan_biaya_dipotong_sekali(): void
+    {
+        $this->siapkanSelisih(4440);
+        $reg = $this->tagihan($this->santri('Calon', 'calon'), 'registrasi', 500000);
+        $this->sebagaiIbu()->post(route('portal.online.tagihan', $reg->id), ['nominal' => 500000]);
+        $t = TransaksiGateway::sole();
+        $reg->update(['sisa' => 200000, 'status' => 'sebagian']);
+        $this->apiMenjawab($t, 'SUCCESS');
+        $this->notifikasi($t)->assertOk();
+
+        $this->assertEqualsWithDelta(500560, $this->saldoAkun(self::REK), 0.001, 'potongan & selisih hanya sekali walau ada dua pembukuan');
+        $this->assertEqualsWithDelta(-560, $this->saldoAkun(self::SELISIH), 0.001);
+        $this->assertEqualsWithDelta(0, $this->saldoAkun(self::BIAYA), 0.001);
+    }
+
+    public function test_layar_pengaturan_menampilkan_dan_membatalkan_potongan_terjadwal(): void
+    {
+        $staf = $this->siapkanSelisih(4440);
+        $this->actingAs($staf)->post(route('company_settings.potongan_va'), ['potongan' => 4500, 'bank' => 'bca',
+            'berlaku_mulai_potongan' => now()->addDays(5)->toDateString()])->assertSessionMissing('error');
+        $this->actingAs($staf)->get(route('company_settings.edit'))->assertOk()
+            ->assertSee('Potongan aktual DOKU')->assertSee('Akun Pendapatan Selisih Biaya Layanan')->assertSee('Semua bank')->assertSee('BCA');
+
+        $id = \Illuminate\Support\Facades\DB::table('potongan_gateway')->where('bank', 'bca')->value('id');
+        $this->actingAs($staf)->delete(route('company_settings.potongan_va.batal', $id))->assertSessionMissing('error');
+        $this->assertSame(1, \Illuminate\Support\Facades\DB::table('potongan_gateway')->count());
+        $lama = \Illuminate\Support\Facades\DB::table('potongan_gateway')->value('id');
+        $this->actingAs($staf)->delete(route('company_settings.potongan_va.batal', $lama))->assertSessionHas('error');
+    }
 }

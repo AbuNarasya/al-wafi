@@ -837,7 +837,18 @@ Buka **SETTING AWAL › Setting Umum › Pengaturan Perusahaan**, gulir ke kotak
 2. Isi **Berlaku mulai**: hari ini berarti langsung berlaku; tanggal nanti berarti terjadwal (bisa **Batalkan** selama belum berlaku).
 3. Isi **Catatan** (mis. dasar perubahan dari DOKU), lalu tekan **Simpan biaya VA**.
 
-Biaya ini harus **sama** dengan potongan DOKU per transaksi (lihat Fee Scheme di dashboard DOKU), supaya Titipan Biaya Admin VA kembali nol. VA yang sudah terbit tidak berubah; biaya baru berlaku untuk VA yang terbit sesudahnya. Riwayat perubahan tampil di tabel di bawahnya. Butuh hak Pengaturan Perusahaan (Ubah).
+Biaya ini boleh lebih besar dari potongan DOKU. Bila berbeda, isi juga **Potongan aktual DOKU** (lihat artikel "Bagaimana mencatat potongan aktual DOKU dan selisih biaya layanan?"); bila tidak diisi, potongan DOKU dianggap sama dengan biaya ini. VA yang sudah terbit tidak berubah; biaya baru berlaku untuk VA yang terbit sesudahnya. Riwayat perubahan tampil di tabel di bawahnya. Butuh hak Pengaturan Perusahaan (Ubah).
+
+## Bagaimana mencatat potongan aktual DOKU dan selisih biaya layanan?
+kata kunci: potongan aktual doku, selisih biaya layanan, pendapatan selisih, biaya va 5000, potongan 4440, mdr doku, fee scheme doku, settlement doku tidak cocok, rekening doku selisih
+
+Dipakai bila biaya VA yang dipungut dari wali (mis. Rp 5.000) berbeda dari yang benar-benar dipotong DOKU (mis. Rp 4.440 = 4.000 + PPN 11%).
+
+1. Buat akun pendapatan di COA, mis. **Pendapatan Selisih Biaya Layanan Pembayaran**.
+2. Di **SETTING AWAL › Setting Umum › Pengaturan Perusahaan**, kotak **Akun pembayaran online (VA DOKU)**, pilih akun itu di **Akun Pendapatan Selisih Biaya Layanan**, lalu **Simpan**.
+3. Gulir ke kotak **Potongan aktual DOKU**, isi **Potongan per transaksi (termasuk PPN)**, pilih **Berlaku untuk** (**Semua bank**, atau satu bank bila tarif bank itu berbeda), **Berlaku mulai**, dan **Catatan**, lalu tekan **Simpan potongan**. Tarif khusus satu bank mengalahkan baris Semua bank. Potongan yang belum berlaku bisa **Batalkan**.
+
+Sesudahnya, setiap pembayaran VA yang lunas dijurnal: Rekening DOKU berkurang sebesar potongan aktual, Titipan Biaya Admin VA kembali nol, dan selisihnya (mis. Rp 560) masuk ke akun pendapatan selisih (sisi debet bila potongan lebih besar dari biaya). Saldo Rekening DOKU jadi persis sama dengan dana yang ditransfer DOKU saat settlement, jadi settlement dicatat dengan **Pindah Buku** dari Rekening DOKU ke rekening bank penerima sebesar dana yang masuk. Berlaku untuk pembayaran yang lunas sesudah tanggal mulai; transaksi sebelumnya dibetulkan dengan **Jurnal Umum**. Tanpa akun pendapatan selisih, potongan aktual tidak bisa disimpan. Butuh hak Pengaturan Perusahaan (Ubah).
 
 ## Bagaimana mengganti akun (COA) Rekening DOKU?
 kata kunci: rekening doku, akun doku, coa doku, ganti akun payment gateway, titipan biaya admin va, susun ulang coa bank

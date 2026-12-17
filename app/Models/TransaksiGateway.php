@@ -29,7 +29,7 @@ class TransaksiGateway extends Model
     protected function casts(): array
     {
         return [
-            'nominal' => 'decimal:2', 'biaya' => 'decimal:2', 'total' => 'decimal:2',
+            'nominal' => 'decimal:2', 'biaya' => 'decimal:2', 'total' => 'decimal:2', 'potongan' => 'decimal:2',
             'kedaluwarsa_pada' => 'datetime', 'dibayar_pada' => 'datetime',
         ];
     }

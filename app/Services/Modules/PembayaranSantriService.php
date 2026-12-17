@@ -325,7 +325,8 @@ class PembayaranSantriService
                 'referensi' => $pembayaran->nomor, 'tanggal' => $d['tanggal'], 'kode_unit' => $jenis->kode_unit,
                 'sumber_modul' => 'PembayaranSantri', 'id_sumber' => (string) $pembayaran->id,
                 'keterangan' => "{$jenis->nama} (VA DOKU) — {$tagihan->santri->nama} ({$tagihan->santri->no_pendaftaran})",
-            ], $d['kode_rekening'], $this->akunKredit($tagihan), $nominal, Money::of($d['biaya']), $d['akun_biaya']));
+            ], $d['kode_rekening'], $this->akunKredit($tagihan), $nominal, Money::of($d['biaya']), $d['akun_biaya'],
+                isset($d['potongan']) ? Money::of($d['potongan']) : null, $d['akun_selisih'] ?? null));
 
             $tagihan->update(['sisa' => $sisaBaru, 'status' => Money::isZero($sisaBaru) ? 'lunas' : 'sebagian']);
             $this->majukanTahapBilaRegistrasiLunas($tagihan->refresh(), $tagihan->santri);
