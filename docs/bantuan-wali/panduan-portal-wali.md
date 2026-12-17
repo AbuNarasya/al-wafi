@@ -517,7 +517,7 @@ Bila anak sedang dalam izin yang disetujui, hal itu ikut ditandai. Bila ada cata
 ## Bagaimana cara melihat riwayat anak berobat di klinik?
 kata kunci: klinik, sakit, berobat, kesehatan, riwayat sakit, obat, periksa, UKS, poskestren
 
-Buka **Menu Lengkap › Lainnya › Riwayat klinik**. Pilih **Semua anak** atau salah satu anak. Di sana tampil kunjungan anak ke klinik pesantren, misalnya keluhan, suhu, tensi, obat yang diberikan, dan keterangan bila anak masih dirawat. Untuk pertanyaan tentang kondisi kesehatan anak, hubungi pihak klinik atau kesantrian pesantren.
+Buka **Menu Lengkap › Lainnya › Riwayat klinik**. Pilih **Semua anak** atau salah satu anak. Di sana tampil kunjungan anak ke klinik pesantren, misalnya keluhan, suhu, tensi, obat yang diberikan, dan keterangan bila anak masih observasi di UKS. Untuk pertanyaan tentang kondisi kesehatan anak, hubungi pihak klinik atau kesantrian pesantren.
 
 ## Bagaimana cara melihat laundry dan kuota cucian anak?
 kata kunci: laundry, cucian, kuota laundry, sisa kuota, berat cucian, kg, laundry anak, status cucian, cucian selesai
@@ -568,15 +568,15 @@ Menu **Akun** (di bawah layar atau lingkaran inisial di pojok kanan atas) berisi
 - **Daftarkan anak lain** (hanya saat pendaftaran lewat portal dibuka) dan tombol **Keluar**.
 
 ## Apa saja keterangan kunjungan klinik yang bisa saya lihat?
-kata kunci: keterangan klinik, dicatat oleh, lama di klinik, istirahat di klinik, tindak lanjut klinik, petugas klinik, dirawat, riwayat klinik
+kata kunci: keterangan klinik, dicatat oleh, lama di klinik, istirahat di klinik, tindak lanjut klinik, petugas klinik, dirawat, observasi uks, riwayat klinik
 
 Di **Menu Lengkap › Lainnya › Riwayat klinik**, tiap kunjungan menampilkan:
 - waktu datang, keluhan, tanda vital (suhu, tensi, nadi, berat), pemeriksaan, tindakan, dan obat;
-- **Tindak lanjut**, misalnya kembali ke kelas, istirahat di asrama, dirawat, dirujuk, atau dijemput wali;
+- **Tindak lanjut**, misalnya kembali ke kelas, istirahat di asrama, observasi di UKS, dirujuk, atau dijemput wali;
 - waktu selesai dan catatan selesai;
 - **Dicatat oleh**: nama petugas klinik.
 
-Bila anak dirawat di klinik, muncul "Masih istirahat di klinik — sudah ..." selama ia belum pulang ke asrama, dan **Lama di klinik** setelah selesai. Keterangan yang kosong tidak ditampilkan.
+Bila anak sedang observasi di UKS, muncul "Masih observasi di UKS — sudah ..." selama ia belum pulang ke asrama, dan **Lama observasi di UKS** setelah selesai. Keterangan yang kosong tidak ditampilkan.
 
 ## Apa arti "Fitur ini belum bisa digunakan — aplikasi masih versi demo"?
 kata kunci: versi demo, belum bisa digunakan, fitur dikunci, tidak bisa bayar, tombol ditolak, masa uji coba

@@ -50,7 +50,7 @@
                 @if ($anak->count() > 1 && ! $pilih)<p class="mb-1 font-semibold text-slate-900">{{ $k->santri?->nama }}</p>@endif
                 @if ($k->status === 'dirawat')
                     <p class="mb-2 rounded-xl bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800 ring-1 ring-amber-200">
-                        {{ __('Masih istirahat di klinik — sudah :lama', ['lama' => \App\Models\KunjunganKlinik::teksDurasi($menit ?? 0)]) }}</p>
+                        {{ __('Masih observasi di UKS — sudah :lama', ['lama' => \App\Models\KunjunganKlinik::teksDurasi($menit ?? 0)]) }}</p>
                 @endif
                 <dl class="grid grid-cols-[7.5rem_1fr] gap-x-2 gap-y-1">
                     @foreach ($baris as $label => $nilai)
@@ -59,7 +59,7 @@
                     <dt class="text-slate-500">{{ __('Tindak lanjut') }}</dt>
                     <dd @class(['flex gap-1 font-semibold', 'text-amber-700' => $serius, 'text-slate-800' => ! $serius])><span>:</span><span class="min-w-0">{{ __($k->labelTindakLanjut()) }}{{ $k->rujukan_ke ? ' — '.$k->rujukan_ke : '' }}</span></dd>
                     @if ($menit !== null && $k->status !== 'dirawat')
-                        <dt class="text-slate-500">{{ __('Lama di klinik') }}</dt><dd class="flex gap-1 font-semibold text-slate-800"><span>:</span><span class="min-w-0">{{ \App\Models\KunjunganKlinik::teksDurasi($menit) }}</span></dd>
+                        <dt class="text-slate-500">{{ __('Lama observasi di UKS') }}</dt><dd class="flex gap-1 font-semibold text-slate-800"><span>:</span><span class="min-w-0">{{ \App\Models\KunjunganKlinik::teksDurasi($menit) }}</span></dd>
                     @endif
                     @foreach ($sesudah as $label => $nilai)
                         <dt class="text-slate-500">{{ $label }}</dt><dd class="flex gap-1 text-slate-800"><span>:</span><span class="min-w-0 whitespace-pre-line">{{ $nilai }}</span></dd>

@@ -89,7 +89,7 @@ class KalenderLiburAbsensiTest extends TestCase
         $this->assertSame('Izin: Sakit (Izin Pulang)', $k['Jumat, 6 Nov 2026']);
         $this->assertSame('Hari Libur', $k['Sabtu, 7 Nov 2026']);
         $this->assertSame('Hari Libur', $k['Ahad, 8 Nov 2026'], 'hari pertama pekan bernama Ahad (user 15 Nov 2026)');
-        $this->assertSame('Sakit — Dirawat di klinik', $k['Senin, 9 Nov 2026']);
+        $this->assertSame('Sakit — Observasi di UKS', $k['Senin, 9 Nov 2026']);
         $this->assertSame('Tidak ada data absen & keterangan',$k['Selasa, 10 Nov 2026']);
         $this->assertArrayNotHasKey('Kamis, 12 Nov 2026', $k, 'hari bercatatan tak diberi keterangan');
         $this->assertStringNotContainsString('Sabtu, 14 Nov 2026', $html, 'hari ini tanpa catatan belum ditampilkan');

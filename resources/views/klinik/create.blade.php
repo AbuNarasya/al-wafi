@@ -39,7 +39,7 @@
     @else
         <div class="mt-3 grid gap-4 lg:grid-cols-3">
             <form method="POST" action="{{ route('klinik.store') }}" class="space-y-3 rounded-xl border border-gray-200 bg-white p-4 text-sm shadow-sm lg:col-span-2"
-                  x-data="{ tl: @js(old('tindak_lanjut', 'kembali_kelas')), obat: @js(old('obat', [['nama' => '', 'dosis' => '', 'jumlah' => '']])) }">
+                  x-data="{ tl: @js(old('tindak_lanjut', 'kembali_kelas')), obat: @js(old('obat', [['id_obat' => '', 'nama' => '', 'dosis' => '', 'jumlah' => '']])), stok: @js($daftarObat->mapWithKeys(fn ($o) => [$o->id => ['stok' => $o->stok, 'satuan' => $o->satuan]])) }">
                 @csrf
                 @if ($manual)
                     <input type="hidden" name="id_santri" value="{{ $santri->id }}">
@@ -73,16 +73,27 @@
                     <textarea name="tindakan" rows="2" class="w-full rounded-lg border-gray-300 text-sm">{{ old('tindakan') }}</textarea></label>
 
                 <div>
-                    <span class="text-xs text-gray-500">Obat yang diberikan</span>
+                    <span class="text-xs text-gray-500">Obat yang diberikan{{ $klinik ? ' — stok '.\App\Support\BagianKlinik::label($klinik) : '' }}</span>
+                    <p class="text-[11px] text-gray-400">Obat dari persediaan mengurangi stok klinik santri ini. Pilih "Obat lain / bawaan santri" untuk obat di luar persediaan (stok tidak berubah).</p>
                     <template x-for="(o, i) in obat" :key="i">
-                        <div class="mt-1 flex gap-2">
-                            <input :name="`obat[${i}][nama]`" x-model="o.nama" placeholder="Nama obat" class="flex-1 rounded-lg border-gray-300 text-sm">
+                        <div class="mt-1 flex flex-wrap gap-2">
+                            <select :name="`obat[${i}][id_obat]`" x-model="o.id_obat" class="min-w-[12rem] flex-1 rounded-lg border-gray-300 text-sm">
+                                <option value="">— Obat lain / bawaan santri —</option>
+                                @foreach ($daftarObat as $ob)
+                                    <option value="{{ $ob->id }}" @disabled($ob->stok <= 0)>{{ $ob->nama }} (stok {{ $ob->stok }} {{ $ob->satuan }})</option>
+                                @endforeach
+                            </select>
+                            <input x-show="!o.id_obat" :name="`obat[${i}][nama]`" x-model="o.nama" placeholder="Nama obat" class="min-w-[10rem] flex-1 rounded-lg border-gray-300 text-sm">
                             <input :name="`obat[${i}][dosis]`" x-model="o.dosis" placeholder="Dosis (3×1)" class="w-28 rounded-lg border-gray-300 text-sm">
-                            <input :name="`obat[${i}][jumlah]`" x-model="o.jumlah" placeholder="Jumlah" class="w-24 rounded-lg border-gray-300 text-sm">
+                            <div class="flex items-center gap-1">
+                                <input :name="`obat[${i}][jumlah]`" x-model="o.jumlah" :type="o.id_obat ? 'number' : 'text'" :min="o.id_obat ? 1 : null"
+                                       :max="o.id_obat ? stok[o.id_obat]?.stok : null" :required="!!o.id_obat" placeholder="Jumlah" class="w-24 rounded-lg border-gray-300 text-sm">
+                                <span x-show="o.id_obat" x-text="stok[o.id_obat]?.satuan" class="text-xs text-gray-500"></span>
+                            </div>
                             <button type="button" @click="obat.splice(i, 1)" class="px-2 text-gray-400" x-show="obat.length > 1">&times;</button>
                         </div>
                     </template>
-                    <button type="button" @click="obat.push({ nama: '', dosis: '', jumlah: '' })" class="mt-1 text-xs text-brand hover:underline">+ obat</button>
+                    <button type="button" @click="obat.push({ id_obat: '', nama: '', dosis: '', jumlah: '' })" class="mt-1 text-xs text-brand hover:underline">+ obat</button>
                 </div>
 
                 <div class="grid gap-2 sm:grid-cols-2">

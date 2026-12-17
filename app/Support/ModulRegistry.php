@@ -160,9 +160,12 @@ final class ModulRegistry
         // TANPA MENU sendiri: dibuka dari halaman santri. Ikut ke grup ini karena
         // isinya berkas orang yang sama, bukan urusan pendaftaran.
         ['kode' => 'dokumen-santri', 'nama' => 'Berkas Santri (KTP, akta, KK, med check)', 'grup' => 'DATA SISWA/SANTRI'],
-        // Klinik: lihat = daftar/riwayat/rekap, buat = mencatat kunjungan (+ menerbitkan tagihan bila juga berhak
-        // Tagihan Lain-lain), ubah = menyelesaikan rawat di klinik.
-        ['kode' => 'klinik', 'nama' => 'Klinik (kunjungan santri)', 'grup' => 'KLINIK'],
+        // Klinik dipecah IKHWAN / AKHWAT (17 Des 2026, App\Support\BagianKlinik) — petugas hanya menyentuh kunjungan,
+        // catatan kesehatan, & stok obat klinik bagiannya. lihat = dashboard, daftar, riwayat, rekap, stok & kartu stok;
+        // buat = mencatat kunjungan (+ tagihan bila juga berhak Tagihan Lain-lain) & mutasi stok; ubah = menyelesaikan
+        // observasi di UKS & mengelola daftar obat (bersama).
+        ['kode' => 'klinik-ikhwan', 'nama' => 'Klinik Ikhwan (kunjungan & stok obat — santri putra)', 'grup' => 'KLINIK'],
+        ['kode' => 'klinik-akhwat', 'nama' => 'Klinik Akhwat (kunjungan & stok obat — santri putri)', 'grup' => 'KLINIK'],
         // Laundry dipecah per bagian (3 Nov 2026) — petugas hanya menyentuh cucian santri bagiannya
         // (App\Support\BagianLaundry). lihat = papan & riwayat, buat = menerima cucian, ubah = memajukan
         // proses & menyerahkan, hapus = membatalkan kantong yang masih Diterima.

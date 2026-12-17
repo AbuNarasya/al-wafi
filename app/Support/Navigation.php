@@ -316,9 +316,12 @@ final class Navigation
         ['url' => '/kesantrian/tagihan-lain', 'label' => 'Daftar & Terbitkan', 'group' => 'TAGIHAN LAIN-LAIN', 'sub' => 'Transaksi', 'modul' => 'tagihan-lain'],
 
         // ---- Klinik (grup sendiri, permintaan user 21 Okt 2026). Catat kunjungan = santri TAP KARTU RFID. ----
-        ['url' => '/klinik', 'label' => 'Klinik Hari Ini', 'group' => 'KLINIK', 'modul' => 'klinik'],
-        ['url' => '/klinik/catat', 'label' => 'Catat Kunjungan (tap kartu)', 'group' => 'KLINIK', 'modul' => 'klinik'],
-        ['url' => '/klinik/rekap', 'label' => 'Rekap Klinik', 'group' => 'KLINIK', 'modul' => 'klinik'],
+        // Klinik dipecah ikhwan/akhwat (17 Des 2026): menu tampil bila berhak atas salah satu klinik.
+        ['url' => '/klinik/dashboard', 'label' => 'Dashboard Klinik', 'group' => 'KLINIK', 'modulAny' => ['klinik-ikhwan', 'klinik-akhwat']],
+        ['url' => '/klinik', 'label' => 'Klinik Hari Ini', 'group' => 'KLINIK', 'modulAny' => ['klinik-ikhwan', 'klinik-akhwat']],
+        ['url' => '/klinik/catat', 'label' => 'Catat Kunjungan (tap kartu)', 'group' => 'KLINIK', 'modulAny' => ['klinik-ikhwan', 'klinik-akhwat']],
+        ['url' => '/klinik/rekap', 'label' => 'Rekap Klinik', 'group' => 'KLINIK', 'modulAny' => ['klinik-ikhwan', 'klinik-akhwat']],
+        ['url' => '/klinik/obat', 'label' => 'Persediaan Obat', 'group' => 'KLINIK', 'modulAny' => ['klinik-ikhwan', 'klinik-akhwat']],
 
         // ---- Laundry (grup sendiri, permintaan user 26 Okt 2026). Terima & serahkan = santri TAP KARTU RFID. ----
         // Ikhwan / akhwat dipisah (3 Nov 2026): dua papan berhak sendiri; terima/serahkan/riwayat satu menu

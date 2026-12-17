@@ -17,12 +17,13 @@ use Illuminate\Support\Facades\DB;
  *  • Tindak lanjut "dirawat" membiarkan kunjungan TERBUKA sampai petugas menyelesaikannya; selain itu
  *    langsung selesai.
  *  • Wali dikabari SETIAP kunjungan (dan saat rawat selesai) — kategori push "kesehatan", bisa dimatikan wali.
- *  • Obat hanya dicatat (tanpa stok).
+ *  • Obat dari daftar Persediaan Obat mengurangi stok (PersediaanObatService, 17 Des 2026); obat lain/bawaan santri
+ *    dicatat saja. Tindak lanjut "dirawat" tampil sebagai "Observasi di UKS".
  *  • Biaya: tagihan LAIN-LAIN lewat TagihanLainService (periode = nomor kunjungan → satu tagihan per kunjungan).
  */
 class KlinikService
 {
-    /** @param list<array{nama:?string, dosis:?string, jumlah:?string}> $obat */
+    /** @param list<array{id_obat?:int|string|null, nama:?string, dosis:?string, jumlah:?string}> $obat */
     public function catat(array $d, array $obat, int $idPengguna): KunjunganKlinik
     {
         $santri = Santri::find($d['id_santri']) ?? throw new AppException(404, 'Santri tidak ditemukan.');
@@ -49,8 +50,28 @@ class KlinikService
                 'cara_identifikasi' => ($d['cara_identifikasi'] ?? 'kartu') === 'manual' ? 'manual' : 'kartu',
                 'alasan_tanpa_kartu' => ($d['cara_identifikasi'] ?? 'kartu') === 'manual' ? trim((string) ($d['alasan_tanpa_kartu'] ?? '')) : null,
             ]);
+            $persediaan = new PersediaanObatService;
+            // Stok diambil dari klinik santri: putra → Klinik Ikhwan, putri → Klinik Akhwat.
+            $klinik = \App\Support\BagianKlinik::dariJk($santri->jenis_kelamin);
+            // Urutan baris mengikuti formulir: hasil validasi bisa menyusun ulang kunci (baris tanpa isian tertentu jadi
+            // tersisip belakangan), jadi urutkan menurut indeksnya.
+            ksort($obat);
             foreach ($obat as $o) {
-                if (trim((string) ($o['nama'] ?? '')) !== '') {
+                $idObat = (int) ($o['id_obat'] ?? 0);
+                if ($idObat > 0) {
+                    // Dari persediaan: jumlah wajib bilangan bulat, stok berkurang (ditolak bila tak cukup → seluruh kunjungan batal).
+                    $jumlah = trim((string) ($o['jumlah'] ?? ''));
+                    if (! ctype_digit($jumlah) || (int) $jumlah <= 0) {
+                        throw new AppException(422, 'Jumlah obat dari persediaan harus angka bulat lebih dari nol.');
+                    }
+                    if ($klinik === null) {
+                        throw new AppException(422, 'Jenis kelamin santri belum diisi, jadi stok klinik mana yang dipakai belum jelas.');
+                    }
+                    $m = $persediaan->keluarSantri($idObat, $klinik, (int) $jumlah, $k->id, $idPengguna);
+                    $k->obat()->create(['id_obat' => $idObat, 'nama' => $m->obat->nama, 'dosis' => $o['dosis'] ?? null,
+                        'jumlah' => $jumlah.' '.$m->obat->satuan]);
+                } elseif (trim((string) ($o['nama'] ?? '')) !== '') {
+                    // Obat lain / bawaan santri: dicatat saja, tidak menyentuh stok.
                     $k->obat()->create(['nama' => trim($o['nama']), 'dosis' => $o['dosis'] ?? null, 'jumlah' => $o['jumlah'] ?? null]);
                 }
             }
@@ -69,7 +90,7 @@ class KlinikService
             throw new AppException(422, 'Kunjungan ini sudah selesai.');
         }
         $k->update(['status' => 'selesai', 'selesai_pada' => now(), 'catatan_selesai' => $catatan ?: null, 'diselesaikan_oleh' => $idPengguna]);
-        $this->kabari($k, Teks::k(':nama selesai dirawat di klinik', ['nama' => $k->santri->nama]), $catatan
+        $this->kabari($k, Teks::k(':nama selesai observasi di UKS', ['nama' => $k->santri->nama]), $catatan
             ? Teks::k('Sudah kembali ke asrama. Catatan: :catatan', ['catatan' => $catatan])
             : Teks::k('Sudah kembali ke asrama.'));
     }

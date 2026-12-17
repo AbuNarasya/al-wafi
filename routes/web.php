@@ -1010,16 +1010,32 @@ Route::middleware('auth')->group(function () {
         Route::post('/tagihan/otomatis', 'saklarOtomatis')->name('tagihan.otomatis')->middleware('hakakses:laundry-master,ubah');
     });
 
-    // Klinik — catatan kunjungan santri (21 Okt 2026).
+    // Klinik — catatan kunjungan santri (21 Okt 2026), dipecah IKHWAN / AKHWAT (17 Des 2026, App\Support\BagianKlinik):
+    // middleware meloloskan pemegang SALAH SATU hak klinik; controller menyaring per santri/klinik.
     Route::prefix('klinik')->name('klinik.')->controller(\App\Http\Controllers\KlinikController::class)->group(function () {
-        Route::get('/', 'index')->name('index')->middleware('hakakses:klinik,lihat');
-        Route::get('/rekap', 'rekap')->name('rekap')->middleware('hakakses:klinik,lihat');
-        Route::get('/catat', 'create')->name('create')->middleware('hakakses:klinik,buat');
-        Route::post('/catat', 'store')->name('store')->middleware('hakakses:klinik,buat');
-        Route::get('/santri/{id}', 'riwayat')->name('riwayat')->middleware('hakakses:klinik,lihat')->whereNumber('id');
-        Route::get('/{kunjungan}', 'show')->name('show')->middleware('hakakses:klinik,lihat')->whereNumber('kunjungan');
-        Route::post('/{kunjungan}/selesai', 'selesai')->name('selesai')->middleware('hakakses:klinik,ubah')->whereNumber('kunjungan');
-        Route::post('/{kunjungan}/tagihan', 'tagihan')->name('tagihan')->middleware('hakakses:klinik,buat')->whereNumber('kunjungan');
+        $k = 'hakakses:'.\App\Support\BagianKlinik::MODUL_SALAH_SATU;
+        Route::get('/', 'index')->name('index')->middleware("{$k},lihat");
+        Route::get('/rekap', 'rekap')->name('rekap')->middleware("{$k},lihat");
+        Route::get('/dashboard', 'dashboard')->name('dashboard')->middleware("{$k},lihat");
+    });
+    // Persediaan obat (17 Des 2026): daftar obat bersama, stok per klinik.
+    Route::prefix('klinik/obat')->name('klinik.obat.')->controller(\App\Http\Controllers\ObatKlinikController::class)->group(function () {
+        $k = 'hakakses:'.\App\Support\BagianKlinik::MODUL_SALAH_SATU;
+        Route::get('/', 'index')->name('index')->middleware("{$k},lihat");
+        Route::post('/', 'simpan')->name('simpan')->middleware("{$k},ubah");
+        Route::post('/mutasi', 'mutasi')->name('mutasi')->middleware("{$k},buat");
+        Route::post('/minimal', 'minimal')->name('minimal')->middleware("{$k},ubah");
+        Route::get('/{obat}', 'kartu')->name('kartu')->middleware("{$k},lihat")->whereNumber('obat');
+        Route::put('/{obat}', 'ubah')->name('ubah')->middleware("{$k},ubah")->whereNumber('obat');
+    });
+    Route::prefix('klinik')->name('klinik.')->controller(\App\Http\Controllers\KlinikController::class)->group(function () {
+        $k = 'hakakses:'.\App\Support\BagianKlinik::MODUL_SALAH_SATU;
+        Route::get('/catat', 'create')->name('create')->middleware("{$k},buat");
+        Route::post('/catat', 'store')->name('store')->middleware("{$k},buat");
+        Route::get('/santri/{id}', 'riwayat')->name('riwayat')->middleware("{$k},lihat")->whereNumber('id');
+        Route::get('/{kunjungan}', 'show')->name('show')->middleware("{$k},lihat")->whereNumber('kunjungan');
+        Route::post('/{kunjungan}/selesai', 'selesai')->name('selesai')->middleware("{$k},ubah")->whereNumber('kunjungan');
+        Route::post('/{kunjungan}/tagihan', 'tagihan')->name('tagihan')->middleware("{$k},buat")->whereNumber('kunjungan');
     });
 
     // Kelas (rombel) & penempatan santri aktif ke kelas — 21 Okt 2026.

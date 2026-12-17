@@ -806,23 +806,50 @@ kata kunci: absensi asrama, kehadiran asrama, ise, absen asrama, data absen, san
 Buka **KEPENDIDIKAN › Absensi dan Perizinan › Absensi Asrama (ISE)**. Isinya catatan absen asrama yang dikirim aplikasi ISE ke ERP, yang juga tampil di portal wali. Ada daftar santri dari kiriman ISE yang tidak cocok dengan santri ERP — betulkan NIS-nya di ISE atau ERP, dan kiriman berikutnya otomatis tercocok — serta log kiriman. Bila tertulis pintu penerima ISE belum aktif, hubungi admin aplikasi. Butuh hak Absensi Asrama dari ISE (Lihat).
 
 ## Bagaimana mencatat kunjungan santri ke klinik?
-kata kunci: klinik, catat kunjungan, santri sakit, berobat, uks, tap kartu klinik, keluhan, rujuk rumah sakit
+kata kunci: klinik, catat kunjungan, santri sakit, berobat, uks, tap kartu klinik, keluhan, rujuk rumah sakit, observasi uks, beri obat, obat dari stok
 
 1. Buka **KLINIK › Catat Kunjungan (tap kartu)**. Santri menempelkan kartu, atau cari manual.
-2. Isi keluhan, pemeriksaan (suhu, tensi, nadi, berat), tindakan, obat (tekan **+ obat** untuk menambah baris), dan tindak lanjut: Kembali ke kelas, Istirahat di asrama, Dirawat di klinik, Dirujuk ke rumah sakit (sebutkan fasilitasnya), atau Dijemput wali.
-3. Tekan **Simpan kunjungan**.
+2. Isi keluhan, pemeriksaan (suhu, tensi, nadi, berat), dan tindakan.
+3. Obat: di tiap baris pilih obat dari daftar persediaan (tampil dengan sisa stoknya), isi dosis dan jumlah (angka bulat, satuannya mengikuti daftar). Untuk obat di luar persediaan, misalnya obat bawaan santri, pilih **Obat lain / bawaan santri** dan ketik namanya. Tekan **+ obat** untuk menambah baris.
+4. Pilih tindak lanjut: Kembali ke kelas, Istirahat di asrama, Observasi di UKS, Dirujuk ke rumah sakit (sebutkan fasilitasnya), atau Dijemput wali.
+5. Tekan **Simpan kunjungan**.
 
-Wali langsung dikabari lewat notifikasi. Daftar hari ini ada di **KLINIK › Klinik Hari Ini**, ringkasan di **KLINIK › Rekap Klinik**. Butuh hak Klinik (Buat).
+Obat dari persediaan langsung mengurangi stok klinik santri itu: santri putra dari Klinik Ikhwan, santri putri dari Klinik Akhwat. Bila stoknya tidak cukup, kunjungan ditolak dengan pesan sisa stok; catat stok masuk dulu atau kurangi jumlahnya. Wali langsung dikabari lewat notifikasi. Daftar hari ini ada di **KLINIK › Klinik Hari Ini**, ringkasan di **KLINIK › Rekap Klinik** dan **KLINIK › Dashboard Klinik**. Butuh hak Klinik Ikhwan (Buat) untuk santri putra atau Klinik Akhwat (Buat) untuk santri putri.
 
-## Bagaimana menyelesaikan rawat klinik dan menerbitkan tagihan klinik?
-kata kunci: selesai rawat, pulang ke asrama, tagihan klinik, biaya klinik, biaya obat, tagih wali klinik
+## Bagaimana menyelesaikan observasi di UKS dan menerbitkan tagihan klinik?
+kata kunci: selesai observasi, selesai rawat, observasi uks, pulang ke asrama, tagihan klinik, biaya klinik, biaya obat, tagih wali klinik
 
-Buka kunjungannya dari **KLINIK › Klinik Hari Ini**.
-- **Selesai**: isi catatan kondisi, tekan **Selesai / pulang ke asrama**. Butuh hak Klinik (Ubah).
-- **Tagihan**: pilih jenis biaya, isi nominal, tekan **Terbitkan tagihan**. Butuh hak Klinik (Buat) dan juga Tagihan Lain-lain (Buat).
+Santri yang sedang observasi di UKS tampil di kotak **Sedang observasi di UKS** pada **KLINIK › Klinik Hari Ini**. Buka kunjungannya:
+- **Selesai**: isi catatan kondisi, tekan **Selesai / pulang ke asrama**. Wali dikabari. Butuh hak Klinik Ikhwan/Akhwat (Ubah) sesuai santrinya.
+- **Tagihan**: pilih jenis biaya, isi nominal, tekan **Terbitkan tagihan**. Butuh hak Klinik Ikhwan/Akhwat (Buat) sesuai santrinya dan juga Tagihan Lain-lain (Buat).
 
 Jenis biaya harus bertipe Lain-lain dan aktif (misalnya "Biaya Klinik"); bila belum ada, layar memberi tahu agar dibuat di master Jenis Biaya. Satu kunjungan hanya bisa punya satu tagihan.
 
+## Bagaimana pembagian Klinik Ikhwan dan Klinik Akhwat serta hak aksesnya?
+kata kunci: klinik ikhwan, klinik akhwat, hak klinik, petugas klinik putra, petugas klinik putri, catatan kesehatan terpisah, hak akses klinik
+
+Klinik dibagi dua: **Klinik Ikhwan** melayani santri putra dan **Klinik Akhwat** melayani santri putri, berdasarkan jenis kelamin di data santri. Hak aksesnya juga dua, diatur di layar Hak Akses pengguna:
+- **Klinik Ikhwan**: kunjungan, catatan kesehatan, dan stok obat santri putra.
+- **Klinik Akhwat**: kunjungan, catatan kesehatan, dan stok obat santri putri.
+
+Lihat = Klinik Hari Ini, Dashboard, riwayat, rekap, stok, dan kartu stok. Buat = mencatat kunjungan, stok masuk, keluar karyawan, penyesuaian, dan pindah stok. Ubah = menyelesaikan observasi di UKS, mengatur stok minimal, dan mengelola daftar obat. Petugas hanya melihat santri dan stok kliniknya; kunjungan santri klinik lain ditolak. Petugas yang melayani kedua klinik diberi kedua hak. Pemegang hak Klinik lama otomatis mendapat kedua hak saat fitur ini dipasang, jadi admin perlu mencabut klinik yang bukan bagiannya. Daftar obat (nama dan satuan) dipakai bersama oleh kedua klinik.
+
+## Bagaimana mencatat stok obat klinik (stok masuk, karyawan, penyesuaian, pindah)?
+kata kunci: persediaan obat, stok obat, obat masuk, beli obat, obat karyawan, karyawan minta obat, penyesuaian stok, obat rusak, obat kedaluwarsa, pindah stok klinik, kartu stok obat, tambah obat, stok minimal
+
+Buka **KLINIK › Persediaan Obat**, pilih tab **Klinik Ikhwan** atau **Klinik Akhwat** (hanya klinik yang menjadi hak Anda).
+- **Obat baru**: isi nama, satuan (tablet, strip, botol, dan sebagainya), dan keterangan, lalu tekan **Tambah obat**. Daftar ini dipakai kedua klinik; nama kembar ditolak.
+- **Stok masuk**: di kotak **Catat mutasi stok**, pilih **Stok masuk**, pilih obat, isi jumlah, tanggal, kedaluwarsa (opsional), dan keterangan (misalnya beli atau donasi), lalu **Simpan**.
+- **Keluar untuk karyawan**: pilih **Keluar untuk karyawan**, isi nama karyawan (nama yang pernah dicatat muncul sebagai saran), keluhan singkat, obat, dan jumlah. Yang dicatat hanya nama dan keluhan singkat, bukan rekam medis.
+- **Penyesuaian**: untuk obat rusak, kedaluwarsa, atau selisih hitung fisik. Pilih **Kurangi** atau **Tambah**, isi jumlah dan **Alasan** (wajib). Penyesuaian tercatat di jejak audit.
+- **Pindah ke klinik lain**: memindahkan stok, misalnya dari Klinik Ikhwan ke Klinik Akhwat. Butuh hak Buat di kedua klinik.
+
+Pemberian obat ke santri tidak dicatat di sini: stok berkurang sendiri saat obat dipilih di **Catat Kunjungan**. Stok tidak bisa minus; keluar melebihi sisa ditolak. Tekan **Kartu stok** pada sebuah obat untuk melihat semua mutasi klinik itu dengan saldo berjalan dan pencatatnya, dan untuk mengatur **Stok minimal** (peringatan) serta mengubah atau menonaktifkan obat. Obat yang stoknya di bawah minimal atau stok masuknya kedaluwarsa dalam 30 hari tampil sebagai peringatan di Persediaan Obat, Klinik Hari Ini, dan Dashboard Klinik. Stok hanya dalam satuan, tanpa nilai rupiah; pembelian obat tetap dicatat lewat Kas Keluar. Butuh hak Klinik Ikhwan/Akhwat sesuai kliniknya.
+
+## Apa isi Dashboard Klinik?
+kata kunci: dashboard klinik, statistik klinik, grafik kunjungan klinik, keluhan terbanyak, santri sering sakit, obat terbanyak, pemakaian obat karyawan
+
+Buka **KLINIK › Dashboard Klinik**, pilih tab **Klinik Ikhwan** atau **Klinik Akhwat** (hanya klinik yang menjadi hak Anda). Isinya: kunjungan hari ini, santri yang sedang observasi di UKS, yang dirujuk dan dijemput hari ini, kunjungan bulan ini, grafik kunjungan 30 hari terakhir, keluhan terbanyak dan tindak lanjut bulan ini, santri yang berkunjung dua kali atau lebih dalam 30 hari (klik nama untuk riwayatnya), stok menipis dan segera kedaluwarsa, obat paling banyak dipakai bulan ini, serta pemakaian obat karyawan bulan ini. Butuh hak Klinik Ikhwan atau Klinik Akhwat (Lihat).
 ## Bagaimana mengatur metode pembayaran di portal wali?
 kata kunci: metode pembayaran, cara bayar portal, matikan va, transfer bukti, pengumuman wali, va gangguan, midtrans mati
 
@@ -978,4 +1005,4 @@ kata kunci: klinik tanpa kartu, kartu tertinggal klinik, cari santri klinik, ala
 2. Pilih santrinya; pastikan orangnya benar (tanya nama dan kamar).
 3. Isi **Tanpa kartu — alasan** (wajib), lengkapi kunjungan seperti biasa, lalu tekan **Simpan kunjungan**.
 
-Kunjungan ditandai "tanpa kartu" di **Klinik Hari Ini** dan di detail kunjungan; keterangan ini tidak tampil di portal wali. Untuk tindak lanjut **Dirawat di klinik**, portal wali menampilkan lama di klinik sampai kunjungan ditandai selesai. Butuh hak Klinik (Buat).
+Kunjungan ditandai "tanpa kartu" di **Klinik Hari Ini** dan di detail kunjungan; keterangan ini tidak tampil di portal wali. Untuk tindak lanjut **Observasi di UKS**, portal wali menampilkan lama observasi sampai kunjungan ditandai selesai. Pencarian hanya menampilkan santri klinik yang menjadi hak Anda. Butuh hak Klinik Ikhwan/Akhwat (Buat) sesuai santrinya.

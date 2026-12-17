@@ -59,7 +59,7 @@
                         @endif
                     </div>
                 @endif
-                @if (\App\Support\Akses::boleh('klinik', 'lihat'))
+                @if (\App\Support\BagianKlinik::bolehBagian((string) \App\Support\BagianKlinik::dariJk($santri->jenis_kelamin), 'lihat'))
                     <a href="{{ route('klinik.riwayat', $santri->id) }}" class="mt-0.5 block text-xs text-brand hover:underline">Riwayat klinik</a>
                 @endif
                 @if ($santri->status === 'aktif')
