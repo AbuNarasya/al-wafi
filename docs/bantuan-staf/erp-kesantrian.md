@@ -818,7 +818,7 @@ kata kunci: klinik, catat kunjungan, santri sakit, berobat, uks, tap kartu klini
 
 1. Buka **KLINIK › Catat Kunjungan (tap kartu)**. Santri menempelkan kartu, atau cari manual.
 2. Isi keluhan, pemeriksaan (suhu, tensi, nadi, berat), dan tindakan.
-3. Obat: di tiap baris pilih obat dari daftar persediaan (tampil dengan sisa stoknya), isi dosis dan jumlah (angka bulat, satuannya mengikuti daftar). Untuk obat di luar persediaan, misalnya obat bawaan santri, pilih **Obat lain / bawaan santri** dan ketik namanya. Tekan **+ obat** untuk menambah baris.
+3. Obat: di tiap baris tekan kotak obat, ketik sebagian nama obat untuk mencarinya, lalu pilih dari daftar persediaan yang tampil dengan sisa stoknya (Enter memilih hasil pertama yang masih ada stoknya; obat yang stoknya habis tidak bisa dipilih). Isi dosis dan jumlah (angka bulat, satuannya mengikuti daftar). Untuk obat di luar persediaan, misalnya obat bawaan santri, pilih **Obat lain / bawaan santri** dan ketik namanya. Tekan **+ obat** untuk menambah baris.
 4. Pilih tindak lanjut: Kembali ke kelas, Istirahat di asrama, Observasi di UKS, Dirujuk ke rumah sakit (sebutkan fasilitasnya), atau Dijemput wali.
 5. Tekan **Simpan kunjungan**.
 

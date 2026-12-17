@@ -39,7 +39,11 @@
     @else
         <div class="mt-3 grid gap-4 lg:grid-cols-3">
             <form method="POST" action="{{ route('klinik.store') }}" class="space-y-3 rounded-xl border border-gray-200 bg-white p-4 text-sm shadow-sm lg:col-span-2"
-                  x-data="{ tl: @js(old('tindak_lanjut', 'kembali_kelas')), obat: @js(old('obat', [['id_obat' => '', 'nama' => '', 'dosis' => '', 'jumlah' => '']])), stok: @js($daftarObat->mapWithKeys(fn ($o) => [$o->id => ['stok' => $o->stok, 'satuan' => $o->satuan]])) }">
+                  x-data="{ tl: @js(old('tindak_lanjut', 'kembali_kelas')), obat: @js(old('obat', [['id_obat' => '', 'nama' => '', 'dosis' => '', 'jumlah' => '']])), stok: @js($daftarObat->mapWithKeys(fn ($o) => [$o->id => ['stok' => $o->stok, 'satuan' => $o->satuan]])),
+                          daftarObat: @js($daftarObat->map(fn ($o) => ['id' => (string) $o->id, 'nama' => $o->nama, 'stok' => (int) $o->stok,
+                              'label' => $o->nama.' (stok '.$o->stok.' '.$o->satuan.')'])->values()),
+                          labelObat(id) { return this.daftarObat.find(d => d.id === String(id))?.label ?? '' },
+                          cocokObat(cari) { const q = cari.trim().toLowerCase(); return this.daftarObat.filter(d => ! q || d.nama.toLowerCase().includes(q)) } }">
                 @csrf
                 @if ($manual)
                     <input type="hidden" name="id_santri" value="{{ $santri->id }}">
@@ -77,12 +81,31 @@
                     <p class="text-[11px] text-gray-400">Obat dari persediaan mengurangi stok klinik santri ini. Pilih "Obat lain / bawaan santri" untuk obat di luar persediaan (stok tidak berubah).</p>
                     <template x-for="(o, i) in obat" :key="i">
                         <div class="mt-1 flex flex-wrap gap-2">
-                            <select :name="`obat[${i}][id_obat]`" x-model="o.id_obat" class="min-w-[12rem] flex-1 rounded-lg border-gray-300 text-sm">
-                                <option value="">— Obat lain / bawaan santri —</option>
-                                @foreach ($daftarObat as $ob)
-                                    <option value="{{ $ob->id }}" @disabled($ob->stok <= 0)>{{ $ob->nama }} (stok {{ $ob->stok }} {{ $ob->satuan }})</option>
-                                @endforeach
-                            </select>
+                            {{-- Pemilih obat yang bisa dicari (18 Des 2026): ketik sebagian nama, Enter memilih hasil pertama yang ada stoknya. --}}
+                            <div class="relative min-w-[12rem] flex-1" x-data="{ buka: false, cari: '' }" @click.outside="buka = false" @keydown.escape="buka = false">
+                                <input type="hidden" :name="`obat[${i}][id_obat]`" :value="o.id_obat">
+                                <button type="button" @click="buka = ! buka; cari = ''; $nextTick(() => buka && $refs.cari.focus())"
+                                        class="flex w-full items-center justify-between gap-2 rounded-lg border border-gray-300 bg-white px-3 py-2 text-left text-sm">
+                                    <span class="truncate" :class="o.id_obat ? 'text-gray-800' : 'text-gray-500'"
+                                          x-text="o.id_obat ? labelObat(o.id_obat) : '— Obat lain / bawaan santri —'"></span>
+                                    <span class="shrink-0 text-gray-400">▾</span>
+                                </button>
+                                <div x-show="buka" x-cloak class="absolute z-30 mt-1 w-full min-w-[16rem] rounded-lg border border-gray-200 bg-white shadow-lg">
+                                    <input x-ref="cari" x-model="cari" type="search" placeholder="Cari obat…" autocomplete="off"
+                                           @keydown.enter.prevent="const p = cocokObat(cari).find(d => d.stok > 0); if (p) { o.id_obat = p.id; buka = false }"
+                                           class="w-full rounded-t-lg border-0 border-b border-gray-200 text-sm focus:ring-0">
+                                    <ul class="max-h-60 overflow-y-auto py-1">
+                                        <li><button type="button" @click="o.id_obat = ''; buka = false"
+                                                    class="w-full px-3 py-1.5 text-left text-sm text-gray-600 hover:bg-gray-50">— Obat lain / bawaan santri —</button></li>
+                                        <template x-for="d in cocokObat(cari)" :key="d.id">
+                                            <li><button type="button" :disabled="d.stok <= 0" @click="o.id_obat = d.id; buka = false" x-text="d.label"
+                                                        class="w-full px-3 py-1.5 text-left text-sm hover:bg-gray-50 disabled:cursor-not-allowed disabled:text-gray-300"
+                                                        :class="o.id_obat === d.id ? 'font-semibold text-brand' : 'text-gray-800'"></button></li>
+                                        </template>
+                                        <li x-show="cocokObat(cari).length === 0" class="px-3 py-1.5 text-sm text-gray-500">Tidak ada obat yang cocok.</li>
+                                    </ul>
+                                </div>
+                            </div>
                             <input x-show="!o.id_obat" :name="`obat[${i}][nama]`" x-model="o.nama" placeholder="Nama obat" class="min-w-[10rem] flex-1 rounded-lg border-gray-300 text-sm">
                             <input :name="`obat[${i}][dosis]`" x-model="o.dosis" placeholder="Dosis (3×1)" class="w-28 rounded-lg border-gray-300 text-sm">
                             <div class="flex items-center gap-1">
