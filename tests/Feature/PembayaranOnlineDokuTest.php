@@ -238,21 +238,20 @@ class PembayaranOnlineDokuTest extends TestCase
         $this->assertEqualsWithDelta(-100000, $this->saldoAkun(DompetPolicy::COA_TITIPAN['wali']), 0.001);
     }
 
-    /** Akun DOKU dipilih di Pengaturan Perusahaan: pembayaran berikutnya ke akun baru, tanpa menyentuh `.env`. */
-    public function test_akun_doku_dari_pengaturan_perusahaan(): void
+    /** Akun DOKU dipilih di layar DOKU (Pengaturan Payment Gateway): pembayaran berikutnya ke akun baru, tanpa menyentuh `.env`. */
+    public function test_akun_doku_dari_layar_pengaturan_doku(): void
     {
         CoaDetail::create(['kode_coa' => '1.ZZMT.9', 'nama_coa' => 'DOKU Baru', 'kode_grup' => self::GRP, 'jenis_saldo' => 'debet']);
         CoaDetail::create(['kode_coa' => '2.ZZMT.9', 'nama_coa' => 'Titipan VA Baru', 'kode_grup' => self::GRP, 'jenis_saldo' => 'kredit']);
         BankAccount::create(['kode_coa' => '1.ZZMT.9', 'nama_rekening' => 'DOKU Baru', 'jenis_rekening' => 'bank',
             'nama_bank' => 'DOKU', 'status' => 'aktif']);
         $staf = User::where('username', 'zzmt_keu')->sole();
+        CompanySettings::create(['id' => 1, 'nama_perusahaan' => 'Al Wafi', 'periode_awal_pembukuan' => '2026-01-01']);
 
         // Akun kewajiban saja untuk titipan biaya; rekening harus rekening bank aktif.
-        $isian = ['nama_perusahaan' => 'Al Wafi', 'jenis_perusahaan' => 'Yayasan', 'mata_uang' => 'IDR',
-            'periode_awal_pembukuan' => '2026-01-01', 'bulan_awal_anggaran' => 1];
-        $this->actingAs($staf)->put(route('company_settings.update'), $isian + ['kode_coa_doku' => '4.ZZMT.1',
+        $this->actingAs($staf)->put(route('pg_doku.simpan'), ['kode_coa_doku' => '4.ZZMT.1',
             'kode_coa_titipan_biaya_va' => '1.ZZMT.9'])->assertSessionHasErrors(['kode_coa_doku', 'kode_coa_titipan_biaya_va']);
-        $this->actingAs($staf)->put(route('company_settings.update'), $isian + ['kode_coa_doku' => '1.ZZMT.9',
+        $this->actingAs($staf)->put(route('pg_doku.simpan'), ['kode_coa_doku' => '1.ZZMT.9',
             'kode_coa_titipan_biaya_va' => '2.ZZMT.9'])->assertSessionHasNoErrors();
         $this->assertSame(['1.ZZMT.9', '2.ZZMT.9'], [PembayaranOnline::kodeRekening(), PembayaranOnline::akunBiaya()]);
 
@@ -743,5 +742,54 @@ class PembayaranOnlineDokuTest extends TestCase
 
         $biasa = User::create(['username' => 'zzmt_biasa', 'nama' => 'Biasa', 'password_hash' => 'x', 'kode_level' => 'L1', 'status' => 'aktif']);
         $this->actingAs($biasa)->get(route('settlement_doku.index'))->assertForbidden();
+    }
+
+    /** Batas bayar VA diatur dalam menit dari layar DOKU; kosong = `.env` (jam). */
+    public function test_batas_bayar_va_dari_layar_doku(): void
+    {
+        $staf = User::where('username', 'zzmt_keu')->sole();
+        $this->actingAs($staf)->put(route('pg_doku.simpan'), ['menit_kedaluwarsa_va' => 30])->assertSessionHas('error');
+        CompanySettings::create(['id' => 1, 'nama_perusahaan' => 'Al Wafi', 'periode_awal_pembukuan' => '2026-01-01']);
+        $this->actingAs($staf)->get(route('pg_doku.edit'))->assertOk()->assertSee('Batas bayar VA')->assertSee('24 jam')
+            ->assertSee(route('doku.notifikasi'));
+        $this->actingAs($staf)->put(route('pg_doku.simpan'), ['menit_kedaluwarsa_va' => 10])->assertSessionHasErrors('menit_kedaluwarsa_va');
+        $this->actingAs($staf)->put(route('pg_doku.simpan'), ['menit_kedaluwarsa_va' => 20000])->assertSessionHasErrors('menit_kedaluwarsa_va');
+        $this->actingAs($staf)->put(route('pg_doku.simpan'), ['menit_kedaluwarsa_va' => 30])->assertSessionHasNoErrors();
+        $this->assertSame(30, PembayaranOnline::menitKedaluwarsa());
+
+        $this->santri('Ahmad', 'aktif');
+        $this->travelTo(now()->startOfMinute());
+        $this->sebagaiIbu()->post(route('portal.online.dompet'), ['nominal' => 100000]);
+        $t = TransaksiGateway::sole();
+        $this->assertSame(now()->addMinutes(30)->toDateTimeString(), $t->kedaluwarsa_pada->toDateTimeString());
+        Http::assertSent(fn (PermintaanHttp $r) => str_contains($r->url(), '/checkout/v1/payment') && $r['payment']['payment_due_date'] === 30);
+
+        // Dikosongkan → kembali ke pengaturan server (jam).
+        $this->actingAs($staf)->put(route('pg_doku.simpan'), ['menit_kedaluwarsa_va' => ''])->assertSessionHasNoErrors();
+        $this->assertSame(24 * 60, PembayaranOnline::menitKedaluwarsa());
+    }
+
+    /** Layar DOKU butuh hak pg-doku; Pengaturan Perusahaan tak lagi memuat isian DOKU. */
+    public function test_hak_pg_doku_dan_pengaturan_perusahaan_bersih(): void
+    {
+        $staf = User::create(['username' => 'zzmt_stf', 'nama' => 'Staf', 'password_hash' => 'x', 'kode_level' => 'L1', 'is_admin' => false, 'status' => 'aktif']);
+        $this->actingAs($staf)->get(route('pg_doku.edit'))->assertForbidden();
+        \App\Models\HakAksesModul::create(['id_pengguna' => $staf->id_pengguna, 'kode_modul' => 'pg-doku', 'lihat' => true, 'buat' => false,
+            'ubah' => false, 'hapus' => false, 'menu' => true]);
+        \App\Support\Akses::lupakan();
+        $this->actingAs($staf)->get(route('pg_doku.edit'))->assertOk()->assertDontSee('Simpan biaya VA');
+        $this->actingAs($staf)->put(route('pg_doku.simpan'), ['menit_kedaluwarsa_va' => 30])->assertForbidden();
+
+        $this->actingAs(User::where('username', 'zzmt_keu')->sole())->get(route('company_settings.edit'))->assertOk()
+            ->assertDontSee('name="kode_coa_doku"', false)->assertSee('Pengaturan Payment Gateway › DOKU');
+    }
+
+    /** Isi saldo: nominal tak lagi berisi angka awal — wali mengetik sendiri. */
+    public function test_isi_saldo_nominal_kosong(): void
+    {
+        $this->santri('Ahmad', 'aktif');
+        $html = $this->sebagaiIbu()->get(route('portal.dompet.isi'))->assertOk()->getContent();
+        $this->assertStringContainsString("nominal: '', biaya:", $html);
+        $this->assertStringNotContainsString('nominal: 100000', $html);
     }
 }

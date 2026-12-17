@@ -139,6 +139,8 @@ final class ModulRegistry
         ['kode' => 'bank-accounts', 'nama' => 'Kas & Rekening', 'grup' => 'KEUANGAN', 'sub' => 'Kontrol'],
         ['kode' => 'opening-balance', 'nama' => 'Saldo Awal', 'grup' => 'KEUANGAN', 'sub' => 'Kontrol'],
         ['kode' => 'dana', 'nama' => 'Dana Terikat (wakaf, donasi, beasiswa, bantuan)', 'grup' => 'KEUANGAN', 'sub' => 'Kontrol'],
+        // Pengaturan Payment Gateway (17 Des 2026): satu modul per penyedia; kode `pg-<nama>`.
+        ['kode' => 'pg-doku', 'nama' => 'DOKU', 'grup' => 'KEUANGAN', 'sub' => 'Pengaturan Payment Gateway'],
         ['kode' => 'period-close', 'nama' => 'Tutup Buku Periode', 'grup' => 'KEUANGAN', 'sub' => 'Kontrol'],
         // Dua tangan membuka kembali periode yang sudah ditutup:
         //   `buat` = mengajukan  → admin keuangan
@@ -328,7 +330,7 @@ final class ModulRegistry
     public const SUB_ORDER = [
         'SETTING AWAL' => ['Setting Umum', 'Setting Biaya'],
         'PENGAJUAN PEMBAYARAN' => ['Pengajuan'],
-        'KEUANGAN' => ['Vendor & Customer', 'Aset & Persediaan', 'Transaksi', 'Kewajiban', 'Laporan', 'Kontrol'],
+        'KEUANGAN' => ['Vendor & Customer', 'Aset & Persediaan', 'Transaksi', 'Kewajiban', 'Laporan', 'Pengaturan Payment Gateway', 'Kontrol'],
         'PPSB' => ['Setting Awal', 'Transaksi'],
         'KEPENDIDIKAN' => ['Administrasi', 'Transaksi', 'Absensi dan Perizinan', 'Kontrol'],
         'TAGIHAN LAIN-LAIN' => ['Setting Tagihan Lain Lain', 'Transaksi'],

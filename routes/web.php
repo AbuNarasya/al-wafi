@@ -413,8 +413,6 @@ Route::middleware('auth')->group(function () {
     Route::prefix('company-settings')->name('company_settings.')->group(function () {
         Route::get('/', [CompanySettingsController::class, 'edit'])->name('edit')->middleware('hakakses:company-settings,lihat');
         Route::put('/', [CompanySettingsController::class, 'update'])->name('update')->middleware('hakakses:company-settings,ubah');
-        Route::post('/biaya-va', [CompanySettingsController::class, 'simpanBiayaVa'])->name('biaya_va')->middleware('hakakses:company-settings,ubah');
-        Route::delete('/biaya-va/{id}', [CompanySettingsController::class, 'batalBiayaVa'])->name('biaya_va.batal')->middleware('hakakses:company-settings,ubah')->whereNumber('id');
     });
 
     // Master Jenjang — sumber tunggal daftar jenjang lintas modul.
@@ -1218,6 +1216,15 @@ Route::middleware('auth')->group(function () {
         $c = \App\Http\Controllers\CicilanBulananController::class;
         Route::get('/', [$c, 'index'])->name('index')->middleware('hakakses:bank-loans,lihat');
         Route::post('/{bank_loan}/bayar', [$c, 'bayar'])->name('bayar')->middleware('hakakses:bank-loans,buat');
+    });
+
+    // Pengaturan Payment Gateway › DOKU (17 Des 2026) — semua pengaturan DOKU, hak `pg-doku`. PG lain kelak: awalan
+    // payment-gateway/<nama> dengan modul sendiri.
+    Route::prefix('payment-gateway/doku')->name('pg_doku.')->controller(\App\Http\Controllers\PgDokuController::class)->group(function () {
+        Route::get('/', 'edit')->name('edit')->middleware('hakakses:pg-doku,lihat');
+        Route::put('/', 'simpan')->name('simpan')->middleware('hakakses:pg-doku,ubah');
+        Route::post('/biaya-va', 'simpanBiayaVa')->name('biaya_va')->middleware('hakakses:pg-doku,ubah');
+        Route::delete('/biaya-va/{id}', 'batalBiayaVa')->name('biaya_va.batal')->middleware('hakakses:pg-doku,ubah')->whereNumber('id');
     });
 
     // Settlement DOKU (17 Des 2026) — impor laporan settlement → satu jurnal per batch. Hak ikut Pindah Buku.

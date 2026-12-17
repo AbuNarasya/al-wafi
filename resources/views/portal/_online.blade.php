@@ -1,6 +1,6 @@
 {{--
   Isian bayar online (DOKU, Virtual Account). Dipakai Isi Dompet & bayar tagihan calon.
-  Variabel: $aksi (URL POST), $nominalAwal, $min, $maks (null = tanpa batas atas), $biaya.
+  Variabel: $aksi (URL POST), $nominalAwal (null = kosong, wali mengetik sendiri), $min, $maks (null = tanpa batas atas), $biaya.
   Biaya layanan ditanggung wali — total ditampilkan SEBELUM tombol ditekan.
 --}}
 @php
@@ -8,7 +8,7 @@
 @endphp
 
 <form method="POST" action="{{ $aksi }}" class="space-y-3" data-no-confirm
-      x-data="{ nominal: @js((int) old('nominal', $nominalAwal)), biaya: @js((int) $biaya),
+      x-data="{ nominal: @js(filled(old('nominal', $nominalAwal)) ? (int) old('nominal', $nominalAwal) : ''), biaya: @js((int) $biaya),
                 rp(n) { return 'Rp ' + (Number(n) || 0).toLocaleString('id-ID') } }">
     @csrf
     <div>

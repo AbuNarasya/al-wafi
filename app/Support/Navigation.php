@@ -156,6 +156,8 @@ final class Navigation
         // Master dulu, laporannya menyusul — urutan pengisiannya memang begitu.
         ['url' => '/dana', 'label' => 'Dana Terikat', 'group' => 'KEUANGAN', 'sub' => 'Kontrol', 'modul' => 'dana'],
         ['url' => '/dana/laporan', 'label' => 'Laporan Pertanggungjawaban Dana', 'group' => 'KEUANGAN', 'sub' => 'Kontrol', 'modul' => 'dana'],
+        // Sub Pengaturan Payment Gateway (17 Des 2026): satu modul per penyedia (DOKU; PG lain kelak menyusul di sini).
+        ['url' => '/payment-gateway/doku', 'label' => 'DOKU', 'group' => 'KEUANGAN', 'sub' => 'Pengaturan Payment Gateway', 'modul' => 'pg-doku'],
         ['url' => '/period-close', 'label' => 'Tutup Buku Periode', 'group' => 'KEUANGAN', 'sub' => 'Kontrol', 'modul' => 'period-close'],
         ['url' => '/export', 'label' => 'Export Data', 'group' => 'KEUANGAN', 'sub' => 'Kontrol', 'modul' => 'reports'],
 
@@ -352,7 +354,7 @@ final class Navigation
     public const SUB_ORDER = [
         'SETTING AWAL' => ['Setting Umum', 'Setting Biaya'],
         'PENGAJUAN PEMBAYARAN' => ['Buat Pengajuan', 'Pengajuan'],
-        'KEUANGAN' => ['Vendor & Customer', 'Aset & Persediaan', 'Transaksi', 'Kewajiban', 'Laporan', 'Kontrol'],
+        'KEUANGAN' => ['Vendor & Customer', 'Aset & Persediaan', 'Transaksi', 'Kewajiban', 'Laporan', 'Pengaturan Payment Gateway', 'Kontrol'],
         'WAFI MART' => ['Setting Awal', 'Persediaan', 'Transaksi', 'Laporan'],
         // DATA SISWA/SANTRI sengaja TANPA sub: tujuh menunya satu deret menurut
         // perjalanan santri, dan memecahnya jadi sub cuma menambah satu ketukan

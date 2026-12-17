@@ -286,7 +286,7 @@ kata kunci: isi saldo, top up, topup, isi dompet, tambah saldo, deposit, setor s
 
 1. Buka **Menu Lengkap › Keuangan › Isi saldo** (atau tombol **Isi saldo** di halaman Dompet).
 2. Pilih cara yang tersedia:
-   - **Bayar online (VA)**: isi nominal, ketuk **Lanjutkan**, periksa biaya layanan lalu **Lanjut ke pembayaran**, ketuk **Pilih bank & bayar**, pilih bank di halaman DOKU, lalu bayar nomor Virtual Account-nya. Saldo bertambah otomatis begitu pembayaran diterima.
+   - **Bayar online (VA)**: ketik nominal yang ingin diisi (kolomnya kosong, isi sendiri), ketuk **Lanjutkan**, periksa biaya layanan lalu **Lanjut ke pembayaran**, ketuk **Pilih bank & bayar**, pilih bank di halaman DOKU, lalu bayar nomor Virtual Account-nya sebelum batas waktunya habis (tertera di halaman DOKU). Saldo bertambah otomatis begitu pembayaran diterima.
    - **Transfer + bukti**: transfer ke rekening pesantren yang tertera, lalu kirim bukti transfer.
 3. Ikuti langkah di layar.
 

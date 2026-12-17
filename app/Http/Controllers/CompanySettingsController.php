@@ -26,25 +26,6 @@ class CompanySettingsController extends Controller
             's' => $s,
             'opsiUnit' => BusinessUnit::orderBy('kode_unit')->pluck('nama_unit', 'kode_unit')->all(),
             // Akun liabilitas saja (kelompok 2) — penampung barang diterima belum ditagih.
-            // Biaya VA pembayaran online (24 Okt 2026; DOKU sejak 16 Des 2026) — hanya instans yang punya portal wali.
-            'biayaVa' => \App\Support\Instans::portalWali() ? [
-                'berlaku' => \App\Services\PembayaranOnline\TarifVa::berlaku(),
-                'terjadwal' => \App\Services\PembayaranOnline\TarifVa::terjadwal(),
-                'riwayat' => \App\Services\PembayaranOnline\TarifVa::riwayat(),
-            ] : null,
-            // Akun pembayaran online DOKU (16 Des 2026) — kosong = pengaturan server.
-            'akunDoku' => \App\Support\Instans::portalWali() ? [
-                'rekening' => \App\Models\BankAccount::where('status', 'aktif')->orderBy('kode_coa')->get()
-                    ->mapWithKeys(fn ($b) => [$b->kode_coa => "{$b->kode_coa} — {$b->nama_rekening}"])->all(),
-                'kewajiban' => CoaDetail::where('status', 'aktif')->where('kode_coa', 'like', '2%')->orderBy('kode_coa')->get()
-                    ->mapWithKeys(fn ($c) => [$c->kode_coa => "{$c->kode_coa} — {$c->nama_coa}"])->all(),
-                'bawaanRekening' => (string) config('services.doku.kode_rekening'),
-                'bawaanBiaya' => (string) config('services.doku.akun_biaya'),
-                // Akun laba rugi (bukan aset/kewajiban/ekuitas) untuk selisih biaya layanan.
-                'pendapatan' => CoaDetail::where('status', 'aktif')->where('kode_coa', 'not like', '1%')->where('kode_coa', 'not like', '2%')
-                    ->where('kode_coa', 'not like', '3%')->orderBy('kode_coa')->get()
-                    ->mapWithKeys(fn ($c) => [$c->kode_coa => "{$c->kode_coa} — {$c->nama_coa}"])->all(),
-            ] : null,
             'opsiGrni' => CoaDetail::where('status', 'aktif')->where('kode_coa', 'like', '2%')->orderBy('kode_coa')->get()
                 ->mapWithKeys(fn ($c) => [$c->kode_coa => "{$c->kode_coa} — {$c->nama_coa}"])->all(),
             // Al Wafi saja: Hutang ke Wafi Mart (akun liabilitas, kelompok 2) — 11 Nov 2026.
@@ -87,10 +68,6 @@ class CompanySettingsController extends Controller
             'kode_coa_qris' => ['nullable', 'string', 'exists:coa_detail,kode_coa'],
             'kode_coa_piutang_tempo' => ['nullable', 'string', 'exists:coa_detail,kode_coa'],
             'kode_coa_saldo_pelanggan' => ['nullable', 'string', 'exists:coa_detail,kode_coa'],
-            'kode_coa_doku' => ['nullable', 'string', \Illuminate\Validation\Rule::exists('bank_accounts', 'kode_coa')->where('status', 'aktif')],
-            'kode_coa_titipan_biaya_va' => ['nullable', 'string', 'starts_with:2', 'exists:coa_detail,kode_coa'],
-            // Pendapatan selisih biaya layanan VA (biaya dipungut − potongan aktual penyedia) — 17 Des 2026.
-            'kode_coa_selisih_biaya_va' => ['nullable', 'string', 'exists:coa_detail,kode_coa'],
             'batas_jajan_harian' => ['nullable', 'numeric', 'min:0'],
             'kode_unit_wafimart' => ['nullable', 'string', 'exists:business_units,kode_unit'],
             'keterangan' => ['nullable', 'string'],
@@ -113,8 +90,7 @@ class CompanySettingsController extends Controller
             unset($data['kode_coa_hutang_toko']);
         }
         // Akun kasir (3 Des 2026) — isiannya hanya tampil bila modul kasir hidup; tak terkirim = biarkan.
-        // Akun DOKU (16 Des 2026) ikut aturan yang sama: isiannya hanya tampil di instans ber-portal wali.
-        foreach (['kode_coa_qris', 'kode_coa_piutang_tempo', 'kode_coa_saldo_pelanggan', 'kode_coa_doku', 'kode_coa_titipan_biaya_va', 'kode_coa_selisih_biaya_va'] as $kolom) {
+        foreach (['kode_coa_qris', 'kode_coa_piutang_tempo', 'kode_coa_saldo_pelanggan'] as $kolom) {
             if ($request->has($kolom)) {
                 $data[$kolom] = ($data[$kolom] ?? null) ?: null;
             } else {
@@ -138,35 +114,5 @@ class CompanySettingsController extends Controller
         PostingService::lupakanKonteksNeraca();
 
         return redirect()->route('company_settings.edit')->with('status', 'Pengaturan perusahaan berhasil disimpan.');
-    }
-
-    /** Tarif biaya Virtual Account DOKU — lihat App\Services\PembayaranOnline\TarifVa. */
-    public function simpanBiayaVa(Request $request): RedirectResponse
-    {
-        $d = $request->validate([
-            'biaya_va' => ['required', 'numeric', 'min:0', 'max:100000'],
-            'berlaku_mulai' => ['required', 'date', 'after_or_equal:today'],
-            'catatan_va' => ['nullable', 'string', 'max:500'],
-        ], ['berlaku_mulai.after_or_equal' => 'Tanggal mulai berlaku tidak boleh lampau.']);
-        try {
-            \App\Services\PembayaranOnline\TarifVa::simpan($d['biaya_va'], $d['berlaku_mulai'], $d['catatan_va'] ?? null, $request->user()->id_pengguna);
-        } catch (\App\Exceptions\AppException $e) {
-            return back()->withInput()->with('error', $e->getMessage());
-        }
-
-        return redirect()->route('company_settings.edit')->with('status', \Illuminate\Support\Carbon::parse($d['berlaku_mulai'])->isToday()
-            ? 'Biaya VA baru berlaku mulai sekarang untuk VA yang terbit sesudah ini.'
-            : 'Biaya VA baru dijadwalkan.');
-    }
-
-    public function batalBiayaVa(Request $request, int $id): RedirectResponse
-    {
-        try {
-            \App\Services\PembayaranOnline\TarifVa::batalkan($id, $request->user()->id_pengguna);
-        } catch (\App\Exceptions\AppException $e) {
-            return back()->with('error', $e->getMessage());
-        }
-
-        return back()->with('status', 'Tarif terjadwal dibatalkan.');
     }
 }

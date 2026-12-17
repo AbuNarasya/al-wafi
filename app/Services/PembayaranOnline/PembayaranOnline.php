@@ -60,7 +60,23 @@ class PembayaranOnline
 
     public function __construct(private readonly KlienDoku $klien = new KlienDoku) {}
 
-    /** Biaya VA yang berlaku saat ini — diatur di Pengaturan Perusahaan (TarifVa); belum diatur = angka `.env`. */
+    /** Batas bayar VA yang boleh dipilih di layar DOKU (menit): 15 menit sampai 7 hari. */
+    public const MENIT_BATAS_MIN = 15;
+
+    public const MENIT_BATAS_MAKS = 10080;
+
+    /**
+     * Batas bayar VA dalam menit — pilihan di KEUANGAN › Pengaturan Payment Gateway › DOKU; kosong = `.env`
+     * DOKU_KEDALUWARSA_JAM (bawaan 24 jam). Dikirim ke DOKU (payment_due_date) dan dicatat sebagai kedaluwarsa_pada.
+     */
+    public static function menitKedaluwarsa(): int
+    {
+        $menit = (int) CompanySettings::whereKey(1)->value('menit_kedaluwarsa_va');
+
+        return $menit > 0 ? $menit : max(1, (int) config('services.doku.kedaluwarsa_jam')) * 60;
+    }
+
+    /** Biaya VA yang berlaku saat ini — diatur di layar DOKU (TarifVa); belum diatur = angka `.env`. */
     public static function biaya(): string
     {
         return TarifVa::berlaku();
@@ -78,7 +94,7 @@ class PembayaranOnline
     }
 
     /**
-     * Rekening DOKU (penampung VA): pilihan di Pengaturan Perusahaan; kosong = `.env` / bawaan.
+     * Rekening DOKU (penampung VA): pilihan di layar DOKU; kosong = `.env` / bawaan.
      * Dibaca saat dipakai — mengganti akun di layar langsung berlaku untuk pembukuan berikutnya.
      */
     public static function kodeRekening(): string
@@ -100,7 +116,7 @@ class PembayaranOnline
         ))));
     }
 
-    /** Titipan biaya admin VA: pilihan di Pengaturan Perusahaan; kosong = `.env` / bawaan. */
+    /** Titipan biaya admin VA: pilihan di layar DOKU; kosong = `.env` / bawaan. */
     public static function akunBiaya(): string
     {
         return (string) (CompanySettings::whereKey(1)->value('kode_coa_titipan_biaya_va') ?: config('services.doku.akun_biaya'));
@@ -205,14 +221,14 @@ class PembayaranOnline
     private function buatPesanan(Wali $wali, array $pencatat, ?TagihanSantri $tagihan, string $nominal, string $nama, ?array $keranjang = null): TransaksiGateway
     {
         $biaya = self::biaya();
-        $jam = max(1, (int) config('services.doku.kedaluwarsa_jam'));
-        $t = DB::transaction(function () use ($wali, $pencatat, $tagihan, $nominal, $biaya, $jam, $keranjang) {
+        $menit = self::menitKedaluwarsa();
+        $t = DB::transaction(function () use ($wali, $pencatat, $tagihan, $nominal, $biaya, $menit, $keranjang) {
             $t = TransaksiGateway::create([
                 'order_id' => 'AW-'.now()->format('ymdHis').'-'.Str::upper(Str::random(6)),
                 'jenis' => $keranjang ? 'bayar_kelompok' : ($tagihan ? 'bayar_tagihan' : 'isi_dompet'),
                 'id_wali' => $wali->id, 'peran' => $pencatat['peran'],
                 'id_tagihan' => $tagihan?->id, 'nominal' => $nominal, 'biaya' => $biaya, 'total' => Money::add($nominal, $biaya),
-                'status' => 'menunggu', 'kedaluwarsa_pada' => now()->addHours($jam),
+                'status' => 'menunggu', 'kedaluwarsa_pada' => now()->addMinutes($menit),
             ]);
             foreach ($keranjang['tagihan'] ?? [] as $kt) {
                 $t->rincian()->create(['id_tagihan' => $kt->id, 'nominal' => $keranjang['nominal'][$kt->id]]);
@@ -242,7 +258,7 @@ class PembayaranOnline
                     'auto_redirect' => true, 'line_items' => $item,
                 ],
                 'payment' => [
-                    'payment_due_date' => $jam * 60,
+                    'payment_due_date' => $menit,
                     'payment_method_types' => array_values((array) config('services.doku.metode_va')),
                 ],
                 'customer' => array_filter([

@@ -858,13 +858,13 @@ Buka **SETTING AWAL › Setting Umum › Metode Pembayaran Portal**. Nyalakan at
 ## Bagaimana mengubah biaya payment gateway (biaya Virtual Account DOKU)?
 kata kunci: biaya payment gateway, biaya va, biaya virtual account, tarif doku, biaya admin va, ubah biaya va, potongan doku, fee doku
 
-Buka **SETTING AWAL › Setting Umum › Pengaturan Perusahaan**, gulir ke kotak **Biaya Virtual Account (DOKU)** di bawah formulir utama:
+Buka **KEUANGAN › Pengaturan Payment Gateway › DOKU**, kotak **Biaya Virtual Account**:
 
 1. Isi **Biaya VA baru (termasuk PPN)**, yaitu biaya yang dipungut dari wali per VA.
 2. Isi **Berlaku mulai**: hari ini berarti langsung berlaku; tanggal nanti berarti terjadwal (bisa **Batalkan** selama belum berlaku).
 3. Isi **Catatan** (mis. dasar perubahan dari DOKU), lalu tekan **Simpan biaya VA**.
 
-Biaya ini boleh berbeda dari fee DOKU: fee aktualnya baru dibukukan saat laporan settlement DOKU diimpor, dan selisihnya masuk ke Akun Pendapatan Selisih Biaya Layanan (lihat artikel "Bagaimana mencatat settlement DOKU ke rekening bank?"). VA yang sudah terbit tidak berubah; biaya baru berlaku untuk VA yang terbit sesudahnya. Riwayat perubahan tampil di tabel di bawahnya. Butuh hak Pengaturan Perusahaan (Ubah).
+Biaya ini boleh berbeda dari fee DOKU: fee aktualnya baru dibukukan saat laporan settlement DOKU diimpor, dan selisihnya masuk ke Akun Pendapatan Selisih Biaya Layanan (lihat artikel "Bagaimana mencatat settlement DOKU ke rekening bank?"). VA yang sudah terbit tidak berubah; biaya baru berlaku untuk VA yang terbit sesudahnya. Riwayat perubahan tampil di tabel di bawahnya dan tercatat di jejak audit. Butuh hak DOKU (Ubah).
 
 ## Bagaimana mencatat settlement DOKU ke rekening bank?
 kata kunci: settlement doku, pencairan doku, dana doku masuk bsi, laporan settlement, impor settlement, fee doku, potongan aktual doku, selisih biaya layanan, pendapatan selisih, biaya va 5000, potongan 4440, rekening doku tidak nol, pindah buku doku
@@ -876,17 +876,35 @@ Saat VA lunas, dana tercatat **penuh** (nominal + biaya VA) di Rekening DOKU, sa
 3. Periksa pratinjau: jumlah transaksi, Total VA, Fee DOKU, Selisih, dan **Dana cair ke bank** harus sama dengan mutasi bank. Setiap baris harus berketerangan **Cocok**.
 4. Pilih **Rekening bank penerima dana** (mis. Bank BSI), tekan **Bukukan settlement**.
 
-Satu laporan berisi puluhan atau ratusan transaksi cukup diimpor sekali; terbit satu jurnal per batch bertanggal Pay Out Date: Debet rekening bank (dana cair) dan Titipan Biaya Admin VA (biaya yang dipungut), Kredit Rekening DOKU (total VA), dan selisihnya (mis. 5.000 − 4.440 = Rp 560 per transaksi) ke **Akun Pendapatan Selisih Biaya Layanan** (sisi debet bila fee DOKU lebih besar dari biaya). Akun itu dipilih lebih dulu di **SETTING AWAL › Setting Umum › Pengaturan Perusahaan**, kotak Akun pembayaran online (VA DOKU).
+Satu laporan berisi puluhan atau ratusan transaksi cukup diimpor sekali; terbit satu jurnal per batch bertanggal Pay Out Date: Debet rekening bank (dana cair) dan Titipan Biaya Admin VA (biaya yang dipungut), Kredit Rekening DOKU (total VA), dan selisihnya (mis. 5.000 − 4.440 = Rp 560 per transaksi) ke **Akun Pendapatan Selisih Biaya Layanan** (sisi debet bila fee DOKU lebih besar dari biaya). Akun itu dipilih lebih dulu di **KEUANGAN › Pengaturan Payment Gateway › DOKU**, kotak Akun & batas bayar.
 
 Laporan ditolak seluruhnya bila ada invoice yang tidak dikenal, belum lunas, nominalnya berbeda, sudah pernah di-settle, atau batch yang sama sudah diimpor. Transaksi refund belum didukung (catat dengan **Jurnal Umum**). Transaksi yang lunas sebelum layar Settlement DOKU dipasang dibukukan dengan cara lama dan ditolak impor; settlement-nya dicatat dengan **Pindah Buku**. Salah impor dibatalkan dengan **Void** di daftar settlement (jurnalnya dibalik dan laporan bisa diimpor ulang).
 
 Kotak **Belum di-settle** di layar yang sama menampilkan pembayaran VA yang dananya masih ditahan DOKU; totalnya mestinya sama dengan saldo di dashboard DOKU dan saldo Rekening DOKU di buku besar. Butuh hak Pindah Buku (Lihat untuk membuka, Buat untuk mengimpor, Hapus untuk void).
 
 ## Bagaimana mengganti akun (COA) Rekening DOKU?
-kata kunci: rekening doku, akun doku, coa doku, ganti akun payment gateway, titipan biaya admin va, susun ulang coa bank
+kata kunci: rekening doku, akun doku, coa doku, ganti akun payment gateway, titipan biaya admin va, susun ulang coa bank, akun selisih biaya layanan
 
-Di **Pengaturan Perusahaan**, kotak **Akun pembayaran online (VA DOKU)**, pilih **Rekening DOKU (penampung uang VA)** dari rekening bank aktif dan **Akun Titipan Biaya Admin VA** dari akun kewajiban, lalu **Simpan**. Pembayaran VA yang lunas sesudahnya dijurnal ke akun baru; jurnal lama tetap di akun lama, jadi pindahkan saldo akun lama dengan **Pindah Buku**. Bila rekening yang dipilih dinonaktifkan, pilihan bayar online hilang dari portal sampai rekeningnya diganti.
+Buka **KEUANGAN › Pengaturan Payment Gateway › DOKU**, kotak **Akun & batas bayar**. Pilih **Rekening DOKU (penampung uang VA)** dari rekening bank aktif, **Akun Titipan Biaya Admin VA** dari akun kewajiban, dan **Akun Pendapatan Selisih Biaya Layanan**, lalu **Simpan**. Butuh hak DOKU (Ubah). Pembayaran VA yang lunas sesudahnya dijurnal ke akun baru; jurnal lama tetap di akun lama, jadi pindahkan saldo akun lama dengan **Pindah Buku**. Bila rekening yang dipilih dinonaktifkan, pilihan bayar online hilang dari portal sampai rekeningnya diganti.
 
+## Di mana pengaturan payment gateway DOKU dan siapa yang boleh mengubahnya?
+kata kunci: pengaturan doku, pengaturan payment gateway, menu doku, hak doku, pg-doku, pengaturan va pindah, status doku, notification url doku, kunci doku
+
+Semua pengaturan DOKU ada di **KEUANGAN › Pengaturan Payment Gateway › DOKU** (sebelumnya di Pengaturan Perusahaan). Isinya:
+- **Status**: kunci DOKU terpasang atau belum (produksi/sandbox), akun dan rekening siap, bayar online sedang nyala atau mati, batas bayar VA, bank VA yang ditawarkan, dan Notification URL yang dipasang per bank di Back Office DOKU.
+- **Akun & batas bayar**: Rekening DOKU, Akun Titipan Biaya Admin VA, Akun Pendapatan Selisih Biaya Layanan, dan Batas bayar VA.
+- **Biaya Virtual Account**: biaya layanan yang dipungut dari wali, dengan tanggal berlaku dan riwayatnya.
+
+Butuh hak **DOKU** (grup KEUANGAN, sub Pengaturan Payment Gateway): Lihat untuk membuka, Ubah untuk menyimpan. Kunci rahasia DOKU tetap tersimpan di server dan tidak tampil di layar. Saklar menyalakan bayar online tetap di **SETTING AWAL › Setting Umum › Metode Pembayaran Portal**, dan pencairan dana dicatat di **KEUANGAN › Transaksi › Settlement DOKU**. Payment gateway lain kelak mendapat menu dan hak sendiri di sub Pengaturan Payment Gateway.
+
+## Bagaimana mengatur batas waktu bayar (kedaluwarsa) VA DOKU?
+kata kunci: batas bayar va, kedaluwarsa va, expired va, va kadaluarsa, lama va berlaku, batas waktu pembayaran, 30 menit, payment due date
+
+1. Buka **KEUANGAN › Pengaturan Payment Gateway › DOKU**, kotak **Akun & batas bayar**.
+2. Isi **Batas bayar VA (menit)**, atau tekan pilihan cepat 30 menit, 1 jam, 3 jam, atau 24 jam. Rentangnya 15 menit sampai 7 hari (10.080 menit). Kosongkan untuk kembali ke pengaturan server (24 jam).
+3. Tekan **Simpan**.
+
+Batas ini dihitung sejak wali membuat pesanan dan dikirim ke DOKU bersama setiap pesanan, jadi isian "Batas Waktu" di Back Office DOKU tidak dipakai. Lewat dari batasnya, VA kedaluwarsa tanpa memotong dana dan wali membuat pembayaran baru. Perubahan hanya berlaku untuk VA yang terbit sesudahnya. Batas yang terlalu pendek menyulitkan wali yang membayar lewat ATM atau teller. Butuh hak DOKU (Ubah).
 ## Bagaimana mengatur Asisten Bantuan dan artikel panduannya?
 kata kunci: asisten bantuan, artikel panduan, ai portal, bantuan wali, bantuan staf, riwayat pertanyaan, uji ai
 

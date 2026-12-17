@@ -68,9 +68,11 @@ return [
                 'kartu-santri', 'belanja-kantin', 'sesi-tarik-tunai', 'pencairan-toko',
                 // Dana terikat & pertanggungjawabannya khas yayasan nirlaba, bukan minimarket.
                 'dana',
+                // Payment gateway hanya untuk portal wali (pembayaran tagihan & dompet santri).
+                'pg-doku',
             ],
             // Rute yang tak dijaga modul tersendiri: awalan alamat (tanpa "/" depan) → 404 & hilang dari menu.
-            'alamat_mati' => ['wali', 'doku', 'settlement-doku', 'santri-manual', 'rekening-portal', 'reports/perubahan-aset-neto'],
+            'alamat_mati' => ['wali', 'doku', 'settlement-doku', 'payment-gateway', 'santri-manual', 'rekening-portal', 'reports/perubahan-aset-neto'],
             // Layar persediaan sudah ada di grup WAFI MART — di instans ini tak perlu kembar di KEUANGAN.
             'menu_sembunyi' => [
                 'KEUANGAN|/inventory', 'KEUANGAN|/transfer-persediaan', 'KEUANGAN|/opname-persediaan',

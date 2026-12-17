@@ -149,7 +149,7 @@ final class SettlementGateway
             $tanggal = max($tanggal ?? $b['tanggal'], $b['tanggal']);
         }
         if (! Money::isZero($total['selisih']) && self::akunSelisih() === null) {
-            $galat[] = 'Akun Pendapatan Selisih Biaya Layanan belum dipilih di Pengaturan Perusahaan.';
+            $galat[] = 'Akun Pendapatan Selisih Biaya Layanan belum dipilih di KEUANGAN › Pengaturan Payment Gateway › DOKU.';
         }
 
         return ['baris' => $hasil, 'total' => $total, 'galat' => $galat, 'tanggal_cair' => $tanggal];

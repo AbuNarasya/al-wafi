@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
  * TARIF BIAYA VIRTUAL ACCOUNT (24 Okt 2026) — biaya layanan VA yang dipungut dari wali, harus SAMA dengan yang
  * dipotong DOKU; kalau tidak, Rekening DOKU di buku besar perlahan tak cocok dengan saldo DOKU.
  *
- * Diatur dari Pengaturan Perusahaan dengan tanggal mulai berlaku, supaya perubahan tarif DOKU yang diumumkan
+ * Diatur dari layar DOKU (KEUANGAN › Pengaturan Payment Gateway) dengan tanggal mulai berlaku, supaya perubahan tarif DOKU yang diumumkan
  * lebih dulu bisa dipasang sebelum harinya. Yang dipakai = baris terakhir yang SUDAH berlaku; belum ada baris =
  * angka `.env` (DOKU_BIAYA_VA). VA yang sudah terbit menyimpan biayanya sendiri — tarif baru tak mengubahnya.
  */
@@ -61,7 +61,7 @@ final class TarifVa
             'biaya' => $biaya, 'berlaku_mulai' => $mulai, 'catatan' => trim((string) $catatan) ?: null,
             'dicatat_oleh' => $idPengguna, 'created_at' => now(),
         ]);
-        Jejak::catat('ubah_tarif_biaya_va', ['modul' => 'company-settings', 'ref_jenis' => 'TarifBiayaVa', 'ref_id' => $id,
+        Jejak::catat('ubah_tarif_biaya_va', ['modul' => 'pg-doku', 'ref_jenis' => 'TarifBiayaVa', 'ref_id' => $id,
             'id_pengguna' => $idPengguna, 'detail' => ['biaya' => $biaya, 'berlaku_mulai' => $mulai->toDateTimeString()]]);
     }
 
@@ -72,6 +72,6 @@ final class TarifVa
         if (! $hapus) {
             throw new AppException(422, 'Hanya tarif yang belum berlaku yang bisa dibatalkan.');
         }
-        Jejak::catat('batal_tarif_biaya_va', ['modul' => 'company-settings', 'ref_jenis' => 'TarifBiayaVa', 'ref_id' => $id, 'id_pengguna' => $idPengguna]);
+        Jejak::catat('batal_tarif_biaya_va', ['modul' => 'pg-doku', 'ref_jenis' => 'TarifBiayaVa', 'ref_id' => $id, 'id_pengguna' => $idPengguna]);
     }
 }
