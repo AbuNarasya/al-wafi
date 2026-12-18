@@ -138,3 +138,52 @@ kata kunci: hapus sumber informasi, tidak bisa hapus, sudah dipilih santri, nona
 Sumber yang sudah dipilih oleh calon atau santri tidak bisa dihapus, supaya riwayat pendaftarannya tetap terbaca. Pesannya: "Sumber "..." sudah dipilih ... santri. Nonaktifkan saja agar tak lagi muncul di formulir, tanpa menghapus riwayatnya."
 
 Caranya: tekan **Ubah**, ganti **Status** menjadi Nonaktif, lalu **Perbarui**. Sumber nonaktif tidak lagi bisa dipilih untuk pendaftar baru, tetapi tetap terhitung dengan namanya di Ranking Sumber Informasi Dashboard PPSB. Santri yang dulu memilihnya tetap menyimpan sumber itu; di formulir ubah biodatanya, sumber lama tersebut tetap tampil sebagai pilihan. Menghapus sumber yang belum pernah dipakai butuh hak Sumber Informasi PPSB (Hapus) — minta admin.
+
+## Di mana mengelola program donasi untuk portal wali?
+kata kunci: program donasi, donasi, infaq, sedekah, donasi masjid, donasi bencana, grup lain-lain, menu lain-lain, buat program donasi
+
+Buka **LAIN-LAIN › Program Donasi**. Grup LAIN-LAIN menampung modul di luar grup yang sudah ada. Isinya:
+- **Infaq & Sedekah Umum**: satu baris tetap, selalu terbuka, tanpa target dan tanpa laporan penggunaan. Judul, uraian, dan gambarnya boleh diubah, tetapi tidak bisa dihapus.
+- **Program spesifik** (mis. bangun masjid, karpet masjid, bencana alam): punya target, pencapaian, dan laporan penggunaan.
+
+Untuk membuat program spesifik:
+1. Tekan **+ Program Donasi**.
+2. Isi **Judul**, **Uraian (tampil di portal)**, **Gambar sampul** (opsional), **Target donasi**, dan tanggal mulai/selesai (opsional).
+3. Pilih **Status**: *Draf* (belum tampil di portal), *Aktif* (tampil dan menerima donasi), atau *Selesai* (tetap tampil dengan laporannya, tetapi tidak menerima donasi).
+4. Tekan **Simpan**.
+
+Setiap program spesifik otomatis mendapat dana terikat berkode **DON-…**, yang juga muncul di KEUANGAN › Kontrol › Dana Terikat. Saat program pertama kali Aktif, menu Donasi di portal wali memasang tanda lonceng. Butuh hak Program Donasi (buat untuk menambah, ubah untuk mengubah) — minta admin.
+
+## Akun apa yang dipakai untuk donasi dan bagaimana mengaturnya?
+kata kunci: akun donasi, infaq dan sedekah, titipan donasi spesifik, jurnal donasi, pengaturan akun donasi, coa donasi
+
+Di **LAIN-LAIN › Program Donasi**, bagian **Pengaturan akun** di bawah tabel:
+- **Akun donasi umum (Infaq dan Sedekah)**: donasi umum dari portal dijurnal D Rekening DOKU (bila lewat VA) atau D Titipan Dompet Wali (bila dari Dompet Wali), K akun ini.
+- **Akun donasi spesifik (Titipan Donasi Spesifik)**: donasi program spesifik dikredit ke akun titipan ini dengan tanda dana programnya.
+
+Akun titipan harus sudah ada di COA (buat dulu di SETTING AWAL bila belum ada). Selama salah satu akun kosong, muncul peringatan kuning dan wali belum bisa berdonasi ke program tersebut. Tekan **Simpan akun**. Butuh hak Program Donasi (Ubah).
+
+## Bagaimana angka terkumpul dan terpakai program donasi dihitung?
+kata kunci: terkumpul donasi, terpakai donasi, pencapaian donasi, sisa dana donasi, donasi tunai, kas masuk donasi, kas keluar donasi, penggunaan donasi
+
+Angkanya dibaca dari buku besar, bukan diketik:
+- **Terkumpul** = jumlah kredit akun Titipan Donasi Spesifik yang bertanda dana program (DON-…).
+- **Terpakai** = jumlah debet akun yang sama dengan dana yang sama.
+- **Sisa dana** = terkumpul − terpakai.
+
+Donasi dari portal (VA atau Dompet Wali) tercatat otomatis. Donasi tunai/transfer yang diterima kantor dicatat lewat **KEUANGAN › Transaksi › Kas Masuk**: kredit akun Titipan Donasi Spesifik dan pilih dana programnya. Penggunaan dana dicatat lewat **Kas Keluar**: debet akun Titipan Donasi Spesifik dan pilih dana yang sama. Bila dananya tidak dipilih, angka di portal tidak ikut berubah. Jurnal yang di-void tidak dihitung.
+
+## Bagaimana menulis laporan penggunaan donasi untuk wali?
+kata kunci: laporan penggunaan donasi, kabar penggunaan, foto penggunaan donasi, rincian penggunaan dana
+
+Buka **LAIN-LAIN › Program Donasi**, tekan **Buka** pada programnya. Di bagian **Kabar penggunaan (tampil di portal)** isi tanggal, uraian, nominal, dan foto (opsional), lalu tekan **+ Tambah kabar**. Kabar langsung tampil di portal sebagai Laporan penggunaan. Bila jumlah kabar berbeda dengan Terpakai di buku besar, muncul peringatan kuning — samakan agar wali melihat angka yang cocok. Kabar bisa dihapus dengan tombol **Hapus**. Butuh hak Program Donasi (Ubah).
+
+## Siapa saja yang sudah berdonasi ke sebuah program?
+kata kunci: daftar donatur, nama donatur, siapa yang berdonasi, riwayat donasi program, donasi lewat portal
+
+Buka programnya di **LAIN-LAIN › Program Donasi** (**Buka**). Bagian **Donasi lewat portal** menampilkan nomor, tanggal, nama keluarga, cara bayar (VA DOKU atau Dompet Wali), dan nominal. Nama donatur hanya terlihat oleh staf; portal wali hanya menampilkan angka total. Donasi tunai yang dicatat lewat Kas Masuk tidak masuk daftar ini, tetapi tetap terhitung di Terkumpul.
+
+## Kenapa program donasi tidak bisa dihapus?
+kata kunci: hapus program donasi, tidak bisa hapus donasi, tutup program donasi, program selesai
+
+Program yang sudah menerima donasi atau sudah punya jurnal bertanda dananya tidak bisa dihapus, supaya riwayatnya tetap terbaca. Ubah **Status** menjadi *Selesai*: program tetap tampil di portal beserta laporannya, tetapi tidak menerima donasi lagi. Donasi umum tidak pernah bisa dihapus. Menghapus program yang belum dipakai butuh hak Program Donasi (Hapus).

@@ -11,6 +11,7 @@ use App\Models\TransaksiGateway;
 use App\Models\Wali;
 use App\Services\Modules\AutoDebetService;
 use App\Services\Modules\DompetService;
+use App\Services\Ledger\PostingService;
 use App\Services\Modules\PembayaranSantriService;
 use App\Services\PortalWali\KabarWali;
 use App\Services\PortalWali\PembayaranPortal;
@@ -145,6 +146,21 @@ class PembayaranOnline
         return $this->buatPesanan($wali, $pencatat, null, $nominal, 'Isi Dompet Wali');
     }
 
+    /**
+     * Donasi lewat VA (18 Des 2026) — terbuka untuk semua wali, tak perlu anak aktif.
+     *
+     * @param  array{id:int,peran:string}  $pencatat
+     */
+    public function mulaiDonasi(Wali $wali, array $pencatat, \App\Models\ProgramDonasi $program, string $nominal): TransaksiGateway
+    {
+        $this->assertSiap();
+        $nominal = $this->rupiahBulat($nominal);
+        (new \App\Services\Modules\ProgramDonasiService)->assertBisaDonasi($program, $nominal, self::MIN_ISI_DOMPET);
+        \App\Services\Modules\ProgramDonasiService::tujuan($program);
+
+        return $this->buatPesanan($wali, $pencatat, null, $nominal, 'Donasi: '.$program->judul, null, $program->id);
+    }
+
     /** @param  array{id:int,peran:string}  $pencatat */
     public function mulaiBayarTagihan(Wali $wali, array $pencatat, TagihanSantri $tagihan, string $nominal): TransaksiGateway
     {
@@ -218,14 +234,15 @@ class PembayaranOnline
      * @param  array{id:int,peran:string}  $pencatat
      * @param  array{tagihan:\Illuminate\Support\Collection, nominal:array<int,string>}|null  $keranjang
      */
-    private function buatPesanan(Wali $wali, array $pencatat, ?TagihanSantri $tagihan, string $nominal, string $nama, ?array $keranjang = null): TransaksiGateway
+    private function buatPesanan(Wali $wali, array $pencatat, ?TagihanSantri $tagihan, string $nominal, string $nama, ?array $keranjang = null, ?int $idProgram = null): TransaksiGateway
     {
         $biaya = self::biaya();
         $menit = self::menitKedaluwarsa();
-        $t = DB::transaction(function () use ($wali, $pencatat, $tagihan, $nominal, $biaya, $menit, $keranjang) {
+        $t = DB::transaction(function () use ($wali, $pencatat, $tagihan, $nominal, $biaya, $menit, $keranjang, $idProgram) {
             $t = TransaksiGateway::create([
                 'order_id' => 'AW-'.now()->format('ymdHis').'-'.Str::upper(Str::random(6)),
-                'jenis' => $keranjang ? 'bayar_kelompok' : ($tagihan ? 'bayar_tagihan' : 'isi_dompet'),
+                'jenis' => $idProgram ? 'donasi' : ($keranjang ? 'bayar_kelompok' : ($tagihan ? 'bayar_tagihan' : 'isi_dompet')),
+                'id_program_donasi' => $idProgram,
                 'id_wali' => $wali->id, 'peran' => $pencatat['peran'],
                 'id_tagihan' => $tagihan?->id, 'nominal' => $nominal, 'biaya' => $biaya, 'total' => Money::add($nominal, $biaya),
                 'status' => 'menunggu', 'kedaluwarsa_pada' => now()->addMinutes($menit),
@@ -466,13 +483,39 @@ class PembayaranOnline
             $keDompet = Money::add($keDompet, Money::sub($n, $porsi));
         }
 
+        // Donasi: K Infaq & Sedekah (umum) atau K Titipan Donasi Spesifik bertanda dana program.
+        // Akunnya hilang sejak pesanan dibuat? Uangnya sudah diterima — dititipkan ke Dompet Wali, bukan ditolak.
+        if ($t->jenis === 'donasi') {
+            $program = \App\Models\ProgramDonasi::find($t->id_program_donasi);
+            try {
+                [$akun, $dana] = \App\Services\Modules\ProgramDonasiService::tujuan($program);
+            } catch (AppException) {
+                $akun = null;
+            }
+            if ($akun) {
+                $ket = 'Donasi online (VA DOKU): '.$program->judul.' — '.$t->order_id;
+                [$entry] = PostingService::postJournals(JurnalGateway::susun([
+                    'referensi' => $t->order_id, 'tanggal' => $tanggal, 'keterangan' => $ket,
+                    'sumber_modul' => \App\Services\Modules\ProgramDonasiService::SUMBER, 'id_sumber' => (string) $t->id,
+                ], $umum['kode_rekening'], $akun, Money::of($t->nominal), $biaya, $umum['akun_biaya'], $dana));
+                (new \App\Services\Modules\ProgramDonasiService)->catatDariVa($t, $tanggal, $entry->id);
+                $biaya = '0';
+            } else {
+                $keDompet = Money::of($t->nominal);
+            }
+        }
+
         // Isi dompet — atau KELEBIHAN bayar tagihan: uangnya sudah diterima, jadi
         // dititipkan ke Dompet Wali alih-alih ditolak.
         if (Money::gtZero($keDompet)) {
             $m = (new DompetService)->topUpGateway($umum + [
                 'id_wali' => $t->id_wali, 'nominal' => $keDompet, 'biaya' => $biaya,
                 // Biaya VA ikut ke sini hanya bila tak ada tagihan yang terbayar sama sekali.
-                'keterangan' => ($t->jenis === 'isi_dompet' ? 'Isi dompet online (VA DOKU)' : 'Kelebihan bayar online tagihan (VA DOKU)')
+                'keterangan' => match ($t->jenis) {
+                    'isi_dompet' => 'Isi dompet online (VA DOKU)',
+                    'donasi' => 'Donasi online (akun donasi belum diatur, dititipkan) (VA DOKU)',
+                    default => 'Kelebihan bayar online tagihan (VA DOKU)',
+                }
                     .' — '.$t->order_id,
             ]);
             $t->id_mutasi = $m->id;

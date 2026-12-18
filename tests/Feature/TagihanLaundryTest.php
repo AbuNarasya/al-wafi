@@ -127,6 +127,45 @@ class TagihanLaundryTest extends TestCase
         $this->assertSame('0.00', $svc->ringkas($this->smp)['terpakai']);
     }
 
+    public function test_kuota_khusus_tanpa_batas_dan_kuota_sendiri(): void
+    {
+        // Layar: simpan tanpa batas untuk Ahmad (SMP), kuota sendiri 30 kg untuk Budi (SMA). Alasan wajib.
+        $this->actingAs($this->keu)->post(route('laundry.pengaturan.khusus'), ['id_santri' => $this->smp->id, 'jenis' => 'tanpa_batas', 'alasan' => ''])
+            ->assertSessionHasErrors('alasan');
+        $this->actingAs($this->keu)->post(route('laundry.pengaturan.khusus'), ['id_santri' => $this->sma->id, 'jenis' => 'kuota', 'alasan' => 'x'])
+            ->assertSessionHasErrors('kuota_kg');
+        $this->actingAs($this->keu)->post(route('laundry.pengaturan.khusus'), ['id_santri' => $this->smp->id, 'jenis' => 'tanpa_batas', 'alasan' => 'Anak pengurus'])
+            ->assertSessionHasNoErrors();
+        $this->actingAs($this->keu)->post(route('laundry.pengaturan.khusus'), ['id_santri' => $this->sma->id, 'jenis' => 'kuota', 'kuota_kg' => '30', 'alasan' => 'Beasiswa'])
+            ->assertSessionHasNoErrors();
+        $this->actingAs($this->keu)->get(route('laundry.pengaturan'))->assertOk()
+            ->assertSee('Kuota khusus per santri')->assertSee('Anak pengurus')->assertSee('Tanpa batas')->assertSee('30,0 kg');
+
+        $this->setor($this->smp, '28');
+        $this->setor($this->smp, '12');   // 40 kg sebulan
+        $this->setor($this->sma, '25');
+        $svc = new TagihanLaundryService;
+        $r = $svc->ringkas($this->smp);
+        $this->assertSame([true, null, '0.00', null], [$r['tanpa_batas'], $r['kuota'], $r['lebih'], $r['perkiraan']]);
+        $this->assertSame(['30.00', '0.00', true], [$svc->ringkas($this->sma)['kuota'], $svc->ringkas($this->sma)['lebih'], $svc->ringkas($this->sma)['khusus']]);
+
+        // Monitor: tanpa batas tak terhitung over; portal tak memasang "Over kuota".
+        HakAksesModul::create(['id_pengguna' => $this->keu->id_pengguna, 'kode_modul' => 'laundry-monitor', 'lihat' => true, 'menu' => true]);
+        Akses::lupakan();
+        $this->actingAs($this->keu)->get(route('laundry.monitor', ['periode' => '2026-10', 'saring' => 'over']))->assertOk()->assertDontSee('AHMAD');
+        $this->actingAs($this->keu)->get(route('laundry.terima', ['santri' => $this->smp->id]))->assertOk()->assertSee('tanpa batas');
+
+        // Draf bulan lalu: tak satu pun (Ahmad tanpa batas, Budi 25 ≤ 30).
+        Carbon::setTestNow('2026-11-02 08:00:00');
+        $this->assertSame(0, $svc->susunDraf('2026-10')['draf']);
+
+        // Cabut kuota khusus Budi → kembali ke matriks SMA 15 kg → masuk draf 10 kg.
+        $this->actingAs($this->keu)->delete(route('laundry.pengaturan.khusus.cabut', $this->sma->id))->assertSessionHasNoErrors();
+        $this->assertSame(1, (new TagihanLaundryService)->susunDraf('2026-10')['draf']);
+        $this->assertSame('10.00', (string) \App\Models\TagihanLaundry::where('id_santri', $this->sma->id)->sole()->kg_lebih);
+        $this->assertDatabaseHas('activity_log', ['aksi' => 'cabut_kuota_laundry_khusus']);
+    }
+
     public function test_draf_tanggal_1_terbit_otomatis_tanggal_5_sekali_saja(): void
     {
         $this->setor($this->smp, '12');

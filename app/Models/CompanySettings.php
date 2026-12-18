@@ -53,6 +53,9 @@ class CompanySettings extends Model
         'kode_coa_titipan_biaya_va',
         'kode_coa_selisih_biaya_va',
         'menit_kedaluwarsa_va',
+        // Program Donasi (18 Des 2026): umum = Infaq dan Sedekah, spesifik = Titipan Donasi Spesifik.
+        'kode_coa_donasi_umum',
+        'kode_coa_donasi_spesifik',
         'batas_hari_pencairan_toko',
         'batas_jajan_harian',
         'kode_unit_wafimart',

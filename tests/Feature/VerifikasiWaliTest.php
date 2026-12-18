@@ -137,6 +137,21 @@ class VerifikasiWaliTest extends TestCase
         $lihat(['kelas' => 'x;drop'])->assertSee('Keluarga Tiga')->assertSee('Keluarga Dua');
     }
 
+    public function test_saring_per_jenjang(): void
+    {
+        \App\Models\Jenjang::firstOrCreate(['kode' => 'SMA'], ['nama' => 'SMA', 'jumlah_tingkat' => 3]);
+        $dua = Wali::create(['kontak_utama' => 'ayah', 'nama_ayah' => 'Bapak Umar', 'nama' => 'Keluarga SMA', 'telepon' => '0855', 'status' => 'aktif']);
+        Santri::create(['no_pendaftaran' => 'ZZVW-7', 'nama' => 'Santri SMA', 'jenis_kelamin' => 'L', 'kode_jenjang' => 'SMA',
+            'jalur' => 'reguler', 'status' => 'aktif', 'id_wali' => $dua->id]);
+        $lihat = fn (array $p = []) => $this->actingAs($this->admin)->get(route('wali.verifikasi', $p))->assertOk();
+
+        $lihat()->assertSee('<option value="SMA" >SMA</option>', false)->assertSee('Keluarga SMA')->assertSee('Ibu Aminah');
+        $lihat(['jenjang' => 'SMA'])->assertSee('Keluarga SMA')->assertDontSee('Ibu Aminah');
+        $lihat(['jenjang' => 'SMP'])->assertSee('Ibu Aminah')->assertDontSee('Keluarga SMA');
+        // Jenjang tak dikenal diabaikan.
+        $lihat(['jenjang' => 'ZZZ'])->assertSee('Keluarga SMA')->assertSee('Ibu Aminah');
+    }
+
     public function test_daftar_wali_menampilkan_anak_bertaut_ke_detail_santri(): void
     {
         $this->actingAs($this->admin)->get(route('wali.index'))->assertOk()

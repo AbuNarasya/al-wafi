@@ -5,11 +5,13 @@
     $rp = fn ($n) => 'Rp '.number_format((float) $n, 0, ',', '.');
     $judul = match ($t->jenis) {
         'isi_dompet' => __('Isi Dompet Wali'),
+        'donasi' => __('Donasi untuk :program', ['program' => $t->programDonasi?->judul]),
         'bayar_kelompok' => __('Bayar :jumlah tagihan sekaligus', ['jumlah' => $t->rincian->count()]),
         default => \App\Http\Controllers\PortalKeluargaController::namaTagihan($t->tagihan).' — '.$t->tagihan->santri->nama,
     };
     $kembali = match ($t->jenis) {
         'isi_dompet' => route('portal.dompet'),
+        'donasi' => route('portal.donasi.lihat', $t->id_program_donasi),
         'bayar_kelompok' => route('portal.tagihan'),
         default => route('portal.tagihan', ['anak' => $t->tagihan?->id_santri]),
     };
@@ -103,9 +105,11 @@
                 <p class="mt-4 text-base font-bold text-slate-900">{{ __('Pembayaran sedang diproses…') }}</p>
                 <p class="mt-1 text-sm text-slate-500" x-show="! lama">{{ __('Mohon tunggu sebentar, kami sedang menerima konfirmasi dari bank.') }}</p>
                 <p class="mt-1 text-sm text-slate-500" x-show="lama" x-cloak>
-                    {{ $t->jenis === 'isi_dompet'
-                        ? __('Konfirmasi dari bank sedang dalam perjalanan. Saldo akan diperbarui otomatis — halaman ini boleh ditutup.')
-                        : __('Konfirmasi dari bank sedang dalam perjalanan. Tagihan akan diperbarui otomatis — halaman ini boleh ditutup.') }}
+                    {{ match ($t->jenis) {
+                        'isi_dompet' => __('Konfirmasi dari bank sedang dalam perjalanan. Saldo akan diperbarui otomatis — halaman ini boleh ditutup.'),
+                        'donasi' => __('Konfirmasi dari bank sedang dalam perjalanan. Donasi akan tercatat otomatis — halaman ini boleh ditutup.'),
+                        default => __('Konfirmasi dari bank sedang dalam perjalanan. Tagihan akan diperbarui otomatis — halaman ini boleh ditutup.'),
+                    } }}
                 </p>
                 <button type="button" @click="memproses = false" class="mt-4 text-sm font-semibold text-slate-500">{{ __('Belum membayar? Tutup') }}</button>
             </div>
@@ -129,11 +133,15 @@
     @elseif ($t->status === 'lunas')
         <div class="mt-4 rounded-3xl bg-emerald-50 p-5 text-center text-sm text-emerald-800 ring-1 ring-emerald-200">
             <p class="text-base font-bold">{{ __('Alhamdulillah, pembayaran diterima.') }}</p>
-            <p class="mt-1">{{ $t->jenis === 'isi_dompet' ? __('Saldo Dompet Wali sudah bertambah.') : __('Tagihan sudah tercatat terbayar.') }}</p>
+            <p class="mt-1">{{ match ($t->jenis) {
+                'isi_dompet' => __('Saldo Dompet Wali sudah bertambah.'),
+                'donasi' => __('Donasi Anda sudah tercatat. Jazakumullahu khairan.'),
+                default => __('Tagihan sudah tercatat terbayar.'),
+            } }}</p>
         </div>
         <a href="{{ $kembali }}"
            class="mt-4 block rounded-2xl bg-brand py-3 text-center text-sm font-bold text-white">
-            {{ $t->jenis === 'isi_dompet' ? __('Lihat dompet') : __('Lihat tagihan') }}
+            {{ match ($t->jenis) { 'isi_dompet' => __('Lihat dompet'), 'donasi' => __('Lihat program donasi'), default => __('Lihat tagihan') } }}
         </a>
     @else
         <div class="mt-4 rounded-3xl bg-slate-50 p-5 text-center text-sm text-slate-600 ring-1 ring-slate-200">

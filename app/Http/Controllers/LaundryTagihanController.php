@@ -85,6 +85,13 @@ class LaundryTagihanController extends Controller
         return view('laundry.pengaturan', [
             'p' => $this->svc->pengaturan(), 'perJenjang' => $this->svc->pengaturanJenjang(),
             'jenjang' => Jenjang::orderBy('urutan')->get(['kode', 'nama']),
+            // Kuota khusus per santri (18 Des 2026) + daftar santri aktif untuk pemilih bercari.
+            'khusus' => DB::table('kuota_laundry_santri as k')->join('santri as s', 's.id', '=', 'k.id_santri')
+                ->leftJoin('kelas as kl', 'kl.id', '=', 's.id_kelas')->leftJoin('users as u', 'u.id_pengguna', '=', 'k.diubah_oleh')
+                ->orderBy('s.nama')->get(['k.*', 's.nama', 's.nis', 's.status as status_santri', 'kl.nama as kelas', 'u.nama as pengubah']),
+            'opsiSantri' => \App\Models\Santri::where('santri.status', 'aktif')->leftJoin('kelas as kl', 'kl.id', '=', 'santri.id_kelas')
+                ->orderBy('santri.nama')->get(['santri.id', 'santri.nama', 'santri.nis', 'kl.nama as kelas'])
+                ->map(fn ($s) => ['id' => $s->id, 'label' => $s->nama.' · '.($s->kelas ?? $s->nis ?? '-')])->values(),
             // Hanya jenis biaya perilaku Lain-lain yang aktif — jalur penerbitan tagihan lain-lain.
             'opsiJenis' => JenisBiaya::where('status', 'aktif')->orderBy('nama')->get()
                 ->filter(fn ($j) => \App\Models\TipeBiaya::perilakuDari($j->tipe) === 'lain')->pluck('nama', 'kode'),
@@ -140,6 +147,28 @@ class LaundryTagihanController extends Controller
         return back()->with('status', 'Pengaturan laundry disimpan.');
     }
 
+    /** Kuota khusus satu santri: tanpa batas, atau kuota sendiri (kg). Alasan wajib. */
+    public function simpanKuotaKhusus(Request $request): RedirectResponse
+    {
+        $d = $request->validate([
+            'id_santri' => ['required', 'integer', Rule::exists('santri', 'id')->where('status', 'aktif')],
+            'jenis' => ['required', Rule::in(['tanpa_batas', 'kuota'])],
+            'kuota_kg' => ['nullable', 'required_if:jenis,kuota', 'numeric', 'min:0', 'max:999'],
+            'alasan' => ['required', 'string', 'max:255'],
+        ], ['id_santri.required' => 'Pilih santrinya dulu.', 'id_santri.exists' => 'Santri tidak ditemukan atau tidak aktif.',
+            'kuota_kg.required_if' => 'Isi kuota (kg), atau pilih Tanpa batas.', 'alasan.required' => 'Alasan wajib diisi.']);
+        $this->svc->aturKhusus((int) $d['id_santri'], $d['jenis'] === 'kuota' ? (string) $d['kuota_kg'] : null, trim($d['alasan']), $request->user()->id_pengguna);
+
+        return back()->with('status', 'Kuota khusus disimpan.');
+    }
+
+    public function cabutKuotaKhusus(Request $request, int $santri): RedirectResponse
+    {
+        $this->svc->cabutKhusus($santri, $request->user()->id_pengguna);
+
+        return back()->with('status', 'Kuota khusus dicabut — santri kembali memakai kuota jenjangnya.');
+    }
+
     /** Nyalakan / matikan terbit otomatis tanpa membuka seluruh Pengaturan Laundry. */
     public function saklarOtomatis(Request $request): RedirectResponse
     {
@@ -162,9 +191,11 @@ class LaundryTagihanController extends Controller
             ->selectRaw('id_santri, sum(berat) as kg')->groupBy('id_santri')->pluck('kg', 'id_santri');
         $tarif = $this->svc->pengaturan()->tarif_per_kg;
 
+        // Santri berkuota khusus tanpa batas tak pernah ditagih — tak ikut perkiraan.
         return Santri::with('kelas:id,nama')->whereIn('id', $pakai->keys())->get(['id', 'nama', 'nis', 'kode_jenjang', 'id_kelas', 'jenis_kelamin'])
+            ->filter(fn ($s) => $this->svc->kuotaSantri($s->id, $s->kode_jenjang, $s->jenis_kelamin) !== null)
             ->map(function ($s) use ($pakai, $tarif) {
-                $kuota = $this->svc->kuota($s->kode_jenjang, $s->jenis_kelamin);
+                $kuota = $this->svc->kuotaSantri($s->id, $s->kode_jenjang, $s->jenis_kelamin);
                 $kg = Money::of($pakai[$s->id]);
                 $lebih = Money::gt($kg, $kuota) ? Money::sub($kg, $kuota) : '0.00';
 

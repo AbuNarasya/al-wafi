@@ -528,7 +528,7 @@ Buka **Menu Lengkap › Lainnya › Laundry**. Bila punya lebih dari satu anak a
 - **Tagihan kelebihan kuota**, bila ada.
 - **Riwayat** cucian, termasuk catatan petugas bila ada pakaian yang kurang.
 
-Berat yang tampil adalah berat hasil pemeriksaan petugas laundry. Besar kuota diatur oleh pesantren.
+Berat yang tampil adalah berat hasil pemeriksaan petugas laundry. Besar kuota diatur oleh pesantren. Bila kuota anak tertulis **Tanpa batas**, pesantren memberinya kuota khusus: tidak ada tagihan kelebihan laundry untuk anak itu.
 
 ## Apa yang terjadi bila laundry anak melebihi kuota (over kuota)?
 kata kunci: over kuota, lebih kuota, kelebihan kuota, kuota habis, tagihan laundry, bayar laundry, melebihi kuota
@@ -582,3 +582,26 @@ Bila anak sedang observasi di UKS, muncul "Masih observasi di UKS — sudah ..."
 kata kunci: versi demo, belum bisa digunakan, fitur dikunci, tidak bisa bayar, tombol ditolak, masa uji coba
 
 Selama masa uji coba, semua menu portal bisa dibuka untuk dilihat, tetapi sebagian tindakan belum bisa dijalankan. Yang sudah bisa: memperbarui data keluarga dan santri, mengunggah berkas santri, mengatur akun (kata sandi, PIN, notifikasi, bahasa, menu), mendaftarkan santri baru, dan membayar tagihan pendaftaran calon santri. Tindakan lain akan menampilkan pesan ini. Pesantren akan memberi tahu bila semua fitur sudah dibuka.
+
+## Bagaimana cara berdonasi lewat portal?
+kata kunci: donasi, infaq, sedekah, sumbangan, donasi masjid, bencana, berdonasi, cara donasi
+
+Buka menu **Donasi** (di Menu Lengkap › Keuangan, atau di menu utama bila sudah dipilih). Pilih programnya:
+- **Infaq & Sedekah Umum** selalu terbuka.
+- Program khusus (mis. bangun masjid) menampilkan target, jumlah terkumpul, dana yang sudah digunakan, dan laporan penggunaannya.
+
+Di bagian **Berdonasi**, pilih cara bayar:
+1. **Bayar online (VA)**: isi nominal (minimal Rp 10.000), periksa total termasuk biaya layanan Virtual Account, tekan **Lanjut ke pembayaran**, lalu bayar lewat bank pilihan. Donasi tercatat otomatis begitu pembayaran diterima.
+2. **Dompet Wali**: isi nominal, tekan **Donasi dari Dompet Wali**, lalu masukkan PIN. Saldo Dompet Wali langsung berkurang. Pilihan ini hanya ada bila keluarga memiliki Dompet Wali.
+
+Donasi tidak bisa dibayar dari dompet uang saku anak. Program berstatus selesai tetap bisa dilihat laporannya, tetapi tidak menerima donasi lagi.
+
+## Apa arti tanda lonceng di menu Donasi?
+kata kunci: lonceng donasi, tanda lonceng, program donasi baru, notifikasi donasi
+
+Tanda lonceng kuning di ikon **Donasi** berarti ada program donasi khusus baru yang belum Anda lihat. Bila menu Donasi tidak ada di menu utama, lonceng muncul di ikon **Menu Lengkap**. Lonceng hilang setelah Anda membuka menu Donasi; program baru juga diberi label **Baru** di daftar.
+
+## Di mana melihat riwayat donasi saya?
+kata kunci: riwayat donasi, histori donasi, bukti donasi, donasi saya, total donasi
+
+Buka menu **Donasi**, lalu tekan **Riwayat donasi saya** di kanan atas. Tampil semua donasi keluarga Anda lewat portal: nama program, tanggal, cara bayar (Virtual Account atau Dompet Wali), nomor donasi, nominal, beserta totalnya. Donasi dari Dompet Wali juga tercatat sebagai "Donasi" di mutasi Dompet Wali. Nama donatur tidak pernah ditampilkan kepada wali lain; di halaman program hanya terlihat angka total.

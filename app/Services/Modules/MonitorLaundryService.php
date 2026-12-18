@@ -52,12 +52,14 @@ class MonitorLaundryService
             ->groupBy('s.id', 's.nama', 's.nis', 's.kode_jenjang', 's.jenis_kelamin', 'k.nama')->get();
 
         return $rows->map(function ($r) use ($tarif) {
-            $kuota = (float) $this->tagihan->kuota($r->kode_jenjang, $r->jk);
-            $lebih = max(0, (float) $r->kg - $kuota);
+            // NULL = kuota khusus tanpa batas: tak pernah lebih, tak ikut "≥ 80%".
+            $k = $this->tagihan->kuotaSantri((int) $r->id, $r->kode_jenjang, $r->jk);
+            $kuota = $k === null ? null : (float) $k;
+            $lebih = $kuota === null ? 0 : max(0, (float) $r->kg - $kuota);
 
             return (object) ['id' => $r->id, 'nama' => $r->nama, 'nis' => $r->nis, 'kelas' => $r->kelas, 'jk' => $r->jk,
                 'kantong' => (int) $r->kantong, 'kg' => (float) $r->kg, 'kuota' => $kuota, 'lebih' => $lebih,
-                'persen' => $kuota > 0 ? (float) $r->kg / $kuota * 100 : 100,
+                'persen' => $kuota === null ? 0 : ($kuota > 0 ? (float) $r->kg / $kuota * 100 : 100),
                 'perkiraan' => $tarif !== null && $lebih > 0 ? (float) TagihanLaundryService::nominal(number_format($lebih, 2, '.', ''), $tarif) : null];
         })->filter(fn ($r) => match ($f['saring'] ?? '') {
             'over' => $r->lebih > 0,

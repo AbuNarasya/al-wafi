@@ -20,9 +20,9 @@
         <div class="mt-3 grid gap-4 lg:grid-cols-3">
             <form method="POST" action="{{ route('laundry.simpan_terima') }}" data-no-confirm class="space-y-4 rounded-xl border border-gray-200 bg-white p-4 text-sm shadow-sm lg:col-span-2"
                   x-data="{ berat: @js(old('berat', '')), langsung: @js((bool) old('langsung', false)),
-                            terpakai: @js((float) $kuota['terpakai']), kuota: @js((float) $kuota['kuota']), tarif: @js($kuota['tarif'] !== null ? (float) $kuota['tarif'] : null),
+                            terpakai: @js((float) $kuota['terpakai']), kuota: @js($kuota['tanpa_batas'] ? null : (float) $kuota['kuota']), tarif: @js($kuota['tarif'] !== null ? (float) $kuota['tarif'] : null),
                             get sesudah() { return this.terpakai + (parseFloat(this.berat) || 0) },
-                            get lebih() { return Math.max(0, this.sesudah - this.kuota) } }">
+                            get lebih() { return this.kuota === null ? 0 : Math.max(0, this.sesudah - this.kuota) } }">
                 @csrf
                 @if ($cara === 'kartu')<input type="hidden" name="kartu" value="{{ $uid }}">@else<input type="hidden" name="santri" value="{{ $santri->id }}">@endif
                 <div class="flex items-center justify-between">
@@ -41,11 +41,15 @@
 
                 {{-- Kuota bulan ini (tahap 2): terpakai sebelumnya + setoran ini. Kelebihannya ditagih awal bulan depan. --}}
                 <div class="rounded-lg px-3 py-2 text-xs" :class="lebih > 0 ? 'bg-amber-50 text-amber-900 ring-1 ring-amber-200' : 'bg-gray-50 text-gray-600'">
-                    Kuota {{ now()->locale('id')->translatedFormat('F') }}: <b>{{ number_format((float) $kuota['kuota'], 1, ',', '.') }} kg</b> ·
+                    @if ($kuota['tanpa_batas'])
+                    Kuota {{ now()->locale('id')->translatedFormat('F') }}: <b>tanpa batas</b> (kuota khusus) ·
+                    @else
+                    Kuota {{ now()->locale('id')->translatedFormat('F') }}: <b>{{ number_format((float) $kuota['kuota'], 1, ',', '.') }} kg</b>@if ($kuota['khusus']) (kuota khusus)@endif ·
+                    @endif
                     terpakai <b x-text="sesudah.toLocaleString('id-ID', { maximumFractionDigits: 2 })"></b> kg
                     <span x-show="lebih > 0"> · <b>melebihi kuota <span x-text="lebih.toLocaleString('id-ID', { maximumFractionDigits: 2 })"></span> kg</b>
                         <span x-show="tarif !== null"> — perkiraan tagihan bulan depan Rp <span x-text="Math.round(lebih * (tarif || 0)).toLocaleString('id-ID')"></span></span></span>
-                    <span x-show="lebih <= 0"> · sisa <span x-text="Math.max(0, kuota - sesudah).toLocaleString('id-ID', { maximumFractionDigits: 2 })"></span> kg</span>
+                    <span x-show="lebih <= 0 && kuota !== null"> · sisa <span x-text="Math.max(0, kuota - sesudah).toLocaleString('id-ID', { maximumFractionDigits: 2 })"></span> kg</span>
                 </div>
 
                 {{-- Satu proses (1 Des 2026, permintaan user): petugas yang memegang Tahap Pemeriksaan boleh sekalian

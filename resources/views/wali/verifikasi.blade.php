@@ -17,7 +17,7 @@
         $persen = $total > 0 ? round($selesai / $total * 100) : 0;
         $tgl = fn ($d) => $d?->locale('id')->translatedFormat('j M Y');
         // Saringan kelas ikut terbawa di setiap tautan status (kosong = tak dikirim).
-        $denganKelas = fn (array $p = []) => array_filter($p + ['kelas' => $kelas], fn ($v) => $v !== '' && $v !== null);
+        $denganKelas = fn (array $p = []) => array_filter($p + ['kelas' => $kelas, 'jenjang' => $jenjang], fn ($v) => $v !== '' && $v !== null);
         $kelasDipilih = $kelas !== '' ? $rekapKelas->firstWhere('kunci', $kelas) : null;
         $urutKelas = $rekapKelas->sortBy([['urut', 'asc']])->groupBy(fn ($r) => $r['jenjang'] !== '' ? $r['jenjang'] : 'Lainnya');
     @endphp
@@ -71,7 +71,7 @@
                 @if ($kelasDipilih)
                     <div class="mt-0.5 text-xs text-gray-500">
                         Keluarga dengan anak di <b class="text-gray-700">{{ $kelasDipilih['nama'] }}</b>@if ($kelasDipilih['jenjang'] !== '') · {{ $kelasDipilih['jenjang'] }}@endif
-                        <a href="{{ route('wali.verifikasi', array_filter(['status' => $status])) }}" class="ml-1 text-brand hover:underline">semua kelas</a>
+                        <a href="{{ route('wali.verifikasi', array_filter(['status' => $status, 'jenjang' => $jenjang])) }}" class="ml-1 text-brand hover:underline">semua kelas</a>
                     </div>
                 @endif
             </div>
@@ -113,7 +113,7 @@
                         @foreach ($rekapKelas as $r)
                             <tr @class(['bg-blue-50' => $kelas === $r['kunci'], 'hover:bg-gray-50' => $kelas !== $r['kunci']])>
                                 <td class="px-4 py-2">
-                                    <a href="{{ route('wali.verifikasi', ['kelas' => $r['kunci']]) }}" class="font-medium text-brand hover:underline">{{ $r['nama'] }}</a>
+                                    <a href="{{ route('wali.verifikasi', array_filter(['kelas' => $r['kunci'], 'jenjang' => $jenjang])) }}" class="font-medium text-brand hover:underline">{{ $r['nama'] }}</a>
                                     @if ($r['jenjang'] !== '')<span class="text-xs text-gray-400"> · {{ $r['jenjang'] }}</span>@endif
                                 </td>
                                 <td class="px-3 py-2 text-right tabular-nums">{{ $r['santri'] }}</td>
@@ -168,6 +168,13 @@
     {{-- Saringan --}}
     <form method="GET" class="mb-3 flex flex-wrap gap-2">
         @if ($status !== '')<input type="hidden" name="status" value="{{ $status }}">@endif
+        {{-- Ganti jenjang = saringan kelas dikosongkan (kelasnya belum tentu ada di jenjang baru). --}}
+        <select name="jenjang" onchange="this.form.kelas.value = ''; this.form.submit()" class="rounded-lg border-gray-300 text-sm" aria-label="Saring jenjang">
+            <option value="">Semua jenjang</option>
+            @foreach ($daftarJenjang as $kode => $nama)
+                <option value="{{ $kode }}" @selected($jenjang === (string) $kode)>{{ $nama }}</option>
+            @endforeach
+        </select>
         <select name="kelas" onchange="this.form.submit()" class="rounded-lg border-gray-300 text-sm" aria-label="Saring kelas">
             <option value="">Semua kelas</option>
             @foreach ($urutKelas as $jenjang => $daftar)

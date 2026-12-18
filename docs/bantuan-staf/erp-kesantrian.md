@@ -737,6 +737,17 @@ Buka **LAUNDRY › Pengaturan Laundry (tarif & kuota)**:
 
 Kuota dihitung per bulan kalender dari tanggal cucian diterima; sisa kuota tidak terbawa. Jurnal tagihan yang terbit otomatis dicatat atas nama orang yang terakhir menyimpan pengaturan. Butuh hak Laundry — Jenis Pakaian & Pengaturan (Ubah).
 
+## Bagaimana memberi santri kuota laundry tanpa batas atau kuota khusus?
+kata kunci: kuota tanpa batas, unlimited laundry, kuota khusus santri, bebas kelebihan laundry, tidak ditagih laundry, kuota laundry santri tertentu, cabut kuota khusus
+
+Buka **LAUNDRY › Pengaturan Laundry (tarif & kuota)**, gulir ke **Kuota khusus per santri**:
+
+1. Ketik nama, kelas, atau NIS di kolom **Santri aktif**, lalu pilih santrinya.
+2. Pilih **Tanpa batas**, atau **Kuota sendiri** lalu isi kg-nya.
+3. Isi **Alasan** (wajib), misalnya anak pengurus atau beasiswa, lalu tekan **Simpan kuota khusus**. Menyimpan lagi untuk santri yang sama mengganti kuota khususnya.
+
+Kuota khusus menggantikan matriks jenjang untuk santri itu. Santri **Tanpa batas** tidak pernah masuk draf tagihan kelebihan, tidak memicu kabar "over kuota" ke wali, tidak terhitung di Monitor sebagai melebihi kuota, dan di layar petugas serta portal wali tertulis **tanpa batas**; berat cuciannya tetap tercatat. Tekan **Cabut** di daftarnya untuk mengembalikan santri ke kuota jenjangnya. Tagihan yang sudah terbit tidak berubah; draf bulan yang belum terbit ikut menyesuaikan saat disusun ulang. Setiap perubahan tercatat di jejak audit. Butuh hak Laundry — Jenis Pakaian & Pengaturan (Ubah).
+
 ## Bagaimana memantau pemakaian dan tunggakan laundry?
 kata kunci: monitor laundry, dashboard laundry, pemakaian laundry, tunggakan laundry, grafik laundry, kelebihan kuota
 
@@ -992,10 +1003,11 @@ kata kunci: tangguhkan kartu, penangguhan kartu, hukuman kartu, spam tap, kartu 
 
 Di **Pengaturan penangguhan**, centang pemakaian yang ditolak (bawaan: kasir Wafi Mart, kantin/toko mitra, penarikan tunai kegiatan) dan **Lama bawaan**, lalu **Simpan pengaturan**. Pemakaian yang tidak dicentang tetap dilayani dengan keterangan kuning. Penangguhan melekat pada santri (ganti kartu tidak menghapusnya) dan berakhir otomatis; laporan spam dari ISE juga masuk ke sini. Wali melihat keterangan penangguhan di portal. Butuh hak Kartu Santri (Ubah).
 
-## Bagaimana memantau verifikasi data wali per kelas?
-kata kunci: verifikasi per kelas, rekap kelas verifikasi, saring kelas, kelas tertinggal, persen selesai verifikasi
+## Bagaimana memantau verifikasi data wali per jenjang atau per kelas?
+kata kunci: verifikasi per kelas, verifikasi per jenjang, saring jenjang, rekap kelas verifikasi, saring kelas, kelas tertinggal, persen selesai verifikasi
 
 Buka **DATA SISWA/SANTRI › Wali / Keluarga**, tekan **Verifikasi Data Wali**.
+- **Saring jenjang**: pilih jenjang di dropdown pertama (**Semua jenjang**). Hanya keluarga dengan anak di jenjang itu yang muncul, termasuk calon santri yang belum punya kelas. Daftar kelas, rekap per kelas, dan angka di tombol status ikut jenjang itu; kakak/adik di jenjang lain tidak ikut direkap. Mengganti jenjang mengosongkan saringan kelas.
 - **Saring kelas**: pilih kelas di dropdown. Hanya keluarga dengan anak di kelas itu yang muncul, dan angka di tiap tombol status ikut kelas itu.
 - **Rekap per kelas** tertutup secara bawaan; ketuk untuk membuka. Isinya per kelas: Santri, Selesai, Dibuka belum selesai, Belum dibuka, dan % selesai (dihitung per santri), dengan kelas paling tertinggal di atas. Tekan nama kelas untuk menyaring.
 

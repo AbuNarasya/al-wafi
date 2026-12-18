@@ -304,6 +304,7 @@ class PortalWaliController extends Controller
             // Ikon menu utama pilihan wali (paling banyak 7) — sisanya di "Menu Lengkap".
             'menuUtama' => \App\Services\PortalWali\MenuPortal::pilihan($wali, (string) $peran),
             'peringatan' => \App\Services\PortalWali\MenuPortal::peringatan($wali),
+            'lonceng' => \App\Services\PortalWali\MenuPortal::lonceng($wali),
         ]);
     }
 

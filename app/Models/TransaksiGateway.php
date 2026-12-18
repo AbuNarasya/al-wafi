@@ -45,6 +45,11 @@ class TransaksiGateway extends Model
     }
 
     /** Rincian tagihan untuk pesanan `bayar_kelompok`. */
+    public function programDonasi(): BelongsTo
+    {
+        return $this->belongsTo(ProgramDonasi::class, 'id_program_donasi');
+    }
+
     public function rincian(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
         return $this->hasMany(TransaksiGatewayTagihan::class, 'id_transaksi')->orderBy('id');

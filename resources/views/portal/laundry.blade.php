@@ -23,6 +23,16 @@
     @endif
 
     @if ($pilih)
+        @if ($kuota['tanpa_batas'])
+        {{-- Kuota khusus tanpa batas (18 Des 2026): tak ada kelebihan yang ditagih. --}}
+        <div class="rounded-3xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
+            <div class="flex items-baseline justify-between">
+                <p class="text-sm font-semibold text-slate-900">{{ __('Kuota :bulan', ['bulan' => now()->locale(app()->getLocale())->translatedFormat('F Y')]) }}</p>
+                <p class="text-sm font-semibold text-emerald-700">{{ __('Tanpa batas') }}</p>
+            </div>
+            <p class="mt-2 text-sm text-slate-600">{{ __('Terpakai bulan ini :kg kg. Tidak ada tagihan kelebihan laundry.', ['kg' => number_format((float) $kuota['terpakai'], 1, ',', '.')]) }}</p>
+        </div>
+        @else
         {{-- Kuota bulan ini --}}
         @php
             $persen = (float) $kuota['kuota'] > 0 ? min(100, round((float) $kuota['terpakai'] / (float) $kuota['kuota'] * 100)) : 100;
@@ -45,6 +55,7 @@
             <p class="mt-1 text-xs text-slate-400">{{ __('Kuota berlaku per bulan dan tidak terbawa ke bulan berikutnya.') }}
                 @if ($kuota['tarif'] !== null){{ __('Kelebihan ditagih :tarif per kg.', ['tarif' => 'Rp '.number_format((float) $kuota['tarif'], 0, ',', '.')]) }}@endif</p>
         </div>
+        @endif
 
         {{-- Paket 3 (3 Nov 2026): cucian bersih tertahan karena tunggakan kelebihan laundry yang sudah lewat jatuh tempo. --}}
         @if ($tertahan)

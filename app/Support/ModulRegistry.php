@@ -171,6 +171,8 @@ final class ModulRegistry
         // Laundry dipecah per bagian (3 Nov 2026) — petugas hanya menyentuh cucian santri bagiannya
         // (App\Support\BagianLaundry). lihat = papan & riwayat, buat = menerima cucian, ubah = memajukan
         // proses & menyerahkan, hapus = membatalkan kantong yang masih Diterima.
+        // Grup LAIN-LAIN (18 Des 2026): modul di luar grup yang sudah ada.
+        ['kode' => 'program-donasi', 'nama' => 'Program Donasi (donasi umum & spesifik di portal wali)', 'grup' => 'LAIN-LAIN'],
         ['kode' => 'laundry-ikhwan', 'nama' => 'Laundry Ikhwan (terima, proses, serahkan — santri putra)', 'grup' => 'LAUNDRY'],
         ['kode' => 'laundry-akhwat', 'nama' => 'Laundry Akhwat (terima, proses, serahkan — santri putri)', 'grup' => 'LAUNDRY'],
         // Hak per TAHAP (1 Des 2026, App\Support\TahapLaundry): menyertai hak bagian di atas; centang Lihat.
@@ -322,6 +324,7 @@ final class ModulRegistry
         'KLINIK',
         'LAUNDRY',
         'TAGIHAN LAIN-LAIN',
+        'LAIN-LAIN',
         'SISTEM',
         'TANPA MENU',
     ];

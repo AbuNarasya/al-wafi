@@ -7,7 +7,7 @@
     $bolehBuat = \App\Support\Akses::boleh('dompet', 'buat');
     $bolehUbah = \App\Support\Akses::boleh('dompet', 'ubah');
     $labelPemilik = ['wali' => 'Dompet Wali', 'santri' => 'Dompet Santri', 'tabungan' => 'Tabungan Santri'];
-    $labelJenis = ['topup' => 'Top-up', 'distribusi_keluar' => 'Distribusi keluar', 'distribusi_masuk' => 'Distribusi masuk', 'tabung_keluar' => 'Ke tabungan', 'tabung_masuk' => 'Masuk tabungan', 'bayar_tagihan' => 'Bayar tagihan', 'jajan' => 'Jajan', 'tarik' => 'Tarik tunai'];
+    $labelJenis = ['topup' => 'Top-up', 'distribusi_keluar' => 'Distribusi keluar', 'distribusi_masuk' => 'Distribusi masuk', 'tabung_keluar' => 'Ke tabungan', 'tabung_masuk' => 'Masuk tabungan', 'bayar_tagihan' => 'Bayar tagihan', 'jajan' => 'Jajan', 'tarik' => 'Tarik tunai', 'donasi' => 'Donasi'];
 @endphp
 
 @section('content')

@@ -839,7 +839,7 @@ kata kunci: laporan pertanggungjawaban dana, laporan donatur, dana diterima terp
 1. Buka **KEUANGAN › Kontrol › Laporan Pertanggungjawaban Dana**.
 2. Isi **Dari** dan **Sampai** (atau sejak awal), tekan **Tampilkan**.
 
-Untuk tiap dana tampil **Target**, **Diterima** (kredit bersih akun Pendapatan bertanda dana itu), **Terpakai** (debet bersih akun Beban bertanda dana itu), dan **Sisa**. Baris bertanda merah "melebihi penerimaan" berarti belanjanya ditombok dari uang lain — periksa transaksinya. Butuh hak Dana Terikat (Lihat).
+Untuk tiap dana tampil **Target**, **Diterima** (kredit bersih akun Pendapatan bertanda dana itu), **Terpakai** (debet bersih akun Beban bertanda dana itu), dan **Sisa**. Untuk dana program donasi (kode DON-…), Diterima dan Terpakai dibaca dari akun Titipan Donasi Spesifik: kredit = diterima, debet = terpakai (lihat LAIN-LAIN › Program Donasi). Baris bertanda merah "melebihi penerimaan" berarti belanjanya ditombok dari uang lain — periksa transaksinya. Butuh hak Dana Terikat (Lihat).
 
 ## Bagaimana menutup buku bulanan?
 kata kunci: tutup buku, tutup bulan, closing bulanan, kunci periode, period close, akhir bulan, tutup periode

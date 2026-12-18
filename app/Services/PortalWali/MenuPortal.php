@@ -45,6 +45,8 @@ final class MenuPortal
         'kegiatan' => ['portal.kegiatan', 'Kegiatan', 'kegiatan', '#0e7490', 'akademik', 'ise'],
         'penilaian_asrama' => ['portal.penilaian_asrama', 'Penilaian Asrama', 'penilaian', '#be185d', 'akademik', 'ise'],
         'pendaftaran' => ['portal.daftar', 'Pendaftaran', 'psb', '#9b7bb0', 'administrasi', 'pendaftaran'],
+        // Program Donasi (18 Des 2026) — lonceng bila ada program spesifik baru (MenuPortal::lonceng).
+        'donasi' => ['portal.donasi', 'Donasi', 'donasi', '#db2777', 'keuangan', 'donasi'],
         'klinik' => ['portal.klinik', 'Riwayat klinik', 'klinik', '#b91c1c', 'lainnya', null],
         'laundry' => ['portal.laundry', 'Laundry', 'laundry', '#0891b2', 'lainnya', null],
         'kabar' => ['portal.kabar', 'Kabar', 'lonceng', '#c98a5e', 'lainnya', null],
@@ -61,7 +63,7 @@ final class MenuPortal
         $berdompet = \App\Services\PortalWali\PembayaranPortal::keluargaBerdompet((int) $wali->id);
         $ise = HistoriIse::aktifUntuk($wali);
         $syarat = ['dompet' => $berdompet, 'bantuan' => AsistenWali::aktif(), 'ise' => $ise, 'kehadiran_lama' => ! $ise,
-            'pendaftaran' => SaklarPendaftaran::buka()];
+            'pendaftaran' => SaklarPendaftaran::buka(), 'donasi' => \App\Models\ProgramDonasi::where('status', 'aktif')->exists()];
 
         // Menu asrama hanya bila ada anak aktif di jenjang berasrama (mis. bukan SDTQ) — AnakBerasrama.
         $asrama = AnakBerasrama::menuUntuk($wali);
@@ -97,6 +99,17 @@ final class MenuPortal
         }
 
         return $hasil;
+    }
+
+    /**
+     * Ikon yang diberi TANDA LONCENG (permintaan user 18 Des 2026): Donasi bila ada program donasi spesifik yang terbit
+     * sesudah wali terakhir membuka menu Donasi.
+     *
+     * @return array<string,string> kunci menu => keterangan
+     */
+    public static function lonceng(Wali $wali): array
+    {
+        return \App\Services\Modules\ProgramDonasiService::adaBaru($wali) ? ['donasi' => __('Ada program donasi baru')] : [];
     }
 
     /** @return array<string,string> kode grup => nama grup dalam bahasa portal */

@@ -11,7 +11,7 @@
     <form method="POST" action="{{ route('laundry.simpan_periksa', $l->id) }}" data-no-confirm
           class="mt-3 max-w-3xl space-y-4 rounded-xl border border-gray-200 bg-white p-4 text-sm shadow-sm"
           x-data="{ berat: @js(old('berat', '')), awal: @js((float) $l->berat), sesuai: @js((bool) old('timbangan_sesuai')),
-                    lain: @js((float) $kuota['terpakai'] - (float) $l->berat), kuota: @js((float) $kuota['kuota']),
+                    lain: @js((float) $kuota['terpakai'] - (float) $l->berat), kuota: @js($kuota['tanpa_batas'] ? null : (float) $kuota['kuota']),
                     get sesudah() { return this.lain + (this.sesuai ? this.awal : (parseFloat(this.berat) || this.awal)) },
                     get selisih() { return (parseFloat(this.berat) || 0) - this.awal } }">
         @csrf
@@ -36,9 +36,9 @@
                 selisih dari penerimaan: <span x-text="(selisih > 0 ? '+' : '') + selisih.toLocaleString('id-ID', { maximumFractionDigits: 2 })"></span> kg</p>
         </div>
         <p class="rounded-lg bg-gray-50 px-3 py-2 text-xs text-gray-600">
-            Kuota bulan ini {{ number_format((float) $kuota['kuota'], 1, ',', '.') }} kg · terpakai sesudah diperiksa
+            Kuota bulan ini {{ $kuota['tanpa_batas'] ? 'tanpa batas (kuota khusus)' : number_format((float) $kuota['kuota'], 1, ',', '.').' kg'.($kuota['khusus'] ? ' (kuota khusus)' : '') }} · terpakai sesudah diperiksa
             <b x-text="sesudah.toLocaleString('id-ID', { maximumFractionDigits: 2 })"></b> kg
-            <span x-show="sesudah > kuota" class="font-semibold text-amber-700">— melebihi kuota</span></p>
+            <span x-show="kuota !== null && sesudah > kuota" class="font-semibold text-amber-700">— melebihi kuota</span></p>
 
         @include('laundry._isian-pakaian', ['jenis' => $jenis, 'awal' => $l->item, 'judul' => 'Jenis & jumlah pakaian * — dicocokkan lagi saat diserahkan'])
 

@@ -211,6 +211,16 @@ Route::prefix('wali')->name('portal.')->middleware('portal.wali')->controller(Po
     Route::post('/dompet/isi', 'isi')->middleware('throttle:10,1');
     Route::post('/dompet/auto-debet', 'autoDebet')->name('dompet.auto_debet')->middleware('throttle:10,1');
 });
+// Donasi (18 Des 2026) — PortalDonasiController. Di luar /wali/data: pemegang link verifikasi tak ikut membukanya.
+Route::prefix('wali/donasi')->name('portal.donasi')->middleware('portal.wali')->controller(\App\Http\Controllers\PortalDonasiController::class)->group(function () {
+    Route::get('/', 'index');
+    Route::get('/riwayat', 'riwayat')->name('.riwayat');
+    Route::get('/{id}', 'lihat')->name('.lihat')->whereNumber('id');
+    Route::get('/{id}/gambar', 'gambar')->name('.gambar')->whereNumber('id');
+    Route::get('/{id}/kabar/{kabar}/foto', 'foto')->name('.foto')->whereNumber(['id', 'kabar']);
+    Route::post('/{id}/online', 'online')->name('.online')->whereNumber('id')->middleware('throttle:10,1');
+    Route::post('/{id}/dompet', 'dompet')->name('.dompet')->whereNumber('id')->middleware('throttle:10,1');
+});
 // Bayar beberapa tagihan sekaligus — PembayaranPortal::keranjang().
 Route::prefix('wali/bayar-banyak')->name('portal.bayar_banyak.')->middleware('portal.wali')->controller(\App\Http\Controllers\PortalBayarBanyakController::class)->group(function () {
     Route::get('/', 'form')->name('form');
@@ -562,6 +572,16 @@ Route::middleware('auth')->group(function () {
     Route::get('/dana/laporan', [DanaController::class, 'laporan'])
         ->name('dana.laporan')->middleware('hakakses:dana,lihat');
     crudModul('dana', DanaController::class, 'kode');
+
+    // LAIN-LAIN › Program Donasi (18 Des 2026) — ProgramDonasiController.
+    Route::prefix('program-donasi')->name('program_donasi.')->controller(\App\Http\Controllers\ProgramDonasiController::class)->group(function () {
+        Route::put('/akun', 'simpanAkun')->name('akun')->middleware('hakakses:program-donasi,ubah');
+        Route::get('/{id}/gambar', 'gambar')->name('gambar')->whereNumber('id')->middleware('hakakses:program-donasi,lihat');
+        Route::get('/{id}/kabar/{kabar}/foto', 'foto')->name('kabar.foto')->whereNumber(['id', 'kabar'])->middleware('hakakses:program-donasi,lihat');
+        Route::post('/{id}/kabar', 'simpanKabar')->name('kabar.simpan')->whereNumber('id')->middleware('hakakses:program-donasi,ubah');
+        Route::delete('/{id}/kabar/{kabar}', 'hapusKabar')->name('kabar.hapus')->whereNumber(['id', 'kabar'])->middleware('hakakses:program-donasi,ubah');
+    });
+    crudModul('program-donasi', \App\Http\Controllers\ProgramDonasiController::class, 'id');
 
     crudModul('vendors', VendorController::class, 'vendor');
     crudModul('customers', CustomerController::class, 'customer');
@@ -1004,6 +1024,9 @@ Route::middleware('auth')->group(function () {
         Route::post('/tagihan/{tagihan}/batal-kecuali', 'batalKecuali')->name('tagihan.batal_kecuali')->middleware('hakakses:laundry-tagihan,ubah')->whereNumber('tagihan');
         Route::get('/pengaturan', 'pengaturan')->name('pengaturan')->middleware('hakakses:laundry-master,lihat');
         Route::put('/pengaturan', 'simpanPengaturan')->name('pengaturan.simpan')->middleware('hakakses:laundry-master,ubah');
+        // Kuota khusus per santri (18 Des 2026): tanpa batas / kuota sendiri.
+        Route::post('/pengaturan/kuota-khusus', 'simpanKuotaKhusus')->name('pengaturan.khusus')->middleware('hakakses:laundry-master,ubah');
+        Route::delete('/pengaturan/kuota-khusus/{santri}', 'cabutKuotaKhusus')->name('pengaturan.khusus.cabut')->middleware('hakakses:laundry-master,ubah')->whereNumber('santri');
         // Saklar terbit otomatis langsung dari layar Kuota & Tagihan (permintaan user 2 Nov 2026).
         Route::post('/tagihan/otomatis', 'saklarOtomatis')->name('tagihan.otomatis')->middleware('hakakses:laundry-master,ubah');
     });

@@ -44,10 +44,10 @@ class PortalKeluargaController extends Controller
         // Distribusi kini dua arah (wali ⇄ uang saku) — rinciannya dibaca dari keterangan mutasi.
         'topup' => 'Isi dompet', 'distribusi_keluar' => 'Pindah saldo keluar', 'distribusi_masuk' => 'Pindah saldo masuk',
         'tabung_keluar' => 'Ke tabungan', 'tabung_masuk' => 'Masuk tabungan', 'bayar_tagihan' => 'Bayar tagihan',
-        'jajan' => 'Belanja', 'tarik' => 'Penarikan',
+        'jajan' => 'Belanja', 'tarik' => 'Penarikan', 'donasi' => 'Donasi',
     ];
 
-    private const KELUAR = ['distribusi_keluar', 'tabung_keluar', 'bayar_tagihan', 'jajan', 'tarik'];
+    private const KELUAR = ['distribusi_keluar', 'tabung_keluar', 'bayar_tagihan', 'jajan', 'tarik', 'donasi'];
 
     /** Uang keluar? `jajan` dua arah (− belanja, + pengembalian batal/retur), jadi tandanya yang menentukan. */
     private static function keluar(MutasiDompet $m): bool
@@ -339,6 +339,7 @@ class PortalKeluargaController extends Controller
             'tersedia' => $tersedia,
             'pilihan' => \App\Services\PortalWali\MenuPortal::pilihan($wali, $peran),
             'peringatan' => \App\Services\PortalWali\MenuPortal::peringatan($wali),
+            'lonceng' => \App\Services\PortalWali\MenuPortal::lonceng($wali),
         ]);
     }
 

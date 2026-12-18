@@ -341,6 +341,9 @@ final class Navigation
         ['url' => '/laundry/jenis-pakaian', 'label' => 'Jenis Pakaian', 'group' => 'LAUNDRY', 'modul' => 'laundry-master'],
         ['url' => '/laundry/pengaturan', 'label' => 'Pengaturan Laundry (tarif & kuota)', 'group' => 'LAUNDRY', 'modul' => 'laundry-master'],
 
+        // ---- Lain-lain (18 Des 2026): modul di luar grup yang sudah ada ----
+        ['url' => '/program-donasi', 'label' => 'Program Donasi', 'group' => 'LAIN-LAIN', 'modul' => 'program-donasi'],
+
         // ---- 8. Sistem ----
         ['url' => '/approvals', 'label' => 'Persetujuan Saya', 'group' => 'SISTEM'],
         // "Outstanding Approval" (/void-approvals) dibuang 2026-07-28 — tak ada
@@ -349,7 +352,7 @@ final class Navigation
 
     // DATA SISWA/SANTRI mendahului PPSB & KEPENDIDIKAN: isinya orang yang jadi
     // rujukan kedua grup itu, dan itu pula yang paling sering dibuka.
-    public const GROUP_ORDER = ['', 'SETTING AWAL', 'ANGGARAN', 'PENGAJUAN PEMBAYARAN', 'KEUANGAN', 'WAFI MART', 'DATA SISWA/SANTRI', 'PPSB', 'KEPENDIDIKAN', 'KLINIK', 'LAUNDRY', 'TAGIHAN LAIN-LAIN', 'SISTEM'];
+    public const GROUP_ORDER = ['', 'SETTING AWAL', 'ANGGARAN', 'PENGAJUAN PEMBAYARAN', 'KEUANGAN', 'WAFI MART', 'DATA SISWA/SANTRI', 'PPSB', 'KEPENDIDIKAN', 'KLINIK', 'LAUNDRY', 'TAGIHAN LAIN-LAIN', 'LAIN-LAIN', 'SISTEM'];
 
     public const SUB_ORDER = [
         'SETTING AWAL' => ['Setting Umum', 'Setting Biaya'],

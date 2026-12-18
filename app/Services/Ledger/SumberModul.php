@@ -29,6 +29,8 @@ final class SumberModul
         'PengajuanPembayaran',
         'PembayaranSantri',
         'MutasiDompet',
+        // Program Donasi (18 Des 2026): donasi wali dari Dompet Wali & VA DOKU.
+        'Donasi',
         'TagihanSpp',
         // Akrual tagihan lain-lain. Dulu menumpang 'TagihanSpp', sehingga jurnal
         // laundry & kegiatan tak bisa dibedakan dari jurnal SPP saat ditelusuri

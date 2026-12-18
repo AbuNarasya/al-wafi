@@ -20,6 +20,8 @@ use Illuminate\Support\Facades\DB;
  *  • Pemakaian = jumlah berat kantong yang DITERIMA dalam bulan kalender itu (kecuali dibatalkan). Kuota tak punya
  *    saldo yang di-reset: tiap bulan dihitung dari awal, jadi sisa memang tak terbawa dan tak ada tombol reset.
  *  • Kuota = MATRIKS jenjang × ikhwan/akhwat (3 Nov 2026); sel kosong = kuota bawaan bagian itu.
+ *  • Kuota KHUSUS per santri (18 Des 2026, tabel `kuota_laundry_santri`) menggantikan sel matriks: tanpa batas
+ *    (tak pernah ditagih kelebihan) atau kuota sendiri. Semua pembaca kuota per santri lewat kuotaSantri().
  *  • Tanggal 1: draf disusun untuk bulan lalu. Keuangan meninjau (kecualikan / susun ulang). Pada `hari_terbit`
  *    draf terbit otomatis lewat TagihanLainService — jurnal, portal, VA & auto-debet ikut seperti tagihan lain.
  *  • Bulan yang sudah ada tagihannya TERKUNCI: kantong di bulan itu tak bisa dikoreksi beratnya / dibatalkan.
@@ -57,6 +59,52 @@ class TagihanLaundryService
         return Money::of($j?->{$kolom} ?? $this->pengaturan()->{$kolom});
     }
 
+    /** @var Collection<int,object>|null */
+    private ?Collection $khusus = null;
+
+    /** @return Collection<int,object> id_santri → {tanpa_batas, kuota_kg, alasan} */
+    public function khusus(): Collection
+    {
+        return $this->khusus ??= DB::table('kuota_laundry_santri')->get()->keyBy('id_santri');
+    }
+
+    /** Kuota satu santri: kuota khusus bila ada, selain itu sel matriks. NULL = tanpa batas. */
+    public function kuotaSantri(int $idSantri, ?string $kodeJenjang, ?string $jenisKelamin = null): ?string
+    {
+        $k = $this->khusus()->get($idSantri);
+        if ($k) {
+            return $k->tanpa_batas ? null : Money::of($k->kuota_kg);
+        }
+
+        return $this->kuota($kodeJenjang, $jenisKelamin);
+    }
+
+    /** Pasang / ubah kuota khusus. `$kuotaKg` null = tanpa batas. */
+    public function aturKhusus(int $idSantri, ?string $kuotaKg, string $alasan, int $idPengguna): void
+    {
+        $lama = DB::table('kuota_laundry_santri')->where('id_santri', $idSantri)->first();
+        DB::table('kuota_laundry_santri')->updateOrInsert(['id_santri' => $idSantri], [
+            'tanpa_batas' => $kuotaKg === null, 'kuota_kg' => $kuotaKg !== null ? Money::of($kuotaKg) : null,
+            'alasan' => $alasan, 'diubah_oleh' => $idPengguna, 'updated_at' => now(), 'created_at' => $lama->created_at ?? now(),
+        ]);
+        $this->khusus = null;
+        Jejak::catat('kuota_laundry_khusus', ['modul' => 'laundry-master', 'ref_jenis' => 'Santri', 'ref_id' => $idSantri,
+            'id_pengguna' => $idPengguna, 'detail' => ($kuotaKg === null ? 'tanpa batas' : $kuotaKg.' kg').' — '.$alasan
+                .($lama ? ' (sebelumnya '.($lama->tanpa_batas ? 'tanpa batas' : $lama->kuota_kg.' kg').')' : '')]);
+    }
+
+    public function cabutKhusus(int $idSantri, int $idPengguna): void
+    {
+        $lama = DB::table('kuota_laundry_santri')->where('id_santri', $idSantri)->first();
+        if (! $lama) {
+            return;
+        }
+        DB::table('kuota_laundry_santri')->where('id_santri', $idSantri)->delete();
+        $this->khusus = null;
+        Jejak::catat('cabut_kuota_laundry_khusus', ['modul' => 'laundry-master', 'ref_jenis' => 'Santri', 'ref_id' => $idSantri,
+            'id_pengguna' => $idPengguna, 'detail' => ($lama->tanpa_batas ? 'tanpa batas' : $lama->kuota_kg.' kg').' — '.$lama->alasan]);
+    }
+
     public function jenisUntuk(?string $kodeJenjang): ?string
     {
         $j = $kodeJenjang ? $this->pengaturanJenjang()->get($kodeJenjang) : null;
@@ -88,17 +136,24 @@ class TagihanLaundryService
     /**
      * Ringkasan kuota satu santri (layar penerimaan & portal wali). `$tambahan` = berat yang sedang ditimbang.
      *
-     * @return array{periode:string, kuota:string, terpakai:string, sisa:string, lebih:string, tarif:?string, perkiraan:?string}
+     * `tanpa_batas` = kuota khusus tanpa batas: kuota & sisa NULL, lebih selalu 0, tak ada perkiraan tagihan.
+     *
+     * @return array{periode:string, kuota:?string, terpakai:string, sisa:?string, lebih:string, tarif:?string, perkiraan:?string, tanpa_batas:bool, khusus:bool}
      */
     public function ringkas(Santri $santri, ?string $periode = null, string|float $tambahan = 0, bool $hanyaDiperiksa = false): array
     {
         $periode ??= now()->format('Y-m');
-        $kuota = $this->kuota($santri->kode_jenjang, $santri->jenis_kelamin);
+        $kuota = $this->kuotaSantri($santri->id, $santri->kode_jenjang, $santri->jenis_kelamin);
         $terpakai = Money::add($this->terpakai($santri->id, $periode, $hanyaDiperiksa), Money::of($tambahan));
-        $lebih = Money::gt($terpakai, $kuota) ? Money::sub($terpakai, $kuota) : '0.00';
         $tarif = $this->pengaturan()->tarif_per_kg;
+        $khusus = $this->khusus()->has($santri->id);
+        if ($kuota === null) {
+            return ['periode' => $periode, 'kuota' => null, 'terpakai' => $terpakai, 'sisa' => null, 'lebih' => '0.00',
+                'tarif' => $tarif !== null ? Money::of($tarif) : null, 'perkiraan' => null, 'tanpa_batas' => true, 'khusus' => true];
+        }
+        $lebih = Money::gt($terpakai, $kuota) ? Money::sub($terpakai, $kuota) : '0.00';
 
-        return ['periode' => $periode, 'kuota' => $kuota, 'terpakai' => $terpakai,
+        return ['periode' => $periode, 'kuota' => $kuota, 'terpakai' => $terpakai, 'tanpa_batas' => false, 'khusus' => $khusus,
             'sisa' => Money::gt($kuota, $terpakai) ? Money::sub($kuota, $terpakai) : '0.00', 'lebih' => $lebih,
             'tarif' => $tarif !== null ? Money::of($tarif) : null,
             'perkiraan' => $tarif !== null ? self::nominal($lebih, $tarif) : null];
@@ -142,9 +197,10 @@ class TagihanLaundryService
                     continue;
                 }
                 $jenjang = $santri[$id]->kode_jenjang;
-                $kuota = $this->kuota($jenjang, $santri[$id]->jenis_kelamin);
+                $kuota = $this->kuotaSantri((int) $id, $jenjang, $santri[$id]->jenis_kelamin);
                 $kg = Money::of($kg);
-                if (! Money::gt($kg, $kuota)) {
+                // Tanpa batas (kuota khusus) tak pernah masuk draf.
+                if ($kuota === null || ! Money::gt($kg, $kuota)) {
                     continue;
                 }
                 $lebih = Money::sub($kg, $kuota);

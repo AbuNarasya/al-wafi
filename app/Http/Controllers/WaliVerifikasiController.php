@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Jenjang;
 use App\Models\VerifikasiWali;
 use App\Models\Wali;
 use App\Services\PortalWali\LinkVerifikasi;
@@ -42,7 +43,15 @@ class WaliVerifikasiController extends Controller
         ]);
         // Saringan & rekap per KELAS (8 Des 2026). Keluarga dengan anak di beberapa kelas ikut muncul di tiap kelas
         // anaknya; rekap dihitung PER SANTRI supaya cocok dengan jumlah murid yang dipegang wali kelas.
-        $rekapKelas = self::rekapKelas($baris);
+        // Saringan JENJANG (18 Des 2026) — dari jenjang santri, jadi calon santri tanpa kelas ikut tersaring.
+        $daftarJenjang = Jenjang::whereIn('kode', $baris->flatMap(fn ($b) => $b['wali']->santri->pluck('kode_jenjang'))->filter()->unique())
+            ->orderBy('urutan')->orderBy('kode')->pluck('nama', 'kode');
+        $jenjang = (string) $request->query('jenjang', '');
+        $jenjang = $daftarJenjang->has($jenjang) ? $jenjang : '';
+        if ($jenjang !== '') {
+            $baris = $baris->filter(fn ($b) => $b['wali']->santri->contains('kode_jenjang', $jenjang))->values();
+        }
+        $rekapKelas = self::rekapKelas($baris, $jenjang);
         $kelas = (string) $request->query('kelas', '');
         $kelas = $kelas === self::TANPA_KELAS || ctype_digit($kelas) ? $kelas : '';
         $barisKelas = $kelas === '' ? $baris : $baris->filter(fn ($b) => $b['wali']->santri->contains(
@@ -67,7 +76,7 @@ class WaliVerifikasiController extends Controller
             'rows' => new LengthAwarePaginator($tersaring->forPage($halaman, $per)->values(), $tersaring->count(), $per, $halaman,
                 ['path' => $request->url(), 'query' => $request->query()]),
             'total' => $barisKelas->count(), 'hitung' => $hitung, 'status' => $status, 'q' => $q,
-            'kelas' => $kelas, 'rekapKelas' => $rekapKelas,
+            'kelas' => $kelas, 'rekapKelas' => $rekapKelas, 'jenjang' => $jenjang, 'daftarJenjang' => $daftarJenjang,
             'aktif' => LinkVerifikasi::aktif(),
             'saklar' => LinkVerifikasi::pengaturan(),
         ]);
@@ -82,11 +91,15 @@ class WaliVerifikasiController extends Controller
      *
      * @return \Illuminate\Support\Collection<int, array{kunci:string, nama:string, jenjang:string, urut:array, santri:int, selesai:int, dibuka:int, belum:int, persen:int}>
      */
-    private static function rekapKelas(\Illuminate\Support\Collection $baris): \Illuminate\Support\Collection
+    private static function rekapKelas(\Illuminate\Support\Collection $baris, string $jenjang = ''): \Illuminate\Support\Collection
     {
         $rekap = [];
         foreach ($baris as $b) {
             foreach ($b['wali']->santri as $s) {
+                // Saringan jenjang: kakak/adik di jenjang lain tak ikut direkap.
+                if ($jenjang !== '' && $s->kode_jenjang !== $jenjang) {
+                    continue;
+                }
                 $kunci = $s->id_kelas !== null ? (string) $s->id_kelas : self::TANPA_KELAS;
                 $rekap[$kunci] ??= [
                     'kunci' => $kunci,

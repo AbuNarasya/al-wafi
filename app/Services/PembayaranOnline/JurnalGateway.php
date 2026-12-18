@@ -20,11 +20,11 @@ final class JurnalGateway
      * @param  array<string,mixed>  $dasar  referensi, tanggal, keterangan, sumber_modul, id_sumber, kode_unit?
      * @return list<array<string,mixed>>  masukan untuk PostingService::postJournals
      */
-    public static function susun(array $dasar, string $rekening, string $akunTujuan, string $nominal, string $biaya, string $akunBiaya): array
+    public static function susun(array $dasar, string $rekening, string $akunTujuan, string $nominal, string $biaya, string $akunBiaya, ?string $kodeDana = null): array
     {
         $baris = [
             ['kode_coa' => $rekening, 'debet' => Money::add($nominal, $biaya), 'kredit' => '0'],
-            ['kode_coa' => $akunTujuan, 'debet' => '0', 'kredit' => $nominal],
+            ['kode_coa' => $akunTujuan, 'debet' => '0', 'kredit' => $nominal, 'kode_dana' => $kodeDana],
         ];
         if (Money::gtZero($biaya)) {
             $baris[] = ['kode_coa' => $akunBiaya, 'debet' => '0', 'kredit' => $biaya];

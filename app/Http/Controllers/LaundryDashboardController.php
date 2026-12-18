@@ -69,7 +69,8 @@ class LaundryDashboardController extends Controller
                 ->selectRaw("to_char(l.diterima_pada, 'YYYY-MM') as bln, l.id_santri, s.kode_jenjang, s.jenis_kelamin, sum(l.berat) as kg")
                 ->groupBy('bln', 'l.id_santri', 's.kode_jenjang', 's.jenis_kelamin')->get();
             foreach ($perSantri as $r) {
-                $lebih = max(0, (float) $r->kg - (float) $svc->kuota($r->kode_jenjang, $r->jenis_kelamin));
+                $k = $svc->kuotaSantri((int) $r->id_santri, $r->kode_jenjang, $r->jenis_kelamin);
+                $lebih = $k === null ? 0 : max(0, (float) $r->kg - (float) $k);
                 $perkiraan[$r->bln] ??= ['santri_lebih' => 0, 'kg_lebih' => 0.0, 'ditagih' => null];
                 if ($lebih > 0) {
                     $perkiraan[$r->bln]['santri_lebih']++;

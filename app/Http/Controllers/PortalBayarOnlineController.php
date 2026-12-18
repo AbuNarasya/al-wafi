@@ -74,7 +74,7 @@ class PortalBayarOnlineController extends Controller
         }
 
         return view('portal.bayar-online', [
-            't' => $t->load(['tagihan.santri', 'tagihan.jenis', 'rincian.tagihan.santri', 'rincian.tagihan.jenis']),
+            't' => $t->load(['tagihan.santri', 'tagihan.jenis', 'rincian.tagihan.santri', 'rincian.tagihan.jenis', 'programDonasi']),
         ]);
     }
 
@@ -122,6 +122,7 @@ class PortalBayarOnlineController extends Controller
             in_array($pilih, $isi, false) => route('portal.bayar', $pilih),
             $t->jenis === 'bayar_tagihan' => route('portal.bayar', $t->id_tagihan),
             $t->jenis === 'isi_dompet' => route('portal.dompet.isi'),
+            $t->jenis === 'donasi' => route('portal.donasi.lihat', $t->id_program_donasi),
             default => route('portal.tagihan'),
         };
 

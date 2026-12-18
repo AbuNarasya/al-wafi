@@ -88,4 +88,69 @@
             <div class="flex justify-end"><button class="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white">Simpan pengaturan</button></div>
         @endif
     </form>
+
+    {{-- Kuota khusus per santri (18 Des 2026): menggantikan matriks di atas untuk santri tertentu. --}}
+    <div id="kuota-khusus" class="mx-auto mt-6 max-w-3xl space-y-4 rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+        <div>
+            <h2 class="text-base font-semibold text-gray-900">Kuota khusus per santri</h2>
+            <p class="mt-1 text-xs text-gray-500">Menggantikan matriks kuota untuk santri tertentu. <b>Tanpa batas</b> = tidak pernah ditagih kelebihan laundry, tidak mendapat kabar &quot;over kuota&quot;; berat cuciannya tetap tercatat. Tagihan yang sudah terbit tidak berubah.</p>
+        </div>
+
+        @if ($ubah)
+            <form method="POST" action="{{ route('laundry.pengaturan.khusus') }}" data-no-confirm class="grid gap-3 rounded-lg bg-gray-50 p-4 text-sm sm:grid-cols-2"
+                  x-data="{ opsi: @js($opsiSantri), cari: '', id: @js(old('id_santri')), buka: false, jenis: @js(old('jenis', 'tanpa_batas')),
+                            get hasil() { const q = this.cari.toLowerCase().trim(); return (q ? this.opsi.filter(o => o.label.toLowerCase().includes(q)) : this.opsi).slice(0, 30) },
+                            get dipilih() { return this.opsi.find(o => o.id == this.id) } }">
+                @csrf
+                <div class="relative sm:col-span-2">
+                    <span class="mb-1 block font-medium text-gray-700">Santri aktif</span>
+                    <input type="hidden" name="id_santri" :value="id">
+                    <input type="text" x-model="cari" @focus="buka = true" @click.outside="buka = false" @keydown.enter.prevent="if (hasil[0]) { id = hasil[0].id; cari = hasil[0].label; buka = false }"
+                           :placeholder="dipilih ? dipilih.label : 'Ketik nama, kelas, atau NIS…'" class="w-full rounded-lg border-gray-300 text-sm" aria-label="Cari santri">
+                    <div x-show="buka" x-cloak class="absolute z-10 mt-1 max-h-60 w-full overflow-y-auto rounded-lg border border-gray-200 bg-white shadow-lg">
+                        <template x-for="o in hasil" :key="o.id">
+                            <button type="button" @click="id = o.id; cari = o.label; buka = false" class="block w-full px-3 py-1.5 text-left hover:bg-gray-100" x-text="o.label"></button>
+                        </template>
+                        <p x-show="hasil.length === 0" class="px-3 py-2 text-gray-400">Tidak ada santri yang cocok.</p>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-end gap-4">
+                    <label class="flex items-center gap-2"><input type="radio" name="jenis" value="tanpa_batas" x-model="jenis"> Tanpa batas</label>
+                    <label class="flex items-center gap-2"><input type="radio" name="jenis" value="kuota" x-model="jenis"> Kuota sendiri</label>
+                    <input x-show="jenis === 'kuota'" name="kuota_kg" type="number" step="0.01" min="0" max="999" value="{{ old('kuota_kg') }}" placeholder="kg" class="w-24 rounded-lg border-gray-300 text-sm">
+                </div>
+                <label class="block"><span class="mb-1 block font-medium text-gray-700">Alasan *</span>
+                    <input name="alasan" maxlength="255" value="{{ old('alasan') }}" required placeholder="mis. anak pengurus, beasiswa" class="w-full rounded-lg border-gray-300 text-sm"></label>
+                <div class="flex justify-end sm:col-span-2"><button class="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white">Simpan kuota khusus</button></div>
+            </form>
+        @endif
+
+        <div class="overflow-x-auto">
+            <table class="min-w-full text-sm">
+                <thead class="bg-gray-50 text-left text-xs font-semibold uppercase tracking-wide text-gray-500"><tr>
+                    <th class="px-3 py-2">Santri</th><th class="px-3 py-2">Kuota</th><th class="px-3 py-2">Alasan</th><th class="px-3 py-2">Diubah</th>@if ($ubah)<th class="px-3 py-2"></th>@endif
+                </tr></thead>
+                <tbody class="divide-y divide-gray-100">
+                    @forelse ($khusus as $k)
+                        <tr>
+                            <td class="px-3 py-2">{{ $k->nama }} <span class="text-xs text-gray-400">{{ $k->kelas ?? $k->nis }}@if ($k->status_santri !== 'aktif') · {{ $k->status_santri }}@endif</span></td>
+                            <td class="whitespace-nowrap px-3 py-2">@if ($k->tanpa_batas)<span class="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-800">Tanpa batas</span>@else{{ number_format((float) $k->kuota_kg, 1, ',', '.') }} kg @endif</td>
+                            <td class="px-3 py-2 text-gray-600">{{ $k->alasan }}</td>
+                            <td class="whitespace-nowrap px-3 py-2 text-xs text-gray-500">{{ \Illuminate\Support\Carbon::parse($k->updated_at)->format('d/m/Y') }}{{ $k->pengubah ? ' · '.$k->pengubah : '' }}</td>
+                            @if ($ubah)
+                                <td class="px-3 py-2 text-right">
+                                    <form method="POST" action="{{ route('laundry.pengaturan.khusus.cabut', $k->id_santri) }}" data-confirm="Cabut kuota khusus {{ $k->nama }}? Santri kembali memakai kuota jenjangnya.">
+                                        @csrf @method('DELETE')
+                                        <button class="text-xs font-semibold text-red-600 hover:underline">Cabut</button>
+                                    </form>
+                                </td>
+                            @endif
+                        </tr>
+                    @empty
+                        <tr><td colspan="5" class="px-3 py-6 text-center text-gray-400">Belum ada santri dengan kuota khusus — semua memakai matriks kuota.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
 @endsection
