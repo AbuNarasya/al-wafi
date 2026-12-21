@@ -1509,5 +1509,7 @@
     ":nama baru bisa dibayar setelah Uang Pangkal lunas (sisa :nominal). Sesuai kebijakan, pembayaran diakui untuk uang pangkal lebih dulu.": "لا يمكن دفع :nama إلا بعد سداد رسوم الالتحاق كاملة (المتبقي :nominal). حسب السياسة، تُحتسب المدفوعات لرسوم الالتحاق أولاً.",
     "Biaya perlengkapan": "رسوم المستلزمات",
     "Lunasi Uang Pangkal lebih dulu.": "سدِّد رسوم الالتحاق أولاً.",
-    "Dibayar tepat sebesar :nominal.": "يُدفع بالضبط :nominal."
+    "Dibayar tepat sebesar :nominal.": "يُدفع بالضبط :nominal.",
+    ":nama dibayar per termin, berurutan: untuk Termin :ke paling banyak :nominal. Termin berikutnya terbuka setelah Termin :ke lunas.": "يُدفع :nama على أقساط وبالترتيب: الحد الأقصى للقسط :ke هو :nominal. يُفتح القسط التالي بعد سداد القسط :ke بالكامل.",
+    "Aktif — tagihan rutin bulanan (SPP, laundry, dll.) dibayar otomatis saat saldo cukup.": "مفعّل — تُدفع الفواتير الشهرية الدورية (الرسوم الدراسية، الغسيل، إلخ) تلقائيًا عند كفاية الرصيد."
 }

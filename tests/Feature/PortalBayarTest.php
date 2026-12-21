@@ -239,14 +239,20 @@ class PortalBayarTest extends TestCase
             ->assertSee('Termin 1 dari 3')->assertSee('Termin 3 dari 3')->assertSee('Bayar Termin 1 lebih dulu.')
             ->assertSee('01/09/2026');
         $this->sebagaiIbu()->get(route('portal.bayar', $up->id))->assertOk()->assertSee('Termin 1 dari 3')->assertSee('1.000.000')->assertSee('Sisa seluruh tagihan')
-            // Dompet & VA: nominal pasti sebesar termin, bukan seluruh sisa (pernah terisi 3 jt → ditolak server).
-            ->assertDontSee('name="nominal" value="3000000"', false)->assertSee('Dibayar tepat sebesar Rp 1.000.000');
+            // Nominal awal = sisa termin, bukan seluruh sisa tagihan (pernah terisi 3 jt → ditolak server).
+            ->assertDontSee('name="nominal" value="3000000"', false);
 
-        // Melompat ke termin terakhir (atau melunasi semuanya) ditolak.
+        // Melompat ke termin berikutnya (atau melunasi semuanya) ditolak.
         $kirim = fn (int $n) => $this->sebagaiIbu()->post(route('portal.bayar.transfer', $up->id), [
             'kode_rekening' => self::BANK, 'nominal' => $n, 'tanggal' => now()->toDateString(), 'bukti' => $this->bukti()]);
         $kirim(3000000)->assertSessionHas('error', fn ($m) => str_contains($m, 'Termin 1'));
         $this->assertSame(0, PembayaranSantri::count());
+
+        // Jalan A (21 Des 2026): termin boleh dicicil; setoran yang menunggu verifikasi mengurangi ruang termin.
+        $kirim(400000)->assertSessionHas('status');
+        $kirim(700000)->assertSessionHas('error', fn ($m) => str_contains($m, 'paling banyak Rp 600.000'));
+        $this->assertSame(1, PembayaranSantri::count());
+        PembayaranSantri::query()->delete();
 
         // Termin 1 terbayar → termin 2 yang berjalan.
         $up->update(['sisa' => 2000000]);

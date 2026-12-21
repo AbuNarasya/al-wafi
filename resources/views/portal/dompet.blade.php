@@ -51,7 +51,7 @@
             <p class="font-semibold text-slate-900">{{ __('Auto-debet tagihan') }}</p>
             <p class="text-xs text-slate-500">
                 @if ($autoDebet)
-                    {{ __('Aktif — tagihan terlama dibayar otomatis saat saldo cukup.') }}
+                    {{ __('Aktif — tagihan rutin bulanan (SPP, laundry, dll.) dibayar otomatis saat saldo cukup.') }}
                 @else
                     {{ __('Mati — tagihan dibayar manual.') }}
                 @endif

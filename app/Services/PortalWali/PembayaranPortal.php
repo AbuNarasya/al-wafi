@@ -140,7 +140,11 @@ class PembayaranPortal
         return ['jumlah' => count($daftar), 'daftar' => $daftar, 'aktif' => $aktif];
     }
 
-    /** Yang bisa dibayar sekarang: sisa termin aktif, atau nol selama setoran/VA menunggu menutup sebagiannya. */
+    /**
+     * Yang bisa dibayar sekarang = sisa termin aktif dikurangi yang sedang tertahan (setoran menunggu verifikasi /
+     * VA belum dibayar). Termin boleh dicicil (keputusan user 21 Des 2026, jalan A) tetapi tak boleh melewati
+     * termin aktif — termin berikutnya baru terbuka setelah termin ini lunas.
+     */
     public static function ruangTermin(TagihanSantri $t, ?array $termin = null): string
     {
         $ruang = self::ruang($t);
@@ -148,18 +152,23 @@ class PembayaranPortal
         if (! $termin) {
             return $ruang;
         }
+        $sisaTermin = Money::sub($termin['aktif']['sisa'], Money::sub($t->sisa, $ruang));
 
-        return Money::gte($ruang, $termin['aktif']['sisa']) ? $termin['aktif']['sisa'] : Money::of('0');
+        return Money::gtZero($sisaTermin) ? $sisaTermin : Money::of('0');
     }
 
-    /** Tagihan bertermin dibayar per termin, berurutan: nominal harus tepat sisa termin yang sedang berjalan. */
+    /** Tagihan bertermin: boleh dicicil, tetapi paling banyak sisa termin yang sedang berjalan (berurutan). */
     public static function assertTermin(TagihanSantri $t, string $nominal, ?string $nama = null): void
     {
         $termin = self::termin($t);
-        if ($termin && ! Money::eq($nominal, $termin['aktif']['sisa'])) {
-            throw new AppException(422, __(':nama dibayar per termin sesuai kesepakatan, berurutan: bayar Termin :ke sebesar :nominal lebih dulu.', [
+        if (! $termin) {
+            return;
+        }
+        $maks = self::ruangTermin($t, $termin);
+        if (Money::lte($nominal, '0') || Money::gt($nominal, $maks)) {
+            throw new AppException(422, __(':nama dibayar per termin, berurutan: untuk Termin :ke paling banyak :nominal. Termin berikutnya terbuka setelah Termin :ke lunas.', [
                 'nama' => $nama ?? __('Tagihan ini'), 'ke' => $termin['aktif']['urutan'],
-                'nominal' => 'Rp '.number_format((float) $termin['aktif']['sisa'], 0, ',', '.'),
+                'nominal' => 'Rp '.number_format((float) $maks, 0, ',', '.'),
             ]));
         }
     }

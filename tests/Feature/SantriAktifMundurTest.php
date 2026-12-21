@@ -179,7 +179,8 @@ class SantriAktifMundurTest extends TestCase
             'tagihannya tetap ditagih, jadwal cicilannya tetap berlaku');
     }
 
-    public function test_auto_debet_tetap_memotong_tagihan_santri_yang_sudah_keluar(): void
+    /** Sejak 21 Des 2026 auto-debet hanya untuk tagihan rutin bulanan: uang pangkal santri yang keluar pun tak dipotong otomatis. */
+    public function test_auto_debet_tak_memotong_uang_pangkal_santri_yang_sudah_keluar(): void
     {
         $santri = $this->santriAktif();
         (new SantriService)->mengundurkanDiri($santri->id, 'pindah', $this->admin);
@@ -189,7 +190,8 @@ class SantriAktifMundurTest extends TestCase
 
         (new \App\Services\Modules\AutoDebetService)->jalankan($this->admin);
 
-        $this->assertSame('lunas', $this->tagihanUp($santri)->status);
+        $this->assertSame('belum_bayar', $this->tagihanUp($santri)->status);
+        $this->assertSame(0, bccomp(\App\Models\DompetWali::where('id_wali', $santri->id_wali)->value('saldo'), '20000000', 2));
     }
 
     public function test_tombol_langsung_di_halaman_santri_ditolak_untuk_santri_aktif(): void

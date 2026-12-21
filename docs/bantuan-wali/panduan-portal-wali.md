@@ -212,7 +212,7 @@ kata kunci: bayar SPP, cara bayar tagihan, membayar tagihan, lunasi tagihan, bay
 3. Pilih cara bayar yang tersedia: **Dompet Wali**, **Online (VA)**, atau **Transfer + bukti**.
 4. Ikuti langkah di layar sesuai cara yang dipilih (lihat panduan masing-masing cara bayar).
 
-SPP dan tagihan lain-lain harus dilunasi sekaligus, tidak bisa dicicil. Uang pangkal atau perlengkapan yang dibayar dengan termin (sesuai kesepakatan dengan panitia) tampil per termin, mis. "Uang Pangkal — Termin 1 dari 3": bayar **berurutan**, sebesar nominal termin itu; termin berikutnya terkunci ("Bayar Termin 1 lebih dulu") sampai termin sebelumnya lunas. Tagihan **perlengkapan** baru bisa dibayar setelah **uang pangkal lunas** ("Lunasi Uang Pangkal lebih dulu"), karena setiap pembayaran diakui untuk uang pangkal lebih dulu. Lewat **Bayar sekaligus**, perlengkapan boleh ikut dicentang asalkan seluruh sisa uang pangkal ikut dibayar bersamanya. Beberapa tagihan lain boleh dicicil; bila boleh, layar akan menuliskan "Boleh dicicil" beserta nominal maksimalnya. Bila sebuah tagihan tidak bisa dibayar dari aplikasi, layar akan memberi tahu dan Anda diminta menghubungi bagian keuangan.
+SPP dan tagihan lain-lain harus dilunasi sekaligus, tidak bisa dicicil. Uang pangkal atau perlengkapan yang dibayar dengan termin (sesuai kesepakatan dengan panitia) tampil per termin, mis. "Uang Pangkal — Termin 1 dari 3": bayar **berurutan**. Satu termin boleh dicicil beberapa kali, asalkan tidak melebihi sisa termin itu; termin berikutnya terkunci ("Bayar Termin 1 lebih dulu") sampai termin sebelumnya lunas. Tagihan **perlengkapan** baru bisa dibayar setelah **uang pangkal lunas** ("Lunasi Uang Pangkal lebih dulu"), karena setiap pembayaran diakui untuk uang pangkal lebih dulu. Lewat **Bayar sekaligus**, perlengkapan boleh ikut dicentang asalkan seluruh sisa uang pangkal ikut dibayar bersamanya. Beberapa tagihan lain boleh dicicil; bila boleh, layar akan menuliskan "Boleh dicicil" beserta nominal maksimalnya. Bila sebuah tagihan tidak bisa dibayar dari aplikasi, layar akan memberi tahu dan Anda diminta menghubungi bagian keuangan.
 
 ## Bagaimana cara membayar dari Dompet Wali?
 kata kunci: bayar pakai dompet, bayar dari saldo, potong saldo, dompet wali, bayar saldo, pakai saldo
@@ -295,7 +295,7 @@ Isi saldo lewat transfer diperiksa bagian keuangan lebih dulu; saldo bertambah s
 ## Apa itu auto-debet tagihan dan bagaimana menyalakannya?
 kata kunci: auto debet, autodebet, bayar otomatis, potong otomatis, debet otomatis, tagihan otomatis
 
-Auto-debet membuat tagihan santri aktif dibayar otomatis dari Dompet Wali bila saldonya cukup, mulai dari tagihan terlama. SPP dan tagihan lain-lain hanya dipotong bila saldo cukup untuk melunasinya sekaligus.
+Auto-debet membuat **tagihan rutin bulanan** santri aktif — SPP dan biaya bulanan lain seperti laundry atau ekskul berbayar — dibayar otomatis dari Dompet Wali bila saldonya cukup, mulai dari tagihan terlama. Tagihan hanya dipotong bila saldo cukup untuk melunasinya sekaligus. Uang pangkal, perlengkapan, daftar ulang, dan tagihan sekali bayar lainnya **tidak** dipotong otomatis; bayar sendiri dari halaman **Tagihan**.
 
 Untuk menyalakan, buka **Dompet**, lalu ketuk **Aktifkan auto-debet tagihan**. Untuk mematikannya, ketuk tombol yang sama di halaman Dompet dan konfirmasi; setelah itu tagihan dibayar manual dari halaman Tagihan.
 

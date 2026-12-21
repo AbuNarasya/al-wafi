@@ -1509,5 +1509,7 @@
     ":nama baru bisa dibayar setelah Uang Pangkal lunas (sisa :nominal). Sesuai kebijakan, pembayaran diakui untuk uang pangkal lebih dulu.": ":nama can only be paid after the Entrance Fee is fully paid (remaining :nominal). By policy, payments go to the entrance fee first.",
     "Biaya perlengkapan": "Equipment fee",
     "Lunasi Uang Pangkal lebih dulu.": "Pay off the Entrance Fee first.",
-    "Dibayar tepat sebesar :nominal.": "Paid exactly :nominal."
+    "Dibayar tepat sebesar :nominal.": "Paid exactly :nominal.",
+    ":nama dibayar per termin, berurutan: untuk Termin :ke paling banyak :nominal. Termin berikutnya terbuka setelah Termin :ke lunas.": ":nama is paid per instalment, in order: at most :nominal for Instalment :ke. The next instalment opens once Instalment :ke is paid off.",
+    "Aktif — tagihan rutin bulanan (SPP, laundry, dll.) dibayar otomatis saat saldo cukup.": "On — routine monthly bills (tuition, laundry, etc.) are paid automatically when the balance is enough."
 }

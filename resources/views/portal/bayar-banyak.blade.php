@@ -21,7 +21,7 @@
         <p class="text-xs font-semibold uppercase tracking-widest text-slate-500">{{ __('Bayar :jumlah tagihan sekaligus', ['jumlah' => $tagihan->count()]) }}</p>
         <div class="mt-3 divide-y divide-slate-100">
             @foreach ($tagihan as $t)
-                @php $termin = \App\Services\PortalWali\PembayaranPortal::termin($t); $wajibPenuh = $termin !== null || in_array($t->perilaku, $penuh, true); @endphp
+                @php $termin = \App\Services\PortalWali\PembayaranPortal::termin($t); $wajibPenuh = in_array($t->perilaku, $penuh, true); @endphp
                 <div class="py-3">
                     <div class="flex items-start justify-between gap-2">
                         <div class="min-w-0">
