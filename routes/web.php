@@ -783,6 +783,7 @@ Route::middleware('auth')->group(function () {
     Route::prefix('ppsb/surat-pernyataan')->name('surat_pernyataan.')->group(function () {
         $s = SuratPernyataanController::class;
         Route::get('/', [$s, 'index'])->name('index')->middleware('hakakses:surat-pernyataan,lihat');
+        Route::put('/hard-copy', [$s, 'saklarCetak'])->name('saklar_cetak')->middleware('hakakses:surat-pernyataan,ubah');
         Route::get('/create', [$s, 'create'])->name('create')->middleware('hakakses:surat-pernyataan,buat');
         Route::post('/', [$s, 'store'])->name('store')->middleware('hakakses:surat-pernyataan,buat');
         Route::get('/{id}/pdf', [$s, 'pdf'])->name('pdf')->middleware('hakakses:surat-pernyataan,lihat')->whereNumber('id');
@@ -1412,6 +1413,11 @@ Route::middleware('auth')->group(function () {
     });
 
     // Jalur Pendaftaran (master, CRUD).
+    Route::prefix('ppsb/berkas-pendaftaran')->name('berkas_pendaftaran.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\BerkasPendaftaranController::class, 'index'])->name('index')->middleware('hakakses:berkas-pendaftaran,lihat');
+        Route::put('/', [\App\Http\Controllers\BerkasPendaftaranController::class, 'update'])->name('update')->middleware('hakakses:berkas-pendaftaran,ubah');
+    });
+
     Route::prefix('ppsb/jalur-pendaftaran')->name('jalur_pendaftaran.')->group(function () {
         $j = JalurPendaftaranController::class;
         Route::get('/', [$j, 'index'])->name('index')->middleware('hakakses:jalur-pendaftaran,lihat');
@@ -1466,6 +1472,7 @@ Route::middleware('auth')->group(function () {
         // status sengaja tak ikut — lihat SantriController::update().
         Route::get('/santri/{id}/edit', 'edit')->name('santri.edit')->middleware('hakakses:santri|santri-data,ubah')->whereNumber('id');
         Route::put('/santri/{id}', 'update')->name('santri.update')->middleware('hakakses:santri|santri-data,ubah')->whereNumber('id');
+        Route::put('/santri/{id}/tarif-indent', 'tarifIndent')->name('santri.tarif_indent')->middleware('hakakses:santri,ubah')->whereNumber('id');
         Route::post('/santri/{id}/aksi/{aksi}', 'aksi')->name('santri.aksi')->middleware('hakakses:santri,ubah')->whereNumber('id');
         // Koreksi nominal tagihan — hak TERPISAH dari `santri,ubah`. Ia mengubah
         // piutang yang sudah dibukukan dan menerbitkan jurnal penyesuaian, jadi
@@ -1502,6 +1509,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/santri/{id}/dokumen', 'store')->name('dokumen_santri.store')->middleware('hakakses:dokumen-santri,buat')->whereNumber('id');
         Route::put('/santri/{id}/dokumen/wali-kelas', 'waliKelas')->name('dokumen_santri.wali_kelas')->middleware('hakakses:dokumen-santri,buat')->whereNumber('id');
         // Status per jenis berkas — "diterima" boleh tanpa unggahan (diserahkan fisik).
+        Route::put('/santri/{id}/dokumen/pernyataan-cetak', 'pernyataanCetak')->name('dokumen_santri.pernyataan_cetak')->middleware('hakakses:dokumen-santri,buat')->whereNumber('id');
         Route::post('/santri/{id}/dokumen/status/{jenis}', 'putuskan')->name('dokumen_santri.putuskan')->middleware('hakakses:dokumen-santri,buat')
             ->whereNumber('id')->where('jenis', '[a-z_]+');
         Route::delete('/dokumen-santri/{dokumen}', 'destroy')->name('dokumen_santri.destroy')->middleware('hakakses:dokumen-santri,hapus')->whereNumber('dokumen');
@@ -1733,6 +1741,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/verifikasi/akhiri', [$v, 'akhiri'])->name('verifikasi.akhiri')->middleware('hakakses:wali,ubah');
         Route::post('/verifikasi/saklar', [$v, 'saklar'])->name('verifikasi.saklar')->middleware('hakakses:wali,ubah');
         Route::post('/verifikasi/keluarga/{idWali}', [$v, 'buat'])->name('verifikasi.buat')->middleware('hakakses:wali,ubah')->whereNumber('idWali');
+        Route::get('/verifikasi/cetak-qr', [$v, 'qr'])->name('verifikasi.cetak_qr')->middleware('hakakses:wali,ubah');
+        Route::get('/verifikasi/{id}/qr', [$v, 'qr'])->name('verifikasi.qr')->middleware('hakakses:wali,ubah')->whereNumber('id');
         Route::get('/verifikasi/{id}/wa', [$v, 'kirimWa'])->name('verifikasi.wa')->middleware('hakakses:wali,ubah')->whereNumber('id');
         Route::post('/verifikasi/{id}/cabut', [$v, 'cabut'])->name('verifikasi.cabut')->middleware('hakakses:wali,ubah')->whereNumber('id');
         Route::get('/create', [$w, 'create'])->name('create')->middleware('hakakses:wali,buat');

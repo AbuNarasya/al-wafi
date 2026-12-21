@@ -64,7 +64,29 @@ kata kunci: berkas santri, dokumen santri, upload berkas, akta, kartu keluarga, 
 2. Bagian **Kelengkapan Berkas** menampilkan status tiap jenis berkas. Tekan **Terima** (atau **Terima (fisik)** bila diserahkan dalam bentuk kertas tanpa diunggah), atau **Perlu diganti** dengan alasan — wali dikabari.
 3. Untuk mengunggah, pilih **Jenis Berkas**, pilih berkasnya, isi keterangan (wajib bila jenisnya "Lainnya").
 
-Untuk calon pindahan ada isian **Wali Kelas Sekolah Asal** sebagai kontak konfirmasi. Butuh hak Berkas Santri (Lihat untuk membuka, Buat untuk mengunggah/memutus, Hapus untuk membuang).
+Berkas yang tidak wajib bertanda **opsional**; berkas yang diatur "Tidak diminta" tidak tampil (lihat artikel "Bagaimana mengatur berkas wajib dan opsional untuk santri baru dan pindahan?"). Di bawahnya ada baris **Surat Pernyataan (hard copy)**: tekan **Hard copy diterima** setelah wali menyerahkan surat pernyataan bercetak yang ditandatangani di atas materai (tekan **Batalkan** bila salah centang). Untuk calon pindahan ada isian **Wali Kelas Sekolah Asal** sebagai kontak konfirmasi. Butuh hak Berkas Santri (Lihat untuk membuka, Buat untuk mengunggah/memutus/mencentang hard copy, Hapus untuk membuang).
+
+## Bagaimana mengatur berkas wajib dan opsional untuk santri baru dan pindahan?
+kata kunci: berkas wajib, berkas opsional, dokumen mandatory, berkas tidak diminta, setting berkas, berkas pindahan, rapot terakhir, aturan berkas, berkas pendaftaran
+
+1. Buka **PPSB › Setting Awal › Berkas Pendaftaran**.
+2. Untuk setiap berkas, pilih **Wajib**, **Opsional**, atau **Tidak diminta** di kolom **Santri baru** dan kolom **Santri pindahan**.
+3. Tekan **Simpan aturan berkas**.
+
+Berkas **Wajib** harus sudah **diterima** petugas sebelum calon bisa ditandai Siap di Aktifkan; berkas setelah lulus (Surat Keterangan Sekolah, Hasil Med Check) baru dituntut sesudah calon dinyatakan lulus. Berkas **Opsional** boleh dikosongkan, dan berkas **Tidak diminta** disembunyikan dari portal wali. Hitungan "x dari y berkas wajib" di portal wali ikut aturan ini. KTP Wali tetap hanya diminta dari keluarga yang punya wali tersendiri; Dokumen Lainnya selalu opsional.
+
+Kolom **Santri pindahan** berlaku untuk calon di jalur yang dicentang **Jalur santri pindahan** di **PPSB › Setting Awal › Jalur Pendaftaran**. Perubahan aturan tercatat di Log Aktivitas. Butuh hak Berkas Pendaftaran (Lihat untuk membuka, Ubah untuk menyimpan).
+
+## Bagaimana memakai tarif T.A lain untuk calon santri indent?
+kata kunci: indent, tarif indent, daftar tahun depan, tarif tahun lalu, tarif lama, tarif khusus calon, biaya sama dengan tahun ini, tarif terkunci
+
+Calon yang mendaftar untuk T.A depan (mis. T.A 2028/2029 saat T.A berjalan 2027/2028) boleh dikenai tarif T.A lain, dipilih per jenis biaya:
+
+1. Buka detail calon santri, cari kotak **Tarif Indent**.
+2. Untuk **Registrasi**, **Uang Pangkal**, **Perlengkapan**, dan **SPP (tahun pertama)**, pilih **Tarif T.A …** atau biarkan **Tarif normal**.
+3. Tekan **Simpan tarif indent**.
+
+Tarif pilihan hanya berlaku untuk tagihan T.A masuk calon itu; SPP hanya tahun pertama, tahun berikutnya kembali ke tarif yang berlaku. **Daftar ulang** selalu mengikuti tarif yang berlaku. Tagihan registrasi yang belum dibayar sepeser pun langsung disesuaikan (tercatat sebagai Koreksi Tagihan); bila sudah dibayar sebagian, atau uang pangkal/perlengkapan sudah terbit, sesuaikan nominalnya dengan **Koreksi Tagihan**. Usulan nominal di kotak **Tagihkan Uang Pangkal & Perlengkapan** dan nominal SPP mengikuti pilihan ini. Perubahan tercatat di Log Aktivitas. Butuh hak Calon Santri & Santri (Ubah).
 
 ## Bagaimana menerbitkan tagihan uang pangkal dan perlengkapan untuk calon yang diterima?
 kata kunci: tagih uang pangkal, terbitkan uang pangkal, biaya perlengkapan, tagihan up, uang gedung, uang masuk, potongan gelombang
@@ -230,6 +252,15 @@ kata kunci: verifikasi data wali, link verifikasi, kirim link wa, whatsapp wali,
 
 Wali membuka link, memeriksa dan membetulkan data keluarga dan santri, lalu membuktikan email aktifnya dengan kode — email itu langsung menjadi akun portal. Link berlaku 30 hari sejak tanggal mulai. Butuh hak Wali / Keluarga Santri (Lihat untuk membuka, Ubah untuk membuat dan mengirim link).
 
+## Bagaimana membuat atau mencetak QR code link verifikasi data wali?
+kata kunci: qr code verifikasi, kode qr wali, cetak qr, kartu qr, scan qr verifikasi, pindai qr, link verifikasi qr, bagikan lewat wali kelas
+
+1. Buka **DATA SISWA/SANTRI › Wali / Keluarga**, tekan **Verifikasi Data Wali** (saklar harus **AKTIF**).
+2. Untuk satu keluarga: pada barisnya tekan **QR** — halaman kartu QR terbuka di tab baru; wali bisa langsung memindainya dari layar, atau tekan **Cetak**.
+3. Untuk banyak keluarga: pilih saringan **jenjang** dan/atau **kelas** bila perlu, lalu tekan **Cetak kartu QR**. Terbuka halaman siap cetak A4 (8 kartu per lembar) berisi nama keluarga, nama dan kelas anak, QR, batas berlaku, dan petunjuk singkat. Tekan **Cetak**, lalu potong di garis putus-putus.
+
+QR berisi link verifikasi yang sama dengan pesan WhatsApp, jadi status (Dibuka/Selesai), cabut, dan kedaluwarsa tetap berlaku. Hanya link yang masih berlaku dan belum selesai yang dicetak; keluarga tanpa link perlu dibuatkan link dulu. Kartu QR adalah kunci masuk data keluarga itu — serahkan dalam amplop hanya kepada wali yang bersangkutan; bila kartu hilang, **Cabut** link-nya lalu buat yang baru. Setiap tampil/cetak QR tercatat di Log Aktivitas. Butuh hak Wali / Keluarga Santri (Ubah).
+
 ## Apa arti status link verifikasi dan bagaimana mencabut atau mengulang?
 kata kunci: status verifikasi, belum dikirim, terkirim, sudah dibuka, selesai, kedaluwarsa, cabut link, verifikasi ulang, akhiri verifikasi
 
@@ -259,7 +290,7 @@ Kode tahun ajaran tidak bisa diubah setelah disimpan karena menjadi rujukan data
 ## Bagaimana mengatur jalur pendaftaran?
 kata kunci: jalur pendaftaran, jalur reguler, jalur beasiswa, jalur pindahan, tambah jalur, jalur setelah naik jenjang, bebas uang pangkal
 
-Buka **PPSB › Setting Awal › Jalur Pendaftaran**. Isi **Kode**, **Nama Jalur**, **Jalur Setelah Naik Jenjang** (jalur yang berlaku sesudah santri naik ke jenjang berikutnya — menentukan tarif uang pangkal lanjutannya), keterangan, dan status. Jalur berlaku untuk semua tahun ajaran; besaran biayanya per jalur diisi di menu **Tarif**. Jalur bertanda bebas uang pangkal tidak ditagih uang pangkal sama sekali, apa pun isi sel tarifnya. Butuh hak Jalur Pendaftaran (Buat/Ubah).
+Buka **PPSB › Setting Awal › Jalur Pendaftaran**. Isi **Kode**, **Nama Jalur**, **Jalur Setelah Naik Jenjang** (jalur yang berlaku sesudah santri naik ke jenjang berikutnya — menentukan tarif uang pangkal lanjutannya), keterangan, dan status. Jalur berlaku untuk semua tahun ajaran; besaran biayanya per jalur diisi di menu **Tarif**. Jalur bertanda bebas uang pangkal tidak ditagih uang pangkal sama sekali, apa pun isi sel tarifnya. Centang **Jalur santri pindahan** untuk jalur pindahan: calonnya mengikuti kolom Santri pindahan di **PPSB › Setting Awal › Berkas Pendaftaran**. Butuh hak Jalur Pendaftaran (Buat/Ubah).
 
 Di bagian atas halaman yang sama ada saklar **Pendaftaran baru lewat portal** (Buka / Tutup Pendaftaran) — lihat artikel tentang membuka atau menutup pendaftaran santri baru lewat portal wali.
 
@@ -288,7 +319,7 @@ kata kunci: angsuran uang pangkal, cicilan, termin, kredit uang pangkal, jadwal 
 3. Isi **Disepakati Pada** dan susun termin uang pangkal serta perlengkapan (masing-masing tabel sendiri). Total termin harus sama dengan total tagihan.
 4. Simpan.
 
-Uang pangkal harus sudah ditagihkan (calon berstatus Diterima). Bila potongan gelombang masih berlaku, termin pertama sudah diisikan mengikuti syarat potongan; setoran yang telat mencapai ambang membuat potongan hangus. Rencana angsuran tidak menerbitkan jurnal — hanya pembayaran nyata yang berjurnal. Butuh hak Angsuran Uang Pangkal (Buat).
+Di portal wali, setiap termin tampil sebagai tagihan terpisah ("Uang Pangkal — Termin 1 dari 3") dan wajib dibayar **berurutan**: termin berikutnya terkunci sampai termin sebelumnya lunas, dan nominal bayarnya tepat sebesar sisa termin yang berjalan (berlaku untuk VA, transfer, dan Dompet Wali). Di pembukuan tetap satu tagihan; pembayaran dialokasikan ke termin terawal. Uang pangkal harus sudah ditagihkan (calon berstatus Diterima). Bila potongan gelombang masih berlaku, termin pertama sudah diisikan mengikuti syarat potongan; setoran yang telat mencapai ambang membuat potongan hangus. Rencana angsuran tidak menerbitkan jurnal — hanya pembayaran nyata yang berjurnal. Butuh hak Angsuran Uang Pangkal (Buat).
 
 ## Bagaimana mengubah jadwal angsuran yang sudah disepakati (renegosiasi)?
 kata kunci: renegosiasi, ubah termin, jadwal ulang angsuran, wali minta diperingan, versi baru termin, geser cicilan
@@ -1032,7 +1063,7 @@ kata kunci: berkas belum lengkap, tidak bisa aktivasi, siap aktivasi ditolak, be
 
 Tombol **Siap di Aktifkan** dan aktivasinya (termasuk aktivasi otomatis dan massal) ditahan sampai semua berkas wajib **diterima** staf; sekadar diunggah wali belum cukup. Pesannya menyebut berkas yang kurang beserta keadaannya: belum diunggah, belum diperiksa, atau perlu diganti.
 
-Buka **📎 Berkas Santri** di detail calon, lalu tekan **Terima** atau **Terima (fisik)**. **KTP Wali** hanya wajib bila keluarga punya wali tersendiri (kontak utamanya Wali atau nama wali diisi). Pemeriksaan diulang saat aktivasi menyala, jadi berkas yang diminta ganti di antara keduanya akan menahan aktivasi lagi. Butuh hak Berkas Santri (Buat) untuk menerima berkas.
+Buka **📎 Berkas Santri** di detail calon, lalu tekan **Terima** atau **Terima (fisik)**. Berkas mana yang wajib diatur di **PPSB › Setting Awal › Berkas Pendaftaran** (berbeda untuk santri baru dan pindahan). Bila saklar hard copy surat pernyataan dinyalakan, pesan "Hard copy surat pernyataan … belum diterima" juga menahan; centang **Hard copy diterima** di halaman Berkas. **KTP Wali** hanya wajib bila keluarga punya wali tersendiri (kontak utamanya Wali atau nama wali diisi). Pemeriksaan diulang saat aktivasi menyala, jadi berkas yang diminta ganti di antara keduanya akan menahan aktivasi lagi. Butuh hak Berkas Santri (Buat) untuk menerima berkas.
 
 ## Bagaimana mengisi Kalender Libur?
 kata kunci: kalender libur, hari libur, libur semester, libur nasional, kepulangan, absensi libur, tambah libur

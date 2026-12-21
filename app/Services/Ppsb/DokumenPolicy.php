@@ -57,16 +57,93 @@ final class DokumenPolicy
 
     public const WAJIB_PASCA_LULUS = ['surat_keterangan_sekolah', 'hasil_medcheck'];
 
+    public const ATURAN = ['wajib' => 'Wajib', 'opsional' => 'Opsional', 'tidak' => 'Tidak diminta'];
+
+    public const KELOMPOK_SANTRI = ['baru' => 'Santri baru', 'pindahan' => 'Santri pindahan'];
+
+    /** Jenis yang bisa diatur di PPSB › Setting Awal › Berkas Pendaftaran ("Dokumen Lainnya" selalu opsional). */
+    public static function jenisDiatur(): array
+    {
+        return array_values(array_diff(array_keys(self::TAHAP_DOKUMEN), ['lainnya']));
+    }
+
+    /** Aturan bawaan (= aturan sebelum 21 Des 2026) — dipakai bila barisnya belum ada. */
+    public static function aturanBawaan(string $jenis, string $kelompok): string
+    {
+        if (in_array($jenis, [...self::WAJIB_REGISTRASI, ...self::WAJIB_PASCA_LULUS], true)) {
+            return 'wajib';
+        }
+        if (self::KELOMPOK_DOKUMEN[$jenis] === 'pindahan') {
+            return $kelompok === 'pindahan' ? 'opsional' : 'tidak';
+        }
+
+        return 'opsional';
+    }
+
+    /**
+     * Aturan berkas per kelompok santri dari tabel `aturan_berkas_pendaftaran` (21 Des 2026), dihafal per
+     * permintaan lewat once() (dibersihkan saat aturan disimpan).
+     *
+     * @return array<string, array<string,string>>  [kelompok][jenis] => wajib|opsional|tidak
+     */
+    public static function aturan(): array
+    {
+        return once(function () {
+            $tersimpan = \Illuminate\Support\Facades\DB::table('aturan_berkas_pendaftaran')->get(['jenis', 'kelompok_santri', 'aturan'])
+                ->groupBy('kelompok_santri')->map(fn ($g) => $g->pluck('aturan', 'jenis'));
+            $hasil = [];
+            foreach (array_keys(self::KELOMPOK_SANTRI) as $k) {
+                foreach (array_keys(self::TAHAP_DOKUMEN) as $jenis) {
+                    $hasil[$k][$jenis] = $jenis === 'lainnya' ? 'opsional' : ($tersimpan[$k][$jenis] ?? self::aturanBawaan($jenis, $k));
+                }
+            }
+
+            return $hasil;
+        });
+    }
+
+    /** Kode jalur bertanda "jalur santri pindahan". @return list<string> */
+    public static function jalurPindahan(): array
+    {
+        return once(fn () => \App\Models\JalurPendaftaran::where('pindahan', true)->pluck('kode')->all());
+    }
+
+    public static function kelompokSantri(\App\Models\Santri $santri): string
+    {
+        return in_array((string) $santri->jalur, self::jalurPindahan(), true) ? 'pindahan' : 'baru';
+    }
+
+    /** Aturan satu jenis berkas untuk santri ini (KTP Wali tak diminta dari keluarga tanpa wali tersendiri). */
+    public static function aturanUntuk(\App\Models\Santri $santri, string $jenis): string
+    {
+        if ($jenis === 'ktp_wali' && ! self::perluKtpWali($santri->wali)) {
+            return 'tidak';
+        }
+
+        return self::aturan()[self::kelompokSantri($santri)][$jenis] ?? 'opsional';
+    }
+
     /**
      * @param  bool  $perluKtpWali  false = keluarga tanpa wali tersendiri (lihat perluKtpWali) → KTP Wali tak diminta
+     * @param  string  $kelompok  baru|pindahan — aturan wajibnya diatur petugas (aturan())
      * @return list<string>
      */
-    public static function wajib(string $statusSantri, bool $perluKtpWali = true): array
+    public static function wajib(string $statusSantri, bool $perluKtpWali = true, string $kelompok = 'baru'): array
     {
-        $daftar = in_array($statusSantri, self::SUDAH_LULUS, true)
-            ? [...self::WAJIB_REGISTRASI, ...self::WAJIB_PASCA_LULUS] : self::WAJIB_REGISTRASI;
+        $lulus = in_array($statusSantri, self::SUDAH_LULUS, true);
+        $daftar = [];
+        foreach (self::aturan()[$kelompok] ?? [] as $jenis => $aturan) {
+            if ($aturan !== 'wajib' || ($jenis === 'ktp_wali' && ! $perluKtpWali)) {
+                continue;
+            }
+            // Berkas pasca-lulus baru dituntut setelah calon lulus.
+            if (self::TAHAP_DOKUMEN[$jenis] === 'pasca_lulus' && ! $lulus) {
+                continue;
+            }
+            $daftar[] = $jenis;
+        }
 
-        return $perluKtpWali ? $daftar : array_values(array_diff($daftar, ['ktp_wali']));
+        return $daftar;
     }
 
     /**
@@ -81,7 +158,7 @@ final class DokumenPolicy
     /** Daftar berkas wajib untuk SATU santri — status & keluarganya ikut menentukan. @return list<string> */
     public static function wajibUntuk(\App\Models\Santri $santri): array
     {
-        return self::wajib((string) $santri->status, self::perluKtpWali($santri->wali));
+        return self::wajib((string) $santri->status, self::perluKtpWali($santri->wali), self::kelompokSantri($santri));
     }
 
     /** @return array{boleh:bool,alasan?:string} */

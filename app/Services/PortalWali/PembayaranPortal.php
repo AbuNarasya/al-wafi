@@ -107,6 +107,63 @@ class PembayaranPortal
         }
     }
 
+    /**
+     * Rencana termin AKTIF sebuah tagihan, dipecah per termin (21 Des 2026, keputusan user): di portal tiap termin
+     * tampil sebagai tagihan sendiri dan HARUS dibayar berurutan. Yang sudah terbayar (terverifikasi = nominal − sisa)
+     * dialokasikan ke termin terawal. Di buku tetap satu tagihan; jurnal tak berubah.
+     *
+     * @return array{jumlah:int, daftar:list<array{urutan:int,nominal:string,jatuh_tempo:mixed,tertutup:string,sisa:string,status:string}>, aktif:?array}|null
+     */
+    public static function termin(TagihanSantri $t): ?array
+    {
+        $rencana = \App\Models\RencanaAngsuranUangPangkal::where('id_tagihan', $t->id)->where('status', 'aktif')
+            ->with(['termin' => fn ($q) => $q->orderBy('urutan')])->first();
+        if (! $rencana || $rencana->termin->isEmpty()) {
+            return null;
+        }
+        $sisaBagi = Money::sub($t->nominal, $t->sisa);
+        $daftar = [];
+        foreach ($rencana->termin as $tm) {
+            $nominal = Money::of($tm->nominal);
+            $tertutup = Money::lte($sisaBagi, '0') ? '0' : (Money::gte($sisaBagi, $nominal) ? $nominal : $sisaBagi);
+            $sisaBagi = Money::sub($sisaBagi, $tertutup);
+            $daftar[] = ['urutan' => (int) $tm->urutan, 'nominal' => $nominal, 'jatuh_tempo' => $tm->jatuh_tempo,
+                'tertutup' => Money::of($tertutup), 'sisa' => Money::sub($nominal, $tertutup),
+                'status' => Money::gte($tertutup, $nominal) ? 'lunas' : (Money::gtZero($tertutup) ? 'sebagian' : 'belum')];
+        }
+        $aktif = collect($daftar)->firstWhere('status', '!=', 'lunas');
+        // Sisa tagihan melebihi jumlah termin (mis. potongan gelombang hangus) → tanpa pembatasan termin.
+        if (! $aktif || Money::lte($t->sisa, '0')) {
+            return null;
+        }
+
+        return ['jumlah' => count($daftar), 'daftar' => $daftar, 'aktif' => $aktif];
+    }
+
+    /** Yang bisa dibayar sekarang: sisa termin aktif, atau nol selama setoran/VA menunggu menutup sebagiannya. */
+    public static function ruangTermin(TagihanSantri $t, ?array $termin = null): string
+    {
+        $ruang = self::ruang($t);
+        $termin ??= self::termin($t);
+        if (! $termin) {
+            return $ruang;
+        }
+
+        return Money::gte($ruang, $termin['aktif']['sisa']) ? $termin['aktif']['sisa'] : Money::of('0');
+    }
+
+    /** Tagihan bertermin dibayar per termin, berurutan: nominal harus tepat sisa termin yang sedang berjalan. */
+    public static function assertTermin(TagihanSantri $t, string $nominal, ?string $nama = null): void
+    {
+        $termin = self::termin($t);
+        if ($termin && ! Money::eq($nominal, $termin['aktif']['sisa'])) {
+            throw new AppException(422, __(':nama dibayar per termin sesuai kesepakatan, berurutan: bayar Termin :ke sebesar :nominal lebih dulu.', [
+                'nama' => $nama ?? __('Tagihan ini'), 'ke' => $termin['aktif']['urutan'],
+                'nominal' => 'Rp '.number_format((float) $termin['aktif']['sisa'], 0, ',', '.'),
+            ]));
+        }
+    }
+
     public static function keluargaBerdompet(int $idWali): bool
     {
         // Sengaja tanpa cache statis: ia hidup melewati batas test dalam satu proses.
@@ -226,6 +283,7 @@ class PembayaranPortal
                 ]));
             }
             self::assertPenuh($t, $n, $nama);
+            self::assertTermin($t, $n, $nama);
             $semuaDompet = $semuaDompet && self::bisaDompet($alur);
             $semuaTransfer = $semuaTransfer && self::bisaTransfer($alur);
             $daftar->push($t);
@@ -380,6 +438,7 @@ class PembayaranPortal
             if (Money::gt($nominal, $ruang)) {
                 throw new AppException(422, __('Nominal melebihi sisa tagihan (:nominal).', ['nominal' => 'Rp '.number_format((float) $ruang, 0, ',', '.')]));
             }
+            self::assertTermin($t, $nominal);
             if (in_array($t->perilaku, self::PENUH, true) && ! Money::eq($nominal, $t->sisa)) {
                 throw new AppException(422, __(':nama harus dilunasi sekaligus sebesar :nominal.', [
                     'nama' => __('Tagihan ini'), 'nominal' => 'Rp '.number_format((float) $t->sisa, 0, ',', '.'),
@@ -426,6 +485,7 @@ class PembayaranPortal
             throw new AppException(422, $alasan ?? __('Tagihan ini tidak bisa dibayar lewat transfer.'));
         }
         self::assertPenuh($t, Money::of($data['nominal']));
+        self::assertTermin($t, Money::of($data['nominal']));
         $this->pastikanRekeningPortal($data['kode_rekening']);
 
         return (new PembayaranSantriService)->catat([

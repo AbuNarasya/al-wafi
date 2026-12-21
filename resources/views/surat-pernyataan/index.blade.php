@@ -20,6 +20,24 @@
         @endif
     </div>
 
+    {{-- Hard copy bermaterai (21 Des 2026): wali mencetak & menyerahkan ke PPSB; tidak diunggah. --}}
+    <div @class(['mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4 text-sm',
+                 'border-emerald-300 bg-emerald-50 text-emerald-900' => $cetakWajib, 'border-gray-200 bg-white text-gray-700' => ! $cetakWajib])>
+        <div class="max-w-3xl">
+            <p class="font-semibold">Hard copy bermaterai: {{ $cetakWajib ? 'WAJIB sebelum Siap Aktivasi' : 'tidak menghalangi aktivasi' }}</p>
+            <p class="mt-0.5">Wali diminta mencetak surat pernyataan, menandatanganinya di atas materai, lalu menyerahkannya ke PPSB.
+                Petugas mencentang <b>Hard copy diterima</b> di halaman Berkas calon santri.
+                @if ($cetakWajib) Calon yang hard copy-nya belum diterima tidak bisa ditandai Siap Aktivasi. @endif</p>
+        </div>
+        @if ($bolehUbah)
+            <form method="POST" action="{{ route('surat_pernyataan.saklar_cetak') }}" data-no-confirm>
+                @csrf @method('PUT')
+                <input type="hidden" name="wajib" value="{{ $cetakWajib ? 0 : 1 }}">
+                <button class="rounded-lg border border-current px-3 py-1.5 text-sm font-semibold">{{ $cetakWajib ? 'Jadikan tidak wajib' : 'Jadikan wajib' }}</button>
+            </form>
+        @endif
+    </div>
+
     @if ($rows->isEmpty())
         <div class="rounded-xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-800">
             Belum ada surat pernyataan. Selama kosong, wali <b>tidak bisa menyelesaikan pendaftaran</b> di portal.

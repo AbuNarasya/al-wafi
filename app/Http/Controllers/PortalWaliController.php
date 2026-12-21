@@ -283,7 +283,7 @@ class PortalWaliController extends Controller
                     'final' => Tahap::isFinal((string) $s->status),
                     // Pengingat berkas PSB (bukan penghalang) — hanya untuk yang masih dalam proses pendaftaran.
                     'berkas_kurang' => $tahap !== false && $s->status !== 'aktif'
-                        ? collect((new \App\Services\Modules\DokumenSantriService)->statusBerkas($s))->where('kelompok', 'registrasi')
+                        ? collect((new \App\Services\Modules\DokumenSantriService)->statusBerkas($s))->where('wajib', true)
                             ->whereIn('status', ['belum', 'perlu_diganti'])->count()
                         : 0,
                     'laundry_over' => $aktif && (float) $kuotaLaundry->ringkas($s, hanyaDiperiksa: true)['lebih'] > 0,

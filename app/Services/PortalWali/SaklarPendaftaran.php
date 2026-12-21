@@ -32,6 +32,24 @@ class SaklarPendaftaran
         }
     }
 
+    /**
+     * Saklar "Hard copy surat pernyataan wajib sebelum Siap Aktivasi" (21 Des 2026, PPSB › Setting Awal › Surat
+     * Pernyataan Wali; hak `surat-pernyataan` ubah). Surat dicetak, ditandatangani di atas materai, diserahkan ke PPSB.
+     */
+    public static function pernyataanCetakWajib(): bool
+    {
+        return (bool) DB::table('pengaturan_pendaftaran_portal')->where('id', 1)->value('pernyataan_cetak_wajib');
+    }
+
+    public static function aturPernyataanCetak(bool $wajib, ?int $idPengguna): void
+    {
+        DB::table('pengaturan_pendaftaran_portal')->updateOrInsert(['id' => 1], ['pernyataan_cetak_wajib' => $wajib, 'updated_at' => now()]);
+        \App\Support\Audit\Jejak::catat($wajib ? 'pernyataan_cetak_diwajibkan' : 'pernyataan_cetak_tidak_wajib', [
+            'modul' => 'surat-pernyataan', 'id_pengguna' => $idPengguna,
+            'detail' => 'Hard copy surat pernyataan '.($wajib ? 'WAJIB' : 'tidak wajib').' sebelum Siap Aktivasi.',
+        ]);
+    }
+
     /** @return object{buka: bool, oleh: ?string, pada: mixed}|null */
     public static function status(): ?object
     {

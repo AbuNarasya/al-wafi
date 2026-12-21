@@ -41,7 +41,7 @@ class PortalBayarBanyakController extends Controller
     {
         $ids = collect((array) $request->query('t'))->map(fn ($i) => (int) $i)->filter()->unique()->values();
         try {
-            $isian = $ids->mapWithKeys(fn ($id) => [$id => PembayaranPortal::ruang($this->portal($request)->tagihan($id))])->all();
+            $isian = $ids->mapWithKeys(fn ($id) => [$id => PembayaranPortal::ruangTermin($this->portal($request)->tagihan($id))])->all();
             $k = $this->portal($request)->keranjang($isian);
         } catch (AppException $e) {
             return redirect()->route('portal.tagihan')->with('error', $e->getMessage());

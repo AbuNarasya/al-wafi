@@ -61,11 +61,11 @@ class PortalBerkasTest extends TestCase
     {
         $this->sebagai()->get(route('portal.berkas', $this->ahmad->id))->assertOk()
             // Wali = ibu sendiri → KTP Wali tak diminta (7 Des 2026).
-            ->assertSee('Kartu Keluarga')->assertSee('Akta Kelahiran')->assertSee('5 dari 5 berkas registrasi')
+            ->assertSee('Kartu Keluarga')->assertSee('Akta Kelahiran')->assertSee('5 dari 5 berkas wajib')
             ->assertDontSee('Hasil Med Check')->assertDontSee('KTP Wali');
-        $this->sebagai()->get(route('portal.anak', $this->ahmad->id))->assertOk()->assertSee('5 dari 5 berkas registrasi belum diterima')
+        $this->sebagai()->get(route('portal.anak', $this->ahmad->id))->assertOk()->assertSee('5 dari 5 berkas wajib belum diterima')
             ->assertSee('Santri belum diterima');
-        $this->sebagai()->get(route('portal.beranda'))->assertOk()->assertSee('berkas registrasi belum lengkap')
+        $this->sebagai()->get(route('portal.beranda'))->assertOk()->assertSee('berkas wajib belum lengkap')
             ->assertSee('Santri belum diterima')->assertDontSee('Santri diterima');
         $this->sebagai()->get(route('portal.berkas', $this->ahmad->id))->assertSee('jatuhkan($event)', false);
 
@@ -121,11 +121,11 @@ class PortalBerkasTest extends TestCase
             'jenis' => 'foto', 'berkas' => UploadedFile::fake()->image('foto.jpg')->size(100),
         ])->assertSessionHas('status');
 
-        $this->sebagai()->get(route('portal.berkas', $this->ahmad->id))->assertSee('4 dari 5 berkas registrasi');
+        $this->sebagai()->get(route('portal.berkas', $this->ahmad->id))->assertSee('4 dari 5 berkas wajib');
 
         // Keluarga dengan wali tersendiri → KTP Wali kembali diminta.
         $this->wali->update(['nama_wali' => 'Paman Hasan']);
-        $this->sebagai()->get(route('portal.berkas', $this->ahmad->id))->assertSee('5 dari 6 berkas registrasi')->assertSee('KTP Wali');
+        $this->sebagai()->get(route('portal.berkas', $this->ahmad->id))->assertSee('5 dari 6 berkas wajib')->assertSee('KTP Wali');
     }
 
     public function test_wali_menghapus_unggahannya_selama_belum_diterima(): void

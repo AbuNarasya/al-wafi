@@ -567,6 +567,39 @@
             </div>
         </div>
 
+        {{-- Tarif indent (21 Des 2026): calon yang mendaftar untuk T.A depan boleh dikenai tarif T.A lain, dipilih per
+             jenis biaya. Hanya untuk tagihan T.A masuk (SPP = tahun pertama). Daftar ulang selalu mengikuti tarif berlaku. --}}
+        @php
+            $indent = \App\Services\Ppsb\TarifIndent::untuk($santri->id);
+            $opsiTaIndent = \App\Models\TahunAjaran::where('kode', '<', (string) $santri->tahun_ajaran)->orderByDesc('kode')->pluck('kode')->all();
+        @endphp
+        @if (! $final && ($santri->status !== 'aktif' || $indent) && ($opsiTaIndent || $indent))
+            <div class="mb-4 rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+                <h3 class="mb-1 text-sm font-semibold text-gray-800">Tarif Indent</h3>
+                <p class="mb-3 text-xs text-gray-500">Calon T.A {{ $santri->tahun_ajaran }} boleh dikenai tarif T.A lain (mis. T.A saat ia mendaftar).
+                    Berlaku hanya untuk tagihan T.A {{ $santri->tahun_ajaran }}; SPP hanya tahun pertama. Daftar ulang selalu mengikuti tarif yang berlaku.</p>
+                <form method="POST" action="{{ route('santri.tarif_indent', $santri->id) }}" class="grid gap-3 sm:grid-cols-4">
+                    @csrf @method('PUT')
+                    @foreach (\App\Services\Ppsb\TarifIndent::PERILAKU as $p => $label)
+                        <label class="block text-xs text-gray-600">{{ $label }}
+                            <select name="tarif[{{ $p }}]" @disabled(! \App\Support\Akses::boleh('santri', 'ubah'))
+                                    class="mt-0.5 w-full rounded-lg border-gray-300 py-1 text-sm focus:border-brand focus:ring-brand">
+                                <option value="">Tarif normal (T.A {{ $santri->tahun_ajaran }})</option>
+                                @foreach ($opsiTaIndent as $ta)
+                                    <option value="{{ $ta }}" @selected(($indent[$p] ?? null) === $ta)>Tarif T.A {{ $ta }}</option>
+                                @endforeach
+                            </select>
+                        </label>
+                    @endforeach
+                    @if (\App\Support\Akses::boleh('santri', 'ubah'))
+                        <div class="sm:col-span-4 flex justify-end">
+                            <button class="rounded-lg bg-brand px-3 py-1.5 text-sm font-semibold text-white hover:bg-brand-dark">Simpan tarif indent</button>
+                        </div>
+                    @endif
+                </form>
+            </div>
+        @endif
+
         {{-- Aksi lifecycle --}}
         @if (! $final && \App\Support\Akses::boleh('santri', 'ubah'))
             <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">

@@ -792,7 +792,9 @@ class SantriController extends Controller
     private function tarifKomponen(Santri $santri, string $perilaku): array
     {
         try {
-            $tarif = $this->service->komponen($perilaku, $santri->tahun_ajaran, $santri->kode_jenjang, $santri->jalur)['tarif'];
+            // Tarif indent (21 Des 2026): petugas boleh memilih T.A tarif lain per jenis biaya.
+            $taTarif = \App\Services\Ppsb\TarifIndent::ta($santri, $perilaku, $santri->tahun_ajaran);
+            $tarif = $this->service->komponen($perilaku, $taTarif, $santri->kode_jenjang, $santri->jalur)['tarif'];
         } catch (AppException $e) {
             return ['nominal' => null, 'bebas' => false, 'label' => $e->getMessage(), 'bagian' => null];
         }
@@ -1063,6 +1065,20 @@ class SantriController extends Controller
     }
 
     /** Aksi lifecycle terpusat. */
+    /** Tarif indent per jenis biaya (21 Des 2026) — dipilih petugas PPSB. */
+    public function tarifIndent(Request $request, int $id): RedirectResponse
+    {
+        $santri = Santri::findOrFail($id);
+        $data = $request->validate(['tarif' => ['array'], 'tarif.*' => ['nullable', 'string', 'max:20']]);
+        try {
+            $catatan = \App\Services\Ppsb\TarifIndent::simpan($santri, $data['tarif'] ?? [], (int) $request->user()->id_pengguna);
+        } catch (AppException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('status', trim('Tarif indent disimpan. '.implode(' ', $catatan)));
+    }
+
     public function aksi(Request $request, int $id, string $aksi): RedirectResponse
     {
         try {

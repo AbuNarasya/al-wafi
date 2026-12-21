@@ -213,6 +213,8 @@ final class ModulRegistry
         // Urutan mengikuti sidebar: jalur dulu, baru jenis biaya yang tarifnya
         // dibedakan per jalur.
         ['kode' => 'jalur-pendaftaran', 'nama' => 'Jalur Pendaftaran', 'grup' => 'PPSB', 'sub' => 'Setting Awal'],
+        // Berkas wajib/opsional santri baru & pindahan (21 Des 2026).
+        ['kode' => 'berkas-pendaftaran', 'nama' => 'Berkas Pendaftaran', 'grup' => 'PPSB', 'sub' => 'Setting Awal'],
         ['kode' => 'sumber-informasi', 'nama' => 'Sumber Informasi PPSB', 'grup' => 'PPSB', 'sub' => 'Setting Awal'],
         // Modul sendiri, bukan menumpang PPSB: isinya mengikat wali seperti
         // perjanjian, jadi penulisnya perlu bisa dibatasi ke orang tertentu.

@@ -91,6 +91,22 @@ class DokumenSantriController extends Controller
         return back()->with('status', $data['status'] === 'diterima' ? "{$label} ditandai diterima." : "{$label} ditandai perlu diganti — wali dikabari.");
     }
 
+    /** Hard copy surat pernyataan bermaterai diterima PPSB (21 Des 2026) — dicentang / dibatalkan petugas. */
+    public function pernyataanCetak(Request $request, int $id): RedirectResponse
+    {
+        $santri = Santri::findOrFail($id);
+        $terima = (bool) $request->validate(['diterima' => ['required', 'boolean']])['diterima'];
+        $santri->update($terima
+            ? ['pernyataan_cetak_diterima_pada' => now(), 'pernyataan_cetak_diterima_oleh' => $request->user()->id_pengguna]
+            : ['pernyataan_cetak_diterima_pada' => null, 'pernyataan_cetak_diterima_oleh' => null]);
+        \App\Support\Audit\Jejak::catat($terima ? 'pernyataan_cetak_diterima' : 'pernyataan_cetak_dibatalkan', [
+            'modul' => 'dokumen-santri', 'ref_jenis' => 'Santri', 'ref_id' => $santri->id, 'id_pengguna' => $request->user()->id_pengguna,
+            'detail' => 'Hard copy surat pernyataan '.$santri->nama.($terima ? ' diterima.' : ' dibatalkan.'),
+        ]);
+
+        return back()->with('status', $terima ? 'Hard copy surat pernyataan ditandai diterima.' : 'Tanda hard copy surat pernyataan dibatalkan.');
+    }
+
     /** Kabar ke setiap orang di keluarga yang bisa masuk portal (punya email). */
     private function kabariWali(Santri $santri, string|\App\Support\Teks $judul, string|\App\Support\Teks $pesan): void
     {

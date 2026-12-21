@@ -169,6 +169,35 @@ class VerifikasiWaliTest extends TestCase
         $this->assertNotNull($v->fresh()->dikirim_pada);
     }
 
+    /** Kartu QR link verifikasi (21 Des 2026): per keluarga & massal per jenjang/kelas, tercatat di Log Aktivitas. */
+    public function test_kartu_qr_per_keluarga_dan_massal(): void
+    {
+        \App\Models\Jenjang::firstOrCreate(['kode' => 'SMA'], ['nama' => 'SMA', 'jumlah_tingkat' => 3]);
+        $dua = Wali::create(['kontak_utama' => 'ayah', 'nama_ayah' => 'Bapak Umar', 'nama' => 'Keluarga SMA', 'telepon' => '0855', 'status' => 'aktif']);
+        Santri::create(['no_pendaftaran' => 'ZZVW-8', 'nama' => 'Santri SMA', 'jenis_kelamin' => 'L', 'kode_jenjang' => 'SMA',
+            'jalur' => 'reguler', 'status' => 'aktif', 'id_wali' => $dua->id]);
+        $v = $this->link();
+        $v2 = (new LinkVerifikasi)->buat($dua->id, now(), $this->admin->id_pengguna);
+
+        $this->actingAs($this->admin)->get(route('wali.verifikasi'))->assertOk()
+            ->assertSee(route('wali.verifikasi.qr', $v->id))->assertSee('Cetak kartu QR');
+        $this->actingAs($this->admin)->get(route('wali.verifikasi.qr', $v->id))->assertOk()
+            ->assertSee('Keluarga Ibu Aminah')->assertSee('data:image/png;base64,', false)->assertSee(LinkVerifikasi::url($v))
+            ->assertDontSee('Keluarga SMA');
+        $this->assertDatabaseHas('activity_log', ['aksi' => 'cetak_qr_verifikasi_wali']);
+
+        $this->actingAs($this->admin)->get(route('wali.verifikasi.cetak_qr'))->assertOk()->assertSee('Keluarga Ibu Aminah')->assertSee('Keluarga SMA');
+        $this->actingAs($this->admin)->get(route('wali.verifikasi.cetak_qr', ['jenjang' => 'SMA']))->assertOk()
+            ->assertSee('Keluarga SMA')->assertDontSee('Keluarga Ibu Aminah');
+
+        // Link selesai / dicabut tidak dicetak.
+        (new LinkVerifikasi)->cabut($v2);
+        $this->actingAs($this->admin)->get(route('wali.verifikasi.cetak_qr', ['jenjang' => 'SMA']))->assertSessionHas('error');
+        // Saklar mati = tak ada QR.
+        (new LinkVerifikasi)->aturAktif(false, null);
+        $this->actingAs($this->admin)->get(route('wali.verifikasi.qr', $v->id))->assertSessionHas('error');
+    }
+
     public function test_link_baru_mencabut_yang_lama(): void
     {
         $lama = $this->link();

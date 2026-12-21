@@ -141,18 +141,19 @@ class DokumenSantriService
         $putusan = StatusBerkasSantri::where('id_santri', $santri->id)->get()->keyBy('jenis');
 
         $hasil = [];
-        $perluKtpWali = DokumenPolicy::perluKtpWali($santri->wali);
         foreach (DokumenPolicy::TAHAP_DOKUMEN as $jenis => $tahap) {
             if (! DokumenPolicy::bolehUnggah($jenis, (string) $santri->status)['boleh'] && ! isset($putusan[$jenis]) && ! isset($berkas[$jenis])) {
                 continue;
             }
-            // Keluarga tanpa wali tersendiri tak diminta KTP Wali (7 Des 2026) — kecuali sudah telanjur diunggah/diputus.
-            if ($jenis === 'ktp_wali' && ! $perluKtpWali && ! isset($putusan[$jenis]) && ! isset($berkas[$jenis])) {
+            // Berkas berstatus "Tidak diminta" (Setting Awal › Berkas Pendaftaran; termasuk KTP Wali bagi keluarga tanpa
+            // wali tersendiri, 7 Des 2026) disembunyikan — kecuali sudah telanjur diunggah/diputus.
+            $aturan = DokumenPolicy::aturanUntuk($santri, $jenis);
+            if ($aturan === 'tidak' && ! isset($putusan[$jenis]) && ! isset($berkas[$jenis])) {
                 continue;
             }
             $p = $putusan[$jenis] ?? null;
             $hasil[] = [
-                'jenis' => $jenis, 'label' => DokumenPolicy::LABEL_DOKUMEN[$jenis],
+                'jenis' => $jenis, 'label' => DokumenPolicy::LABEL_DOKUMEN[$jenis], 'wajib' => $aturan === 'wajib',
                 'kelompok' => DokumenPolicy::KELOMPOK_DOKUMEN[$jenis] ?? $tahap,
                 'status' => $p?->status ?? (isset($berkas[$jenis]) ? 'menunggu' : 'belum'),
                 'catatan' => $p?->catatan,

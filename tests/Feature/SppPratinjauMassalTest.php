@@ -181,7 +181,8 @@ class SppPratinjauMassalTest extends TestCase
         // Yang boleh bertambah hanyalah kueri yang tak bergantung pada banyaknya
         // santri. Dulu: +15 santri = +±105 kueri.
         $this->assertSame($sedikit, $banyak, "11 santri = {$sedikit} kueri, 26 santri = {$banyak} kueri");
-        $this->assertLessThan(20, $banyak);
+        // +1 sejak 21 Des 2026: tarif indent SPP diambil sekaligus untuk semua santri (TarifIndent::massal).
+        $this->assertLessThan(21, $banyak);
     }
 
     private function hitungKueri(): int

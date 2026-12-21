@@ -7,6 +7,8 @@ kata kunci: surat pernyataan, pernyataan wali, persetujuan wali, syarat pendafta
 
 Surat disimpan berversi (Versi 1, 2, 3, dan seterusnya), dan hanya **satu versi yang aktif** — itulah yang tampil kepada wali. Bila belum ada surat sama sekali, atau tidak ada versi yang aktif, layar ini menampilkan peringatan kuning dan **wali tidak bisa menyelesaikan pendaftaran di portal**. Pendaftaran calon oleh petugas lewat **DATA SISWA/SANTRI › Calon Santri** tidak memakai surat ini.
 
+Surat pernyataan juga harus **dicetak**, ditandatangani di atas materai, dan diserahkan wali ke PPSB (tidak diunggah); portal wali menampilkan petunjuk itu. Kotak **Hard copy bermaterai** di halaman ini menentukan apakah hard copy itu **wajib sebelum Siap Aktivasi**: tekan **Jadikan wajib** atau **Jadikan tidak wajib** (butuh hak Ubah; perubahan tercatat di Log Aktivitas). Penerimaannya dicentang per calon lewat **Hard copy diterima** di halaman Berkas Santri.
+
 Melihat daftar butuh hak Surat Pernyataan Wali (Lihat) — minta admin.
 
 ## Bagaimana membuka atau menutup pendaftaran santri baru lewat portal wali?

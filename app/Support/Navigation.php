@@ -245,6 +245,7 @@ final class Navigation
         // Jalur mendahului Jenis Biaya: tarif dibedakan per jalur, jadi jalurnya
         // harus sudah ada sebelum jenis biaya diisi.
         ['url' => '/ppsb/jalur-pendaftaran', 'label' => 'Jalur Pendaftaran', 'group' => 'PPSB', 'sub' => 'Setting Awal', 'modul' => 'jalur-pendaftaran'],
+        ['url' => '/ppsb/berkas-pendaftaran', 'label' => 'Berkas Pendaftaran', 'group' => 'PPSB', 'sub' => 'Setting Awal', 'modul' => 'berkas-pendaftaran'],
         ['url' => '/ppsb/sumber-informasi', 'label' => 'Sumber Informasi', 'group' => 'PPSB', 'sub' => 'Setting Awal', 'modul' => 'sumber-informasi'],
         ['url' => '/ppsb/surat-pernyataan', 'label' => 'Surat Pernyataan Wali', 'group' => 'PPSB', 'sub' => 'Setting Awal', 'modul' => 'surat-pernyataan'],
         ['url' => '/ppsb/gelombang', 'label' => 'Gelombang', 'group' => 'PPSB', 'sub' => 'Setting Awal', 'modul' => 'potongan-gelombang'],

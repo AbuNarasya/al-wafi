@@ -21,11 +21,11 @@
         <p class="text-xs font-semibold uppercase tracking-widest text-slate-500">{{ __('Bayar :jumlah tagihan sekaligus', ['jumlah' => $tagihan->count()]) }}</p>
         <div class="mt-3 divide-y divide-slate-100">
             @foreach ($tagihan as $t)
-                @php $wajibPenuh = in_array($t->perilaku, $penuh, true); @endphp
+                @php $termin = \App\Services\PortalWali\PembayaranPortal::termin($t); $wajibPenuh = $termin !== null || in_array($t->perilaku, $penuh, true); @endphp
                 <div class="py-3">
                     <div class="flex items-start justify-between gap-2">
                         <div class="min-w-0">
-                            <p class="font-semibold text-slate-900">{{ \App\Http\Controllers\PortalKeluargaController::namaTagihan($t) }}</p>
+                            <p class="font-semibold text-slate-900">{{ \App\Http\Controllers\PortalKeluargaController::namaTagihan($t) }}@if ($termin) — {{ __('Termin :ke dari :jumlah', ['ke' => $termin['aktif']['urutan'], 'jumlah' => $termin['jumlah']]) }}@endif</p>
                             @if ($ket = \App\Http\Controllers\PortalKeluargaController::keteranganTagihan($t))
                                 <p class="text-xs text-slate-600">{{ $ket }}</p>
                             @endif

@@ -15,8 +15,15 @@
         @if ($ket = \App\Http\Controllers\PortalKeluargaController::keteranganTagihan($tagihan))
             <p class="text-sm text-slate-600">{{ $ket }}</p>
         @endif
-        <p class="mt-2 text-xs font-semibold uppercase tracking-widest text-slate-500">{{ __('Sisa tagihan') }}</p>
-        <p class="text-3xl font-bold tabular-nums text-slate-900">{{ $rp($tagihan->sisa) }}</p>
+        @if ($termin ?? null)
+            {{-- Dibayar per termin, berurutan (21 Des 2026). --}}
+            <p class="mt-2 text-xs font-semibold uppercase tracking-widest text-slate-500">{{ __('Termin :ke dari :jumlah', ['ke' => $termin['aktif']['urutan'], 'jumlah' => $termin['jumlah']]) }}</p>
+            <p class="text-3xl font-bold tabular-nums text-slate-900">{{ $rp($termin['aktif']['sisa']) }}</p>
+            <p class="text-xs text-slate-500">{{ __('Sisa seluruh tagihan :nominal', ['nominal' => $rp($tagihan->sisa)]) }}</p>
+        @else
+            <p class="mt-2 text-xs font-semibold uppercase tracking-widest text-slate-500">{{ __('Sisa tagihan') }}</p>
+            <p class="text-3xl font-bold tabular-nums text-slate-900">{{ $rp($tagihan->sisa) }}</p>
+        @endif
         @php $diVa = $va->reduce(fn ($n, $p) => $n + (float) \App\Services\PortalWali\PembayaranPortal::bagianVa($p, $tagihan->id), 0.0); @endphp
         @if ((float) $menungguVerifikasi > 0)
             <p class="mt-1 text-sm font-medium text-amber-700">{{ __(':nominal sedang menunggu verifikasi keuangan.', ['nominal' => $rp($menungguVerifikasi)]) }}</p>
@@ -84,7 +91,7 @@
             <a href="{{ route('portal.dompet.isi') }}" class="shrink-0 self-center whitespace-nowrap rounded-full bg-accent px-3 py-1 text-xs font-bold leading-5 text-slate-900">{{ __('Isi saldo') }}</a>
         </div>
 
-        @if ((float) $saldo <= 0 || ($penuh && (float) $saldo < (float) $tagihan->sisa))
+        @if ((float) $saldo <= 0 || ($penuh && (float) $saldo < (float) $ruang))
             <div class="mt-4 rounded-3xl bg-amber-50 p-4 text-sm text-amber-900 ring-1 ring-amber-200">
                 {{ $penuh ? __('Saldo belum cukup untuk melunasi tagihan ini sekaligus.') : __('Saldo belum cukup.') }}
                 <a href="{{ route('portal.dompet.isi') }}" class="font-semibold underline">{{ __('Isi Dompet Wali dulu.') }}</a>

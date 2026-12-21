@@ -16,7 +16,19 @@ class SuratPernyataanController extends Controller
 
     public function index(): View
     {
-        return view('surat-pernyataan.index', ['rows' => $this->service->list()]);
+        return view('surat-pernyataan.index', ['rows' => $this->service->list(),
+            'cetakWajib' => \App\Services\PortalWali\SaklarPendaftaran::pernyataanCetakWajib()]);
+    }
+
+    /** Saklar "hard copy bermaterai wajib sebelum Siap Aktivasi" (21 Des 2026). */
+    public function saklarCetak(\Illuminate\Http\Request $request): \Illuminate\Http\RedirectResponse
+    {
+        $wajib = (bool) $request->validate(['wajib' => ['required', 'boolean']])['wajib'];
+        \App\Services\PortalWali\SaklarPendaftaran::aturPernyataanCetak($wajib, (int) $request->user()->id_pengguna);
+
+        return redirect()->route('surat_pernyataan.index')->with('status', $wajib
+            ? 'Hard copy surat pernyataan kini WAJIB diterima sebelum calon bisa Siap Aktivasi.'
+            : 'Hard copy surat pernyataan tidak lagi menghalangi Siap Aktivasi.');
     }
 
     public function create(): View

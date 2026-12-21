@@ -260,6 +260,7 @@
                     <input type="checkbox" name="setuju" value="1" required @checked(old('setuju')) class="mt-0.5 rounded border-slate-300 text-brand focus:ring-brand">
                     <span>{{ __('Saya telah membaca dan menyetujui surat pernyataan di atas.') }}</span>
                 </label>
+                <p class="mt-2 rounded-2xl bg-amber-50 px-4 py-3 text-xs text-amber-900 ring-1 ring-amber-200">{{ __('Setelah mendaftar, cetak surat pernyataan ini, tanda tangani di atas materai, lalu serahkan ke panitia PPSB. Surat tidak perlu diunggah.') }}</p>
                 @error('setuju')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
             </section>
 

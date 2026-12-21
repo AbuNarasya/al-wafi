@@ -112,6 +112,7 @@ class Santri extends Model
         return [
             'tanggal_lahir' => 'date',
             'tanggal_lulus' => 'date',
+            'pernyataan_cetak_diterima_pada' => 'datetime',
             'tanggal_ujian' => 'date',
             'tingkat' => 'integer',
             'nominal_spp' => 'decimal:2',

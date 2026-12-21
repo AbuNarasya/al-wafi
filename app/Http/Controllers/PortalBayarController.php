@@ -58,9 +58,12 @@ class PortalBayarController extends Controller
                 ->with($t->status === 'lunas' ? 'status' : 'error', $t->status === 'lunas' ? __('Tagihan ini sudah lunas.') : $alasan);
         }
 
+        // Tagihan bertermin (21 Des 2026): yang dibayar = termin berjalan, tepat sebesar sisanya.
+        $termin = PembayaranPortal::termin($t);
+
         return view('portal.bayar', [
-            'tagihan' => $t, 'alur' => $alur, 'ruang' => PembayaranPortal::ruang($t),
-            'penuh' => in_array($t->perilaku, PembayaranPortal::PENUH, true), // berlaku di dompet, VA & transfer
+            'tagihan' => $t, 'alur' => $alur, 'ruang' => PembayaranPortal::ruangTermin($t, $termin), 'termin' => $termin,
+            'penuh' => $termin !== null || in_array($t->perilaku, PembayaranPortal::PENUH, true), // berlaku di dompet, VA & transfer
             'saldo' => DompetWali::where('id_wali', SesiWali::wali()->id)->value('saldo') ?? '0',
             // Transfer + bukti & VA masing-masing bisa dimatikan admin (MetodeBayar) — Dompet Wali selalu ada.
             'transfer' => PembayaranPortal::bisaTransfer($alur) && MetodeBayar::aktif('transfer'),

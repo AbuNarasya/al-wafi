@@ -276,7 +276,8 @@ class SantriService
         $jenis = null;
         $bebas = true; // "tak menerbitkan uang pangkal" — jalannya sama dengan bebas
         if ($mintaUp) {
-            ['jenis' => $jenis, 'tarif' => $tarif] = $this->komponen('uang_pangkal', $taTagihan, $jenjangTagihan, $jalurTagihan);
+            // Tarif indent (21 Des 2026) hanya untuk tagihan T.A masuk santri — lihat TarifIndent::ta().
+            ['jenis' => $jenis, 'tarif' => $tarif] = $this->komponen('uang_pangkal', \App\Services\Ppsb\TarifIndent::ta($santri, 'uang_pangkal', $taTagihan), $jenjangTagihan, $jalurTagihan);
             $bebas = $tarif['status'] === 'bebas';
             if (! $bebas && $tarif['status'] !== 'ada') {
                 throw new AppException(422, $tarif['label'].' Isi selnya di menu Setting Awal → Tarif, '
@@ -311,7 +312,7 @@ class SantriService
             if ($this->tagihanBerperilaku($id, 'perlengkapan', $jenjangTagihan, $taTagihan)) {
                 throw new AppException(409, "Biaya perlengkapan {$jenjangTagihan} T.A {$taTagihan} untuk santri ini sudah pernah ditagihkan. Sunting tagihannya, jangan terbitkan yang kedua.");
             }
-            $komponenPerlengkapan = $this->komponen('perlengkapan', $taTagihan, $jenjangTagihan, $jalurTagihan);
+            $komponenPerlengkapan = $this->komponen('perlengkapan', \App\Services\Ppsb\TarifIndent::ta($santri, 'perlengkapan', $taTagihan), $jenjangTagihan, $jalurTagihan);
             if ($komponenPerlengkapan['tarif']['status'] === 'bebas') {
                 throw new AppException(422, 'Tarif perlengkapan untuk jalur ini bertanda BEBAS, jadi tagihannya memang tidak diterbitkan. '
                     .'Kosongkan isian nominal perlengkapan, atau ubah tandanya di menu Setting Awal → Tarif.');
@@ -675,6 +676,11 @@ class SantriService
             throw new AppException(422, "Berkas {$santri->nama} belum lengkap — belum diterima: ".implode(', ', $kurang).'. '
                 .'Periksa & terima berkasnya dulu di halaman calon santri.');
         }
+        // Hard copy surat pernyataan bermaterai (21 Des 2026) — hanya bila saklarnya dinyalakan petugas.
+        if (\App\Services\PortalWali\SaklarPendaftaran::pernyataanCetakWajib() && ! $santri->pernyataan_cetak_diterima_pada) {
+            throw new AppException(422, "Hard copy surat pernyataan {$santri->nama} (bermaterai) belum diterima. "
+                .'Centang "Hard copy diterima" di halaman Berkas calon santri setelah wali menyerahkannya.');
+        }
 
         // Cari lewat TIPE tagihannya (lihat catatan di koreksiNominalUangPangkal).
         $tagihan = $this->tagihanPerilaku($santri->id, 'uang_pangkal');
@@ -683,7 +689,7 @@ class SantriService
             // tagihan itu — menuntutnya akan mengunci mereka selamanya di
             // "lolos kesehatan". Sel yang BELUM DIISI tetap dianggap kurang
             // lengkap, bukan bebas: itu beda keadaan.
-            $tarif = (new TarifService)->cari('uang_pangkal', $santri->tahun_ajaran, $santri->kode_jenjang, $santri->jalur);
+            $tarif = (new TarifService)->cari('uang_pangkal', \App\Services\Ppsb\TarifIndent::ta($santri, 'uang_pangkal', $santri->tahun_ajaran), $santri->kode_jenjang, $santri->jalur);
             if ($tarif['status'] !== 'bebas') {
                 throw new AppException(422, 'Uang pangkal belum ditagihkan. Terbitkan tagihannya lebih dulu.');
             }

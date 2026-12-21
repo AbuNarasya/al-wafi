@@ -134,7 +134,7 @@
                         @endif
                         @if ($a['berkas_kurang'] > 0)
                             <a href="{{ route('portal.berkas', $a['id']) }}" class="mt-2 flex items-center justify-between rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900">
-                                <span>{!! __(':jumlah berkas registrasi belum lengkap', ['jumlah' => '<b>'.e($a['berkas_kurang']).'</b>']) !!}</span>
+                                <span>{!! __(':jumlah berkas wajib belum lengkap', ['jumlah' => '<b>'.e($a['berkas_kurang']).'</b>']) !!}</span>
                                 <span class="font-semibold">{{ __('Unggah') }} <span class="inline-block rtl:-scale-x-100">&rarr;</span></span>
                             </a>
                         @endif

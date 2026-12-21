@@ -155,6 +155,16 @@
         </form>
     @endif
 
+    {{-- Kartu QR massal (21 Des 2026) — mengikuti saringan jenjang & kelas yang sedang dipilih. --}}
+    @if ($bolehKirim)
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gray-200 bg-white p-4 text-sm shadow-sm">
+            <p class="text-gray-600">Cetak kartu QR link verifikasi untuk keluarga yang link-nya masih berlaku
+                {{ $kelas !== '' || $jenjang !== '' ? '(sesuai saringan jenjang/kelas yang dipilih)' : '(semua jenjang & kelas)' }} — bagikan lewat wali kelas, dalam amplop, hanya kepada wali yang bersangkutan.</p>
+            <a href="{{ route('wali.verifikasi.cetak_qr', array_filter(['jenjang' => $jenjang, 'kelas' => $kelas])) }}" target="_blank" rel="noopener"
+               class="rounded-lg border border-brand px-3 py-1.5 text-sm font-semibold text-brand hover:bg-blue-50">Cetak kartu QR</a>
+        </div>
+    @endif
+
     {{-- Akhiri kampanye — tetap tersedia saat saklar mati: justru saat itu link yang tersebar perlu dipastikan mati. --}}
     @if ($bolehUbah && (($hitung['dibuat'] ?? 0) + ($hitung['terkirim'] ?? 0) + ($hitung['dibuka'] ?? 0) + ($hitung['belum_mulai'] ?? 0)) > 0)
         <form method="POST" action="{{ route('wali.verifikasi.akhiri') }}" class="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-100 bg-white p-4 shadow-sm"
@@ -244,6 +254,10 @@
                                             <button type="button" x-data="{ ok: false }" title="Salin pesan WhatsApp beserta link-nya"
                                                     @click="navigator.clipboard.writeText(@js(\App\Services\PortalWali\LinkVerifikasi::pesanWa($v))); ok = true; setTimeout(() => ok = false, 1500)"
                                                     class="rounded-lg border border-gray-300 px-2.5 py-1 text-xs text-gray-700 hover:bg-gray-50" x-text="ok ? 'Tersalin' : 'Salin pesan'">Salin pesan</button>
+                                        @endif
+                                        @if ($aktif)
+                                            <a href="{{ route('wali.verifikasi.qr', $v->id) }}" target="_blank" rel="noopener" title="Tampilkan / cetak QR link verifikasi keluarga ini"
+                                               class="rounded-lg border border-gray-300 px-2.5 py-1 text-xs text-gray-700 hover:bg-gray-50">QR</a>
                                         @endif
                                         <form method="POST" action="{{ route('wali.verifikasi.cabut', $v->id) }}" class="inline"
                                               data-confirm="Cabut link verifikasi keluarga {{ $w->nama }}? Link yang sudah terkirim tak bisa dibuka lagi.">

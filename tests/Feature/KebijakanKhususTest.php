@@ -295,6 +295,22 @@ class KebijakanKhususTest extends TestCase
         $this->assertSame('200000.00', (new SppService)->nominalSppSantri($s->id)['nominal']);
     }
 
+    /** Tarif indent SPP (21 Des 2026): tahun pertama memakai tarif T.A pilihan, tahun berikutnya tarif berlaku. */
+    public function test_tarif_indent_spp_hanya_tahun_pertama(): void
+    {
+        TahunAjaran::create(['kode' => '2025/2026', 'status' => 'aktif']);
+        TahunAjaran::create(['kode' => '2027/2028', 'status' => 'aktif']);
+        $this->pasangTarif('2025/2026', 'SD', null, 'spp', 400000);
+        $this->pasangTarif('2027/2028', 'SD', null, 'spp', 600000);
+        $s = $this->santri();
+        \App\Services\Ppsb\TarifIndent::simpan($s, ['spp' => '2025/2026'], $this->admin);
+
+        $this->assertSame('400000.00', (new SppService)->nominalSppSantri($s->id, self::TA)['nominal']);
+        $this->assertSame('600000.00', (new SppService)->nominalSppSantri($s->id, '2027/2028')['nominal']);
+        $baris = collect((new SppService)->pratinjau('2026-08'))->firstWhere('id', $s->id);
+        $this->assertSame('400000.00', $baris['nominal']);
+    }
+
     public function test_nominal_spp_lama_masih_dipakai_bila_tak_ada_kebijakan(): void
     {
         // Cadangan masa peralihan: keringanan yang sudah dijanjikan ke wali tak

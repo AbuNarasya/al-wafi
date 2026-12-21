@@ -221,6 +221,38 @@ class PortalBayarTest extends TestCase
 
     // ---- C. Calon lewat transfer ----
 
+    /** Termin yang disepakati PPSB tampil sebagai tagihan terpisah & wajib dibayar berurutan (21 Des 2026). */
+    public function test_termin_uang_pangkal_tampil_terpisah_dan_dibayar_berurutan(): void
+    {
+        TipeBiaya::firstOrCreate(['kode' => 'uang_pangkal'], ['nama' => 'Uang Pangkal', 'perilaku' => 'uang_pangkal', 'urutan' => 4, 'bawaan' => true, 'status' => 'aktif']);
+        JenisBiaya::create(['kode' => 'UP', 'nama' => 'Uang Pangkal', 'tipe' => 'uang_pangkal', 'kode_coa_pendapatan' => '4.ZZPB.1',
+            'kode_coa_piutang' => '1.ZZPB.2', 'kode_unit' => 'ZZPBU', 'status' => 'aktif']);
+        $calon = $this->santri('Calon', 'lolos_kesehatan');
+        $up = $this->tagihan($calon, 'UP', 'uang_pangkal', 3000000);
+        $rencana = \App\Models\RencanaAngsuranUangPangkal::create(['id_tagihan' => $up->id, 'versi' => 1, 'status' => 'aktif',
+            'disepakati_pada' => now()->toDateString(), 'disepakati_oleh' => $this->keuangan->id_pengguna]);
+        foreach ([1 => '2026-08-01', 2 => '2026-09-01', 3 => '2026-10-01'] as $ke => $tgl) {
+            \App\Models\TerminUangPangkal::create(['id_rencana' => $rencana->id, 'urutan' => $ke, 'nominal' => 1000000, 'jatuh_tempo' => $tgl]);
+        }
+
+        $this->sebagaiIbu()->get(route('portal.tagihan', ['anak' => $calon->id]))->assertOk()
+            ->assertSee('Termin 1 dari 3')->assertSee('Termin 3 dari 3')->assertSee('Bayar Termin 1 lebih dulu.')
+            ->assertSee('01/09/2026');
+        $this->sebagaiIbu()->get(route('portal.bayar', $up->id))->assertOk()->assertSee('Termin 1 dari 3')->assertSee('1.000.000')->assertSee('Sisa seluruh tagihan');
+
+        // Melompat ke termin terakhir (atau melunasi semuanya) ditolak.
+        $kirim = fn (int $n) => $this->sebagaiIbu()->post(route('portal.bayar.transfer', $up->id), [
+            'kode_rekening' => self::BANK, 'nominal' => $n, 'tanggal' => now()->toDateString(), 'bukti' => $this->bukti()]);
+        $kirim(3000000)->assertSessionHas('error', fn ($m) => str_contains($m, 'Termin 1'));
+        $this->assertSame(0, PembayaranSantri::count());
+
+        // Termin 1 terbayar → termin 2 yang berjalan.
+        $up->update(['sisa' => 2000000]);
+        $kirim(1000000)->assertSessionHas('status');
+        $this->assertSame(1, PembayaranSantri::count());
+        $this->sebagaiIbu()->get(route('portal.tagihan', ['anak' => $calon->id]))->assertSee('Bayar Termin 2 lebih dulu.');
+    }
+
     public function test_calon_bayar_registrasi_lewat_transfer_lalu_penolakan_sampai_ke_wali(): void
     {
         $calon = $this->santri('Calon', 'calon');

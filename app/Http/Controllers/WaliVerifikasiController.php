@@ -184,6 +184,50 @@ class WaliVerifikasiController extends Controller
         return redirect()->away('https://wa.me/'.$nomor.'?text='.rawurlencode(LinkVerifikasi::pesanWa($v)));
     }
 
+    /**
+     * Kartu QR link verifikasi (21 Des 2026, permintaan user): satu keluarga (`id`) atau massal mengikuti saringan
+     * jenjang/kelas layar ini. Hanya link yang masih bisa dipakai (belum selesai, belum kedaluwarsa, tak dicabut).
+     * QR = kunci mode verifikasi keluarga itu, jadi tiap cetak tercatat di Log Aktivitas.
+     */
+    public function qr(Request $request, ?int $id = null): View|RedirectResponse
+    {
+        if (! LinkVerifikasi::aktif()) {
+            return back()->with('error', self::MATI);
+        }
+        $q = VerifikasiWali::whereNull('dicabut_pada')->whereNull('selesai_pada')->where('berlaku_sampai', '>', now())
+            ->with(['wali' => fn ($w) => $w->where('status', 'aktif')->with(['santri' => fn ($s) => $s->whereNotIn('status', Tahap::STATUS_FINAL)
+                ->orderBy('nama')->select('id', 'id_wali', 'nama', 'kode_jenjang', 'id_kelas'), 'santri.kelas:id,nama'])]);
+        if ($id !== null) {
+            $q->whereKey($id);
+        }
+        $jenjang = (string) $request->query('jenjang', '');
+        $kelas = (string) $request->query('kelas', '');
+        $link = $q->get()->filter(fn (VerifikasiWali $v) => $v->wali !== null)
+            ->filter(fn (VerifikasiWali $v) => $jenjang === '' || $v->wali->santri->contains('kode_jenjang', $jenjang))
+            ->filter(fn (VerifikasiWali $v) => $kelas === '' || $v->wali->santri->contains(fn ($s) => $kelas === self::TANPA_KELAS
+                ? $s->id_kelas === null : (string) $s->id_kelas === $kelas))
+            ->sortBy(fn (VerifikasiWali $v) => [$v->wali->santri->first()?->kelas?->nama ?? 'zzz', $v->wali->nama])->values();
+        if ($link->isEmpty()) {
+            return back()->with('error', $id !== null ? 'Link ini sudah selesai, kedaluwarsa, atau dicabut — QR tidak dibuat.'
+                : 'Tidak ada link verifikasi yang masih berlaku untuk saringan ini. Buat link-nya dulu.');
+        }
+
+        \App\Support\Audit\Jejak::catat('cetak_qr_verifikasi_wali', [
+            'modul' => 'wali', 'id_pengguna' => Auth::id(),
+            'ref_jenis' => $id !== null ? 'VerifikasiWali' : null, 'ref_id' => $id,
+            'detail' => $id !== null ? 'QR verifikasi keluarga '.$link->first()->wali->nama.'.'
+                : 'Cetak '.$link->count().' kartu QR verifikasi'.($jenjang !== '' ? " (jenjang {$jenjang})" : '').($kelas !== '' ? " (kelas {$kelas})" : '').'.',
+        ]);
+
+        return view('wali.verifikasi-qr', [
+            'kartu' => $link->map(fn (VerifikasiWali $v) => [
+                'wali' => $v->wali, 'url' => $url = LinkVerifikasi::url($v), 'qr' => \App\Services\Modules\BeritaAcaraClearance::qrPng($url, 6),
+                'sampai' => $v->berlaku_sampai->copy()->subDay(),
+            ]),
+            'lembaga' => \Illuminate\Support\Facades\DB::table('company_settings')->value('nama_perusahaan') ?: 'AL Wafi Islamic Boarding School',
+        ]);
+    }
+
     public function cabut(int $id): RedirectResponse
     {
         $v = VerifikasiWali::with('wali')->whereNull('dicabut_pada')->findOrFail($id);

@@ -57,7 +57,7 @@
                     @if ($berkas['diganti'] > 0)
                         {{ __(':diganti berkas perlu diganti · :kurang dari :total belum diterima', ['diganti' => $berkas['diganti'], 'kurang' => $berkas['kurang'], 'total' => $berkas['total']]) }}
                     @elseif ($berkas['kurang'] > 0)
-                        {{ __(':kurang dari :total berkas registrasi belum diterima — unggah di sini', ['kurang' => $berkas['kurang'], 'total' => $berkas['total']]) }}
+                        {{ __(':kurang dari :total berkas wajib belum diterima — unggah di sini', ['kurang' => $berkas['kurang'], 'total' => $berkas['total']]) }}
                     @else
                         {{ __('Berkas registrasi lengkap diterima') }}
                     @endif
@@ -318,6 +318,14 @@
             <span class="font-medium text-slate-900">&#128196; {{ __('Surat pernyataan yang Anda setujui') }}</span>
             <span class="shrink-0 text-xs font-semibold text-brand">{{ __('Unduh PDF') }}</span>
         </a>
+        @if (! \App\Services\Ppsb\Tahap::isFinal((string) $santri->status) && $santri->status !== 'aktif')
+            <p @class(['mt-2 rounded-2xl px-4 py-3 text-xs ring-1', 'bg-emerald-50 text-emerald-800 ring-emerald-200' => $santri->pernyataan_cetak_diterima_pada,
+                       'bg-amber-50 text-amber-900 ring-amber-200' => ! $santri->pernyataan_cetak_diterima_pada])>
+                {{ $santri->pernyataan_cetak_diterima_pada
+                    ? __('Hard copy surat pernyataan sudah diterima panitia.')
+                    : __('Cetak surat pernyataan ini, tanda tangani di atas materai, lalu serahkan ke panitia PPSB. Surat tidak perlu diunggah.') }}
+            </p>
+        @endif
     @endif
 
     {{-- Pengunduran diri (21 Okt 2026): untuk santri aktif, atau bila sudah ada pengajuannya. --}}

@@ -122,6 +122,9 @@
                                 <p class="shrink-0 text-lg font-bold tabular-nums text-slate-900">{{ $rp($t['sisa']) }}</p>
                             @endif
                         </div>
+                        @if ($t['terkunci'] ?? null)
+                            <p class="mt-3 rounded-2xl bg-slate-50 py-2.5 text-center text-sm font-medium text-slate-500">&#128274; {{ $t['terkunci'] }}</p>
+                        @endif
                         @if ($t['bisa_bayar'])
                             <a href="{{ route('portal.bayar', $t['id']) }}" class="mt-3 block rounded-2xl bg-brand py-2.5 text-center text-sm font-semibold text-white">
                                 {{ $labelBayar[$t['alur']] ?? $labelBayar['transfer'] }}

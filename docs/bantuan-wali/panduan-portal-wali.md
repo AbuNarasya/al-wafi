@@ -212,7 +212,7 @@ kata kunci: bayar SPP, cara bayar tagihan, membayar tagihan, lunasi tagihan, bay
 3. Pilih cara bayar yang tersedia: **Dompet Wali**, **Online (VA)**, atau **Transfer + bukti**.
 4. Ikuti langkah di layar sesuai cara yang dipilih (lihat panduan masing-masing cara bayar).
 
-SPP dan tagihan lain-lain harus dilunasi sekaligus, tidak bisa dicicil. Beberapa tagihan lain boleh dicicil; bila boleh, layar akan menuliskan "Boleh dicicil" beserta nominal maksimalnya. Bila sebuah tagihan tidak bisa dibayar dari aplikasi, layar akan memberi tahu dan Anda diminta menghubungi bagian keuangan.
+SPP dan tagihan lain-lain harus dilunasi sekaligus, tidak bisa dicicil. Uang pangkal atau perlengkapan yang dibayar dengan termin (sesuai kesepakatan dengan panitia) tampil per termin, mis. "Uang Pangkal — Termin 1 dari 3": bayar **berurutan**, sebesar nominal termin itu; termin berikutnya terkunci ("Bayar Termin 1 lebih dulu") sampai termin sebelumnya lunas. Beberapa tagihan lain boleh dicicil; bila boleh, layar akan menuliskan "Boleh dicicil" beserta nominal maksimalnya. Bila sebuah tagihan tidak bisa dibayar dari aplikasi, layar akan memberi tahu dan Anda diminta menghubungi bagian keuangan.
 
 ## Bagaimana cara membayar dari Dompet Wali?
 kata kunci: bayar pakai dompet, bayar dari saldo, potong saldo, dompet wali, bayar saldo, pakai saldo
@@ -460,7 +460,7 @@ kata kunci: upload berkas, unggah berkas, berkas pendaftaran, dokumen, kirim dok
 2. Pada berkas yang diminta, ketuk **Unggah berkas**, lalu pilih foto atau PDF.
 3. Tunggu sampai berkas terkirim; pesantren akan memeriksanya.
 
-Berkas bisa berupa foto (JPG/PNG/WEBP) atau PDF dengan ukuran maksimal yang tertera di layar; foto dikecilkan otomatis. Bila panitia meminta berkas diganti, akan tampil catatan panitia dan tombol **Unggah berkas pengganti**. Berkas juga boleh diserahkan langsung ke panitia. Setelah proses pendaftaran berakhir, berkas tidak bisa ditambah lagi.
+Berkas bisa berupa foto (JPG/PNG/WEBP) atau PDF dengan ukuran maksimal yang tertera di layar; foto dikecilkan otomatis. Berkas yang tidak wajib bertanda **opsional**; hitungan "x dari y berkas wajib" hanya menghitung berkas wajib. Bila panitia meminta berkas diganti, akan tampil catatan panitia dan tombol **Unggah berkas pengganti**. Berkas juga boleh diserahkan langsung ke panitia. Setelah proses pendaftaran berakhir, berkas tidak bisa ditambah lagi.
 
 ## Di mana saya bisa mencetak Kartu Peserta Ujian?
 kata kunci: kartu ujian, kartu peserta, cetak kartu ujian, kartu tes, ujian seleksi, nomor peserta
@@ -471,6 +471,8 @@ Ketuk nama calon santri di Beranda, lalu cari **Kartu Peserta Ujian** dan ketuk 
 kata kunci: surat pernyataan, unduh surat, PDF surat pernyataan, perjanjian, surat persetujuan, download surat
 
 Ketuk nama anak di Beranda. Pada halaman rincian anak terdapat bagian **Surat pernyataan yang Anda setujui** dengan tombol **Unduh PDF**. Saat mengisi formulir pendaftaran, surat pernyataan juga bisa diunduh lewat **Unduh surat pernyataan (PDF)**.
+
+Surat pernyataan wajib **dicetak, ditandatangani di atas materai, lalu diserahkan ke panitia PPSB**; surat ini tidak perlu diunggah. Setelah panitia menerimanya, halaman rincian anak menampilkan "Hard copy surat pernyataan sudah diterima panitia".
 
 ## Bagaimana cara mengajukan izin pulang atau izin keluar untuk anak (Perizinan Insidental)?
 kata kunci: izin, perizinan, izin pulang, izin sakit, izin keluar, izin umroh, izin keluarga, minta izin, jemput anak, perizinan insidental

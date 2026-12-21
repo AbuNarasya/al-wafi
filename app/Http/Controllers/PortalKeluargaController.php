@@ -195,7 +195,7 @@ class PortalKeluargaController extends Controller
         $diVa = fn (int $id) => $data['va']->reduce(fn ($n, $p) => Money::add($n, \App\Services\PortalWali\PembayaranPortal::bagianVa($p, $id)), '0');
 
         $data['tagihan'] = $tagihan->map(fn (TagihanSantri $t) => [
-            'id' => $t->id,
+            'id' => $t->id, 'termin' => null, 'terkunci' => null,
             'alur' => $alur = \App\Services\PortalWali\PembayaranPortal::alur($t->setRelation('santri', $dipilih))[0],
             // Masih ada setoran yang menunggu & menutup seluruh sisanya → tak ada lagi yang perlu dibayar.
             'bisa_bayar' => $alur !== null && (float) \App\Support\Money::sub($t->sisa, $menunggu[$t->id] ?? '0') > 0,
@@ -205,6 +205,30 @@ class PortalKeluargaController extends Controller
             'terbayar' => $diakui[$t->id] ?? '0', 'menunggu' => $menunggu[$t->id] ?? '0', 'di_va' => $diVa($t->id),
             'status' => (float) $t->sisa <= 0 ? 'lunas' : ((float) ($diakui[$t->id] ?? 0) > 0 ? 'sebagian' : 'belum'),
         ]);
+        // Termin yang disepakati PPSB tampil sebagai tagihan terpisah & berurutan (21 Des 2026).
+        $data['tagihan'] = $data['tagihan']->flatMap(function (array $row) use ($tagihan) {
+            $t = $tagihan->firstWhere('id', $row['id']);
+            $termin = $row['status'] !== 'lunas' ? \App\Services\PortalWali\PembayaranPortal::termin($t) : null;
+            if (! $termin) {
+                return [$row];
+            }
+            $ruang = \App\Services\PortalWali\PembayaranPortal::ruangTermin($t, $termin);
+
+            return collect($termin['daftar'])->map(function (array $tm) use ($row, $termin, $ruang) {
+                $aktif = $tm['urutan'] === $termin['aktif']['urutan'];
+
+                return array_merge($row, [
+                    'termin' => $tm['urutan'],
+                    'nama' => $row['nama'].' — '.__('Termin :ke dari :jumlah', ['ke' => $tm['urutan'], 'jumlah' => $termin['jumlah']]),
+                    'jatuh_tempo' => $tm['jatuh_tempo'] ? \Illuminate\Support\Carbon::parse($tm['jatuh_tempo']) : null,
+                    'nominal' => $tm['nominal'], 'sisa' => $tm['sisa'], 'terbayar' => $tm['tertutup'],
+                    'menunggu' => $aktif ? $row['menunggu'] : '0', 'di_va' => $aktif ? $row['di_va'] : '0',
+                    'status' => $tm['status'],
+                    'bisa_bayar' => $aktif && $row['bisa_bayar'] && (float) $ruang > 0,
+                    'terkunci' => $aktif ? null : __('Bayar Termin :ke lebih dulu.', ['ke' => $termin['aktif']['urutan']]),
+                ]);
+            })->all();
+        })->values();
         $data['ringkasan'] = [
             'nominal' => $tagihan->reduce(fn ($t, $x) => Money::add($t, $x->nominal), '0'),
             'sisa' => $tagihan->reduce(fn ($t, $x) => Money::add($t, $x->sisa), '0'),
@@ -425,7 +449,7 @@ class PortalKeluargaController extends Controller
         }
 
         // Daftar periksa berkas PSB — pengingat, bukan penghalang (keputusan user 15 Okt 2026).
-        $registrasi = collect((new \App\Services\Modules\DokumenSantriService)->statusBerkas($s))->where('kelompok', 'registrasi');
+        $registrasi = collect((new \App\Services\Modules\DokumenSantriService)->statusBerkas($s))->where('wajib', true);
 
         return view('portal.anak', [
             'berkas' => \App\Services\Ppsb\Tahap::isFinal((string) $s->status) ? null : [

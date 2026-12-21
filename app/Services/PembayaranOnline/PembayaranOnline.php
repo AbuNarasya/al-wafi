@@ -190,6 +190,7 @@ class PembayaranOnline
             throw new AppException(422, __('Nominal melebihi sisa tagihan yang belum tercatat (:nominal).', ['nominal' => 'Rp '.number_format((float) $ruang, 0, ',', '.')]));
         }
         PembayaranPortal::assertPenuh($tagihan, $nominal);
+        PembayaranPortal::assertTermin($tagihan, $nominal);
 
         $nama = \App\Http\Controllers\PortalKeluargaController::namaTagihan($tagihan).' — '.$tagihan->santri->nama;
 
