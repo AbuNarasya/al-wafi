@@ -20,6 +20,18 @@
         @endif
     </div>
 
+    @foreach ($cek['beda_tarif'] as $bt)
+        <div class="mb-4 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+            <b>Potongan DOKU berubah?</b> {{ $bt['jumlah'] }} transaksi (sejak {{ \Illuminate\Support\Carbon::parse($bt['sejak'])->format('d/m/Y') }})
+            dipotong DOKU Rp {{ number_format((float) $bt['fee'], 0, ',', '.') }}, sedangkan tarif di ERP Rp {{ number_format((float) $bt['dijurnal'], 0, ',', '.') }}.
+            Selisihnya dikoreksi otomatis di jurnal settlement ini. Supaya saldo Rekening DOKU tetap sama dengan DOKU,
+            @if (\App\Support\Akses::boleh('pg-doku', 'ubah'))
+                <a href="{{ route('pg_doku.edit', ['potongan' => (int) $bt['fee']]) }}#potongan-doku" class="font-semibold underline">perbarui tarif potongan</a>.
+            @else
+                minta pemegang hak Pengaturan DOKU memperbarui tarif potongan.
+            @endif
+        </div>
+    @endforeach
     @if ($cek['galat'] !== [])
         <div class="mb-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
             <div class="font-semibold">Belum bisa dibukukan:</div>
@@ -32,7 +44,7 @@
     <div class="mb-4 overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-sm">
         <table class="min-w-full divide-y divide-gray-200 text-sm">
             <thead class="bg-gray-50 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
-                <tr><th class="px-4 py-3">Invoice</th><th class="px-4 py-3">Kanal</th><th class="px-4 py-3 text-right">Amount</th><th class="px-4 py-3 text-right">Biaya dipungut</th>
+                <tr><th class="px-4 py-3">Invoice</th><th class="px-4 py-3">Kanal</th><th class="px-4 py-3 text-right">Amount</th><th class="px-4 py-3 text-right">Potongan dijurnal</th>
                     <th class="px-4 py-3 text-right">Fee DOKU</th><th class="px-4 py-3 text-right">Selisih</th><th class="px-4 py-3 text-right">Cair</th><th class="px-4 py-3">Keterangan</th></tr>
             </thead>
             <tbody class="divide-y divide-gray-100">
@@ -41,7 +53,7 @@
                         <td class="px-4 py-2 font-mono text-xs">{{ $b['invoice'] }}</td>
                         <td class="px-4 py-2 text-gray-600">{{ $b['kanal'] }}</td>
                         <td class="px-4 py-2 text-right tabular-nums">@rp($b['amount'])</td>
-                        <td class="px-4 py-2 text-right tabular-nums">@rp($b['biaya'])</td>
+                        <td class="px-4 py-2 text-right tabular-nums">@if ($b['potongan_lunas'] !== null)@rp($b['potongan_lunas'])@else<span class="text-xs text-gray-500">belum (titipan @rp($b['biaya']))</span>@endif</td>
                         <td class="px-4 py-2 text-right tabular-nums">@rp($b['fee'])</td>
                         <td class="px-4 py-2 text-right tabular-nums">@rp($b['selisih'])</td>
                         <td class="px-4 py-2 text-right tabular-nums">@rp($b['cair'])</td>
@@ -60,8 +72,8 @@
             <div class="grid gap-4 sm:grid-cols-2">
                 <x-field name="kode_rekening_tujuan" label="Rekening bank penerima dana" :value="$bawaanTujuan" :options="['' => '— pilih —'] + $opsiRekening" required />
                 <div class="rounded-lg bg-gray-50 px-3 py-2 text-xs text-gray-600">
-                    Jurnal: D rekening penerima @rp($cek['total']['cair']) · D Titipan Biaya Admin @rp($cek['total']['biaya'])
-                    · K Rekening DOKU ({{ $rekeningDoku }}) @rp($cek['total']['amount']) · selisih @rp($cek['total']['selisih']) ke Pendapatan Selisih.
+                    Jurnal: D rekening penerima @rp($cek['total']['cair'])@if ($cek['total']['biaya'] > 0) · D Titipan Biaya Admin @rp($cek['total']['biaya'])@endif
+                    · K Rekening DOKU ({{ $rekeningDoku }}) @rp($cek['total']['rekening']) · selisih @rp($cek['total']['selisih']) ke Pendapatan Selisih.
                     Tanggal jurnal = Pay Out Date ({{ \Illuminate\Support\Carbon::parse($cek['tanggal_cair'])->format('d/m/Y') }}).
                 </div>
             </div>

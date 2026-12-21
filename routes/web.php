@@ -1248,6 +1248,9 @@ Route::middleware('auth')->group(function () {
         Route::put('/', 'simpan')->name('simpan')->middleware('hakakses:pg-doku,ubah');
         Route::post('/biaya-va', 'simpanBiayaVa')->name('biaya_va')->middleware('hakakses:pg-doku,ubah');
         Route::delete('/biaya-va/{id}', 'batalBiayaVa')->name('biaya_va.batal')->middleware('hakakses:pg-doku,ubah')->whereNumber('id');
+        // Potongan DOKU per transaksi VA (21 Des 2026) — dijurnal saat VA lunas.
+        Route::post('/potongan', 'simpanPotongan')->name('potongan')->middleware('hakakses:pg-doku,ubah');
+        Route::delete('/potongan/{id}', 'batalPotongan')->name('potongan.batal')->middleware('hakakses:pg-doku,ubah')->whereNumber('id');
     });
 
     // Settlement DOKU (17 Des 2026) — impor laporan settlement → satu jurnal per batch. Hak ikut Pindah Buku.

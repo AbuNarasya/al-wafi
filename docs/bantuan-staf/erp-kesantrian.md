@@ -883,19 +883,32 @@ Buka **KEUANGAN › Pengaturan Payment Gateway › DOKU**, kotak **Biaya Virtual
 2. Isi **Berlaku mulai**: hari ini berarti langsung berlaku; tanggal nanti berarti terjadwal (bisa **Batalkan** selama belum berlaku).
 3. Isi **Catatan** (mis. dasar perubahan dari DOKU), lalu tekan **Simpan biaya VA**.
 
-Biaya ini boleh berbeda dari fee DOKU: fee aktualnya baru dibukukan saat laporan settlement DOKU diimpor, dan selisihnya masuk ke Akun Pendapatan Selisih Biaya Layanan (lihat artikel "Bagaimana mencatat settlement DOKU ke rekening bank?"). VA yang sudah terbit tidak berubah; biaya baru berlaku untuk VA yang terbit sesudahnya. Riwayat perubahan tampil di tabel di bawahnya dan tercatat di jejak audit. Butuh hak DOKU (Ubah).
+Biaya ini boleh berbeda dari **potongan DOKU** (fee yang dipotong DOKU, diatur terpisah — lihat artikel "Bagaimana mengatur potongan DOKU supaya saldo ERP sama dengan DOKU?"); selisihnya masuk ke Akun Pendapatan Selisih Biaya Layanan. Bila potongan DOKU lebih besar dari biaya VA, layar DOKU memberi peringatan karena kekurangannya ditanggung pesantren. VA yang sudah terbit tidak berubah; biaya baru berlaku untuk VA yang terbit sesudahnya. Riwayat perubahan tampil di tabel di bawahnya dan tercatat di jejak audit. Butuh hak DOKU (Ubah).
+
+## Bagaimana mengatur potongan DOKU supaya saldo ERP sama dengan DOKU?
+kata kunci: potongan doku, fee doku, tarif doku berubah, saldo doku beda, ready to settle, general ledger doku, rekening doku tidak sama, lupa update biaya admin doku, potongan berubah
+
+DOKU memotong fee-nya **seketika** saat VA lunas (terlihat di dashboard DOKU › General Ledger / Ready to Settle). Supaya saldo Rekening DOKU di ERP sama persis, isi tarif potongannya:
+
+1. Buka **KEUANGAN › Pengaturan Payment Gateway › DOKU**, kotak **Potongan DOKU per transaksi VA**.
+2. Isi **Potongan DOKU baru (termasuk PPN)**, mis. 4.440 (saat ini sama untuk semua bank), dan **Berlaku mulai** (hari ini = langsung; tanggal nanti = terjadwal, bisa **Batalkan** selama belum berlaku).
+3. Isi **Catatan** bila perlu, lalu tekan **Simpan potongan DOKU**.
+
+Sesudah itu setiap VA lunas dijurnal: Debet Rekening DOKU (nominal + biaya VA − potongan), Kredit akun tujuan (nominal), dan selisih biaya VA − potongan (mis. 5.500 − 4.440 = Rp 1.060) ke **Akun Pendapatan Selisih Biaya Layanan** (akun ini wajib dipilih di kotak Akun & batas bayar). VA yang lunas sebelum tarif diisi tetap tercatat penuh; potongannya dibukukan saat settlement diimpor.
+
+**Lupa memperbarui saat DOKU mengubah tarif?** Angkanya tetap benar pada akhirnya: saat laporan settlement diimpor, selisih antara fee di laporan dan potongan yang sudah dijurnal dikoreksi otomatis. Pratinjau settlement menampilkan peringatan **Potongan DOKU berubah?** dengan tautan **perbarui tarif potongan** (angka barunya sudah terisi), dan pemegang hak DOKU (Ubah) mendapat notifikasi lonceng. Tarif tidak bisa diberlakukan surut; jurnal lama dikoreksi oleh settlement. Butuh hak DOKU (Ubah).
 
 ## Bagaimana mencatat settlement DOKU ke rekening bank?
 kata kunci: settlement doku, pencairan doku, dana doku masuk bsi, laporan settlement, impor settlement, fee doku, potongan aktual doku, selisih biaya layanan, pendapatan selisih, biaya va 5000, potongan 4440, rekening doku tidak nol, pindah buku doku
 
-Saat VA lunas, dana tercatat **penuh** (nominal + biaya VA) di Rekening DOKU, sama dengan saldo di dashboard DOKU. Fee DOKU baru diketahui pasti saat DOKU mencairkan dana (settlement, biasanya H+1), jadi dicatat dari laporan settlement:
+Saat VA lunas, Rekening DOKU dicatat sebesar nominal + biaya VA dikurangi **potongan DOKU** (bila tarif potongan sudah diisi), sama dengan saldo Ready to Settle di dashboard DOKU. Saat DOKU mencairkan dana ke bank (settlement, biasanya H+1), catat dari laporan settlement:
 
 1. Di DOKU Dashboard › **Finance › Settlement**, unduh laporan settlement batch yang dananya sudah masuk ke bank (berkas **.xlsx**, mis. "Settlement BNK-….xlsx").
 2. Buka **KEUANGAN › Transaksi › Settlement DOKU**, pilih berkasnya di kotak **Impor laporan settlement**, tekan **Pratinjau**.
 3. Periksa pratinjau: jumlah transaksi, Total VA, Fee DOKU, Selisih, dan **Dana cair ke bank** harus sama dengan mutasi bank. Setiap baris harus berketerangan **Cocok**.
 4. Pilih **Rekening bank penerima dana** (mis. Bank BSI), tekan **Bukukan settlement**.
 
-Satu laporan berisi puluhan atau ratusan transaksi cukup diimpor sekali; terbit satu jurnal per batch bertanggal Pay Out Date: Debet rekening bank (dana cair) dan Titipan Biaya Admin VA (biaya yang dipungut), Kredit Rekening DOKU (total VA), dan selisihnya (mis. 5.000 − 4.440 = Rp 560 per transaksi) ke **Akun Pendapatan Selisih Biaya Layanan** (sisi debet bila fee DOKU lebih besar dari biaya). Akun itu dipilih lebih dulu di **KEUANGAN › Pengaturan Payment Gateway › DOKU**, kotak Akun & batas bayar.
+Satu laporan berisi puluhan atau ratusan transaksi cukup diimpor sekali; terbit satu jurnal per batch bertanggal Pay Out Date: Debet rekening bank (dana cair), Kredit Rekening DOKU (sebesar yang tercatat di sana). Bila fee di laporan berbeda dari potongan yang sudah dijurnal, selisihnya ke **Akun Pendapatan Selisih Biaya Layanan** dan pratinjau menampilkan peringatan **Potongan DOKU berubah?**. Transaksi yang lunas sebelum tarif potongan diisi juga mendebet Titipan Biaya Admin VA, dengan selisih biaya − fee ke akun yang sama (sisi debet bila fee DOKU lebih besar). Akun itu dipilih lebih dulu di **KEUANGAN › Pengaturan Payment Gateway › DOKU**, kotak Akun & batas bayar.
 
 Laporan ditolak seluruhnya bila ada invoice yang tidak dikenal, belum lunas, nominalnya berbeda, sudah pernah di-settle, atau batch yang sama sudah diimpor. Transaksi refund belum didukung (catat dengan **Jurnal Umum**). Transaksi yang lunas sebelum layar Settlement DOKU dipasang dibukukan dengan cara lama dan ditolak impor; settlement-nya dicatat dengan **Pindah Buku**. Salah impor dibatalkan dengan **Void** di daftar settlement (jurnalnya dibalik dan laporan bisa diimpor ulang).
 
@@ -912,6 +925,7 @@ kata kunci: pengaturan doku, pengaturan payment gateway, menu doku, hak doku, pg
 Semua pengaturan DOKU ada di **KEUANGAN › Pengaturan Payment Gateway › DOKU** (sebelumnya di Pengaturan Perusahaan). Isinya:
 - **Status**: kunci DOKU terpasang atau belum (produksi/sandbox), akun dan rekening siap, bayar online sedang nyala atau mati, batas bayar VA, bank VA yang ditawarkan, dan Notification URL yang dipasang per bank di Back Office DOKU.
 - **Akun & batas bayar**: Rekening DOKU, Akun Titipan Biaya Admin VA, Akun Pendapatan Selisih Biaya Layanan, dan Batas bayar VA.
+- **Potongan DOKU per transaksi VA**: fee yang dipotong DOKU seketika, dijurnal saat VA lunas.
 - **Biaya Virtual Account**: biaya layanan yang dipungut dari wali, dengan tanggal berlaku dan riwayatnya.
 
 Butuh hak **DOKU** (grup KEUANGAN, sub Pengaturan Payment Gateway): Lihat untuk membuka, Ubah untuk menyimpan. Kunci rahasia DOKU tetap tersimpan di server dan tidak tampil di layar. Saklar menyalakan bayar online tetap di **SETTING AWAL › Setting Umum › Metode Pembayaran Portal**, dan pencairan dana dicatat di **KEUANGAN › Transaksi › Settlement DOKU**. Payment gateway lain kelak mendapat menu dan hak sendiri di sub Pengaturan Payment Gateway.

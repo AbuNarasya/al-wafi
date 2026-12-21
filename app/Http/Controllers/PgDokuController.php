@@ -8,6 +8,7 @@ use App\Models\CoaDetail;
 use App\Models\CompanySettings;
 use App\Services\PembayaranOnline\KlienDoku;
 use App\Services\PembayaranOnline\PembayaranOnline;
+use App\Services\PembayaranOnline\TarifPotonganDoku;
 use App\Services\PembayaranOnline\TarifVa;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -48,6 +49,9 @@ class PgDokuController extends Controller
                 'notifikasi' => route('doku.notifikasi'),
             ],
             'biayaVa' => ['berlaku' => TarifVa::berlaku(), 'terjadwal' => TarifVa::terjadwal(), 'riwayat' => TarifVa::riwayat()],
+            'potongan' => ['berlaku' => TarifPotonganDoku::berlaku(), 'terjadwal' => TarifPotonganDoku::terjadwal(), 'riwayat' => TarifPotonganDoku::riwayat()],
+            // Isian awal dari tautan peringatan Settlement DOKU ("perbarui tarif potongan").
+            'usulPotongan' => request()->integer('potongan') ?: null,
         ]);
     }
 
@@ -94,6 +98,36 @@ class PgDokuController extends Controller
         return redirect()->route('pg_doku.edit')->with('status', Carbon::parse($d['berlaku_mulai'])->isToday()
             ? 'Biaya VA baru berlaku mulai sekarang untuk VA yang terbit sesudah ini.'
             : 'Biaya VA baru dijadwalkan.');
+    }
+
+    /** Tarif potongan DOKU per transaksi VA — lihat App\Services\PembayaranOnline\TarifPotonganDoku. */
+    public function simpanPotongan(Request $request): RedirectResponse
+    {
+        $d = $request->validate([
+            'potongan_doku' => ['required', 'numeric', 'min:0', 'max:100000'],
+            'potongan_mulai' => ['required', 'date', 'after_or_equal:today'],
+            'catatan_potongan' => ['nullable', 'string', 'max:500'],
+        ], ['potongan_mulai.after_or_equal' => 'Tanggal mulai berlaku tidak boleh lampau.']);
+        try {
+            TarifPotonganDoku::simpan($d['potongan_doku'], $d['potongan_mulai'], $d['catatan_potongan'] ?? null, $request->user()->id_pengguna);
+        } catch (AppException $e) {
+            return back()->withInput()->with('error', $e->getMessage());
+        }
+
+        return redirect()->to(route('pg_doku.edit').'#potongan-doku')->with('status', Carbon::parse($d['potongan_mulai'])->isToday()
+            ? 'Potongan DOKU baru dipakai mulai sekarang untuk VA yang lunas sesudah ini.'
+            : 'Potongan DOKU baru dijadwalkan.');
+    }
+
+    public function batalPotongan(Request $request, int $id): RedirectResponse
+    {
+        try {
+            TarifPotonganDoku::batalkan($id, $request->user()->id_pengguna);
+        } catch (AppException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('status', 'Tarif potongan terjadwal dibatalkan.');
     }
 
     public function batalBiayaVa(Request $request, int $id): RedirectResponse

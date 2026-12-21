@@ -673,6 +673,56 @@ class PembayaranOnlineDokuTest extends TestCase
         $this->actingAs($staf)->get(route('settlement_doku.index'))->assertOk()->assertSee('B-BSN-UJI-1')->assertSee('Rp&nbsp;401.120', false);
     }
 
+    /** Pilihan A (21 Des 2026): DOKU memotong fee seketika — potongan dijurnal saat VA lunas dari tarif potongan. */
+    public function test_potongan_doku_dijurnal_saat_lunas_dan_settlement_mengoreksi_tarif_basi(): void
+    {
+        $staf = $this->siapkanSettlement();
+        \App\Models\HakAksesModul::updateOrCreate(['id_pengguna' => $staf->id_pengguna, 'kode_modul' => 'pg-doku'], ['lihat' => true, 'buat' => true, 'ubah' => true, 'hapus' => true, 'menu' => true]);
+        \App\Support\Akses::lupakan();
+        $this->actingAs($staf)->post(route('pg_doku.potongan'), ['potongan_doku' => '4440', 'potongan_mulai' => now()->toDateString()])->assertSessionHasNoErrors();
+        $this->actingAs($staf)->get(route('pg_doku.edit'))->assertOk()->assertSee('Potongan DOKU per transaksi VA')->assertSee('Rp&nbsp;4.440', false);
+
+        // Lunas: Rek DOKU = 105.000 − 4.440 (= Ready to Settle DOKU), selisih 560 langsung ke pendapatan, titipan tak dipakai.
+        $a = $this->lunasIsiDompet(100000);
+        $this->assertSame('4440.00', (string) $a->potongan_lunas);
+        $this->assertEqualsWithDelta(100560, $this->saldoAkun(self::REK), 0.001);
+        $this->assertEqualsWithDelta(0, $this->saldoAkun(self::BIAYA), 0.001);
+        $this->assertEqualsWithDelta(-560, $this->saldoAkun(self::SELISIH), 0.001);
+        $this->assertSame('100560.00', \App\Services\PembayaranOnline\SettlementGateway::saldoDitahan());
+
+        // Settlement sesuai tarif: tanpa selisih tambahan, Rek DOKU nol.
+        $this->imporSettlement($staf, $this->laporan([[$a->order_id, 105000, 4440]]))->assertSee('Cocok')->assertDontSee('Potongan DOKU berubah?');
+        $this->assertEqualsWithDelta(0, $this->saldoAkun(self::REK), 0.001);
+        $this->assertEqualsWithDelta(100560, $this->saldoAkun(self::BSI), 0.001);
+        $this->assertEqualsWithDelta(-560, $this->saldoAkun(self::SELISIH), 0.001);
+
+        // DOKU menaikkan fee ke 4.500 tapi tarif di ERP lupa diubah → koreksi 60 di settlement + peringatan + lonceng.
+        $b = $this->lunasIsiDompet(100000);
+        $p = $this->imporSettlement($staf, $this->laporan([[$b->order_id, 105000, 4500]], 'B-BSN-UJI-2'))
+            ->assertSee('Potongan DOKU berubah?')->assertSee('perbarui tarif potongan');
+        $this->assertEqualsWithDelta(0, $this->saldoAkun(self::REK), 0.001);
+        $this->assertEqualsWithDelta(201060, $this->saldoAkun(self::BSI), 0.001);
+        $this->assertEqualsWithDelta(-1060, $this->saldoAkun(self::SELISIH), 0.001, '560 + 560 − 60');
+        $this->assertDatabaseHas('notifications', ['id_pengguna' => $staf->id_pengguna, 'jenis' => 'tarif_potongan_doku']);
+        $this->actingAs($staf)->get(route('pg_doku.edit', ['potongan' => 4500]))->assertOk()->assertSee('value="4.500"', false);
+    }
+
+    public function test_campuran_cara_titipan_dan_potongan_dalam_satu_batch(): void
+    {
+        $staf = $this->siapkanSettlement();
+        $lama = $this->lunasIsiDompet(100000);   // tarif potongan belum ada → cara titipan
+        $this->assertNull($lama->potongan_lunas);
+        \App\Services\PembayaranOnline\TarifPotonganDoku::simpan('4440', now()->toDateString(), null, $staf->id_pengguna);
+        $baru = $this->lunasIsiDompet(200000);
+        $this->assertEqualsWithDelta(105000 + 200560, $this->saldoAkun(self::REK), 0.001);
+
+        $this->imporSettlement($staf, $this->laporan([[$lama->order_id, 105000, 4440], [$baru->order_id, 205000, 4440]]));
+        $this->assertEqualsWithDelta(0, $this->saldoAkun(self::REK), 0.001);
+        $this->assertEqualsWithDelta(0, $this->saldoAkun(self::BIAYA), 0.001);
+        $this->assertEqualsWithDelta(301120, $this->saldoAkun(self::BSI), 0.001);
+        $this->assertEqualsWithDelta(-1120, $this->saldoAkun(self::SELISIH), 0.001);
+    }
+
     public function test_fee_lebih_besar_dari_biaya_selisihnya_di_debet(): void
     {
         $staf = $this->siapkanSettlement();

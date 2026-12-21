@@ -26,7 +26,8 @@ class SettlementDokuController extends Controller
         return view('settlement-doku.index', [
             'batch' => Batch::with(['rekeningTujuan', 'pencatat'])->orderByDesc('tanggal_cair')->orderByDesc('id')->limit(50)->get(),
             'belum' => $belum,
-            'totalBelum' => $belum->reduce(fn ($s, $t) => bcadd($s, (string) $t->total, 2), '0'),
+            // Total − potongan yang sudah dijurnal saat lunas = yang semestinya tampil sebagai Ready to Settle di DOKU.
+            'totalBelum' => SettlementGateway::saldoDitahan(),
             'rekeningDoku' => PembayaranOnline::kodeRekening(),
             'opsiRekening' => $this->opsiRekening(),
         ]);

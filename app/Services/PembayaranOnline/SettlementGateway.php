@@ -21,14 +21,18 @@ use Illuminate\Support\Facades\DB;
 /**
  * SETTLEMENT DOKU DARI LAPORAN XLSX (keputusan user 17 Des 2026).
  *
- * Fee DOKU baru pasti saat settlement (saldo di dashboard DOKU tetap penuh sampai dana cair). Saat VA lunas
- * hanya jurnal penerimaan (JurnalGateway); di sini staf mengunggah laporan settlement DOKU, dan SATU jurnal
- * terbit per batch:
+ * Staf mengunggah laporan settlement DOKU, dan SATU jurnal terbit per batch. Dua cara pembukuan saat lunas
+ * bisa bercampur dalam satu batch (lihat JurnalGateway):
+ *
+ *  • POTONGAN SUDAH DIJURNAL saat lunas (`potongan_lunas`, sejak 21 Des 2026 — DOKU memotong fee seketika):
+ *    Rekening DOKU berisi amount − potongan_lunas. Selisih = potongan_lunas − fee aktual (tarif terlambat diubah).
+ *  • CARA TITIPAN (potongan_lunas null): Rekening DOKU berisi amount, biaya di Titipan Biaya Admin.
+ *    Selisih = biaya − fee aktual.
  *
  *     D Bank penerima          Σ dana cair (PAY TO MERCHANT)
- *     D Titipan Biaya Admin    Σ biaya yang dipungut dari wali
- *     K Rekening DOKU          Σ amount (= total VA)
- *     K Pendapatan Selisih     Σ (biaya − fee aktual)   — DEBET bila fee lebih besar
+ *     D Titipan Biaya Admin    Σ biaya (cara titipan saja)
+ *     K Rekening DOKU          Σ yang tercatat di Rekening DOKU
+ *     K Pendapatan Selisih     Σ selisih   — DEBET bila fee lebih besar
  *
  * Penjaga: invoice harus dikenal, lunas, nominalnya sama, belum pernah di-settle, dan tidak dibukukan dengan
  * cara lama (potongan sudah dijurnal saat lunas — transaksi sebelum 17 Des sore). Batch ID yang sama tak bisa
@@ -113,7 +117,8 @@ final class SettlementGateway
             $galat[] = 'Batch ini sudah pernah diimpor.';
         }
         $tx = TransaksiGateway::whereIn('order_id', array_column($laporan['baris'], 'invoice'))->get()->keyBy('order_id');
-        $total = ['amount' => '0', 'fee' => '0', 'cair' => '0', 'biaya' => '0', 'selisih' => '0'];
+        $total = ['amount' => '0', 'fee' => '0', 'cair' => '0', 'biaya' => '0', 'selisih' => '0', 'rekening' => '0'];
+        $beda = [];   // potongan_lunas ≠ fee aktual → tarif potongan perlu diperbarui
         $tanggal = null;
         $dilihat = [];
         $hasil = [];
@@ -132,9 +137,12 @@ final class SettlementGateway
                 default => null,
             };
             $dilihat[$b['invoice']] = true;
-            $biaya = $t ? Money::of($t->biaya) : '0';
-            $selisih = Money::sub($biaya, $b['fee']);
-            $hasil[] = $b + ['biaya' => $biaya, 'selisih' => $selisih, 'masalah' => $masalah, 'id_transaksi' => $t?->id,
+            $dijurnal = $t?->potongan_lunas !== null ? Money::of($t->potongan_lunas) : null;
+            // Cara potongan: titipan tak dipakai (biaya 0 di jurnal settlement), Rekening DOKU = amount − potongan.
+            $biaya = $t && $dijurnal === null ? Money::of($t->biaya) : '0';
+            $selisih = $dijurnal !== null ? Money::sub($dijurnal, $b['fee']) : Money::sub($biaya, $b['fee']);
+            $rekening = $dijurnal !== null ? Money::sub($b['amount'], $dijurnal) : $b['amount'];
+            $hasil[] = $b + ['biaya' => $biaya, 'potongan_lunas' => $dijurnal, 'selisih' => $selisih, 'masalah' => $masalah, 'id_transaksi' => $t?->id,
                 'nama_bank' => $t ? (TransaksiGateway::LABEL_BANK[$t->bank] ?? $t->bank) : null];
             if ($masalah !== null) {
                 $galat[] = "{$b['invoice']}: {$masalah}";
@@ -146,13 +154,20 @@ final class SettlementGateway
             }
             $total['biaya'] = Money::add($total['biaya'], $biaya);
             $total['selisih'] = Money::add($total['selisih'], $selisih);
+            $total['rekening'] = Money::add($total['rekening'], $rekening);
+            if ($dijurnal !== null && ! Money::isZero(Money::sub($dijurnal, $b['fee']))) {
+                $k = $dijurnal.'|'.$b['fee'];
+                $beda[$k] ??= ['dijurnal' => $dijurnal, 'fee' => $b['fee'], 'jumlah' => 0, 'sejak' => $t->dibayar_pada?->toDateString()];
+                $beda[$k]['jumlah']++;
+                $beda[$k]['sejak'] = min($beda[$k]['sejak'] ?? '9999', $t->dibayar_pada?->toDateString() ?? '9999');
+            }
             $tanggal = max($tanggal ?? $b['tanggal'], $b['tanggal']);
         }
         if (! Money::isZero($total['selisih']) && self::akunSelisih() === null) {
             $galat[] = 'Akun Pendapatan Selisih Biaya Layanan belum dipilih di KEUANGAN › Pengaturan Payment Gateway › DOKU.';
         }
 
-        return ['baris' => $hasil, 'total' => $total, 'galat' => $galat, 'tanggal_cair' => $tanggal];
+        return ['baris' => $hasil, 'total' => $total, 'galat' => $galat, 'tanggal_cair' => $tanggal, 'beda_tarif' => array_values($beda)];
     }
 
     /** Bukukan satu batch — diperiksa ULANG di dalam transaksi dengan baris dikunci. */
@@ -184,7 +199,7 @@ final class SettlementGateway
             if (Money::gtZero($t['biaya'])) {
                 $baris[] = ['kode_coa' => $akunBiaya, 'debet' => $t['biaya'], 'kredit' => '0'];
             }
-            $baris[] = ['kode_coa' => $rekeningDoku, 'debet' => '0', 'kredit' => $t['amount']];
+            $baris[] = ['kode_coa' => $rekeningDoku, 'debet' => '0', 'kredit' => $t['rekening']];
             if (Money::gtZero($t['selisih'])) {
                 $baris[] = ['kode_coa' => $akunSelisih, 'debet' => '0', 'kredit' => $t['selisih']];
             } elseif (Money::isNegative($t['selisih'])) {
@@ -213,6 +228,9 @@ final class SettlementGateway
             }
             Jejak::catat('settlement_doku', ['modul' => 'book-transfer', 'ref_jenis' => 'SettlementGateway', 'ref_id' => $batch->id,
                 'id_pengguna' => $idPengguna, 'detail' => ['batch' => $laporan['batch_id'], 'transaksi' => $jumlah, 'cair' => $t['cair'], 'fee' => $t['fee']]]);
+            if ($cek['beda_tarif'] !== []) {
+                DB::afterCommit(fn () => self::kabariBedaTarif($cek['beda_tarif'], $idPengguna));
+            }
 
             return $batch;
         });
@@ -245,6 +263,31 @@ final class SettlementGateway
     {
         return TransaksiGateway::where('status', 'lunas')->whereNull('id_settlement')->whereNull('potongan')
             ->orderBy('dibayar_pada')->get();
+    }
+
+    /** Saldo yang semestinya ada di DOKU (Ready to Settle) menurut ERP: total − potongan yang sudah dijurnal. */
+    public static function saldoDitahan(): string
+    {
+        return self::belumCair()->reduce(fn (string $s, $t) => Money::add($s, Money::sub((string) $t->total, $t->potongan_lunas !== null ? (string) $t->potongan_lunas : '0')), '0');
+    }
+
+    /** Lonceng untuk pemegang hak ubah pg-doku: fee di laporan ≠ tarif potongan di ERP. */
+    private static function kabariBedaTarif(array $beda, int $idPengguna): void
+    {
+        $b = $beda[0];
+        try {
+            $ids = \App\Models\HakAksesModul::where('kode_modul', 'pg-doku')->where('ubah', true)->pluck('id_pengguna')->all();
+            $penerima = \App\Models\User::where('status', 'aktif')->where(fn ($q) => $q->whereIn('id_pengguna', $ids)->orWhere('is_admin', true))
+                ->pluck('id_pengguna');
+            $pesan = 'Laporan settlement memotong Rp '.number_format((float) $b['fee'], 0, ',', '.').' per transaksi, tarif potongan di ERP Rp '
+                .number_format((float) $b['dijurnal'], 0, ',', '.').'. Selisihnya sudah dikoreksi otomatis; perbarui tarif potongan supaya saldo Rekening DOKU tetap sama dengan DOKU.';
+            (new \App\Services\Modules\NotificationService)->kirim($penerima->map(fn ($id) => [
+                'id_pengguna' => (int) $id, 'judul' => 'Potongan DOKU berubah?', 'pesan' => $pesan,
+                'jenis' => 'tarif_potongan_doku', 'ref_jenis' => 'TarifPotonganDoku', 'ref_id' => (string) $idPengguna.'-'.now()->timestamp,
+            ])->all());
+        } catch (\Throwable $e) {
+            report($e);
+        }
     }
 
     public static function akunSelisih(): ?string

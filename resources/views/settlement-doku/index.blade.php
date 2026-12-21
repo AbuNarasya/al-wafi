@@ -4,9 +4,10 @@
 
 @section('content')
     <p class="mb-4 text-sm text-gray-500">
-        Saat VA lunas, dana tercatat penuh (nominal + biaya) di Rekening DOKU, sama seperti saldo di dashboard DOKU.
-        Saat DOKU mencairkan dana ke bank, unggah <b>laporan settlement (XLSX)</b> dari DOKU Dashboard › Finance › Settlement:
-        fee aktual dan selisih biaya layanan dijurnal otomatis, satu jurnal per batch.
+        Saat VA lunas, Rekening DOKU dicatat sebesar yang diterima DOKU dikurangi <b>potongan DOKU</b> (tarifnya di
+        KEUANGAN › Pengaturan Payment Gateway › DOKU), sama seperti saldo di dashboard DOKU. Saat DOKU mencairkan dana ke bank,
+        unggah <b>laporan settlement (XLSX)</b> dari DOKU Dashboard › Finance › Settlement: bila fee di laporan berbeda dari
+        potongan yang sudah dijurnal, selisihnya dikoreksi otomatis, satu jurnal per batch.
     </p>
 
     <div class="mb-6 grid gap-4 md:grid-cols-2">
@@ -23,10 +24,13 @@
                                 <td class="py-1 font-mono">{{ $t->order_id }}</td>
                                 <td class="py-1">{{ $t->dibayar_pada?->timezone('Asia/Jakarta')->format('d/m/Y H:i') }}</td>
                                 <td class="py-1">{{ \App\Models\TransaksiGateway::LABEL_BANK[$t->bank] ?? $t->bank }}</td>
-                                <td class="py-1 text-right tabular-nums">@rp($t->total)</td>
+                                <td class="py-1 text-right tabular-nums">@rp($t->potongan_lunas !== null ? bcsub((string) $t->total, (string) $t->potongan_lunas, 2) : $t->total)@if ($t->potongan_lunas === null) <span class="text-amber-700" title="Potongan DOKU belum dijurnal — dibukukan saat settlement">*</span>@endif</td>
                             </tr>
                         @endforeach
                     </table>
+                    @if ($belum->contains(fn ($t) => $t->potongan_lunas === null))
+                        <p class="mt-2 text-xs text-amber-700">* Dibukukan sebelum tarif potongan DOKU diisi: angkanya masih penuh, potongannya baru dijurnal saat settlement diimpor.</p>
+                    @endif
                 </details>
             @endif
         </div>

@@ -450,9 +450,14 @@ class PembayaranOnline
         $umum = [
             'tanggal' => $tanggal, 'kode_rekening' => self::kodeRekening(),
             'akun_biaya' => self::akunBiaya(),
+            'akun_selisih' => SettlementGateway::akunSelisih(),
             'pencatat' => ['id' => $t->id_wali, 'peran' => $t->peran],
         ];
         $biaya = Money::of($t->biaya);
+        // Potongan DOKU (21 Des 2026): dijurnal seketika bila tarifnya diisi & akun selisih dipilih — sekali per
+        // transaksi, ikut jurnal pertama bersama biaya. Null = cara titipan (fee dibukukan saat settlement).
+        $potongan = $umum['akun_selisih'] !== null ? TarifPotonganDoku::berlaku() : null;
+        $t->potongan_lunas = $potongan;
         $kelompok = $t->jenis === 'bayar_kelompok';
         // [id_tagihan, nominal, baris rincian] — satu untuk bayar_tagihan, beberapa untuk bayar_kelompok.
         $daftar = match ($t->jenis) {
@@ -470,7 +475,7 @@ class PembayaranOnline
                 ? (Money::lt($tagihan->sisa, $n) ? Money::of($tagihan->sisa) : $n) : '0';
             if (Money::gtZero($porsi)) {
                 $p = (new PembayaranSantriService)->bukukanGateway($tagihan, $umum + [
-                    'nominal' => $porsi, 'biaya' => $biaya, 'metode' => 'va_'.($t->bank ?? 'doku'),
+                    'nominal' => $porsi, 'biaya' => $biaya, 'potongan' => $potongan, 'metode' => 'va_'.($t->bank ?? 'doku'),
                     // external_id & provider_ref UNIK per pembayaran — satu VA kelompok = beberapa baris.
                     'external_id' => $kelompok ? "{$t->order_id}#{$idTagihan}" : $t->order_id,
                     'provider_ref' => $ref && $kelompok ? "{$ref}#{$idTagihan}" : $ref,
@@ -478,7 +483,8 @@ class PembayaranOnline
                 ]);
                 $t->id_pembayaran ??= $p->id;
                 $rinci?->update(['id_pembayaran' => $p->id]);
-                $biaya = '0'; // biaya VA dipungut & dijurnal sekali saja
+                $biaya = '0'; // biaya VA (dan potongan DOKU) dipungut & dijurnal sekali saja
+                $potongan = null;
             }
             $keDompet = Money::add($keDompet, Money::sub($n, $porsi));
         }
@@ -497,9 +503,10 @@ class PembayaranOnline
                 [$entry] = PostingService::postJournals(JurnalGateway::susun([
                     'referensi' => $t->order_id, 'tanggal' => $tanggal, 'keterangan' => $ket,
                     'sumber_modul' => \App\Services\Modules\ProgramDonasiService::SUMBER, 'id_sumber' => (string) $t->id,
-                ], $umum['kode_rekening'], $akun, Money::of($t->nominal), $biaya, $umum['akun_biaya'], $dana));
+                ], $umum['kode_rekening'], $akun, Money::of($t->nominal), $biaya, $umum['akun_biaya'], $dana, $potongan, $umum['akun_selisih']));
                 (new \App\Services\Modules\ProgramDonasiService)->catatDariVa($t, $tanggal, $entry->id);
                 $biaya = '0';
+                $potongan = null;
             } else {
                 $keDompet = Money::of($t->nominal);
             }
@@ -509,7 +516,7 @@ class PembayaranOnline
         // dititipkan ke Dompet Wali alih-alih ditolak.
         if (Money::gtZero($keDompet)) {
             $m = (new DompetService)->topUpGateway($umum + [
-                'id_wali' => $t->id_wali, 'nominal' => $keDompet, 'biaya' => $biaya,
+                'id_wali' => $t->id_wali, 'nominal' => $keDompet, 'biaya' => $biaya, 'potongan' => $potongan,
                 // Biaya VA ikut ke sini hanya bila tak ada tagihan yang terbayar sama sekali.
                 'keterangan' => match ($t->jenis) {
                     'isi_dompet' => 'Isi dompet online (VA DOKU)',

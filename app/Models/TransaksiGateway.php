@@ -30,7 +30,7 @@ class TransaksiGateway extends Model
     {
         return [
             'nominal' => 'decimal:2', 'biaya' => 'decimal:2', 'total' => 'decimal:2', 'potongan' => 'decimal:2',
-            'kedaluwarsa_pada' => 'datetime', 'dibayar_pada' => 'datetime',
+            'potongan_lunas' => 'decimal:2', 'kedaluwarsa_pada' => 'datetime', 'dibayar_pada' => 'datetime',
         ];
     }
 
