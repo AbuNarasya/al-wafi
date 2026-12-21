@@ -451,8 +451,11 @@ class PembayaranSantriService
      *  • santri AKTIF = pendaftaran ke jenjang lanjutan. Yang maju tahapnya
      *    PENDAFTARAN-nya, bukan santrinya: ia masih bersekolah di jenjang lama
      *    sampai kenaikan dieksekusi.
+     *
+     * Juga dipanggil KoreksiTagihanService (21 Des 2026): registrasi yang dikoreksi ke nol (`dihapus`) tak bisa
+     * dibayar lagi, jadi tahapnya dimajukan seperti jalur Bebas — dulu calonnya tertahan selamanya di "Calon".
      */
-    private function majukanTahapBilaRegistrasiLunas(TagihanSantri $tagihan, Santri $santri): void
+    public function majukanTahapBilaRegistrasiLunas(TagihanSantri $tagihan, Santri $santri): void
     {
         if (TipeBiaya::perilakuDari($tagihan->jenis?->tipe) !== 'registrasi' || ! Money::isZero($tagihan->sisa)) {
             return;

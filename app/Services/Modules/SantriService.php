@@ -1190,6 +1190,12 @@ class SantriService
                 .'atau tandai Bebas bila jalur ini memang tidak dipungut biaya registrasi.');
         }
 
+        // Tarif NOL (21 Des 2026) = tak ada yang dibayar → diperlakukan seperti Bebas: tagihan tak terbit dan
+        // tahap registrasi dilewati. Dulu terbit tagihan Rp 0 yang tak bisa dibayar, calonnya tertahan di "Calon".
+        if (Money::isZero($tarif['nominal'])) {
+            return null;
+        }
+
         return ['jenis' => $jenis, 'nominal' => $tarif['nominal']];
     }
 

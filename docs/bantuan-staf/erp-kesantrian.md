@@ -33,6 +33,11 @@ kata kunci: jalur tidak muncul, gelombang kosong, tanpa gelombang, jalur disembu
 
 Pilih dulu tahun ajaran dan jenjang, karena keduanya menentukan isi kedua pilihan itu.
 
+## Kenapa calon santri tertahan di status Calon dan tidak bisa diproses?
+kata kunci: calon tertahan, tidak bisa lanjut, pendaftaran macet, status calon tidak berubah, registrasi dihapus, koreksi registrasi nol, tidak bisa melanjutkan proses
+
+Status **Calon** baru maju ke **Registrasi Terbayar** saat tagihan registrasinya lunas (pembayaran diverifikasi keuangan, atau dibayar wali lewat VA/Dompet Wali). Periksa tagihan registrasinya di halaman detail calon: bila masih **Belum bayar**, calon memang menunggu pembayaran. Bila tagihan registrasi dikoreksi menjadi **0** (status **Dihapus**), atau tarif registrasi jalurnya **Bebas**/**0**, calon langsung maju sendiri tanpa pembayaran. Bila calon tetap tertahan padahal tidak ada tagihan registrasi yang bisa dibayar, laporkan ke admin sistem.
+
 ## Bagaimana membebaskan biaya registrasi seorang calon?
 kata kunci: bebas registrasi, gratis pendaftaran, pembebasan registrasi, tidak bayar registrasi, biaya daftar gratis
 
@@ -43,7 +48,7 @@ kata kunci: alur ppsb, tahap penerimaan, proses penerimaan, verifikasi berkas, s
 
 Buka halaman detail calon (tekan namanya), lalu ikuti kotak **Proses Penerimaan**. Tahapnya berurutan dan tidak bisa dilompati:
 
-1. **Calon** → **Registrasi Terbayar**: maju sendiri begitu tagihan registrasi lunas dan pembayarannya diverifikasi keuangan.
+1. **Calon** → **Registrasi Terbayar**: maju sendiri begitu tagihan registrasi lunas dan pembayarannya diverifikasi keuangan. Calon yang tak punya biaya registrasi — tarifnya **Bebas** atau **0**, dibebaskan per anak, atau tagihan registrasinya dikoreksi menjadi 0 lewat Koreksi Tagihan — langsung maju ke Registrasi Terbayar tanpa perlu membayar.
 2. **Verifikasi Berkas** → status Berkas Terverifikasi.
 3. Isi nilai baca Qur'an, nilai akademik, wawancara wali, dan wawancara calon, lalu **Selesai Seleksi**.
 4. **Umumkan: Diterima** atau **Umumkan: Tidak Lulus**.
@@ -386,7 +391,7 @@ kata kunci: tarif bebas, tarif kosong, tarif nol, sel kosong, belum diisi, tidak
 
 Setiap sel tarif punya tiga keadaan yang berbeda artinya:
 
-- **Angka** (termasuk **0**) — tarif berlaku. Nol adalah angka sah: tagihan tetap terbit sebesar nol.
+- **Angka** (termasuk **0**) — tarif berlaku. Nol adalah angka sah: tagihan tetap terbit sebesar nol. Pengecualian: tarif **registrasi** 0 diperlakukan seperti Bebas — tagihannya tidak terbit dan calon langsung maju ke Registrasi Terbayar.
 - **Bebas** dicentang — sengaja tidak dipungut; tagihannya **tidak terbit**.
 - **Kosong** — belum diisi; penagihan **berhenti** dan meminta sel itu dilengkapi.
 
