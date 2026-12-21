@@ -16,14 +16,24 @@
 --}}
 {{-- Portal Wali memakai manifest SENDIRI (/manifest-wali.json, lingkup /wali/) supaya terpasang
      sebagai aplikasi terpisah "SANAD Wali" (ikon & nama sendiri, ikonApple) yang langsung membuka beranda wali — bukan dasbor staf. --}}
-@props(['manifest' => null, 'judul' => null, 'ikonApple' => '/ikon/apple-touch-icon.png?v=6'])
+@props(['manifest' => null, 'judul' => null, 'ikonApple' => null, 'palet' => true])
 @php
-    // Bawaan per instans (config/instans.php); Portal Wali tetap mengoper manifest & judulnya sendiri.
+    // Bawaan per instans (config/instans.php); Portal Wali tetap mengoper manifest, judul & ikonnya sendiri.
     $manifest ??= \App\Support\Instans::manifest();
     $judul ??= \App\Support\Instans::nama();
+    $ikonApple ??= \App\Support\Instans::ikonApple();
+    $warna = $palet ? \App\Support\Instans::warna() : [];
 @endphp
 <meta name="pwa" content="{{ config('app.pwa_aktif') ? 'aktif' : 'mati' }}">
-<meta name="theme-color" content="#164a9e">
+<meta name="theme-color" content="{{ $warna['brand'] ?? '#164a9e' }}">
+@if ($warna !== [])
+    {{-- Palet instans (Wafi Mart, 21 Des 2026). Gaya TANPA @layer selalu mengalahkan @theme Tailwind
+         (yang berada di layer theme), jadi urutan terhadap app.css tak berpengaruh. --}}
+    <style>:root { @foreach ($warna as $nama => $hex)--color-{{ $nama }}: {{ $hex }}; @endforeach }</style>
+@endif
+@if ($palet && \App\Support\Instans::favicon())
+    <link rel="icon" type="image/png" href="{{ \App\Support\Instans::favicon() }}">
+@endif
 <link rel="manifest" href="{{ $manifest }}">
 {{-- `?v=` = versi ikon: server mengirim /ikon/ dengan max-age 7 hari, jadi nama yang sama
      membuat HP memakai gambar lama. Naikkan bersama manifest*.json tiap ikon diganti. --}}

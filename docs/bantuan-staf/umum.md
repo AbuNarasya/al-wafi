@@ -128,7 +128,7 @@ kata kunci: pasang aplikasi, install, instal, layar utama, home screen, ikon apl
 2. Tekan nama Anda di pojok kanan atas. Bila peramban menawarkannya, muncul pilihan **Pasang aplikasi** — tekan itu.
 3. Di iPhone, tekan tombol **Bagikan** di peramban, lalu **Tambahkan ke Layar Utama**.
 
-Sesudah terpasang, aplikasi bisa dibuka dari ikon di layar utama seperti aplikasi biasa.
+Sesudah terpasang, aplikasi bisa dibuka dari ikon di layar utama seperti aplikasi biasa. ERP Wafi Mart memakai ikon keranjang hijau Wafi Mart; bila ikon di HP masih logo lama, hapus ikonnya dari layar utama lalu pasang lagi.
 
 ## Apa fungsi ikon lonceng di pojok kanan atas?
 kata kunci: lonceng, notifikasi, kabar, pemberitahuan, tanda baca, sudah dibaca, bel, inbox notif

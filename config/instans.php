@@ -54,9 +54,17 @@ return [
         'wafimart' => [
             'nama' => 'Wafi Mart ERP',
             'subjudul' => 'Wafi Mart',
-            // Belum ada: komponen <x-logo> menampilkan huruf awal nama sampai berkasnya dipasang.
+            // Logo & ikon sendiri (21 Des 2026): simbol keranjang W dari logo Wafi Mart (sumber: docs/logo-wafimart-asli.jpg).
             'logo' => 'ikon-wafimart/logo.png',
-            'manifest' => '/manifest-wafimart.json?v=2',   // ?v= : lihat instans alwafi
+            'manifest' => '/manifest-wafimart.json?v=3',   // ?v= : lihat instans alwafi
+            'ikon_apple' => '/ikon-wafimart/apple-touch-icon.png?v=1',
+            'favicon' => '/ikon-wafimart/favicon.png?v=1',
+            // Palet hijau-emas dari logo (21 Des 2026, permintaan user) — menimpa variabel @theme di app.css,
+            // jadi semua kelas bg-brand / text-accent / dst. di instans ini ikut berubah tanpa menyentuh Blade.
+            'warna' => [
+                'brand' => '#1c633d', 'brand-dark' => '#12442a', 'brand-soft' => '#e6f1ea',
+                'accent' => '#d4a843', 'accent-dark' => '#b48a2c', 'accent-soft' => '#fbf3de',
+            ],
             // Portal wali, pembayaran online (DOKU), & santri hanya ada di ERP Al Wafi (penerbit dompet santri).
             'portal_wali' => false,
             'grup_mati' => ['DATA SISWA/SANTRI', 'PPSB', 'KEPENDIDIKAN', 'TAGIHAN LAIN-LAIN', 'LAUNDRY', 'KLINIK', 'LAIN-LAIN'],

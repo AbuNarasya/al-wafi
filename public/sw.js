@@ -43,6 +43,8 @@
 // per perubahan kecil.
 const VERSI = 'alwafi-v9';
 const LURING = '/luring.html';
+// Ikon notifikasi bawaan per instans (21 Des 2026): Wafi Mart memakai logonya sendiri.
+const IKON_BAWAAN = self.location.hostname.includes('wafimart') ? '/ikon-wafimart/ikon-any-192.png' : '/ikon/ikon-192.png';
 
 self.addEventListener('install', (e) => {
     // Menyimpan halaman luring BOLEH GAGAL tanpa membatalkan pemasangan.
@@ -107,7 +109,7 @@ self.addEventListener('fetch', (e) => {
     //
     // Sajikan yang tersimpan supaya tetap cepat dan tetap ada saat luring, TAPI
     // selalu unduh ulang di latar untuk pemakaian berikutnya.
-    if (url.pathname.startsWith('/ikon/')) {
+    if (url.pathname.startsWith('/ikon/') || url.pathname.startsWith('/ikon-wafimart/')) {
         e.respondWith(
             caches.open(VERSI).then((c) => c.match(req).then((tersimpan) => {
                 const segar = fetch(req).then((res) => {
@@ -159,8 +161,8 @@ self.addEventListener('push', (e) => {
     e.waitUntil(Promise.all([lencana, self.registration.showNotification(d.judul, {
         body: d.pesan,
         // Ikon dari muatan bila ada — push wali membawa ikon SANAD Wali (10 Nov 2026); staf tetap ikon ERP.
-        icon: d.ikon || '/ikon/ikon-192.png',
-        badge: d.ikon || '/ikon/ikon-192.png',
+        icon: d.ikon || IKON_BAWAAN,
+        badge: d.ikon || IKON_BAWAAN,
         // Notifikasi untuk dokumen yang sama saling MENGGANTI, tidak menumpuk:
         // dokumen yang statusnya berubah tiga kali tak perlu jadi tiga baris.
         tag: d.tag,

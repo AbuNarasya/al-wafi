@@ -63,6 +63,23 @@ class InstansTest extends TestCase
         $this->assertContains('Rekening Portal Wali', $this->labelMenu());
     }
 
+    public function test_logo_ikon_dan_palet_per_instans(): void
+    {
+        // Al Wafi: palet bawaan app.css (biru), ikon /ikon/.
+        $this->get('/login')->assertOk()->assertSee('content="#164a9e"', false)->assertDontSee('--color-brand', false)
+            ->assertSee('/ikon/apple-touch-icon.png', false)->assertDontSee('ikon-wafimart', false);
+
+        // Wafi Mart (21 Des 2026): logo, ikon & palet hijau-emas sendiri.
+        $this->instans('wafimart');
+        $this->get('/login')->assertOk()->assertSee('content="#1c633d"', false)->assertSee('--color-brand: #1c633d;', false)
+            ->assertSee('/ikon-wafimart/apple-touch-icon.png', false)->assertSee('/ikon-wafimart/favicon.png', false)
+            ->assertSee('ikon-wafimart/logo.png', false)->assertSee('/manifest-wafimart.json?v=3', false);
+        $manifest = json_decode(file_get_contents(public_path('manifest-wafimart.json')), true);
+        foreach ($manifest['icons'] as $i) {
+            $this->assertFileExists(public_path(strtok($i['src'], '?')));
+        }
+    }
+
     public function test_instans_wafi_mart_menutup_modul_santri_bagi_admin_sekalipun(): void
     {
         $this->instans('wafimart');

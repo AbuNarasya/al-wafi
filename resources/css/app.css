@@ -301,7 +301,7 @@ input.border-gray-300, select.border-gray-300, textarea.border-gray-300 {
     z-index: 10000;
     height: 3px;
     width: 0;
-    background: linear-gradient(90deg, #f8c400, #d9a900);
+    background: linear-gradient(90deg, var(--color-accent), var(--color-accent-dark));
     box-shadow: 0 0 8px rgba(248, 196, 0, .7);
     transition: width .2s ease-out, opacity .3s ease-in;
     opacity: 1;
@@ -435,8 +435,8 @@ input.border-gray-300, select.border-gray-300, textarea.border-gray-300 {
 .cincin-muat i:nth-child(1) {
     inset: 0;
     border-width: 7px;
-    border-top-color: #164a9e;
-    border-bottom-color: #164a9e;
+    border-top-color: var(--color-brand);
+    border-bottom-color: var(--color-brand);
     animation: putar 1.5s linear infinite;
 }
 
@@ -446,8 +446,8 @@ input.border-gray-300, select.border-gray-300, textarea.border-gray-300 {
 .cincin-muat i:nth-child(2) {
     inset: 20px;
     border-width: 4px;
-    border-left-color: #f8c400;
-    border-right-color: #f8c400;
+    border-left-color: var(--color-accent);
+    border-right-color: var(--color-accent);
     animation: putar 2.2s linear infinite reverse;
 }
 
@@ -456,7 +456,7 @@ input.border-gray-300, select.border-gray-300, textarea.border-gray-300 {
    bagian yang terlewat. */
 .tirai-muat span {
     position: absolute;
-    color: #0e3168; /* brand-dark — terbaca di atas latar terang */
+    color: var(--color-brand-dark); /* terbaca di atas latar terang */
     font-size: .78rem;
     font-weight: 600;
     letter-spacing: .18em;
