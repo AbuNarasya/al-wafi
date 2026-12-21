@@ -199,6 +199,10 @@ class PortalBayarTest extends TestCase
         $this->saldo(100000);
         $du = $this->tagihan($this->aktif, 'DU', 'daftar_ulang', 600000);
 
+        // Batas tagihan & batas saldo disebut terpisah — dulu tampil "Maksimal Rp 100.000" seolah batas tagihannya.
+        $this->sebagaiIbu()->get(route('portal.bayar', $du->id))->assertOk()
+            ->assertSee('paling banyak sisa tagihan: Rp 600.000', false)->assertSee('Saldo dompet Anda baru Rp 100.000', false);
+
         $this->sebagaiIbu()->post(route('portal.bayar.dompet', $du->id), ['nominal' => 200000, 'pin' => self::PIN])->assertSessionHas('error');
 
         $this->assertSame(0, PembayaranSantri::count());

@@ -112,7 +112,14 @@
                                max="{{ (int) min((float) $ruang, (float) $saldo) }}"
                                value="{{ old('nominal', (int) min((float) $ruang, (float) $saldo)) }}"
                                class="w-full rounded-2xl border border-slate-300 bg-white px-4 py-3 text-base focus:border-brand focus:ring-brand">
-                        <p class="mt-1 text-xs text-slate-500">{{ __('Boleh dicicil. Maksimal :nominal.', ['nominal' => $rp(min((float) $ruang, (float) $saldo))]) }}</p>
+                        {{-- Dua batas yang berbeda: sisa tagihan/termin (aturan) dan saldo dompet (dana). Dulu hanya angka terkecil
+                             yang tampil sebagai "Maksimal", sehingga saldo Rp 10.000 terbaca seolah batas termin. --}}
+                        <p class="mt-1 text-xs text-slate-500">
+                            {{ ($termin ?? null) ? __('Boleh dicicil, paling banyak sisa Termin :ke: :nominal.', ['ke' => $termin['aktif']['urutan'], 'nominal' => $rp($ruang)]) : __('Boleh dicicil, paling banyak sisa tagihan: :nominal.', ['nominal' => $rp($ruang)]) }}
+                            @if ((float) $saldo < (float) $ruang)
+                                {{ __('Saldo dompet Anda baru :saldo, jadi dari dompet paling banyak :saldo.', ['saldo' => $rp($saldo)]) }}
+                            @endif
+                        </p>
                     @endif
                     @error('nominal')<p class="mt-1 text-xs text-red-700">{{ $message }}</p>@enderror
                 </div>

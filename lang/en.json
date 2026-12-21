@@ -1511,5 +1511,8 @@
     "Lunasi Uang Pangkal lebih dulu.": "Pay off the Entrance Fee first.",
     "Dibayar tepat sebesar :nominal.": "Paid exactly :nominal.",
     ":nama dibayar per termin, berurutan: untuk Termin :ke paling banyak :nominal. Termin berikutnya terbuka setelah Termin :ke lunas.": ":nama is paid per instalment, in order: at most :nominal for Instalment :ke. The next instalment opens once Instalment :ke is paid off.",
-    "Aktif — tagihan rutin bulanan (SPP, laundry, dll.) dibayar otomatis saat saldo cukup.": "On — routine monthly bills (tuition, laundry, etc.) are paid automatically when the balance is enough."
+    "Aktif — tagihan rutin bulanan (SPP, laundry, dll.) dibayar otomatis saat saldo cukup.": "On — routine monthly bills (tuition, laundry, etc.) are paid automatically when the balance is enough.",
+    "Boleh dicicil, paling banyak sisa Termin :ke: :nominal.": "Can be paid in parts, up to the remaining Instalment :ke: :nominal.",
+    "Boleh dicicil, paling banyak sisa tagihan: :nominal.": "Can be paid in parts, up to the remaining bill: :nominal.",
+    "Saldo dompet Anda baru :saldo, jadi dari dompet paling banyak :saldo.": "Your wallet balance is only :saldo, so at most :saldo can be paid from the wallet."
 }
