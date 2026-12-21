@@ -76,7 +76,7 @@
             @php
                 $belumLunas = collect($tagihan)->reject(fn ($t) => $t['status'] === 'lunas');
                 // Centang untuk bayar sekaligus — hanya bila ada ≥ 2 tagihan yang bisa dibayar.
-                $bisaDipilih = $belumLunas->where('bisa_bayar', true)->count() > 1;
+                $bisaDipilih = $belumLunas->filter(fn ($t) => $t['bisa_bayar'] || ($t['bisa_dicentang'] ?? false))->count() > 1;
             @endphp
             <div class="mt-4 space-y-2" x-data="{ pilih: [] }">
                 @if ($bisaDipilih)
@@ -86,7 +86,7 @@
                     @php $p = $periode($t['periode']); @endphp
                     <div class="rounded-3xl bg-white p-4 shadow-sm ring-1 ring-slate-200" :class="pilih.includes({{ $t['id'] }}) && 'ring-2 ring-brand'">
                         <div class="flex items-start justify-between gap-2">
-                            @if ($bisaDipilih && $t['bisa_bayar'])
+                            @if ($bisaDipilih && ($t['bisa_bayar'] || ($t['bisa_dicentang'] ?? false)))
                                 <input type="checkbox" value="{{ $t['id'] }}" x-model.number="pilih" aria-label="{{ __('Pilih :nama', ['nama' => $t['nama']]) }}"
                                        class="mt-1 h-5 w-5 shrink-0 rounded border-slate-300 text-brand focus:ring-brand">
                             @endif

@@ -253,6 +253,8 @@ final class Navigation
         ['url' => '/ppsb/target-santri', 'label' => 'Target Santri', 'group' => 'PPSB', 'sub' => 'Setting Awal', 'modul' => 'target-santri'],
         ['url' => '/ppsb/termin-filter', 'label' => 'Setting Filter Termin Jatuh Tempo', 'group' => 'PPSB', 'sub' => 'Setting Awal', 'modul' => 'termin-filter'],
         ['url' => '/ppsb/jadwal-ujian', 'label' => 'Jadwal Ujian & Kartu Peserta', 'group' => 'PPSB', 'sub' => 'Setting Awal', 'modul' => 'jadwal-ujian'],
+        ['url' => '/ppsb/template-wawancara', 'label' => 'Template Wawancara', 'group' => 'PPSB', 'sub' => 'Setting Awal', 'modul' => 'template-wawancara'],
+        ['url' => '/ppsb/wawancara', 'label' => 'Wawancara', 'group' => 'PPSB', 'sub' => 'Proses Seleksi', 'modul' => 'wawancara-ppsb'],
         ['url' => '/ppsb/daftar-hadir-ujian', 'label' => 'Daftar Hadir Ujian', 'group' => 'PPSB', 'sub' => 'Transaksi', 'modul' => 'absensi-ujian'],
         // Sub "Data Master" grup ini sudah kosong: daftar orangnya (wali, calon,
         // siap aktivasi, mundur) pindah ke grup DATA SISWA/SANTRI, dan Angsuran
@@ -363,7 +365,7 @@ final class Navigation
         // DATA SISWA/SANTRI sengaja TANPA sub: tujuh menunya satu deret menurut
         // perjalanan santri, dan memecahnya jadi sub cuma menambah satu ketukan
         // untuk daftar yang justru paling sering dibuka.
-        'PPSB' => ['Setting Awal', 'Transaksi'],
+        'PPSB' => ['Setting Awal', 'Proses Seleksi', 'Transaksi'],
         'KEPENDIDIKAN' => ['Administrasi', 'Transaksi', 'Absensi dan Perizinan', 'Kontrol'],
         // "Setting Tagihan Lain Lain" belum punya item: layar jenis & cara tagih
         // serta matriks tarifnya baru lahir di langkah 4 rancangan v2. Sub tanpa

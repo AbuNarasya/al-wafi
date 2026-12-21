@@ -148,6 +148,14 @@ Route::prefix('cek-dokumen')->name('verifikasi_dokumen.')->controller(\App\Http\
             ->where('nomor', '[A-Za-z0-9\-]{3,40}')->where('kode', '[A-Za-z0-9\-]{4,20}');
     });
 
+// ---- Halaman pewawancara PPSB (publik, tanpa login ERP) — 21 Des 2026 ----
+// Dibuka dari QR yang hanya tampil di layar staf; terikat ke HP pertama yang memindai. Sengaja di luar /wali.
+Route::prefix('wawancara')->name('wawancara_link.')->controller(\App\Http\Controllers\WawancaraLinkController::class)
+    ->middleware('throttle:30,1')->group(function () {
+        Route::get('/{kode}', 'form')->name('form')->where('kode', '[A-Za-z0-9]{40}');
+        Route::post('/{kode}', 'simpan')->name('simpan')->where('kode', '[A-Za-z0-9]{40}');
+    });
+
 // ---- Portal Wali (guard `wali`, terpisah dari staf) ----
 // Di LUAR grup `auth`: sesi wali tak pernah membuka rute staf, dan sebaliknya.
 // Alamat `/wali` milik portal; layar staf Wali / Keluarga pindah ke `/datawali`.
@@ -1410,6 +1418,28 @@ Route::middleware('auth')->group(function () {
         // Dibuka dari QR kartu: tautan bertanda tangan + login staf berhak absensi.
         Route::get('/ppsb/hadir-ujian/{santri}', 'hadir')->name('hadir')->middleware(['signed', 'hakakses:absensi-ujian,buat'])->whereNumber('santri');
         Route::get('/ppsb/daftar-hadir-ujian', 'daftarHadir')->name('daftar_hadir')->middleware('hakakses:absensi-ujian,lihat');
+    });
+
+    // Wawancara & observasi PPSB (21 Des 2026): template di Setting Awal, sesi di Proses Seleksi.
+    Route::prefix('ppsb/template-wawancara')->name('template_wawancara.')->controller(\App\Http\Controllers\TemplateWawancaraController::class)->group(function () {
+        Route::get('/', 'index')->name('index')->middleware('hakakses:template-wawancara,lihat');
+        Route::get('/baru', 'create')->name('create')->middleware('hakakses:template-wawancara,buat');
+        Route::post('/', 'store')->name('store')->middleware('hakakses:template-wawancara,buat');
+        Route::get('/{template}', 'show')->name('show')->middleware('hakakses:template-wawancara,lihat')->whereNumber('template');
+        Route::get('/{template}/ubah', 'edit')->name('edit')->middleware('hakakses:template-wawancara,ubah')->whereNumber('template');
+        Route::put('/{template}', 'update')->name('update')->middleware('hakakses:template-wawancara,ubah')->whereNumber('template');
+        Route::post('/{template}/duplikat', 'duplikat')->name('duplikat')->middleware('hakakses:template-wawancara,buat')->whereNumber('template');
+        Route::delete('/{template}', 'destroy')->name('destroy')->middleware('hakakses:template-wawancara,hapus')->whereNumber('template');
+    });
+    Route::prefix('ppsb/wawancara')->name('wawancara.')->controller(\App\Http\Controllers\WawancaraController::class)->group(function () {
+        Route::get('/', 'index')->name('index')->middleware('hakakses:wawancara-ppsb,lihat');
+        Route::post('/', 'store')->name('store')->middleware('hakakses:wawancara-ppsb,buat');
+        Route::get('/{sesi}', 'show')->name('show')->middleware('hakakses:wawancara-ppsb,lihat')->whereNumber('sesi');
+        Route::get('/{sesi}/qr', 'qr')->name('qr')->middleware('hakakses:wawancara-ppsb,ubah')->whereNumber('sesi');
+        Route::post('/{sesi}/ikat-ulang', 'ikatUlang')->name('ikat_ulang')->middleware('hakakses:wawancara-ppsb,ubah')->whereNumber('sesi');
+        Route::post('/{sesi}/batalkan', 'batalkan')->name('batalkan')->middleware('hakakses:wawancara-ppsb,ubah')->whereNumber('sesi');
+        Route::post('/{sesi}/buka-ulang', 'bukaUlang')->name('buka_ulang')->middleware('hakakses:wawancara-ppsb,ubah')->whereNumber('sesi');
+        Route::get('/{sesi}/cetak', 'cetak')->name('cetak')->middleware('hakakses:wawancara-ppsb,lihat')->whereNumber('sesi');
     });
 
     // Jalur Pendaftaran (master, CRUD).

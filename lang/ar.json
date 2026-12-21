@@ -1505,5 +1505,8 @@
     ":nama dibayar per termin sesuai kesepakatan, berurutan: bayar Termin :ke sebesar :nominal lebih dulu.": "يُدفع :nama على أقساط متفق عليها بالترتيب: ادفع القسط :ke بمبلغ :nominal أولاً.",
     "Termin :ke dari :jumlah": "القسط :ke من :jumlah",
     "Bayar Termin :ke lebih dulu.": "ادفع القسط :ke أولاً.",
-    "Sisa seluruh tagihan :nominal": "إجمالي المتبقي من الفاتورة :nominal"
+    "Sisa seluruh tagihan :nominal": "إجمالي المتبقي من الفاتورة :nominal",
+    ":nama baru bisa dibayar setelah Uang Pangkal lunas (sisa :nominal). Sesuai kebijakan, pembayaran diakui untuk uang pangkal lebih dulu.": "لا يمكن دفع :nama إلا بعد سداد رسوم الالتحاق كاملة (المتبقي :nominal). حسب السياسة، تُحتسب المدفوعات لرسوم الالتحاق أولاً.",
+    "Biaya perlengkapan": "رسوم المستلزمات",
+    "Lunasi Uang Pangkal lebih dulu.": "سدِّد رسوم الالتحاق أولاً."
 }

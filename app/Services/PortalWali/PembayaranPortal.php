@@ -252,6 +252,42 @@ class PembayaranPortal
      * @param  array<int|string,int|string>  $isian  [id_tagihan => nominal]
      * @return array{tagihan:\Illuminate\Support\Collection<int,TagihanSantri>, nominal:array<int,string>, total:string, cara:list<string>}
      */
+    /**
+     * UANG PANGKAL DIDAHULUKAN (21 Des 2026, kebijakan): pembayaran diakui untuk uang pangkal lebih dulu, jadi biaya
+     * perlengkapan baru bisa dibayar setelah uang pangkal anak itu lunas (terverifikasi). Sisa uang pangkal yang
+     * masih terbuka, atau null bila tak menghalangi. Dijaga juga di loket staf (PembayaranSantriService).
+     */
+    public static function sisaUangPangkalDulu(TagihanSantri $t): ?string
+    {
+        if ($t->perilaku !== 'perlengkapan') {
+            return null;
+        }
+        $sisa = TagihanSantri::where('id_santri', $t->id_santri)->where('perilaku', 'uang_pangkal')
+            ->whereIn('status', ['belum_bayar', 'sebagian'])->where('sisa', '>', 0)->sum('sisa');
+
+        return Money::gtZero((string) $sisa) ? Money::of((string) $sisa) : null;
+    }
+
+    /** `$dilunasiBersama` = nominal uang pangkal anak yang sama di keranjang yang sama (Bayar Banyak). */
+    public static function assertUangPangkalDulu(TagihanSantri $t, ?string $nama = null, string $dilunasiBersama = '0'): void
+    {
+        $sisa = self::sisaUangPangkalDulu($t);
+        if ($sisa !== null && Money::gt($sisa, $dilunasiBersama)) {
+            throw new AppException(422, __(':nama baru bisa dibayar setelah Uang Pangkal lunas (sisa :nominal). Sesuai kebijakan, pembayaran diakui untuk uang pangkal lebih dulu.', [
+                'nama' => $nama ?? __('Biaya perlengkapan'), 'nominal' => 'Rp '.number_format((float) $sisa, 0, ',', '.'),
+            ]));
+        }
+    }
+
+    /** Uang pangkal anak ini bisa dilunasi SELURUHNYA dalam satu pembayaran (tanpa termin, atau termin terakhir). */
+    public static function uangPangkalBisaDilunasiSekaligus(int $idSantri): bool
+    {
+        $up = TagihanSantri::where('id_santri', $idSantri)->where('perilaku', 'uang_pangkal')
+            ->whereIn('status', ['belum_bayar', 'sebagian'])->where('sisa', '>', 0)->get();
+
+        return $up->isNotEmpty() && $up->every(fn (TagihanSantri $t) => Money::eq(self::ruangTermin($t), $t->sisa));
+    }
+
     public function keranjang(array $isian): array
     {
         $isian = array_filter($isian, fn ($n) => $n !== null && $n !== '');
@@ -288,6 +324,12 @@ class PembayaranPortal
             $semuaTransfer = $semuaTransfer && self::bisaTransfer($alur);
             $daftar->push($t);
             $nominal[$t->id] = $n;
+        }
+        // Perlengkapan ikut keranjang hanya bila uang pangkal anak yang sama ikut LUNAS di keranjang ini.
+        foreach ($daftar->where('perilaku', 'perlengkapan') as $t) {
+            $up = $daftar->where('id_santri', $t->id_santri)->where('perilaku', 'uang_pangkal')
+                ->reduce(fn ($jml, TagihanSantri $u) => Money::add($jml, $nominal[$u->id]), '0');
+            self::assertUangPangkalDulu($t, \App\Http\Controllers\PortalKeluargaController::namaTagihan($t).' — '.$t->santri->nama, $up);
         }
 
         $cara = array_values(array_filter([
@@ -439,6 +481,7 @@ class PembayaranPortal
                 throw new AppException(422, __('Nominal melebihi sisa tagihan (:nominal).', ['nominal' => 'Rp '.number_format((float) $ruang, 0, ',', '.')]));
             }
             self::assertTermin($t, $nominal);
+            self::assertUangPangkalDulu($t);
             if (in_array($t->perilaku, self::PENUH, true) && ! Money::eq($nominal, $t->sisa)) {
                 throw new AppException(422, __(':nama harus dilunasi sekaligus sebesar :nominal.', [
                     'nama' => __('Tagihan ini'), 'nominal' => 'Rp '.number_format((float) $t->sisa, 0, ',', '.'),
@@ -486,6 +529,7 @@ class PembayaranPortal
         }
         self::assertPenuh($t, Money::of($data['nominal']));
         self::assertTermin($t, Money::of($data['nominal']));
+        self::assertUangPangkalDulu($t);
         $this->pastikanRekeningPortal($data['kode_rekening']);
 
         return (new PembayaranSantriService)->catat([

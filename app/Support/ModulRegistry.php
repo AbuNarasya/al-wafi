@@ -227,6 +227,9 @@ final class ModulRegistry
         ['kode' => 'termin-filter', 'nama' => 'Setting Filter Termin Jatuh Tempo', 'grup' => 'PPSB', 'sub' => 'Setting Awal'],
         // Ujian seleksi (21 Okt 2026): jadwal & isi kartu peserta; absensi = memindai QR kartu + daftar hadir.
         ['kode' => 'jadwal-ujian', 'nama' => 'Jadwal Ujian Seleksi & Kartu Peserta', 'grup' => 'PPSB', 'sub' => 'Setting Awal'],
+        // Wawancara & observasi PPSB (21 Des 2026): template di Setting Awal, sesinya di sub baru Proses Seleksi.
+        ['kode' => 'template-wawancara', 'nama' => 'Template Wawancara & Observasi', 'grup' => 'PPSB', 'sub' => 'Setting Awal'],
+        ['kode' => 'wawancara-ppsb', 'nama' => 'Wawancara & Observasi Calon (hasil rahasia)', 'grup' => 'PPSB', 'sub' => 'Proses Seleksi'],
         ['kode' => 'absensi-ujian', 'nama' => 'Absensi Ujian Seleksi (pindai QR kartu)', 'grup' => 'PPSB', 'sub' => 'Transaksi'],
         // Turun ke Transaksi bersama menunya: ia mengatur uang, bukan master.
         ['kode' => 'angsuran-uang-pangkal', 'nama' => 'Angsuran Uang Pangkal (Termin & Reminder)', 'grup' => 'PPSB', 'sub' => 'Transaksi'],
@@ -339,7 +342,7 @@ final class ModulRegistry
         'SETTING AWAL' => ['Setting Umum', 'Setting Biaya'],
         'PENGAJUAN PEMBAYARAN' => ['Pengajuan'],
         'KEUANGAN' => ['Vendor & Customer', 'Aset & Persediaan', 'Transaksi', 'Kewajiban', 'Laporan', 'Pengaturan Payment Gateway', 'Kontrol'],
-        'PPSB' => ['Setting Awal', 'Transaksi'],
+        'PPSB' => ['Setting Awal', 'Proses Seleksi', 'Transaksi'],
         'KEPENDIDIKAN' => ['Administrasi', 'Transaksi', 'Absensi dan Perizinan', 'Kontrol'],
         'TAGIHAN LAIN-LAIN' => ['Setting Tagihan Lain Lain', 'Transaksi'],
     ];

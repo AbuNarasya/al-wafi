@@ -191,6 +191,7 @@ class PembayaranOnline
         }
         PembayaranPortal::assertPenuh($tagihan, $nominal);
         PembayaranPortal::assertTermin($tagihan, $nominal);
+        PembayaranPortal::assertUangPangkalDulu($tagihan);
 
         $nama = \App\Http\Controllers\PortalKeluargaController::namaTagihan($tagihan).' — '.$tagihan->santri->nama;
 

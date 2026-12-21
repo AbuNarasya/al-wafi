@@ -171,6 +171,7 @@ class PembayaranSantriController extends Controller
         }
 
         try {
+            self::jagaUangPangkalDulu($data['id_tagihan']);
             $this->service->catat($data, $request->user()->id_pengguna, $lingkup);
         } catch (AppException $e) {
             // Bersihkan berkas yang telanjur terunggah bila pencatatan gagal.
@@ -182,6 +183,27 @@ class PembayaranSantriController extends Controller
         }
 
         return redirect()->route($this->rt($lingkup).'.index')->with('status', 'Pembayaran dicatat, menunggu verifikasi keuangan.');
+    }
+
+    /**
+     * Uang pangkal didahulukan di LOKET (21 Des 2026): perlengkapan ditolak selama uang pangkal santri itu masih
+     * bersisa. Setoran uang pangkal yang sudah dicatat & menunggu verifikasi dihitung menutup sisanya, supaya petugas
+     * bisa mencatat keduanya berurutan tanpa menunggu verifikasi keuangan. Portal punya penjaganya sendiri.
+     */
+    private static function jagaUangPangkalDulu(int $idTagihan): void
+    {
+        $t = TagihanSantri::find($idTagihan);
+        $sisa = $t ? \App\Services\PortalWali\PembayaranPortal::sisaUangPangkalDulu($t) : null;
+        if ($sisa === null) {
+            return;
+        }
+        $menunggu = TagihanSantri::where('id_santri', $t->id_santri)->where('perilaku', 'uang_pangkal')->pluck('id')
+            ->reduce(fn ($jml, $id) => \App\Support\Money::add($jml, \App\Services\PortalWali\PembayaranPortal::menungguVerifikasi((int) $id)), '0');
+        $kurang = \App\Support\Money::sub($sisa, $menunggu);
+        if (\App\Support\Money::gtZero($kurang)) {
+            throw new AppException(422, 'Biaya perlengkapan baru bisa dibayar setelah Uang Pangkal lunas (masih kurang Rp '
+                .number_format((float) $kurang, 0, ',', '.').'). Sesuai kebijakan, pembayaran dibukukan ke Uang Pangkal lebih dulu.');
+        }
     }
 
     /** Bayar tagihan langsung dari Dompet Wali (berlaku seketika, tanpa verifikasi). */
@@ -196,6 +218,7 @@ class PembayaranSantriController extends Controller
         $data['id_tagihan'] = (int) $data['id_tagihan'];
 
         try {
+            self::jagaUangPangkalDulu($data['id_tagihan']);
             $this->service->bayarDariDompet($data, $request->user()->id_pengguna);
         } catch (AppException $e) {
             return back()->with('error', $e->getMessage());

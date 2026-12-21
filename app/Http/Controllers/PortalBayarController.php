@@ -58,6 +58,11 @@ class PortalBayarController extends Controller
                 ->with($t->status === 'lunas' ? 'status' : 'error', $t->status === 'lunas' ? __('Tagihan ini sudah lunas.') : $alasan);
         }
 
+        try {
+            PembayaranPortal::assertUangPangkalDulu($t);
+        } catch (AppException $e) {
+            return redirect()->route('portal.tagihan', ['anak' => $t->id_santri])->with('error', $e->getMessage());
+        }
         // Tagihan bertermin (21 Des 2026): yang dibayar = termin berjalan, tepat sebesar sisanya.
         $termin = PembayaranPortal::termin($t);
 

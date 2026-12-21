@@ -253,6 +253,51 @@ class PortalBayarTest extends TestCase
         $this->sebagaiIbu()->get(route('portal.tagihan', ['anak' => $calon->id]))->assertSee('Bayar Termin 2 lebih dulu.');
     }
 
+    /** Uang pangkal didahulukan (21 Des 2026): perlengkapan terkunci sampai uang pangkal lunas — portal & loket. */
+    public function test_perlengkapan_terkunci_sampai_uang_pangkal_lunas(): void
+    {
+        TipeBiaya::firstOrCreate(['kode' => 'uang_pangkal'], ['nama' => 'Uang Pangkal', 'perilaku' => 'uang_pangkal', 'urutan' => 4, 'bawaan' => true, 'status' => 'aktif']);
+        TipeBiaya::firstOrCreate(['kode' => 'perlengkapan'], ['nama' => 'Perlengkapan', 'perilaku' => 'perlengkapan', 'urutan' => 5, 'bawaan' => true, 'status' => 'aktif']);
+        JenisBiaya::create(['kode' => 'UP', 'nama' => 'Uang Pangkal', 'tipe' => 'uang_pangkal', 'kode_coa_pendapatan' => '4.ZZPB.1',
+            'kode_coa_piutang' => '1.ZZPB.2', 'kode_unit' => 'ZZPBU', 'status' => 'aktif']);
+        JenisBiaya::create(['kode' => 'PRL', 'nama' => 'Perlengkapan', 'tipe' => 'perlengkapan', 'kode_coa_pendapatan' => '4.ZZPB.1',
+            'kode_coa_piutang' => '1.ZZPB.2', 'kode_unit' => 'ZZPBU', 'status' => 'aktif']);
+        $calon = $this->santri('Calon', 'lolos_kesehatan');
+        $up = $this->tagihan($calon, 'UP', 'uang_pangkal', 3000000);
+        $prl = $this->tagihan($calon, 'PRL', 'perlengkapan', 1000000);
+
+        $this->sebagaiIbu()->get(route('portal.tagihan', ['anak' => $calon->id]))->assertOk()
+            ->assertSee('Lunasi Uang Pangkal lebih dulu.')->assertDontSee(route('portal.bayar', $prl->id));
+        $this->sebagaiIbu()->get(route('portal.bayar', $prl->id))->assertRedirect()
+            ->assertSessionHas('error', fn ($m) => str_contains($m, 'setelah Uang Pangkal lunas'));
+        $kirim = fn (int $id, int $n) => $this->sebagaiIbu()->post(route('portal.bayar.transfer', $id), [
+            'kode_rekening' => self::BANK, 'nominal' => $n, 'tanggal' => now()->toDateString(), 'bukti' => $this->bukti()]);
+        $kirim($prl->id, 1000000)->assertSessionHas('error', fn ($m) => str_contains($m, 'setelah Uang Pangkal lunas'));
+        $this->assertSame(0, PembayaranSantri::count());
+
+        // Bayar Banyak: perlengkapan boleh ikut bila uang pangkal LUNAS di keranjang yang sama.
+        $portal = \App\Services\PortalWali\PembayaranPortal::dari($this->wali, 'ibu');
+        try {
+            $portal->keranjang([$up->id => '1000000', $prl->id => '1000000']);
+            $this->fail('Perlengkapan lolos padahal uang pangkal belum lunas di keranjang.');
+        } catch (\App\Exceptions\AppException $e) {
+            $this->assertStringContainsString('setelah Uang Pangkal lunas', $e->getMessage());
+        }
+        $this->assertCount(2, $portal->keranjang([$up->id => '3000000', $prl->id => '1000000'])['tagihan']);
+
+        // Loket staf: ditolak, kecuali setoran uang pangkal yang menunggu verifikasi sudah menutup sisanya.
+        $loket = fn () => $this->actingAs($this->keuangan)->post(route('pembayaran_ppsb.store'), [
+            'id_santri' => $calon->id, 'id_tagihan' => $prl->id, 'tanggal' => now()->toDateString(),
+            'nominal' => 1000000, 'kode_rekening' => self::BANK]);
+        $loket()->assertSessionHas('error', fn ($m) => str_contains($m, 'Uang Pangkal lunas'));
+        $kirim($up->id, 3000000)->assertSessionHas('status');
+        $loket()->assertSessionMissing('error');
+
+        // Uang pangkal lunas → perlengkapan terbuka di portal.
+        $up->update(['sisa' => 0, 'status' => 'lunas']);
+        $this->sebagaiIbu()->get(route('portal.tagihan', ['anak' => $calon->id]))->assertDontSee('Lunasi Uang Pangkal lebih dulu.');
+    }
+
     public function test_calon_bayar_registrasi_lewat_transfer_lalu_penolakan_sampai_ke_wali(): void
     {
         $calon = $this->santri('Calon', 'calon');

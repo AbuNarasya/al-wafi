@@ -212,7 +212,7 @@ kata kunci: bayar SPP, cara bayar tagihan, membayar tagihan, lunasi tagihan, bay
 3. Pilih cara bayar yang tersedia: **Dompet Wali**, **Online (VA)**, atau **Transfer + bukti**.
 4. Ikuti langkah di layar sesuai cara yang dipilih (lihat panduan masing-masing cara bayar).
 
-SPP dan tagihan lain-lain harus dilunasi sekaligus, tidak bisa dicicil. Uang pangkal atau perlengkapan yang dibayar dengan termin (sesuai kesepakatan dengan panitia) tampil per termin, mis. "Uang Pangkal — Termin 1 dari 3": bayar **berurutan**, sebesar nominal termin itu; termin berikutnya terkunci ("Bayar Termin 1 lebih dulu") sampai termin sebelumnya lunas. Beberapa tagihan lain boleh dicicil; bila boleh, layar akan menuliskan "Boleh dicicil" beserta nominal maksimalnya. Bila sebuah tagihan tidak bisa dibayar dari aplikasi, layar akan memberi tahu dan Anda diminta menghubungi bagian keuangan.
+SPP dan tagihan lain-lain harus dilunasi sekaligus, tidak bisa dicicil. Uang pangkal atau perlengkapan yang dibayar dengan termin (sesuai kesepakatan dengan panitia) tampil per termin, mis. "Uang Pangkal — Termin 1 dari 3": bayar **berurutan**, sebesar nominal termin itu; termin berikutnya terkunci ("Bayar Termin 1 lebih dulu") sampai termin sebelumnya lunas. Tagihan **perlengkapan** baru bisa dibayar setelah **uang pangkal lunas** ("Lunasi Uang Pangkal lebih dulu"), karena setiap pembayaran diakui untuk uang pangkal lebih dulu. Lewat **Bayar sekaligus**, perlengkapan boleh ikut dicentang asalkan seluruh sisa uang pangkal ikut dibayar bersamanya. Beberapa tagihan lain boleh dicicil; bila boleh, layar akan menuliskan "Boleh dicicil" beserta nominal maksimalnya. Bila sebuah tagihan tidak bisa dibayar dari aplikasi, layar akan memberi tahu dan Anda diminta menghubungi bagian keuangan.
 
 ## Bagaimana cara membayar dari Dompet Wali?
 kata kunci: bayar pakai dompet, bayar dari saldo, potong saldo, dompet wali, bayar saldo, pakai saldo
@@ -272,7 +272,7 @@ kata kunci: bayar sekaligus, bayar banyak, bayar semua, gabung tagihan, bayar be
    - **Online (VA)**: satu nomor Virtual Account untuk semua tagihan yang dipilih.
    - **Transfer + bukti**: transfer tepat sebesar total dalam satu kali transfer, lalu kirim satu bukti.
 
-Paling banyak 24 tagihan dalam sekali bayar. Tagihan santri aktif dan tagihan pendaftaran calon santri tidak bisa dibayar bersamaan, kecuali dari Dompet Wali.
+Paling banyak 24 tagihan dalam sekali bayar. Tagihan perlengkapan hanya bisa ikut bila seluruh sisa uang pangkal anak itu juga dicentang. Tagihan santri aktif dan tagihan pendaftaran calon santri tidak bisa dibayar bersamaan, kecuali dari Dompet Wali.
 
 ## Apa itu Dompet Wali?
 kata kunci: dompet wali, saldo, dompet, e-wallet, deposit, saldo wali, uang di aplikasi, dompet orang tua

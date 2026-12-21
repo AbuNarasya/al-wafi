@@ -229,6 +229,21 @@ class PortalKeluargaController extends Controller
                 ]);
             })->all();
         })->values();
+        // Uang pangkal didahulukan (21 Des 2026): perlengkapan terkunci sampai uang pangkal lunas. Boleh DICENTANG
+        // bersama uang pangkal bila uang pangkal itu bisa dilunasi sekaligus — keranjang memeriksanya lagi.
+        $data['tagihan'] = $data['tagihan']->map(function (array $row) use ($tagihan) {
+            $t = $tagihan->firstWhere('id', $row['id']);
+            if ($row['status'] === 'lunas' || ! \App\Services\PortalWali\PembayaranPortal::sisaUangPangkalDulu($t)) {
+                return $row;
+            }
+            $aktifTermin = $row['termin'] === null || $row['terkunci'] === null;
+
+            return array_merge($row, [
+                'bisa_dicentang' => $aktifTermin && $row['bisa_bayar'] && \App\Services\PortalWali\PembayaranPortal::uangPangkalBisaDilunasiSekaligus((int) $t->id_santri),
+                'bisa_bayar' => false,
+                'terkunci' => $aktifTermin ? __('Lunasi Uang Pangkal lebih dulu.') : $row['terkunci'],
+            ]);
+        })->values();
         $data['ringkasan'] = [
             'nominal' => $tagihan->reduce(fn ($t, $x) => Money::add($t, $x->nominal), '0'),
             'sisa' => $tagihan->reduce(fn ($t, $x) => Money::add($t, $x->sisa), '0'),

@@ -316,6 +316,27 @@ kata kunci: jadwal ujian, kartu peserta, kartu ujian, daftar hadir ujian, absen 
 
 Tanggal ujian peserta dicari dari yang paling khusus: tanggal khusus peserta (diisi di detail santri), lalu jadwal umum. Butuh hak Jadwal Ujian Seleksi & Kartu Peserta, dan Absensi Ujian Seleksi untuk memindai.
 
+## Bagaimana mengatur template wawancara dan observasi calon santri?
+kata kunci: template wawancara, form interview, form observasi, pertanyaan wawancara, wawancara orang tua, wawancara calon, ubah pertanyaan, duplikat template
+
+1. Buka **PPSB › Setting Awal › Template Wawancara**. Empat template dari sistem pendaftaran lama sudah tersalin: Interview Orang Tua SDTQ, Interview Orang Tua SMP/SMA, Interview Calon Siswa SMP/SMA, dan Observasi Calon Siswa SDTQ.
+2. **+ Template Baru** untuk membuat sendiri: isi nama, jenis (Wawancara Orang Tua / Wawancara Calon Santri / Observasi), jenjang yang memakai (kosong = semua jenjang), judul cetakan, label penanda tangan, dan petunjuk pengisian (satu butir per baris).
+3. Susun **Bagian** lalu **Pertanyaan**. Tiap pertanyaan punya tipe **Isian bebas**, **Skala**, atau **Pilihan** (minimal dua pilihan), boleh diberi sub-aspek, tujuan/indikator untuk pewawancara, isian lanjutan ("Jika ya, sebutkan…"), dan tanda **Wajib dijawab**.
+4. **Simpan template**. Hanya template **Aktif** yang bisa dipilih saat membuat sesi.
+
+Template yang sudah dipakai sesi wawancara terkunci (supaya hasil lama tetap cocok dengan pertanyaannya) dan tak bisa dihapus. Untuk mengubahnya tekan **Duplikat** — salinannya dibuat nonaktif — ubah salinan itu, aktifkan, lalu nonaktifkan yang lama. Butuh hak Template Wawancara & Observasi.
+
+## Bagaimana menjalankan wawancara calon santri secara digital?
+kata kunci: wawancara, interview, observasi, pewawancara, interviewer, qr wawancara, jadwal wawancara, hasil wawancara, rekomendasi, cetak hasil wawancara
+
+1. Buka **PPSB › Proses Seleksi › Wawancara** (atau **+ Jadwalkan wawancara** di kotak Wawancara & Observasi pada detail calon).
+2. Di **Sesi baru** pilih calon santri, template, pewawancara (dari daftar karyawan, atau **Bukan karyawan? Tulis namanya**), jadwal, dan tempat, lalu **Buat sesi**.
+3. Saat pewawancara datang ke PPSB, buka sesinya dan tekan **Tampilkan QR**. Pastikan orangnya sesuai nama di layar, lalu minta ia memindai QR dengan kamera HP-nya sendiri. Pewawancara **tidak perlu akun ERP**.
+4. Pewawancara mengisi jawaban di HP-nya, bisa **Simpan draf** dan dilanjutkan, lalu memilih **Direkomendasikan / Tidak direkomendasikan**, menulis catatan, dan menekan **Selesai & kunci**.
+5. Hasil tampil di halaman sesi dan di detail calon. **Cetak hasil** membuka lembar A4 siap cetak/PDF.
+
+Link pewawancara terikat ke HP pertama yang memindai — HP lain ditolak. Bila pewawancara berganti HP, tekan **Ikat ulang HP** lalu ia memindai QR baru (link lama langsung mati). Link mati setelah Selesai, saat sesi **Batalkan**, atau paling lama 14 hari sesudah jadwal; untuk memperbaiki isian yang sudah selesai pakai **Buka ulang** (QR baru, dipindai di depan petugas). QR tidak boleh dikirim lewat WhatsApp — tidak ada tombol salin link. Hasil wawancara rahasia: tidak tampil di portal wali dan tidak dikirim ke ISE; setiap tampil QR, buka hasil, cetak, dan percobaan dari HP lain tercatat di Log Aktivitas. Lihat hasil butuh hak Wawancara & Observasi Calon (Lihat); membuat sesi (Buat); QR, ikat ulang, batal, buka ulang (Ubah).
+
 ## Bagaimana membuat rencana angsuran uang pangkal?
 kata kunci: angsuran uang pangkal, cicilan, termin, kredit uang pangkal, jadwal bayar, cicil uang masuk, rencana angsuran
 
@@ -325,6 +346,8 @@ kata kunci: angsuran uang pangkal, cicilan, termin, kredit uang pangkal, jadwal 
 4. Simpan.
 
 Di portal wali, setiap termin tampil sebagai tagihan terpisah ("Uang Pangkal — Termin 1 dari 3") dan wajib dibayar **berurutan**: termin berikutnya terkunci sampai termin sebelumnya lunas, dan nominal bayarnya tepat sebesar sisa termin yang berjalan (berlaku untuk VA, transfer, dan Dompet Wali). Di pembukuan tetap satu tagihan; pembayaran dialokasikan ke termin terawal. Uang pangkal harus sudah ditagihkan (calon berstatus Diterima). Bila potongan gelombang masih berlaku, termin pertama sudah diisikan mengikuti syarat potongan; setoran yang telat mencapai ambang membuat potongan hangus. Rencana angsuran tidak menerbitkan jurnal — hanya pembayaran nyata yang berjurnal. Butuh hak Angsuran Uang Pangkal (Buat).
+
+**Uang pangkal dulu, baru perlengkapan.** Sesuai kebijakan, setiap pembayaran diakui untuk uang pangkal lebih dulu. Selama uang pangkal santri masih bersisa, tagihan perlengkapan (termin mana pun) tidak bisa dibayar — di loket **PPSB › Transaksi › Pembayaran Tagihan PPSB** maupun di portal wali — dengan pesan "Biaya perlengkapan baru bisa dibayar setelah Uang Pangkal lunas". Pembayaran uang pangkal yang masih **menunggu verifikasi** (transfer wali) ikut dihitung menutup sisa. Di portal, wali boleh mencentang perlengkapan bersama uang pangkal di **Bayar sekaligus** asalkan seluruh sisa uang pangkal ikut terlunasi dalam keranjang yang sama.
 
 ## Bagaimana mengubah jadwal angsuran yang sudah disepakati (renegosiasi)?
 kata kunci: renegosiasi, ubah termin, jadwal ulang angsuran, wali minta diperingan, versi baru termin, geser cicilan
