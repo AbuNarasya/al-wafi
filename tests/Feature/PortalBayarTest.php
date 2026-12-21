@@ -238,7 +238,9 @@ class PortalBayarTest extends TestCase
         $this->sebagaiIbu()->get(route('portal.tagihan', ['anak' => $calon->id]))->assertOk()
             ->assertSee('Termin 1 dari 3')->assertSee('Termin 3 dari 3')->assertSee('Bayar Termin 1 lebih dulu.')
             ->assertSee('01/09/2026');
-        $this->sebagaiIbu()->get(route('portal.bayar', $up->id))->assertOk()->assertSee('Termin 1 dari 3')->assertSee('1.000.000')->assertSee('Sisa seluruh tagihan');
+        $this->sebagaiIbu()->get(route('portal.bayar', $up->id))->assertOk()->assertSee('Termin 1 dari 3')->assertSee('1.000.000')->assertSee('Sisa seluruh tagihan')
+            // Dompet & VA: nominal pasti sebesar termin, bukan seluruh sisa (pernah terisi 3 jt → ditolak server).
+            ->assertDontSee('name="nominal" value="3000000"', false)->assertSee('Dibayar tepat sebesar Rp 1.000.000');
 
         // Melompat ke termin terakhir (atau melunasi semuanya) ditolak.
         $kirim = fn (int $n) => $this->sebagaiIbu()->post(route('portal.bayar.transfer', $up->id), [

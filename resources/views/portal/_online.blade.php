@@ -5,6 +5,8 @@
 --}}
 @php
     $kelasInput = 'w-full rounded-2xl border border-slate-300 bg-white px-4 py-3 text-base focus:border-brand focus:ring-brand';
+    // Minimal = maksimal (termin / tagihan yang harus lunas sekaligus): nominalnya pasti, jadi tak bisa diketik.
+    $kunci = $maks !== null && (int) $min === (int) $maks;
 @endphp
 
 <form method="POST" action="{{ $aksi }}" class="space-y-3" data-no-confirm
@@ -14,9 +16,11 @@
     <div>
         <label for="nominal_online" class="mb-1 block text-sm font-medium text-slate-700">{{ __('Nominal') }}</label>
         <input id="nominal_online" name="nominal" type="number" step="1" required x-model.number="nominal"
-               min="{{ (int) $min }}" @if ($maks !== null) max="{{ (int) $maks }}" @endif
-               class="{{ $kelasInput }}">
-        @if ($maks !== null)
+               min="{{ (int) $min }}" @if ($maks !== null) max="{{ (int) $maks }}" @endif @if ($kunci) readonly @endif
+               @class([$kelasInput, 'bg-slate-50 font-semibold' => $kunci])>
+        @if ($kunci)
+            <p class="mt-1 text-xs text-slate-500">{{ __('Dibayar tepat sebesar :nominal.', ['nominal' => 'Rp '.number_format((float) $maks, 0, ',', '.')]) }}</p>
+        @elseif ($maks !== null)
             <p class="mt-1 text-xs text-slate-500">{{ __('Maksimal :nominal.', ['nominal' => 'Rp '.number_format((float) $maks, 0, ',', '.')]) }}</p>
         @else
             <p class="mt-1 text-xs text-slate-500">{{ __('Minimal :nominal.', ['nominal' => 'Rp '.number_format((float) $min, 0, ',', '.')]) }}</p>

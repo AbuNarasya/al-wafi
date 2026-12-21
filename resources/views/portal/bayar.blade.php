@@ -103,9 +103,10 @@
                 <div>
                     <label for="nominal" class="mb-1 block text-sm font-medium text-slate-700">{{ __('Nominal dibayar') }}</label>
                     @if ($penuh)
-                        <input type="hidden" name="nominal" value="{{ (float) $tagihan->sisa }}">
-                        <div class="rounded-2xl bg-slate-50 px-4 py-3 text-base font-semibold text-slate-900">{{ $rp($tagihan->sisa) }}</div>
-                        <p class="mt-1 text-xs text-slate-500">{{ __('Tagihan ini harus dilunasi sekaligus.') }}</p>
+                        {{-- Bertermin: tepat sisa termin berjalan, bukan seluruh sisa tagihan (assertTermin menolak selain itu). --}}
+                        <input type="hidden" name="nominal" value="{{ (float) $ruang }}">
+                        <div class="rounded-2xl bg-slate-50 px-4 py-3 text-base font-semibold text-slate-900">{{ $rp($ruang) }}</div>
+                        <p class="mt-1 text-xs text-slate-500">{{ ($termin ?? null) ? __('Dibayar tepat sebesar :nominal.', ['nominal' => $rp($ruang)]) : __('Tagihan ini harus dilunasi sekaligus.') }}</p>
                     @else
                         <input id="nominal" name="nominal" type="number" min="1" step="1" required
                                max="{{ (int) min((float) $ruang, (float) $saldo) }}"
@@ -129,7 +130,8 @@
               x-show="cara === 'transfer'" @if ($caraAwal !== 'transfer') x-cloak @endif
               data-confirm="{{ __('Kirim bukti transfer ini? Keuangan akan memeriksanya sebelum pembayaran diakui.') }}">
             @csrf
-            @include('portal._transfer', ['nominalAwal' => (int) $ruang, 'kunciNominal' => $penuh])
+            @include('portal._transfer', ['nominalAwal' => (int) $ruang, 'kunciNominal' => $penuh,
+                'pesanKunci' => ($termin ?? null) ? __('Dibayar tepat sebesar :nominal.', ['nominal' => $rp($ruang)]) : null])
             @if ($rekening !== [])
                 <button class="mt-5 w-full rounded-2xl bg-brand py-3 text-sm font-bold text-white">{{ __('Kirim bukti transfer') }}</button>
             @endif
