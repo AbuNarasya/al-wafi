@@ -1518,5 +1518,18 @@
     ":nama sudah didaftarkan untuk tahun ajaran ini. Lihat statusnya di menu Pendaftaran.": "تم تسجيل :nama بالفعل لهذا العام الدراسي. راجع حالته في قائمة التسجيل.",
     "Berkas ini tidak diminta untuk pendaftaran anak Anda.": "هذا المستند غير مطلوب لتسجيل طفلك.",
     "Ada kelebihan bayar :nominal yang dititipkan pesantren untuk keluarga Anda. Saldo ini bisa dipakai setelah anak menjadi santri aktif; hubungi bagian keuangan bila ingin dikembalikan.": "يوجد مبلغ زائد قدره :nominal محفوظ لدى المعهد لأسرتكم. يمكن استخدامه بعد أن يصبح الطفل طالبًا نشطًا؛ تواصلوا مع قسم المالية إذا رغبتم في استرداده.",
-    "Therapi": "العلاج"
+    "Therapi": "العلاج",
+    "Surat pernyataan perlu disetujui ulang": "يلزم الموافقة على الإقرار من جديد",
+    "Jenjang atau tahun ajaran :nama diubah panitia, sehingga surat pernyataan yang berlaku kini :jenis. Baca dan setujui surat di bawah ini.": "غيّرت اللجنة المرحلة أو العام الدراسي لـ :nama، فأصبح الإقرار المعمول به الآن :jenis. يرجى قراءة الإقرار أدناه والموافقة عليه.",
+    "Setujui surat pernyataan ini?": "هل توافق على هذا الإقرار؟",
+    "Setujui surat pernyataan": "الموافقة على الإقرار",
+    "Setelah disetujui, cetak surat ini, tanda tangani di atas materai, lalu serahkan ke panitia PPSB.": "بعد الموافقة، اطبع هذا الإقرار ووقّعه على طابع الدمغة (materai)، ثم سلّمه إلى لجنة القبول.",
+    "Surat pernyataan jenis ini belum disiapkan panitia. Silakan hubungi panitia PSB.": "لم تُعِدّ اللجنة هذا النوع من الإقرار بعد. يرجى التواصل مع لجنة القبول.",
+    "Pilih gelombang dan jenjang lebih dulu — surat pernyataan yang sesuai akan tampil di sini.": "اختر الدفعة والمرحلة أولاً — سيظهر الإقرار المناسب هنا.",
+    "Surat pernyataan untuk jenjang dan tahun ajaran ini belum tersedia, jadi pendaftaran belum bisa dikirim. Silakan hubungi panitia PSB.": "الإقرار الخاص بهذه المرحلة وهذا العام الدراسي غير متوفر بعد، لذا لا يمكن إرسال التسجيل. يرجى التواصل مع لجنة القبول.",
+    "Pendaftaran indent — untuk tahun ajaran setelah tahun ajaran pendaftaran yang sedang dibuka.": "تسجيل مسبق (indent) — للعام الدراسي الذي يلي العام المفتوح للقبول حالياً.",
+    "Surat pernyataan disetujui. Jangan lupa menyerahkan cetakan bermaterainya ke panitia PPSB.": "تمت الموافقة على الإقرار. لا تنسَ تسليم النسخة المطبوعة الموقّعة على طابع الدمغة إلى لجنة القبول.",
+    "Surat pernyataan untuk jenjang dan tahun ajaran ini belum tersedia. Silakan hubungi panitia PSB.": "الإقرار الخاص بهذه المرحلة وهذا العام الدراسي غير متوفر بعد. يرجى التواصل مع لجنة القبول.",
+    "Surat pernyataan anak ini sudah sesuai — tidak perlu disetujui ulang.": "إقرار هذا الطفل محدَّث بالفعل — لا حاجة للموافقة عليه من جديد.",
+    "Surat pernyataan baru saja diperbarui panitia. Muat ulang halaman dan baca kembali.": "قامت اللجنة للتو بتحديث الإقرار. أعد تحميل الصفحة واقرأه مرة أخرى."
 }

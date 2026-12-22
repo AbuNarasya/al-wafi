@@ -311,8 +311,43 @@
         </section>
     @endif
 
+    {{-- Setuju ulang surat pernyataan: jenis surat berganti karena jenjang / T.A calon diubah (22 Des 2026). --}}
+    @if ($suratUlang)
+        <section class="mt-5 rounded-3xl bg-amber-50 p-4 ring-1 ring-amber-300" x-data="{ baca: true }" data-surat-ulang>
+            <h2 class="text-sm font-bold text-amber-900">{{ __('Surat pernyataan perlu disetujui ulang') }}</h2>
+            <p class="mt-1 text-xs leading-relaxed text-amber-900">{{ __('Jenjang atau tahun ajaran :nama diubah panitia, sehingga surat pernyataan yang berlaku kini :jenis. Baca dan setujui surat di bawah ini.', ['nama' => $santri->nama, 'jenis' => \App\Services\Modules\SuratPernyataanService::JENIS[$suratUlang['jenis']]]) }}</p>
+            @if ($suratUlang['surat'])
+                @php $su = $suratUlang['surat']; @endphp
+                <form method="POST" action="{{ route('portal.surat_ulang', $santri->id) }}" class="mt-3" data-confirm="{{ __('Setujui surat pernyataan ini?') }}">
+                    @csrf
+                    <input type="hidden" name="versi_surat" value="{{ $su->versi }}">
+                    <input type="hidden" name="sidik_surat" value="{{ \App\Services\PortalWali\PendaftaranPortal::sidikSurat($su) }}">
+                    <div class="rounded-2xl bg-white ring-1 ring-slate-200">
+                        <button type="button" @click="baca = ! baca" class="flex w-full items-center justify-between px-4 py-3 text-start text-sm">
+                            <span class="font-semibold text-slate-900">{{ $su->judul }}</span>
+                            <span class="text-xs font-semibold text-brand" x-text="baca ? @js(__('Tutup')) : @js(__('Baca'))"></span>
+                        </button>
+                        <div x-show="baca" class="max-h-80 overflow-y-auto whitespace-pre-line border-t border-slate-100 px-4 py-3 text-sm leading-relaxed text-slate-700">{{ $su->isi }}</div>
+                        @if ($su->berkas_pdf)
+                            <a href="{{ route('portal.surat_pdf', $su->id) }}" target="_blank" rel="noopener"
+                               class="flex items-center gap-2 border-t border-slate-100 px-4 py-3 text-sm font-semibold text-brand">&#128196; {{ __('Unduh surat pernyataan (PDF)') }}</a>
+                        @endif
+                    </div>
+                    <label class="mt-3 flex items-start gap-3 text-sm text-slate-800">
+                        <input type="checkbox" name="setuju" value="1" required class="mt-0.5 rounded border-slate-300 text-brand focus:ring-brand">
+                        <span>{{ __('Saya telah membaca dan menyetujui surat pernyataan di atas.') }}</span>
+                    </label>
+                    <button class="mt-3 w-full rounded-2xl bg-brand py-3 text-sm font-bold text-white">{{ __('Setujui surat pernyataan') }}</button>
+                    <p class="mt-2 text-xs text-amber-900">{{ __('Setelah disetujui, cetak surat ini, tanda tangani di atas materai, lalu serahkan ke panitia PPSB.') }}</p>
+                </form>
+            @else
+                <p class="mt-3 rounded-2xl bg-white px-4 py-3 text-xs text-slate-700 ring-1 ring-slate-200">{{ __('Surat pernyataan jenis ini belum disiapkan panitia. Silakan hubungi panitia PSB.') }}</p>
+            @endif
+        </section>
+    @endif
+
     {{-- Surat pernyataan yang disetujui saat mendaftar (4 Nov 2026) — hanya bila versinya ber-PDF. --}}
-    @if ($suratPdf)
+    @if ($suratPdf && ! $suratUlang)
         <a href="{{ route('portal.surat_pdf', $suratPdf->id) }}" target="_blank" rel="noopener"
            class="mt-5 flex items-center justify-between gap-2 rounded-3xl bg-white px-4 py-3 text-sm shadow-sm ring-1 ring-slate-200">
             <span class="font-medium text-slate-900">&#128196; {{ __('Surat pernyataan yang Anda setujui') }}</span>

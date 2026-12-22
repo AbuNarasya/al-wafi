@@ -40,7 +40,7 @@ class PendaftaranPortal
     /**
      * Pilihan formulir — hanya yang sedang dibuka.
      *
-     * @return array{gelombang:list<array{tahun_ajaran:string,kode:string,nama:string,sampai:?string}>, jenjang:list<array<string,mixed>>, jalur:array<string,string>, surat:?\App\Models\TermTemplate}
+     * @return array{gelombang:list<array{tahun_ajaran:string,kode:string,nama:string,sampai:?string,indent:bool}>, jenjang:list<array<string,mixed>>, jalur:array<string,string>, surat:array<string,?\App\Models\TermTemplate>}
      */
     public function pilihan(): array
     {
@@ -54,7 +54,9 @@ class PendaftaranPortal
             }
             foreach ((new GelombangService)->daftar($ta->kode)->filter(fn ($g) => $g->keadaan() === 'berlaku') as $g) {
                 $gelombang[] = ['tahun_ajaran' => $ta->kode, 'kode' => $g->kode, 'nama' => $g->nama,
-                    'sampai' => $g->berlaku_sampai?->format('d/m/Y')];
+                    'sampai' => $g->berlaku_sampai?->format('d/m/Y'),
+                    // T.A setelah T.A pendaftaran utama = indent → surat pernyataan jenis indent.
+                    'indent' => SuratPernyataanService::indent($ta->kode)];
                 $taSah[$ta->kode] = true;
             }
         }
@@ -67,13 +69,16 @@ class PendaftaranPortal
             ->map(fn (Jenjang $j) => [
                 'kode' => $j->kode, 'nama' => $j->nama,
                 'tingkat' => range($j->tingkatMulai(), $j->tingkatAkhir()),
+                // Kelompok surat pernyataan: SDTQ (tak berasrama) atau SMP/SMA.
+                'kelompok_surat' => $j->berasrama === false ? 'sdtq' : 'smp_sma',
                 // Jalur yang dikecualikan pada (T.A, jenjang) — diterapkan di layar per T.A.
                 'jalur_nonaktif' => collect(array_keys($taSah))
                     ->mapWithKeys(fn ($ta) => [$ta => JalurNonaktif::kodeUntuk($ta, $j->kode)])->all(),
             ])->values()->all();
 
         return ['gelombang' => $gelombang, 'jenjang' => $jenjang, 'jalur' => $jalurPortal,
-            'surat' => SuratPernyataanService::aktif()];
+            // Versi aktif per jenis (SDTQ, SMP/SMA, SDTQ indent, SMP/SMA indent); null = jenis itu belum siap.
+            'surat' => SuratPernyataanService::aktifSemua()];
     }
 
     public static function normalTelepon(string $telepon): string
@@ -183,7 +188,11 @@ class PendaftaranPortal
     {
         $pilihan = $this->pilihan();
 
-        $surat = $pilihan['surat'];
+        // Jenis surat diturunkan dari jenjang & T.A yang dipilih — bukan dari isian form.
+        $surat = SuratPernyataanService::aktif(SuratPernyataanService::jenisUntuk($data['kode_jenjang'] ?? null, $data['tahun_ajaran'] ?? null));
+        if (! $surat) {
+            throw new AppException(422, __('Surat pernyataan untuk jenjang dan tahun ajaran ini belum tersedia. Silakan hubungi panitia PSB.'));
+        }
         // Versi yang belum pernah disetujui masih boleh disunting panitia (nomornya tetap) — sidik isi + PDF memastikan
         // yang disetujui wali sama persis dengan yang ia baca (audit PPSB 22 Des 2026).
         if (! $surat || (int) ($data['versi_surat'] ?? 0) !== $surat->versi
@@ -246,16 +255,11 @@ class PendaftaranPortal
                 Pendaftaran::where('id_santri', $santri->id)->update(['asal' => 'portal']);
 
                 $nama = $wali ? (string) $wali->{"nama_{$peran}"} : (string) $data["nama_{$peran}"];
-                PersetujuanTerm::create([
-                    'id_santri' => $santri->id, 'id_wali' => $santri->id_wali, 'id_term_template' => $surat->id,
-                    'isi_umum' => $surat->isi, 'hash_sha256' => hash('sha256', $surat->isi),
-                    'metode_ttd' => 'otp_email', 'status' => 'disetujui', 'disetujui_pada' => now(),
-                    'penanda_tangan_nama' => $nama ?: $santri->wali->nama,
-                    'penanda_tangan_telepon' => $wali ? $wali->{"telepon_{$peran}"} : self::normalTelepon($data["telepon_{$peran}"]),
-                    'penanda_tangan_email' => $penanda['email'], 'penanda_tangan_peran' => $peran,
-                    'ip_address' => $penanda['ip'], 'user_agent' => mb_substr((string) $penanda['user_agent'], 0, 1000),
-                    // Email-nya dibuktikan dengan kode saat masuk sesi ini.
-                    'otp_terverifikasi_pada' => now(),
+                SuratPernyataanService::catatPersetujuan($santri, $surat, [
+                    'nama' => $nama ?: $santri->wali->nama,
+                    'telepon' => $wali ? $wali->{"telepon_{$peran}"} : self::normalTelepon($data["telepon_{$peran}"]),
+                    'email' => $penanda['email'], 'peran' => $peran,
+                    'ip' => $penanda['ip'], 'user_agent' => $penanda['user_agent'],
                 ]);
 
                 return $santri;

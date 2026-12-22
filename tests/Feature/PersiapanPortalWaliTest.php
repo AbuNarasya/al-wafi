@@ -90,7 +90,7 @@ class PersiapanPortalWaliTest extends TestCase
         $this->assertSame([1, 2], [$v1->versi, $v2->versi]);
         $this->assertSame('aktif', $v1->refresh()->status, 'tanpa versi aktif portal tak punya surat sama sekali');
         $this->assertSame('nonaktif', $v2->status, 'versi baru menunggu diaktifkan petugas');
-        $this->assertSame($v1->id, SuratPernyataanService::aktif()->id);
+        $this->assertSame($v1->id, SuratPernyataanService::aktif('smp_sma')->id);
         $this->assertStringNotContainsString("\r", $v1->isi, 'baris baru diseragamkan sebelum kelak di-hash');
     }
 
@@ -157,8 +157,8 @@ class PersiapanPortalWaliTest extends TestCase
         $this->actingAs($petugas)->get(route('surat_pernyataan.index'))
             ->assertOk()->assertSee('Membayar tepat waktu.')->assertDontSee('Jadikan Aktif');
         $this->actingAs($petugas)->post(route('surat_pernyataan.store'), [
-            'judul' => 'Revisi', 'isi' => 'Isi baru', 'berlaku_mulai' => '2026-11-01',
-        ])->assertRedirect(route('surat_pernyataan.index'));
+            'jenis' => 'smp_sma', 'judul' => 'Revisi', 'isi' => 'Isi baru', 'berlaku_mulai' => '2026-11-01',
+        ])->assertRedirect(route('surat_pernyataan.index', ['jenis' => 'smp_sma']));
         $this->assertSame(2, TermTemplate::count());
     }
 

@@ -189,6 +189,9 @@ Route::prefix('wali')->name('portal.')->controller(PortalWaliController::class)-
     });
     Route::middleware('portal.wali')->group(function () {
         Route::get('/beranda', 'beranda')->name('beranda');
+        // Setuju ulang surat pernyataan bila jenisnya berganti karena jenjang / T.A calon diubah (22 Des 2026).
+        Route::post('/anak/{id}/surat-pernyataan', [\App\Http\Controllers\PortalSuratPernyataanController::class, 'setujuUlang'])
+            ->name('surat_ulang')->middleware('throttle:10,1')->whereNumber('id');
     });
 });
 Route::prefix('wali')->name('portal.')->middleware('portal.wali')->controller(PortalKeluargaController::class)->group(function () {

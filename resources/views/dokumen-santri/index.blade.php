@@ -87,6 +87,18 @@
                             <span class="rounded bg-amber-50 px-1 text-[10px] text-amber-600">opsional</span>
                         @endunless
                     </div>
+                    @php
+                        $setujuBerlaku = \App\Services\Modules\SuratPernyataanService::persetujuanBerlaku($santri);
+                        $jenisUlang = \App\Services\Modules\SuratPernyataanService::perluSetujuUlang($santri);
+                    @endphp
+                    @if ($setujuBerlaku?->jenis_surat)
+                        <p class="text-[11px] text-gray-500">Disetujui di portal: {{ \App\Services\Modules\SuratPernyataanService::JENIS[$setujuBerlaku->jenis_surat] ?? $setujuBerlaku->jenis_surat }}
+                            versi {{ $setujuBerlaku->template?->versi }}</p>
+                    @endif
+                    @if ($jenisUlang)
+                        <p class="mt-1 rounded bg-amber-50 px-2 py-1 text-[11px] text-amber-800" data-perlu-setuju-ulang>Jenjang / T.A calon berubah: wali perlu menyetujui ulang surat
+                            <b>{{ \App\Services\Modules\SuratPernyataanService::JENIS[$jenisUlang] }}</b> di portal (tampil di halaman anak).</p>
+                    @endif
                     @if ($santri->pernyataan_cetak_diterima_pada)
                         <p class="text-[11px] text-gray-500">{{ $santri->pernyataan_cetak_diterima_pada->translatedFormat('d M Y H:i') }}
                             &middot; {{ \App\Models\User::where('id_pengguna', $santri->pernyataan_cetak_diterima_oleh)->value('nama') ?? '—' }}</p>

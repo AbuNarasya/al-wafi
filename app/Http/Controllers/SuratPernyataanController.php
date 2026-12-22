@@ -14,10 +14,24 @@ class SuratPernyataanController extends Controller
 {
     public function __construct(private readonly SuratPernyataanService $service) {}
 
-    public function index(): View
+    /** Satu tab per jenis surat (SDTQ, SMP/SMA, SDTQ indent, SMP/SMA indent — 22 Des 2026). */
+    public function index(Request $request): View
     {
-        return view('surat-pernyataan.index', ['rows' => $this->service->list(),
+        $jenis = $this->jenis($request->query('jenis'));
+
+        return view('surat-pernyataan.index', ['rows' => $this->service->list($jenis), 'jenis' => $jenis,
+            'aktifSemua' => SuratPernyataanService::aktifSemua(),
             'cetakWajib' => \App\Services\PortalWali\SaklarPendaftaran::pernyataanCetakWajib()]);
+    }
+
+    /** Jenis dari alamat; tanpa pilihan → jenis pertama yang sudah punya versi aktif (atau SDTQ). */
+    private function jenis(mixed $jenis): string
+    {
+        if (is_string($jenis) && isset(SuratPernyataanService::JENIS[$jenis])) {
+            return $jenis;
+        }
+
+        return array_key_first(array_filter(SuratPernyataanService::aktifSemua())) ?? array_key_first(SuratPernyataanService::JENIS);
     }
 
     /** Saklar "hard copy bermaterai wajib sebelum Siap Aktivasi" (21 Des 2026). */
@@ -31,14 +45,16 @@ class SuratPernyataanController extends Controller
             : 'Hard copy surat pernyataan tidak lagi menghalangi Siap Aktivasi.');
     }
 
-    public function create(): View
+    public function create(Request $request): View
     {
-        // Versi baru berangkat dari teks yang sedang aktif — yang biasanya terjadi
+        // Versi baru berangkat dari teks yang sedang aktif di jenis yang sama — yang biasanya terjadi
         // adalah merevisi beberapa butir, bukan menulis ulang dari nol.
-        $aktif = SuratPernyataanService::aktif();
+        $jenis = $this->jenis($request->query('jenis'));
+        $aktif = SuratPernyataanService::aktif($jenis);
 
         return view('surat-pernyataan.form', ['row' => new TermTemplate([
-            'judul' => $aktif?->judul ?? 'Surat Pernyataan Wali Santri',
+            'jenis' => $jenis,
+            'judul' => $aktif?->judul ?? 'Surat Pernyataan Wali Santri '.SuratPernyataanService::JENIS[$jenis],
             'isi' => $aktif?->isi,
             'berlaku_mulai' => now()->toDateString(),
         ]), 'baru' => true]);
@@ -46,13 +62,15 @@ class SuratPernyataanController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        $jenis = $request->validate(['jenis' => ['required', \Illuminate\Validation\Rule::in(array_keys(SuratPernyataanService::JENIS))]])['jenis'];
         try {
-            $surat = $this->service->create($this->validated($request), (int) $request->user()->id_pengguna, $request->file('berkas_pdf'));
+            $surat = $this->service->create($this->validated($request) + ['jenis' => $jenis], (int) $request->user()->id_pengguna, $request->file('berkas_pdf'));
         } catch (AppException $e) {
             return back()->withInput()->with('error', $e->getMessage());
         }
 
-        return redirect()->route('surat_pernyataan.index')->with('status', "Surat pernyataan versi {$surat->versi} disimpan"
+        return redirect()->route('surat_pernyataan.index', ['jenis' => $surat->jenis])->with('status', 'Surat pernyataan '
+            .SuratPernyataanService::JENIS[$surat->jenis]." versi {$surat->versi} disimpan"
             .($surat->status === 'aktif' ? ' dan aktif.' : '. Tekan "Jadikan Aktif" bila sudah siap dipakai.'));
     }
 
@@ -60,7 +78,7 @@ class SuratPernyataanController extends Controller
     {
         $row = TermTemplate::withCount('persetujuan')->findOrFail($id);
         if (SuratPernyataanService::dipakai($row) > 0) {
-            return redirect()->route('surat_pernyataan.index')
+            return redirect()->route('surat_pernyataan.index', ['jenis' => $row->jenis])
                 ->with('error', "Versi {$row->versi} sudah disetujui wali dan terkunci. Buat versi baru untuk mengubah isinya.");
         }
 
@@ -75,7 +93,7 @@ class SuratPernyataanController extends Controller
             return back()->withInput()->with('error', $e->getMessage());
         }
 
-        return redirect()->route('surat_pernyataan.index')->with('status', "Surat pernyataan versi {$surat->versi} diperbarui.");
+        return redirect()->route('surat_pernyataan.index', ['jenis' => $surat->jenis])->with('status', "Surat pernyataan versi {$surat->versi} diperbarui.");
     }
 
     public function aktifkan(int $id): RedirectResponse
@@ -86,19 +104,20 @@ class SuratPernyataanController extends Controller
             return back()->with('error', $e->getMessage());
         }
 
-        return redirect()->route('surat_pernyataan.index')
-            ->with('status', "Versi {$surat->versi} kini aktif — inilah yang tampil kepada wali saat mendaftar.");
+        return redirect()->route('surat_pernyataan.index', ['jenis' => $surat->jenis])
+            ->with('status', 'Versi '.$surat->versi.' kini aktif untuk '.SuratPernyataanService::JENIS[$surat->jenis].' — inilah yang tampil kepada wali calon jenis ini.');
     }
 
     public function destroy(int $id): RedirectResponse
     {
+        $jenis = TermTemplate::whereKey($id)->value('jenis');
         try {
             $this->service->remove($id);
         } catch (AppException $e) {
             return back()->with('error', $e->getMessage());
         }
 
-        return redirect()->route('surat_pernyataan.index')->with('status', 'Surat pernyataan dihapus.');
+        return redirect()->route('surat_pernyataan.index', ['jenis' => $jenis])->with('status', 'Surat pernyataan dihapus.');
     }
 
     /** PDF surat versi ini — untuk petugas (unduhan wali lewat PortalSuratPernyataanController). */

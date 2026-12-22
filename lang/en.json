@@ -1518,5 +1518,18 @@
     ":nama sudah didaftarkan untuk tahun ajaran ini. Lihat statusnya di menu Pendaftaran.": ":nama has already been registered for this academic year. Check its status in the Registration menu.",
     "Berkas ini tidak diminta untuk pendaftaran anak Anda.": "This document is not required for your child's registration.",
     "Ada kelebihan bayar :nominal yang dititipkan pesantren untuk keluarga Anda. Saldo ini bisa dipakai setelah anak menjadi santri aktif; hubungi bagian keuangan bila ingin dikembalikan.": "An overpayment of :nominal is being held by the school for your family. It can be used once your child becomes an active student; contact the finance office if you would like it refunded.",
-    "Therapi": "Therapy"
+    "Therapi": "Therapy",
+    "Surat pernyataan perlu disetujui ulang": "The statement letter needs to be accepted again",
+    "Jenjang atau tahun ajaran :nama diubah panitia, sehingga surat pernyataan yang berlaku kini :jenis. Baca dan setujui surat di bawah ini.": "The committee changed the school level or academic year of :nama, so the applicable statement letter is now :jenis. Please read and accept the letter below.",
+    "Setujui surat pernyataan ini?": "Accept this statement letter?",
+    "Setujui surat pernyataan": "Accept statement letter",
+    "Setelah disetujui, cetak surat ini, tanda tangani di atas materai, lalu serahkan ke panitia PPSB.": "Once accepted, print this letter, sign it over a duty stamp (materai), and hand it to the admissions committee.",
+    "Surat pernyataan jenis ini belum disiapkan panitia. Silakan hubungi panitia PSB.": "The committee has not prepared this type of statement letter yet. Please contact the admissions committee.",
+    "Pilih gelombang dan jenjang lebih dulu — surat pernyataan yang sesuai akan tampil di sini.": "Choose the intake and school level first — the matching statement letter will appear here.",
+    "Surat pernyataan untuk jenjang dan tahun ajaran ini belum tersedia, jadi pendaftaran belum bisa dikirim. Silakan hubungi panitia PSB.": "The statement letter for this school level and academic year is not available yet, so the registration cannot be submitted. Please contact the admissions committee.",
+    "Pendaftaran indent — untuk tahun ajaran setelah tahun ajaran pendaftaran yang sedang dibuka.": "Advance (indent) registration — for the academic year after the one currently open for admission.",
+    "Surat pernyataan disetujui. Jangan lupa menyerahkan cetakan bermaterainya ke panitia PPSB.": "Statement letter accepted. Remember to hand the printed, stamped copy to the admissions committee.",
+    "Surat pernyataan untuk jenjang dan tahun ajaran ini belum tersedia. Silakan hubungi panitia PSB.": "The statement letter for this school level and academic year is not available yet. Please contact the admissions committee.",
+    "Surat pernyataan anak ini sudah sesuai — tidak perlu disetujui ulang.": "This child's statement letter is already up to date — no need to accept it again.",
+    "Surat pernyataan baru saja diperbarui panitia. Muat ulang halaman dan baca kembali.": "The committee has just updated the statement letter. Reload the page and read it again."
 }

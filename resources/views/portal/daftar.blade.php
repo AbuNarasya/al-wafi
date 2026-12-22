@@ -5,7 +5,11 @@
 @php
     $kelasInput = 'w-full rounded-2xl border border-slate-300 bg-white px-4 py-3 text-base focus:border-brand focus:ring-brand';
     $kelasLabel = 'mb-1 block text-sm font-medium text-slate-700';
-    $buka = $gelombang !== [] && $jalur !== [] && $jenjang !== [] && $surat;
+    // Surat pernyataan per jenis (22 Des 2026): portal tetap buka bila minimal satu jenis punya versi aktif.
+    $suratSiap = array_filter($surat);
+    $buka = $gelombang !== [] && $jalur !== [] && $jenjang !== [] && $suratSiap !== [];
+    $dataSurat = array_map(fn ($t) => $t ? ['versi' => $t->versi, 'sidik' => \App\Services\PortalWali\PendaftaranPortal::sidikSurat($t),
+        'judul' => $t->judul, 'isi' => $t->isi, 'pdf' => $t->berkas_pdf ? route('portal.surat_pdf', $t->id) : null] : null, $surat);
     $gelombangAwal = old('tahun_ajaran') ? old('tahun_ajaran').'|'.old('gelombang') : (count($gelombang) === 1 ? $gelombang[0]['tahun_ajaran'].'|'.$gelombang[0]['kode'] : '');
 @endphp
 
@@ -33,6 +37,8 @@
               data-confirm="{{ __('Kirim pendaftaran ini? Pastikan data anak sudah benar.') }}"
               x-data="{
                   jenjang: @js($jenjang),
+                  daftarGelombang: @js($gelombang),
+                  daftarSurat: @js($dataSurat),
                   pilihanGelombang: @js($gelombangAwal),
                   kodeJenjang: @js(old('kode_jenjang', '')),
                   sumber: @js(old('sumber_informasi', '')),
@@ -41,12 +47,15 @@
                   get gel() { return this.pilihanGelombang.split('|')[1] || '' },
                   get j() { return this.jenjang.find(x => x.kode === this.kodeJenjang) },
                   jalurBoleh(kode) { return ! (this.j && (this.j.jalur_nonaktif[this.ta] || []).includes(kode)) },
+                  get indent() { const g = this.daftarGelombang.find(x => x.tahun_ajaran === this.ta && x.kode === this.gel); return !! (g && g.indent) },
+                  get jenisSurat() { return this.j && this.ta ? this.j.kelompok_surat + (this.indent ? '_indent' : '') : '' },
+                  get surat() { return this.jenisSurat ? this.daftarSurat[this.jenisSurat] : null },
               }">
             @csrf
             <input type="hidden" name="tahun_ajaran" :value="ta">
             <input type="hidden" name="gelombang" :value="gel">
-            <input type="hidden" name="versi_surat" value="{{ $surat->versi }}">
-            <input type="hidden" name="sidik_surat" value="{{ \App\Services\PortalWali\PendaftaranPortal::sidikSurat($surat) }}">
+            <input type="hidden" name="versi_surat" :value="surat ? surat.versi : ''">
+            <input type="hidden" name="sidik_surat" :value="surat ? surat.sidik : ''">
 
             {{-- Gelombang --}}
             <section>
@@ -246,26 +255,32 @@
 
             <section x-data="{ baca: false }">
                 <h2 class="flex items-center gap-2 text-sm font-bold text-slate-800"><span class="h-4 w-1 rounded-full bg-brand"></span>{{ __('Surat pernyataan') }}</h2>
-                <div class="mt-3 rounded-3xl bg-white shadow-sm ring-1 ring-slate-200">
-                    <button type="button" @click="baca = ! baca" class="flex w-full items-center justify-between px-4 py-3 text-start text-sm">
-                        <span class="font-semibold text-slate-900">{{ $surat->judul }}</span>
-                        <span class="text-xs font-semibold text-brand" x-text="baca ? @js(__('Tutup')) : @js(__('Baca'))"></span>
-                    </button>
-                    <div x-show="baca" x-cloak class="max-h-80 overflow-y-auto whitespace-pre-line border-t border-slate-100 px-4 py-3 text-sm leading-relaxed text-slate-700">{{ $surat->isi }}</div>
-                    @if ($surat->berkas_pdf)
-                        <a href="{{ route('portal.surat_pdf', $surat->id) }}" target="_blank" rel="noopener"
-                           class="flex items-center gap-2 border-t border-slate-100 px-4 py-3 text-sm font-semibold text-brand">&#128196; {{ __('Unduh surat pernyataan (PDF)') }}</a>
-                    @endif
-                </div>
-                <label class="mt-3 flex items-start gap-3 text-sm text-slate-700">
-                    <input type="checkbox" name="setuju" value="1" required @checked(old('setuju')) class="mt-0.5 rounded border-slate-300 text-brand focus:ring-brand">
-                    <span>{{ __('Saya telah membaca dan menyetujui surat pernyataan di atas.') }}</span>
-                </label>
-                <p class="mt-2 rounded-2xl bg-amber-50 px-4 py-3 text-xs text-amber-900 ring-1 ring-amber-200">{{ __('Setelah mendaftar, cetak surat pernyataan ini, tanda tangani di atas materai, lalu serahkan ke panitia PPSB. Surat tidak perlu diunggah.') }}</p>
+                {{-- Jenis surat mengikuti jenjang & T.A yang dipilih: SDTQ / SMP-SMA, biasa / indent. --}}
+                <p x-show="! jenisSurat" class="mt-3 rounded-2xl bg-slate-50 px-4 py-3 text-sm text-slate-600 ring-1 ring-slate-200">{{ __('Pilih gelombang dan jenjang lebih dulu — surat pernyataan yang sesuai akan tampil di sini.') }}</p>
+                <p x-show="jenisSurat && ! surat" x-cloak class="mt-3 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-200">{{ __('Surat pernyataan untuk jenjang dan tahun ajaran ini belum tersedia, jadi pendaftaran belum bisa dikirim. Silakan hubungi panitia PSB.') }}</p>
+                <template x-if="surat">
+                    <div>
+                        <p x-show="indent" class="mt-3 rounded-2xl bg-blue-50 px-4 py-2 text-xs text-brand">{{ __('Pendaftaran indent — untuk tahun ajaran setelah tahun ajaran pendaftaran yang sedang dibuka.') }}</p>
+                        <div class="mt-3 rounded-3xl bg-white shadow-sm ring-1 ring-slate-200">
+                            <button type="button" @click="baca = ! baca" class="flex w-full items-center justify-between px-4 py-3 text-start text-sm">
+                                <span class="font-semibold text-slate-900" x-text="surat.judul"></span>
+                                <span class="text-xs font-semibold text-brand" x-text="baca ? @js(__('Tutup')) : @js(__('Baca'))"></span>
+                            </button>
+                            <div x-show="baca" class="max-h-80 overflow-y-auto whitespace-pre-line border-t border-slate-100 px-4 py-3 text-sm leading-relaxed text-slate-700" x-text="surat.isi"></div>
+                            <a x-show="surat.pdf" :href="surat.pdf" target="_blank" rel="noopener"
+                               class="flex items-center gap-2 border-t border-slate-100 px-4 py-3 text-sm font-semibold text-brand">&#128196; {{ __('Unduh surat pernyataan (PDF)') }}</a>
+                        </div>
+                        <label class="mt-3 flex items-start gap-3 text-sm text-slate-700">
+                            <input type="checkbox" name="setuju" value="1" required @checked(old('setuju')) class="mt-0.5 rounded border-slate-300 text-brand focus:ring-brand">
+                            <span>{{ __('Saya telah membaca dan menyetujui surat pernyataan di atas.') }}</span>
+                        </label>
+                        <p class="mt-2 rounded-2xl bg-amber-50 px-4 py-3 text-xs text-amber-900 ring-1 ring-amber-200">{{ __('Setelah mendaftar, cetak surat pernyataan ini, tanda tangani di atas materai, lalu serahkan ke panitia PPSB. Surat tidak perlu diunggah.') }}</p>
+                    </div>
+                </template>
                 @error('setuju')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
             </section>
 
-            <button class="w-full rounded-2xl bg-brand py-3 text-sm font-bold text-white">{{ __('Kirim pendaftaran') }}</button>
+            <button :disabled="! surat" class="w-full rounded-2xl bg-brand py-3 text-sm font-bold text-white disabled:opacity-50">{{ __('Kirim pendaftaran') }}</button>
         </form>
     @endif
 @endsection

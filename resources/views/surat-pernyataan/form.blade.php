@@ -1,18 +1,28 @@
 @extends('layouts.app')
 
-@section('title', $baru ? 'Surat Pernyataan — Versi Baru' : 'Ubah Surat Pernyataan Versi '.$row->versi)
+@section('title', $baru ? 'Surat Pernyataan — Versi Baru' : 'Ubah Surat Pernyataan '.(\App\Services\Modules\SuratPernyataanService::JENIS[$row->jenis] ?? '').' Versi '.$row->versi)
 
 @section('content')
     <div class="mx-auto max-w-3xl">
-        <a href="{{ route('surat_pernyataan.index') }}" class="mb-3 inline-block text-sm text-gray-500 hover:text-gray-700">&larr; Kembali</a>
+        <a href="{{ route('surat_pernyataan.index', ['jenis' => $row->jenis]) }}" class="mb-3 inline-block text-sm text-gray-500 hover:text-gray-700">&larr; Kembali</a>
 
         <form method="POST" enctype="multipart/form-data" action="{{ $baru ? route('surat_pernyataan.store') : route('surat_pernyataan.update', $row->id) }}"
               class="space-y-4 rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
             @csrf @unless ($baru) @method('PUT') @endunless
 
             @if ($baru)
+                <div>
+                    <label for="jenis" class="mb-1 block text-sm font-medium text-gray-700">Jenis surat <span class="text-red-500">*</span></label>
+                    <select id="jenis" name="jenis" required class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand focus:ring-brand">
+                        @foreach (\App\Services\Modules\SuratPernyataanService::JENIS as $kode => $label)
+                            <option value="{{ $kode }}" @selected(old('jenis', $row->jenis) === $kode)>{{ $label }}</option>
+                        @endforeach
+                    </select>
+                    <p class="mt-1 text-xs text-gray-400">SDTQ = jenjang tak berasrama, SMP/SMA = jenjang berasrama. Indent = mendaftar untuk T.A setelah T.A pendaftaran yang sedang dibuka. Jenis tidak bisa diubah setelah disimpan.</p>
+                    @error('jenis')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+                </div>
                 <p class="rounded-lg bg-gray-50 px-3 py-2 text-xs text-gray-500">
-                    Nomor versi diberikan otomatis. Isinya disalin dari versi yang sedang aktif supaya tinggal direvisi.
+                    Nomor versi diberikan otomatis per jenis. Isinya disalin dari versi yang sedang aktif di jenis ini supaya tinggal direvisi.
                     Versi baru <b>belum aktif</b> sampai Anda menekan &ldquo;Jadikan Aktif&rdquo; di daftar &mdash;
                     kecuali bila ini versi pertama.
                 </p>

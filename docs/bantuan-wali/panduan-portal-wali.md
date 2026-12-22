@@ -432,7 +432,7 @@ Bagi keluarga yang belum punya anak di pesantren:
 1. Di halaman depan SANAD Wali, ketuk **Buat Akun & Daftarkan Calon Santri**.
 2. Ketik email aktif Anda, lalu ketuk **Kirim kode ke email**, dan masukkan kode 6 angka yang dikirim.
 3. Isi formulir **Pendaftaran santri baru**: gelombang pendaftaran, data keluarga, data anak, jenjang, jalur pendaftaran, dan sumber informasi.
-4. Baca surat pernyataan (bisa diunduh sebagai PDF), centang persetujuan, lalu ketuk **Kirim pendaftaran**.
+4. Baca surat pernyataan (bisa diunduh sebagai PDF), centang persetujuan, lalu ketuk **Kirim pendaftaran**. Surat yang tampil menyesuaikan jenjang dan tahun ajaran yang Anda pilih (SDTQ atau SMP/SMA, dan versi indent bila mendaftar untuk tahun ajaran berikutnya), jadi pilih gelombang dan jenjang lebih dulu. Bila muncul "Surat pernyataan untuk jenjang dan tahun ajaran ini belum tersedia", pendaftaran belum bisa dikirim; hubungi panitia PSB.
 5. Setelah terkirim, Anda mendapat nomor pendaftaran dan diminta membuat password untuk masuk berikutnya.
 
 Cukup ketuk **Kirim pendaftaran** satu kali. Bila sinyal lambat dan Anda mengirim ulang, anak dengan nama yang sama di tahun ajaran yang sama tidak akan terdaftar dua kali — layar akan memberi tahu bahwa anak itu sudah didaftarkan; lihat statusnya di menu **Pendaftaran**.
@@ -475,6 +475,17 @@ kata kunci: surat pernyataan, unduh surat, PDF surat pernyataan, perjanjian, sur
 Ketuk nama anak di Beranda. Pada halaman rincian anak terdapat bagian **Surat pernyataan yang Anda setujui** dengan tombol **Unduh PDF**. Saat mengisi formulir pendaftaran, surat pernyataan juga bisa diunduh lewat **Unduh surat pernyataan (PDF)**.
 
 Surat pernyataan wajib **dicetak, ditandatangani di atas materai, lalu diserahkan ke panitia PPSB**; surat ini tidak perlu diunggah. Setelah panitia menerimanya, halaman rincian anak menampilkan "Hard copy surat pernyataan sudah diterima panitia".
+
+## Kenapa saya diminta menyetujui ulang surat pernyataan?
+kata kunci: setujui ulang, surat pernyataan perlu disetujui ulang, surat pernyataan baru, ganti jenjang, pindah tahun ajaran, indent, persetujuan ulang
+
+Bila panitia mengubah jenjang atau tahun ajaran masuk anak Anda, surat pernyataan yang berlaku bisa berganti (misalnya dari surat indent menjadi surat biasa, atau dari SDTQ menjadi SMP/SMA). Halaman rincian anak lalu menampilkan kotak **Surat pernyataan perlu disetujui ulang**.
+
+1. Ketuk nama anak di Beranda.
+2. Pada kotak **Surat pernyataan perlu disetujui ulang**, baca suratnya (bisa diunduh sebagai PDF bila tersedia).
+3. Centang **Saya telah membaca dan menyetujui surat pernyataan di atas**, lalu ketuk **Setujui surat pernyataan**.
+
+Setelah disetujui, cetak surat yang baru, tanda tangani di atas materai, lalu serahkan ke panitia PPSB; hard copy surat lama tidak berlaku lagi. Bila kotak itu bertuliskan surat belum disiapkan panitia, hubungi panitia PSB.
 
 ## Bagaimana cara mengajukan izin pulang atau izin keluar untuk anak (Perizinan Insidental)?
 kata kunci: izin, perizinan, izin pulang, izin sakit, izin keluar, izin umroh, izin keluarga, minta izin, jemput anak, perizinan insidental

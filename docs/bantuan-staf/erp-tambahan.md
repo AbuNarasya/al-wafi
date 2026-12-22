@@ -5,11 +5,15 @@ kata kunci: surat pernyataan, pernyataan wali, persetujuan wali, syarat pendafta
 
 **PPSB › Setting Awal › Surat Pernyataan Wali** berisi teks yang dibaca dan disetujui wali saat mendaftarkan anaknya sendiri lewat portal wali. Di formulir pendaftaran portal, wali membaca teksnya lalu mencentang "Saya telah membaca dan menyetujui surat pernyataan di atas" sebelum bisa mendaftar. Persetujuan itu disimpan bersama salinan teksnya, jadi selalu bisa ditelusuri versi mana yang disetujui seorang wali.
 
-Surat disimpan berversi (Versi 1, 2, 3, dan seterusnya), dan hanya **satu versi yang aktif** — itulah yang tampil kepada wali. Bila belum ada surat sama sekali, atau tidak ada versi yang aktif, layar ini menampilkan peringatan kuning dan **wali tidak bisa menyelesaikan pendaftaran di portal**. Pendaftaran calon oleh petugas lewat **DATA SISWA/SANTRI › Calon Santri** tidak memakai surat ini.
+Ada **empat jenis surat**, masing-masing satu tab di bagian atas layar: **SDTQ**, **SMP/SMA**, **SDTQ indent**, dan **SMP/SMA indent**. Portal memilih jenisnya otomatis dari pilihan wali di formulir:
+- **SDTQ atau SMP/SMA** mengikuti jenjang. Jenjang yang di **PPSB › Setting Awal › Jenjang** ditandai *tidak berasrama* memakai surat SDTQ, jenjang berasrama memakai surat SMP/SMA.
+- **Indent** bila tahun ajaran masuk yang dipilih wali jatuh **setelah** T.A pendaftaran yang sedang dibuka (T.A bertanda *default pendaftaran* di **PPSB › Setting Awal › Tahun Ajaran**). Contoh: PSB sedang membuka 2027/2028 → calon yang mendaftar untuk 2028/2029 memakai surat indent.
+
+Tiap jenis disimpan berversi sendiri (Versi 1, 2, 3, dan seterusnya), dan tiap jenis punya **satu versi aktif**. Tab yang sudah punya versi aktif bertanda hijau "v…"; tab bertitik merah belum punya versi aktif, dan **wali calon jenis itu tidak bisa menyelesaikan pendaftaran di portal** (formulir menampilkan "Surat pernyataan untuk jenjang dan tahun ajaran ini belum tersedia"). Jenis lain tetap bisa mendaftar. Pendaftaran calon oleh petugas lewat **DATA SISWA/SANTRI › Calon Santri** tidak memakai surat ini.
 
 Surat pernyataan juga harus **dicetak**, ditandatangani di atas materai, dan diserahkan wali ke PPSB (tidak diunggah); portal wali menampilkan petunjuk itu. Kotak **Hard copy bermaterai** di halaman ini menentukan apakah hard copy itu **wajib sebelum Siap Aktivasi**: tekan **Jadikan wajib** atau **Jadikan tidak wajib** (butuh hak Ubah; perubahan tercatat di Log Aktivitas). Penerimaannya dicentang per calon lewat **Hard copy diterima** di halaman Berkas Santri.
 
-Melihat daftar butuh hak Surat Pernyataan Wali (Lihat) — minta admin.
+Persetujuan wali yang sudah masuk sebelumnya tetap tercatat pada jenis dan versinya. Melihat daftar butuh hak Surat Pernyataan Wali (Lihat) — minta admin.
 
 ## Bagaimana membuka atau menutup pendaftaran santri baru lewat portal wali?
 kata kunci: buka pendaftaran portal, tutup pendaftaran portal, saklar pendaftaran, buat akun baru wali, akun keluarga baru, daftarkan anak lain, pendaftaran online, PSB online, wali tidak bisa daftar, cegah akun ganda
@@ -29,23 +33,23 @@ Selama **DIBUKA**, siapa pun bisa membuat akun keluarga baru dengan email aktif.
 ## Bagaimana membuat atau merevisi surat pernyataan wali?
 kata kunci: versi baru surat pernyataan, revisi surat, ubah isi surat pernyataan, tulis surat pernyataan, judul surat, berlaku mulai, tambah butir pernyataan
 
-1. Buka **PPSB › Setting Awal › Surat Pernyataan Wali**, tekan **+ Versi Baru**.
-2. Isian **Judul** dan **Isi** sudah tersalin dari versi yang sedang aktif, jadi Anda cukup merevisi butir yang perlu.
+1. Buka **PPSB › Setting Awal › Surat Pernyataan Wali**, pilih tab jenisnya (SDTQ, SMP/SMA, SDTQ indent, atau SMP/SMA indent), lalu tekan **+ Versi Baru …**.
+2. Pastikan isian **Jenis surat** benar; jenis tidak bisa diubah setelah disimpan. Isian **Judul** dan **Isi** sudah tersalin dari versi yang sedang aktif di jenis itu, jadi Anda cukup merevisi butir yang perlu.
 3. Isi tanggal **Berlaku mulai**. Tanggal ini hanya keterangan di daftar; yang menentukan surat tampil kepada wali adalah status Aktif.
 4. Tulis isi sebagai teks biasa. Baris baru dan penomoran (1. 2. 3.) tampil apa adanya kepada wali.
 5. Bila perlu, lampirkan berkas PDF (lihat artikel tentang PDF surat pernyataan).
-6. Tekan **Simpan**. Nomor versi diberikan otomatis.
+6. Tekan **Simpan**. Nomor versi diberikan otomatis dan dihitung per jenis.
 
-Versi baru **belum aktif** sampai Anda menekan **Jadikan Aktif** di daftar — kecuali bila itu versi pertama, yang langsung aktif. Butuh hak Surat Pernyataan Wali (Buat) — minta admin.
+Versi baru **belum aktif** sampai Anda menekan **Jadikan Aktif** di daftar — kecuali bila itu versi pertama jenis tersebut, yang langsung aktif. Butuh hak Surat Pernyataan Wali (Buat) — minta admin.
 
 ## Bagaimana menjadikan versi surat pernyataan aktif?
 kata kunci: jadikan aktif, aktifkan surat pernyataan, ganti surat pernyataan, versi aktif, surat yang tampil ke wali, nonaktif, surat baru diperbarui panitia
 
-1. Buka **PPSB › Setting Awal › Surat Pernyataan Wali**.
+1. Buka **PPSB › Setting Awal › Surat Pernyataan Wali**, lalu pilih tab jenisnya.
 2. Tekan judul versi yang diinginkan untuk membuka isinya dan periksa sekali lagi.
 3. Tekan **Jadikan Aktif**, lalu setujui konfirmasinya.
 
-Versi yang sebelumnya aktif otomatis menjadi Nonaktif, dan sejak saat itu wali yang mendaftar membaca versi baru. Wali yang kebetulan sedang membuka formulir ketika versi diganti akan melihat pesan "Surat pernyataan baru saja diperbarui panitia. Muat ulang halaman dan baca kembali sebelum mendaftar." — minta wali memuat ulang halaman, membaca, lalu mendaftar lagi. Persetujuan wali yang sudah masuk sebelumnya tetap tercatat pada versi lama. Butuh hak Surat Pernyataan Wali (Ubah) — minta admin.
+Versi yang sebelumnya aktif **di jenis yang sama** otomatis menjadi Nonaktif; jenis lain tidak tersentuh, dan sejak saat itu wali yang mendaftar membaca versi baru. Wali yang kebetulan sedang membuka formulir ketika versi diganti akan melihat pesan "Surat pernyataan baru saja diperbarui panitia. Muat ulang halaman dan baca kembali sebelum mendaftar." — minta wali memuat ulang halaman, membaca, lalu mendaftar lagi. Persetujuan wali yang sudah masuk sebelumnya tetap tercatat pada versi lama. Butuh hak Surat Pernyataan Wali (Ubah) — minta admin.
 
 ## Kenapa surat pernyataan tidak bisa diubah atau dihapus?
 kata kunci: surat pernyataan terkunci, tidak bisa ubah surat, tidak bisa hapus surat, disetujui wali, tombol ubah hilang, versi sedang aktif, hapus versi
@@ -56,6 +60,15 @@ Ada dua sebab:
 2. **Versi itu sedang aktif** (hanya berlaku untuk hapus). Pesannya: "Versi ... sedang aktif. Aktifkan versi lain dulu, baru hapus yang ini."
 
 Versi yang belum disetujui siapa pun masih bisa diubah lewat **Ubah**. Mengubah butuh hak Surat Pernyataan Wali (Ubah), menghapus butuh hak Surat Pernyataan Wali (Hapus) — minta admin.
+
+## Apa yang terjadi bila jenjang atau tahun ajaran calon diubah setelah wali menyetujui surat pernyataan?
+kata kunci: setuju ulang, persetujuan ulang, ganti jenjang, pindah tahun ajaran, indent batal, surat pernyataan berubah, jenis surat berubah, surat pernyataan diganti
+
+Bila petugas mengubah jenjang atau tahun ajaran masuk seorang calon (misalnya calon indent dimajukan ke T.A pendaftaran yang sedang dibuka, atau calon pindah dari SDTQ ke SMP), jenis surat pernyataannya bisa berganti. Sistem memeriksanya sendiri:
+- Di halaman **Berkas Santri** calon itu, baris **Surat Pernyataan (hard copy)** menampilkan jenis surat yang disetujui di portal. Bila jenisnya berganti, muncul kotak kuning "Jenjang / T.A calon berubah: wali perlu menyetujui ulang surat …".
+- Di portal wali, halaman rincian anak menampilkan kotak **Surat pernyataan perlu disetujui ulang** berisi surat jenis baru. Wali membaca, mencentang, lalu menekan **Setujui surat pernyataan**.
+
+Setelah wali menyetujui ulang, persetujuan lama berstatus *diganti* (tetap tersimpan sebagai riwayat), dan centang **Hard copy diterima** dikosongkan karena hard copy surat lama tidak berlaku lagi. Minta wali menyerahkan cetakan bermaterai surat yang baru. Pergeseran T.A pendaftaran setiap tahun **tidak** memicu persetujuan ulang; yang memicu hanya perubahan jenjang atau T.A calon itu sendiri. Santri yang sudah aktif tidak diminta menyetujui ulang. Bila surat jenis baru belum disiapkan, wali melihat pesan untuk menghubungi panitia; siapkan dulu versinya di tab jenis tersebut. Persetujuan ulang tercatat di Log Aktivitas.
 
 ## Bagaimana melampirkan PDF surat pernyataan untuk wali?
 kata kunci: pdf surat pernyataan, unggah pdf, lampiran surat, unduh surat pernyataan, berkas pdf, hapus pdf, maksimal 2 mb

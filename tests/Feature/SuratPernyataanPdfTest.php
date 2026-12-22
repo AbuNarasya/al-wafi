@@ -48,7 +48,7 @@ class SuratPernyataanPdfTest extends TestCase
 
     private function isian(array $timpa = []): array
     {
-        return $timpa + ['judul' => 'Surat Pernyataan', 'isi' => 'Patuh tata tertib.', 'berlaku_mulai' => '2026-11-01'];
+        return $timpa + ['jenis' => 'smp_sma', 'judul' => 'Surat Pernyataan', 'isi' => 'Patuh tata tertib.', 'berlaku_mulai' => '2026-11-01'];
     }
 
     private function keluargaDenganAnak(): array
@@ -73,7 +73,7 @@ class SuratPernyataanPdfTest extends TestCase
     public function test_petugas_mengunggah_pdf_dan_bisa_mengunduhnya(): void
     {
         $this->actingAs($this->admin)->post(route('surat_pernyataan.store'), $this->isian() + ['berkas_pdf' => $this->pdf()])
-            ->assertRedirect(route('surat_pernyataan.index'));
+            ->assertRedirect(route('surat_pernyataan.index', ['jenis' => 'smp_sma']));
         $surat = TermTemplate::sole();
         $this->assertSame('Surat Pernyataan 2026.pdf', $surat->berkas_pdf_nama);
         Storage::disk('local')->assertExists($surat->berkas_pdf);
@@ -84,7 +84,7 @@ class SuratPernyataanPdfTest extends TestCase
 
     public function test_pdf_opsional_hanya_pdf_dan_maksimal_2_mb(): void
     {
-        $this->actingAs($this->admin)->post(route('surat_pernyataan.store'), $this->isian())->assertRedirect(route('surat_pernyataan.index'));
+        $this->actingAs($this->admin)->post(route('surat_pernyataan.store'), $this->isian())->assertRedirect(route('surat_pernyataan.index', ['jenis' => 'smp_sma']));
         $this->assertNull(TermTemplate::sole()->berkas_pdf);
 
         $this->actingAs($this->admin)->post(route('surat_pernyataan.store'), $this->isian() + ['berkas_pdf' => $this->pdf(2100)])

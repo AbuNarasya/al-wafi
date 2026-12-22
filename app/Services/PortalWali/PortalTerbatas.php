@@ -29,7 +29,7 @@ final class PortalTerbatas
         'wali/keluar', 'wali/bahasa', 'wali/menu',
         'wali/akun/*', 'wali/sandi', 'wali/sandi/*', 'wali/pin/*',
         'wali/data', 'wali/data/*', 'wali/verifikasi', 'wali/verifikasi/*', 'wali/v', 'wali/v/*',
-        'wali/anak/*/berkas', 'wali/berkas/*',
+        'wali/anak/*/berkas', 'wali/berkas/*', 'wali/anak/*/surat-pernyataan',
         'wali/daftar', 'wali/daftar-baru',
     ];
 
