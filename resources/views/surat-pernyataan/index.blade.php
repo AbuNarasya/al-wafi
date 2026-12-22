@@ -9,15 +9,15 @@
         $bolehHapus = \App\Support\Akses::boleh('surat-pernyataan', 'hapus');
     @endphp
 
-    <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
-        <p class="max-w-3xl text-sm text-gray-500">
+    <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <p class="min-w-0 max-w-3xl flex-1 text-sm text-gray-500">
             Teks yang dibaca dan disetujui wali saat mendaftarkan anaknya lewat portal wali. Ada <b>empat jenis</b>:
             <b>SDTQ</b> (jenjang tak berasrama), <b>SMP/SMA</b> (jenjang berasrama), dan versi <b>indent</b> masing-masing
             &mdash; indent = mendaftar untuk T.A <i>setelah</i> T.A pendaftaran yang sedang dibuka (Setting Awal &rarr; Tahun Ajaran).
             Tiap jenis punya <b>satu versi aktif</b>. Versi yang <b>sudah disetujui</b> seorang wali terkunci: untuk mengubah isinya, buat versi baru.
         </p>
         @if ($bolehBuat)
-            <a href="{{ route('surat_pernyataan.create', ['jenis' => $jenis]) }}" class="rounded-lg bg-brand px-3 py-1.5 text-sm font-semibold text-white hover:bg-brand-dark">+ Versi Baru {{ \App\Services\Modules\SuratPernyataanService::JENIS[$jenis] }}</a>
+            <a href="{{ route('surat_pernyataan.create', ['jenis' => $jenis]) }}" class="shrink-0 self-start whitespace-nowrap rounded-lg bg-brand px-3 py-1.5 text-sm font-semibold text-white hover:bg-brand-dark">+ Versi Baru {{ \App\Services\Modules\SuratPernyataanService::JENIS[$jenis] }}</a>
         @endif
     </div>
 
