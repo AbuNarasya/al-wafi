@@ -183,7 +183,11 @@ class VerifikasiWaliTest extends TestCase
             ->assertSee(route('wali.verifikasi.qr', $v->id))->assertSee('Cetak kartu QR');
         $this->actingAs($this->admin)->get(route('wali.verifikasi.qr', $v->id))->assertOk()
             ->assertSee('Keluarga Ibu Aminah')->assertSee('data:image/png;base64,', false)->assertSee(LinkVerifikasi::url($v))
-            ->assertDontSee('Keluarga SMA');
+            ->assertDontSee('Keluarga SMA')
+            // 22 Des 2026: bawaannya QR besar di layar, kartu cetak lewat tombol Cetak (?cetak=1).
+            ->assertSee(route('wali.verifikasi.qr', ['id' => $v->id, 'cetak' => 1]), false)->assertDontSee('potong di garis putus-putus');
+        $this->actingAs($this->admin)->get(route('wali.verifikasi.qr', ['id' => $v->id, 'cetak' => 1]))->assertOk()
+            ->assertSee('potong di garis putus-putus')->assertSee('Keluarga Ibu Aminah');
         $this->assertDatabaseHas('activity_log', ['aksi' => 'cetak_qr_verifikasi_wali']);
 
         $this->actingAs($this->admin)->get(route('wali.verifikasi.cetak_qr'))->assertOk()->assertSee('Keluarga Ibu Aminah')->assertSee('Keluarga SMA');

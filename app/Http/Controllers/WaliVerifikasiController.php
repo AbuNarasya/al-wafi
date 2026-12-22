@@ -212,16 +212,20 @@ class WaliVerifikasiController extends Controller
                 : 'Tidak ada link verifikasi yang masih berlaku untuk saringan ini. Buat link-nya dulu.');
         }
 
+        // Satu keluarga: bawaannya QR besar di layar (22 Des 2026, permintaan user); kartu cetak lewat ?cetak=1.
+        $layar = $id !== null && ! $request->boolean('cetak');
+
         \App\Support\Audit\Jejak::catat('cetak_qr_verifikasi_wali', [
             'modul' => 'wali', 'id_pengguna' => Auth::id(),
             'ref_jenis' => $id !== null ? 'VerifikasiWali' : null, 'ref_id' => $id,
-            'detail' => $id !== null ? 'QR verifikasi keluarga '.$link->first()->wali->nama.'.'
+            'detail' => $id !== null ? ($layar ? 'Tampilkan' : 'Cetak').' QR verifikasi keluarga '.$link->first()->wali->nama.'.'
                 : 'Cetak '.$link->count().' kartu QR verifikasi'.($jenjang !== '' ? " (jenjang {$jenjang})" : '').($kelas !== '' ? " (kelas {$kelas})" : '').'.',
         ]);
 
-        return view('wali.verifikasi-qr', [
+        return view($layar ? 'wali.verifikasi-qr-layar' : 'wali.verifikasi-qr', [
+            'id' => $id,
             'kartu' => $link->map(fn (VerifikasiWali $v) => [
-                'wali' => $v->wali, 'url' => $url = LinkVerifikasi::url($v), 'qr' => \App\Services\Modules\BeritaAcaraClearance::qrPng($url, 6),
+                'wali' => $v->wali, 'url' => $url = LinkVerifikasi::url($v), 'qr' => \App\Services\Modules\BeritaAcaraClearance::qrPng($url, $layar ? 12 : 6),
                 'sampai' => $v->berlaku_sampai->copy()->subDay(),
             ]),
             'lembaga' => \Illuminate\Support\Facades\DB::table('company_settings')->value('nama_perusahaan') ?: 'AL Wafi Islamic Boarding School',

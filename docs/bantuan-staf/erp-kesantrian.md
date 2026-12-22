@@ -261,7 +261,7 @@ Wali membuka link, memeriksa dan membetulkan data keluarga dan santri, lalu memb
 kata kunci: qr code verifikasi, kode qr wali, cetak qr, kartu qr, scan qr verifikasi, pindai qr, link verifikasi qr, bagikan lewat wali kelas
 
 1. Buka **DATA SISWA/SANTRI › Wali / Keluarga**, tekan **Verifikasi Data Wali** (saklar harus **AKTIF**).
-2. Untuk satu keluarga: pada barisnya tekan **QR** — halaman kartu QR terbuka di tab baru; wali bisa langsung memindainya dari layar, atau tekan **Cetak**.
+2. Untuk satu keluarga: pada barisnya tekan **QR** — QR berukuran besar terbuka di tab baru, siap dipindai wali langsung dari layar. Bila ingin mencetaknya, tekan **Cetak** di bawah QR: terbuka kartu siap cetak, lalu tekan **Cetak** sekali lagi.
 3. Untuk banyak keluarga: pilih saringan **jenjang** dan/atau **kelas** bila perlu, lalu tekan **Cetak kartu QR**. Terbuka halaman siap cetak A4 (8 kartu per lembar) berisi nama keluarga, nama dan kelas anak, QR, batas berlaku, dan petunjuk singkat. Tekan **Cetak**, lalu potong di garis putus-putus.
 
 QR berisi link verifikasi yang sama dengan pesan WhatsApp, jadi status (Dibuka/Selesai), cabut, dan kedaluwarsa tetap berlaku. Hanya link yang masih berlaku dan belum selesai yang dicetak; keluarga tanpa link perlu dibuatkan link dulu. Kartu QR adalah kunci masuk data keluarga itu — serahkan dalam amplop hanya kepada wali yang bersangkutan; bila kartu hilang, **Cabut** link-nya lalu buat yang baru. Setiap tampil/cetak QR tercatat di Log Aktivitas. Butuh hak Wali / Keluarga Santri (Ubah).

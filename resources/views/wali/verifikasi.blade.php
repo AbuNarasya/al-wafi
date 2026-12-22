@@ -256,7 +256,7 @@
                                                     class="rounded-lg border border-gray-300 px-2.5 py-1 text-xs text-gray-700 hover:bg-gray-50" x-text="ok ? 'Tersalin' : 'Salin pesan'">Salin pesan</button>
                                         @endif
                                         @if ($aktif)
-                                            <a href="{{ route('wali.verifikasi.qr', $v->id) }}" target="_blank" rel="noopener" title="Tampilkan / cetak QR link verifikasi keluarga ini"
+                                            <a href="{{ route('wali.verifikasi.qr', $v->id) }}" target="_blank" rel="noopener" title="Tampilkan QR link verifikasi keluarga ini (bisa dicetak)"
                                                class="rounded-lg border border-gray-300 px-2.5 py-1 text-xs text-gray-700 hover:bg-gray-50">QR</a>
                                         @endif
                                         <form method="POST" action="{{ route('wali.verifikasi.cabut', $v->id) }}" class="inline"
