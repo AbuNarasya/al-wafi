@@ -40,6 +40,10 @@ class InventoryController extends Controller
     {
         $q = trim((string) $request->query('q', ''));
         $kategori = (string) $request->query('kategori', '');
+        // Tab per toko/gudang (22 Des 2026): lokasi tak dikenal/nonaktif jatuh ke tab Total Stok.
+        $lokasi = LokasiPersediaan::pilihan();
+        $diminta = $request->query('lokasi');
+        $tab = count($lokasi) > 1 && is_string($diminta) && isset($lokasi[$diminta]) ? $diminta : null;
         $rows = Inventory::query()
             ->with('kategori:kode,nama', 'merk:kode,nama')
             ->when($q !== '', fn ($query) => $query->where(
@@ -49,14 +53,20 @@ class InventoryController extends Controller
                     ->orWhereIn('kode_persediaan', BarcodePersediaan::where('barcode', $q)->select('kode_persediaan')),
             ))
             ->when($kategori !== '', fn ($query) => $query->where('kode_kategori', $kategori))
+            // Tab lokasi memuat barang yang PERNAH masuk ke sana — yang habis tetap tampil (stok 0)
+            // supaya terlihat perlu diisi, sedangkan barang yang tak pernah ada di sana tidak.
+            ->when($tab, fn ($query) => $query->whereIn('kode_persediaan',
+                LapisanPersediaan::where('kode_lokasi', $tab)->select('kode_persediaan')))
             // Berhalaman (3 Nov 2026): Wafi Mart punya ±2.800 barang, dan tiap baris membawa formulir
             // Mutasi lengkap — semuanya sekaligus membuat halaman (dan tiap pencarian) macet.
             ->orderBy('kode_persediaan')->paginate(50)->withQueryString();
 
-        $lokasi = LokasiPersediaan::pilihan();
+        $kode = $rows->getCollection()->pluck('kode_persediaan')->all();
 
         return view('inventory.index', [
             'rows' => $rows,
+            'tab' => $tab,
+            'nilaiLokasi' => $tab ? InventoryMovement::nilaiDiLokasi($tab, $kode) : [],
             'q' => $q,
             'kategori' => $kategori,
             'kategoriOptions' => KategoriBarang::orderBy('nama')->pluck('nama', 'kode')->all(),
@@ -64,7 +74,7 @@ class InventoryController extends Controller
             // pesantren yang cuma punya gudang utama tak perlu melihatnya.
             'lokasiOptions' => $lokasi,
             'lokasiNama' => LokasiPersediaan::semuaNama(),
-            'stokLokasi' => count($lokasi) > 1 ? InventoryMovement::stokPerLokasi($rows->getCollection()->pluck('kode_persediaan')->all()) : [],
+            'stokLokasi' => count($lokasi) > 1 ? InventoryMovement::stokPerLokasi($kode) : [],
             // Dipakai pemilih "Bagian pemakai" pada formulir Pemakaian/Opname.
             'bagianOptions' => Bagian::orderBy('nama_bagian')->pluck('nama_bagian', 'kode_bagian')->all(),
         ]);
@@ -267,7 +277,8 @@ class InventoryController extends Controller
             return back()->with('error', $e->getMessage());
         }
 
-        return redirect()->route('inventory.index')->with('status', $pesan);
+        // Kembali ke tab lokasi tempat formulirnya dibuka.
+        return redirect()->route('inventory.index', array_filter(['lokasi' => $request->string('tab')->toString()]))->with('status', $pesan);
     }
 
     /** Kartu stok satu barang: seluruh pergerakannya beserta saldo berjalan. */

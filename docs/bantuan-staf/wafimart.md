@@ -263,11 +263,12 @@ kata kunci: tambah barcode, barcode baru, kode batang, barcode dus, barcode gand
 Satu barang boleh punya beberapa barcode, mis. kemasan lama dan baru.
 
 ## Bagaimana cara melihat stok dan kartu stok barang?
-kata kunci: cek stok, sisa stok, kartu stok, riwayat stok, mutasi barang, stok per lokasi, nilai persediaan, stok toko, stok gudang
+kata kunci: cek stok, sisa stok, kartu stok, riwayat stok, mutasi barang, stok per lokasi, nilai persediaan, stok toko, stok gudang, tab gudang, total stok
 
-1. Buka WAFI MART › Data Barang & Stok. Daftar menampilkan harga rata-rata, harga jual, stok, nilai, dan status tiap barang. Saring dengan pencarian kode/nama/barcode atau kategori.
-2. Tekan Kartu Stok di baris barang untuk melihat semua pergerakan barang itu: masuk, keluar, penjualan, transfer, dan opname.
-3. Di kartu stok, pilih lokasi bila ingin melihat satu toko atau gudang saja.
+1. Buka WAFI MART › Persediaan › Data Barang & Stok. Tab Total Stok menampilkan harga rata-rata, harga jual, stok gabungan semua lokasi (dengan rincian per lokasi di bawah angkanya), nilai, dan status tiap barang. Saring dengan pencarian kode/nama/barcode atau kategori.
+2. Untuk satu toko atau gudang saja, tekan tab bernama toko/gudang itu. Isinya barang yang pernah masuk ke sana, dengan stok, harga rata-rata, dan nilai di lokasi itu saja; barang yang sudah habis tetap tampil dengan stok 0. Tab muncul otomatis untuk setiap lokasi aktif di Toko & Gudang (Lokasi), asalkan ada lebih dari satu lokasi aktif. Tanda "di bawah minimum" hanya ada di tab Total Stok.
+3. Tekan Kartu Stok di baris barang untuk melihat semua pergerakan barang itu: masuk, keluar, penjualan, transfer, dan opname.
+4. Di kartu stok, pilih lokasi bila ingin melihat satu toko atau gudang saja (sudah terpilih bila dibuka dari tab lokasi).
 Kartu stok juga menampilkan stok saat ini, nilai persediaan, dan sisa lapisan harga beli. Laporan ringkas semua barang ada di WAFI MART › Laporan Persediaan. Butuh hak Persediaan (Lihat).
 
 ## Bagaimana mencatat barang yang dipakai sendiri (bukan dijual)?

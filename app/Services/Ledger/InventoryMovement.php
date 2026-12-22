@@ -374,6 +374,20 @@ final class InventoryMovement
             ->where('kuantiti_sisa', '>', 0)->sum('nilai_sisa'));
     }
 
+    /**
+     * Nilai sisa beberapa barang di satu lokasi, sekali kueri.
+     *
+     * @param  list<string>  $kodePersediaan
+     * @return array<string,string> kode barang => nilai
+     */
+    public static function nilaiDiLokasi(string $kodeLokasi, array $kodePersediaan): array
+    {
+        return LapisanPersediaan::where('kode_lokasi', $kodeLokasi)
+            ->whereIn('kode_persediaan', $kodePersediaan)->where('kuantiti_sisa', '>', 0)
+            ->groupBy('kode_persediaan')->selectRaw('kode_persediaan, SUM(nilai_sisa) AS nilai')
+            ->pluck('nilai', 'kode_persediaan')->map(fn ($n) => Money::of($n))->all();
+    }
+
     /** Bulatkan ke 2 desimal (setengah menjauhi nol) — bcmath hanya memotong. */
     private static function bulat(string $v): string
     {
