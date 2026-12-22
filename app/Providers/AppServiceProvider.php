@@ -25,6 +25,13 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Kode masuk wawancara 6 digit (22 Des 2026): batas sendiri, tak berbagi hitungan dengan halaman wawancara —
+        // 5/menit per IP dan 20/menit seluruhnya, supaya menebak sejuta kemungkinan tak masuk akal dalam umur kode 10 menit.
+        \Illuminate\Support\Facades\RateLimiter::for('kode-wawancara', fn (\Illuminate\Http\Request $r) => [
+            \Illuminate\Cache\RateLimiting\Limit::perMinute(5)->by('kode-wawancara|'.$r->ip()),
+            \Illuminate\Cache\RateLimiting\Limit::perMinute(20)->by('kode-wawancara|semua'),
+        ]);
+
         // Hari pertama pekan disebut "Ahad", bukan "Minggu" (permintaan user 15 Nov 2026) — berlaku untuk semua
         // tanggal berbahasa Indonesia yang dibentuk Carbon (translatedFormat('l'/'D'), isoFormat).
         \Carbon\Carbon::getTranslator()->setMessages('id', [

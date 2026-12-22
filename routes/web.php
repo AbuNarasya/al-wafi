@@ -152,6 +152,9 @@ Route::prefix('cek-dokumen')->name('verifikasi_dokumen.')->controller(\App\Http\
 // Dibuka dari QR yang hanya tampil di layar staf; terikat ke HP pertama yang memindai. Sengaja di luar /wali.
 Route::prefix('wawancara')->name('wawancara_link.')->controller(\App\Http\Controllers\WawancaraLinkController::class)
     ->middleware('throttle:30,1')->group(function () {
+        // Laptop tanpa kamera: ketik kode 6 digit dari layar PPSB. Batas ketat — kodenya pendek.
+        Route::get('/', 'masuk')->name('masuk');
+        Route::post('/', 'tukar')->name('tukar')->middleware('throttle:kode-wawancara');
         Route::get('/{kode}', 'form')->name('form')->where('kode', '[A-Za-z0-9]{40}');
         Route::post('/{kode}', 'simpan')->name('simpan')->where('kode', '[A-Za-z0-9]{40}');
     });

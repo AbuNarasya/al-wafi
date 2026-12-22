@@ -33,7 +33,7 @@
                 @foreach ($petunjuk as $b)<li>{{ $b }}</li>@endforeach
             </ol>
         @endif
-        <p class="mt-3 text-xs text-gray-500">Link ini hanya berlaku di HP ini. Isian bisa disimpan sebagai draf dan dilanjutkan; setelah <b>Selesai</b>, isian terkunci.</p>
+        <p class="mt-3 text-xs text-gray-500">Link ini hanya berlaku di perangkat ini. Isian bisa disimpan sebagai draf dan dilanjutkan; setelah <b>Selesai</b>, isian terkunci.</p>
     </div>
 
     @if (session('status'))

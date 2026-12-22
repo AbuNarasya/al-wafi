@@ -29,6 +29,9 @@ class Wawancara
 
     public const MODUL = 'wawancara-ppsb';
 
+    /** Umur kode masuk 6 digit untuk laptop (menit). */
+    public const MENIT_KODE_MASUK = 10;
+
     // ---------------------------------------------------------------- Template
 
     /**
@@ -203,6 +206,59 @@ class Wawancara
     }
 
     /** Ganti HP pewawancara: kode baru, ikatan lama dilepas — link lama langsung mati. */
+    /**
+     * Kode masuk 6 digit untuk LAPTOP (22 Des 2026): dibuat baru setiap layar QR dibuka, berlaku 10 menit, sekali
+     * pakai, dan hanya selama sesi belum terikat ke perangkat (sesudah terikat — lewat QR atau kode — kode dihapus).
+     * Null bila sesi sudah terikat.
+     */
+    public function kodeMasukBaru(SesiWawancara $sesi): ?string
+    {
+        if ($sesi->perangkat_hash !== null) {
+            $sesi->update(['kode_masuk_hash' => null, 'kode_masuk_sampai' => null]);
+
+            return null;
+        }
+        do {
+            $kode = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+            $bentrok = SesiWawancara::where('kode_masuk_hash', self::sidikKodeMasuk($kode))->where('kode_masuk_sampai', '>', now())
+                ->whereKeyNot($sesi->id)->exists();
+        } while ($bentrok);
+        $sesi->update(['kode_masuk_hash' => self::sidikKodeMasuk($kode), 'kode_masuk_sampai' => now()->addMinutes(self::MENIT_KODE_MASUK)]);
+
+        return $kode;
+    }
+
+    /** HMAC berkunci aplikasi — 6 digit polos terlalu mudah dibalik dari sha256 biasa. */
+    public static function sidikKodeMasuk(string $kode): string
+    {
+        return hash_hmac('sha256', 'wawancara-masuk|'.$kode, (string) config('app.key'));
+    }
+
+    /**
+     * Tukar kode masuk dengan kode link 40 karakter. Kode langsung dihapus (sekali pakai); pengikatan perangkatnya
+     * terjadi saat link dibuka, persis seperti hasil pindai QR. Null = salah / kedaluwarsa / sesi sudah terikat.
+     */
+    public function tukarKodeMasuk(string $kode): ?string
+    {
+        $kode = preg_replace('/\D/', '', $kode);
+        if (strlen($kode) !== 6) {
+            return null;
+        }
+        $sesi = SesiWawancara::with('santri')->where('kode_masuk_hash', self::sidikKodeMasuk($kode))
+            ->where('kode_masuk_sampai', '>', now())->whereNull('perangkat_hash')->where('status', 'belum')->first();
+        if (! $sesi || ! $sesi->token_enkripsi || self::alasanTertutup($sesi)) {
+            return null;
+        }
+        $terpakai = SesiWawancara::whereKey($sesi->id)->where('kode_masuk_hash', $sesi->kode_masuk_hash)
+            ->update(['kode_masuk_hash' => null, 'kode_masuk_sampai' => null]);
+        if ($terpakai !== 1) {
+            return null;
+        }
+        $this->catat($sesi, 'kode_masuk_wawancara', "Kode masuk wawancara {$sesi->santri?->nama} dipakai (laptop/perangkat tanpa kamera).", null);
+
+        return Crypt::decryptString($sesi->token_enkripsi);
+    }
+
     public function ikatUlang(SesiWawancara $sesi, ?int $idPengguna): void
     {
         $this->pastikanBelum($sesi);
@@ -284,9 +340,10 @@ class Wawancara
         if ($sesi->perangkat_hash === null) {
             $nilai = Str::random(40);
             $terikat = SesiWawancara::whereKey($sesi->id)->whereNull('perangkat_hash')
-                ->update(['perangkat_hash' => self::sidik($nilai), 'terikat_pada' => now(), 'dibuka_terakhir' => now()]);
+                ->update(['perangkat_hash' => self::sidik($nilai), 'terikat_pada' => now(), 'dibuka_terakhir' => now(),
+                    'kode_masuk_hash' => null, 'kode_masuk_sampai' => null]);
             if ($terikat === 1) {
-                $this->catat($sesi, 'ikat_hp_wawancara', "Link wawancara {$sesi->santri?->nama} terikat ke HP {$sesi->pewawancara_nama}.", null);
+                $this->catat($sesi, 'ikat_hp_wawancara', "Link wawancara {$sesi->santri?->nama} terikat ke perangkat {$sesi->pewawancara_nama}.", null);
 
                 return $nilai;
             }
@@ -294,7 +351,7 @@ class Wawancara
         }
         if ($cookie === null || ! hash_equals($sesi->perangkat_hash, self::sidik($cookie))) {
             $this->catat($sesi, 'tolak_hp_wawancara', "Link wawancara {$sesi->santri?->nama} dibuka dari HP lain — ditolak.", null);
-            throw new AppException(403, 'Link ini sudah terikat ke HP lain. Bila HP Anda berganti, minta petugas PPSB menekan "Ikat ulang" lalu pindai QR-nya lagi.');
+            throw new AppException(403, 'Link ini sudah terikat ke perangkat lain. Bila perangkat Anda berganti, minta petugas PPSB menekan "Ikat ulang" lalu pindai QR atau ketik kode masuknya lagi.');
         }
         $sesi->update(['dibuka_terakhir' => now()]);
 

@@ -16,6 +16,23 @@ use Symfony\Component\HttpFoundation\Cookie;
  */
 class WawancaraLinkController extends Controller
 {
+    /** Halaman ketik kode masuk 6 digit (laptop / perangkat tanpa kamera). */
+    public function masuk(): Response
+    {
+        return $this->tanpaJejak(response()->view('wawancara.masuk'));
+    }
+
+    public function tukar(Request $request, Wawancara $svc): RedirectResponse
+    {
+        $kode = $svc->tukarKodeMasuk((string) $request->input('kode', ''));
+        if ($kode === null) {
+            return redirect()->route('wawancara_link.masuk')
+                ->with('error', 'Kode salah, sudah kedaluwarsa, atau sudah dipakai. Minta petugas PPSB membuka layar QR lagi untuk kode baru.');
+        }
+
+        return redirect()->route('wawancara_link.form', $kode);
+    }
+
     public function form(Request $request, string $kode, Wawancara $svc): Response
     {
         $sesi = $svc->kenali($kode);

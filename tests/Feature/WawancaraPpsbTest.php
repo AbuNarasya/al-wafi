@@ -130,7 +130,7 @@ class WawancaraPpsbTest extends TestCase
         $this->assertNotNull($sesi->refresh()->perangkat_hash);
 
         // HP lain (tanpa cookie) ditolak
-        $this->get(route('wawancara_link.form', $kode))->assertStatus(403)->assertSee('terikat ke HP lain');
+        $this->get(route('wawancara_link.form', $kode))->assertStatus(403)->assertSee('terikat ke perangkat lain');
 
         $hp = fn () => $this->withCookie('wawancara_hp_'.$sesi->id, $this->nilaiCookie($cookie));
         $hp()->get(route('wawancara_link.form', $kode))->assertOk();
@@ -196,6 +196,51 @@ class WawancaraPpsbTest extends TestCase
         $this->travelBack();
         $this->actingAs($this->admin)->post(route('wawancara.batalkan', $sesi))->assertRedirect();
         $this->assertSame('dibatalkan', $sesi->refresh()->status);
+    }
+
+    /** Kode masuk 6 digit di layar QR staf, dari layar itu sendiri (laptop tanpa kamera) — 22 Des 2026. */
+    private function kodeMasuk(SesiWawancara $sesi): ?string
+    {
+        $html = $this->actingAs($this->admin)->get(route('wawancara.qr', $sesi))->assertOk()->getContent();
+        auth()->logout();
+
+        return preg_match('/tracking-\[0\.3em\] text-gray-900">(\d{3}) (\d{3})</', $html, $m) ? $m[1].$m[2] : null;
+    }
+
+    public function test_kode_masuk_laptop_sekali_pakai_dan_kedaluwarsa(): void
+    {
+        $sesi = $this->sesi();
+        $kode = $this->kodeMasuk($sesi);
+        $this->assertNotNull($kode, 'kode 6 digit tampil di layar QR');
+        $this->assertNotSame($kode, $sesi->refresh()->kode_masuk_hash, 'tak disimpan polos');
+
+        $this->get(route('wawancara_link.masuk'))->assertOk()->assertSee('Ketik kode 6 digit')->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+        $salah = $kode === '000000' ? '000001' : '000000';
+        $this->post(route('wawancara_link.tukar'), ['kode' => $salah])->assertRedirect(route('wawancara_link.masuk'))->assertSessionHas('error');
+
+        // Kode benar (boleh berspasi) → link sesi; membukanya mengikat laptop ini.
+        $link = Crypt::decryptString($sesi->token_enkripsi);
+        $this->post(route('wawancara_link.tukar'), ['kode' => substr($kode, 0, 3).' '.substr($kode, 3)])->assertRedirect(route('wawancara_link.form', $link));
+        $this->assertNull($sesi->refresh()->kode_masuk_hash, 'sekali pakai');
+        $this->get(route('wawancara_link.form', $link))->assertOk()->assertSee('ZAID');
+        $this->assertNotNull($sesi->refresh()->perangkat_hash);
+        $this->post(route('wawancara_link.tukar'), ['kode' => $kode])->assertSessionHas('error');
+        $this->assertDatabaseHas('activity_log', ['aksi' => 'kode_masuk_wawancara']);
+
+        // Sudah terikat → layar QR tak lagi menampilkan kode.
+        $this->assertNull($this->kodeMasuk($sesi));
+
+        // Kedaluwarsa 10 menit.
+        $this->actingAs($this->admin)->post(route('wawancara.ikat_ulang', $sesi));
+        $kode2 = $this->kodeMasuk($sesi);
+        $this->assertNotNull($kode2);
+        $this->travel(11)->minutes();
+        $this->post(route('wawancara_link.tukar'), ['kode' => $kode2])->assertSessionHas('error');
+        $this->travelBack();
+
+        // Menebak dibatasi 5 kali per menit.
+        $status = collect(range(1, 6))->map(fn ($i) => $this->post(route('wawancara_link.tukar'), ['kode' => '12345'.$i])->getStatusCode());
+        $this->assertContains(429, $status->all());
     }
 
     public function test_tanpa_hak_tak_bisa_melihat_hasil(): void

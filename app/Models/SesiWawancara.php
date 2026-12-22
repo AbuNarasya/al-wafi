@@ -17,7 +17,7 @@ class SesiWawancara extends Model
 
     protected $guarded = ['id'];
 
-    protected $hidden = ['token_hash', 'token_enkripsi', 'perangkat_hash'];
+    protected $hidden = ['token_hash', 'token_enkripsi', 'perangkat_hash', 'kode_masuk_hash'];
 
     public const STATUS = ['belum' => 'Belum selesai', 'selesai' => 'Selesai', 'dibatalkan' => 'Dibatalkan'];
 
@@ -27,7 +27,7 @@ class SesiWawancara extends Model
     {
         return [
             'jadwal' => 'datetime', 'terikat_pada' => 'datetime', 'dibuka_terakhir' => 'datetime',
-            'berlaku_sampai' => 'datetime', 'selesai_pada' => 'datetime',
+            'berlaku_sampai' => 'datetime', 'selesai_pada' => 'datetime', 'kode_masuk_sampai' => 'datetime',
         ];
     }
 

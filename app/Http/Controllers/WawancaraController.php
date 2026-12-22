@@ -70,7 +70,9 @@ class WawancaraController extends Controller
         }
         $url = route('wawancara_link.form', $kode);
 
-        return view('wawancara.qr', ['sesi' => $sesi->refresh()->load('santri'), 'qr' => BeritaAcaraClearance::qrPng($url, 7)]);
+        $sesi->refresh()->load('santri');
+
+        return view('wawancara.qr', ['sesi' => $sesi, 'qr' => BeritaAcaraClearance::qrPng($url, 7), 'kodeMasuk' => $svc->kodeMasukBaru($sesi)]);
     }
 
     public function ikatUlang(Request $request, SesiWawancara $sesi, Wawancara $svc): RedirectResponse
