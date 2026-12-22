@@ -374,6 +374,7 @@ class PortalWaliController extends Controller
             'sumber_informasi' => ['nullable', Rule::exists('sumber_informasi', 'kode')->where('status', 'aktif')],
             'sumber_informasi_lain' => ['nullable', 'string', 'max:255'],
             'versi_surat' => ['required', 'integer'],
+            'sidik_surat' => ['nullable', 'string', 'size:64'],
             'setuju' => ['accepted'],
         ] + ($baru ? $this->aturanKeluargaBaru((string) $request->input('peran')) : []), [
             'setuju.accepted' => __('Surat pernyataan wajib dibaca dan disetujui.'),

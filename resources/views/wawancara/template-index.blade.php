@@ -15,6 +15,23 @@
             @endif
         </div>
 
+        {{-- Saklar wawancara wajib (22 Des 2026). --}}
+        <div @class(['mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4 text-sm',
+                     'border-emerald-300 bg-emerald-50 text-emerald-900' => $wajib, 'border-gray-200 bg-white text-gray-700' => ! $wajib])>
+            <div class="max-w-3xl">
+                <p class="font-semibold">Wawancara: {{ $wajib ? 'WAJIB sebelum Selesai Seleksi' : 'tidak menghalangi seleksi' }}</p>
+                <p class="mt-0.5">Bila wajib, <b>Selesai Seleksi</b> di detail calon baru bisa ditekan setelah calon punya minimal satu sesi
+                    wawancara berstatus <b>Selesai</b> (sesi yang dibatalkan tidak dihitung).</p>
+            </div>
+            @if (\App\Support\Akses::boleh('template-wawancara', 'ubah'))
+                <form method="POST" action="{{ route('template_wawancara.saklar_wajib') }}" data-no-confirm>
+                    @csrf @method('PUT')
+                    <input type="hidden" name="wajib" value="{{ $wajib ? 0 : 1 }}">
+                    <button class="rounded-lg border border-current px-3 py-1.5 text-sm font-semibold">{{ $wajib ? 'Jadikan tidak wajib' : 'Jadikan wajib' }}</button>
+                </form>
+            @endif
+        </div>
+
         <div class="overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-sm">
             <table class="min-w-full divide-y divide-gray-200 text-sm">
                 <thead class="bg-gray-50 text-left text-xs uppercase tracking-wide text-gray-500">

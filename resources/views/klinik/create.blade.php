@@ -73,7 +73,7 @@
                 </div>
                 <label class="block"><span class="text-xs text-gray-500">Pemeriksaan / diagnosis</span>
                     <textarea name="pemeriksaan" rows="2" class="w-full rounded-lg border-gray-300 text-sm">{{ old('pemeriksaan') }}</textarea></label>
-                <label class="block"><span class="text-xs text-gray-500">Tindakan</span>
+                <label class="block"><span class="text-xs text-gray-500">Therapi</span>
                     <textarea name="tindakan" rows="2" class="w-full rounded-lg border-gray-300 text-sm">{{ old('tindakan') }}</textarea></label>
 
                 <div>

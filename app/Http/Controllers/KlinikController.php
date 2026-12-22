@@ -199,13 +199,32 @@ class KlinikController extends Controller
     {
         $dari = Carbon::parse($request->query('dari', now()->startOfMonth()->toDateString()))->startOfDay();
         $sampai = Carbon::parse($request->query('sampai', now()->toDateString()))->endOfDay();
-        $rows = self::saring(KunjunganKlinik::query())->whereBetween('datang_pada', [$dari, $sampai])->get(['keluhan', 'tindak_lanjut', 'id_santri']);
+        // Saringan (22 Des 2026, permintaan user): petugas (= yang mencatat/menangani kunjungan), santri, tindak lanjut.
+        $petugas = $request->integer('petugas') ?: null;
+        $idSantri = $request->integer('santri') ?: null;
+        $tl = array_key_exists((string) $request->query('tindak_lanjut'), KunjunganKlinik::TINDAK_LANJUT) ? (string) $request->query('tindak_lanjut') : null;
+
+        $periode = fn () => self::saring(KunjunganKlinik::query())->whereBetween('datang_pada', [$dari, $sampai]);
+        // Tanpa saringan petugas: dasar kartu "Penanganan per petugas", supaya petugas bisa dibandingkan.
+        $tanpaPetugas = fn () => $periode()->when($idSantri, fn ($q) => $q->where('id_santri', $idSantri))->when($tl, fn ($q) => $q->where('tindak_lanjut', $tl));
+        $dasar = fn () => $tanpaPetugas()->when($petugas, fn ($q) => $q->where('dicatat_oleh', $petugas));
+
+        $rows = $dasar()->get(['keluhan', 'tindak_lanjut', 'id_santri']);
+        $namaPengguna = \App\Models\User::whereIn('id_pengguna', $periode()->whereNotNull('dicatat_oleh')->distinct()->pluck('dicatat_oleh'))
+            ->orderBy('nama')->pluck('nama', 'id_pengguna');
 
         return view('klinik.rekap', [
             'dari' => $dari, 'sampai' => $sampai, 'jumlah' => $rows->count(), 'santri' => $rows->pluck('id_santri')->unique()->count(),
             'tindakLanjut' => $rows->countBy('tindak_lanjut'),
             // Keluhan terbanyak: kata kunci pertama keluhan (huruf kecil) — cukup untuk melihat pola (demam, batuk, …).
             'keluhan' => $rows->map(fn ($r) => mb_strtolower(strtok(trim($r->keluhan), " ,.;")) ?: '-')->countBy()->sortDesc()->take(10),
+            'perPetugas' => $tanpaPetugas()->selectRaw('dicatat_oleh, count(*) as n')->groupBy('dicatat_oleh')->orderByDesc('n')->get()
+                ->map(fn ($r) => ['id' => $r->dicatat_oleh, 'nama' => $namaPengguna[$r->dicatat_oleh] ?? 'Tanpa nama petugas', 'n' => (int) $r->n]),
+            'opsiPetugas' => $namaPengguna,
+            'opsiSantri' => \App\Models\Santri::whereIn('id', $periode()->distinct()->pluck('id_santri'))->orderBy('nama')->get(['id', 'nama', 'nis']),
+            'saring' => ['petugas' => $petugas, 'santri' => $idSantri, 'tindak_lanjut' => $tl],
+            'daftar' => $dasar()->with(['santri:id,nama,nis,id_kelas', 'santri.kelas:id,nama', 'pencatat:id_pengguna,nama'])
+                ->orderByDesc('datang_pada')->paginate(50)->withQueryString(),
         ]);
     }
 

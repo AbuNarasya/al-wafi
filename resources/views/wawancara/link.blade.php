@@ -42,6 +42,12 @@
     @if (session('error'))
         <p class="rounded-lg bg-rose-50 p-3 text-sm text-rose-900">{{ session('error') }}</p>
     @endif
+    @if ($errors->any())
+        <div class="rounded-lg bg-rose-50 p-3 text-sm text-rose-900">
+            <p class="font-semibold">Isian belum tersimpan:</p>
+            <ul class="list-disc pl-5">@foreach ($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul>
+        </div>
+    @endif
 
     @foreach ($tpl->bagian as $b)
         <div class="overflow-hidden rounded-xl bg-white shadow-sm">

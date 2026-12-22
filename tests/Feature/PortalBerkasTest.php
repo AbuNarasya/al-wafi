@@ -91,6 +91,14 @@ class PortalBerkasTest extends TestCase
             ->assertSee('diunggah ibu lewat portal')->assertSee('Menunggu diperiksa');
     }
 
+    /** Audit PPSB 22 Des 2026: berkas "Tidak diminta" (di sini KTP Wali keluarga tanpa wali tersendiri) ditolak. */
+    public function test_berkas_tidak_diminta_ditolak(): void
+    {
+        $this->assertSame('tidak', \App\Services\Ppsb\DokumenPolicy::aturanUntuk($this->ahmad, 'ktp_wali'));
+        $this->unggah('ktp_wali')->assertSessionHas('error', fn ($p) => str_contains($p, 'tidak diminta'));
+        $this->assertSame(0, DokumenSantri::count());
+    }
+
     public function test_staf_menerima_tanpa_unggahan_dan_wali_tak_bisa_menimpanya(): void
     {
         $this->actingAs($this->admin)->post(route('dokumen_santri.putuskan', [$this->ahmad->id, 'akta_kelahiran']), ['status' => 'diterima'])

@@ -493,6 +493,11 @@ class PortalWaliTest extends TestCase
         $this->masukSebagai('hasan@contoh.id');
         $this->buatSandi();
 
+        // Isi surat disunting panitia saat formulir terbuka (versi sama): sidiknya beda → wali diminta membaca ulang.
+        $this->post(route('portal.daftar'), $this->isianDaftar(['nama' => 'Adik Hasan', 'sidik_surat' => str_repeat('a', 64)]))
+            ->assertSessionHas('error', fn ($p) => str_contains($p, 'diperbarui'));
+        $this->assertSame(0, Santri::count());
+
         // Isian wali yang ikut terkirim diabaikan — keluarga diambil dari sesi, bukan dari form.
         $this->post(route('portal.daftar'), $this->isianDaftar(['nama' => 'Adik Hasan']))
             ->assertRedirect(route('portal.beranda'));
@@ -500,5 +505,10 @@ class PortalWaliTest extends TestCase
         $this->assertSame($wali->id, Santri::sole()->id_wali);
         $this->assertSame(1, Wali::count());
         $this->assertSame('ayah', PersetujuanTerm::sole()->penanda_tangan_peran);
+
+        // Tombol Daftar terkirim dua kali (audit PPSB 22 Des 2026): anak bernama sama di T.A yang sama tak terbit lagi.
+        $this->post(route('portal.daftar'), $this->isianDaftar(['nama' => 'adik hasan ']))
+            ->assertSessionHas('error', fn ($p) => str_contains($p, 'sudah didaftarkan'));
+        $this->assertSame(1, Santri::count());
     }
 }

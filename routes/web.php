@@ -1427,15 +1427,18 @@ Route::middleware('auth')->group(function () {
     Route::prefix('ppsb/template-wawancara')->name('template_wawancara.')->controller(\App\Http\Controllers\TemplateWawancaraController::class)->group(function () {
         Route::get('/', 'index')->name('index')->middleware('hakakses:template-wawancara,lihat');
         Route::get('/baru', 'create')->name('create')->middleware('hakakses:template-wawancara,buat');
+        Route::put('/wajib', 'saklarWajib')->name('saklar_wajib')->middleware('hakakses:template-wawancara,ubah');
         Route::post('/', 'store')->name('store')->middleware('hakakses:template-wawancara,buat');
         Route::get('/{template}', 'show')->name('show')->middleware('hakakses:template-wawancara,lihat')->whereNumber('template');
         Route::get('/{template}/ubah', 'edit')->name('edit')->middleware('hakakses:template-wawancara,ubah')->whereNumber('template');
         Route::put('/{template}', 'update')->name('update')->middleware('hakakses:template-wawancara,ubah')->whereNumber('template');
+        Route::post('/{template}/aktif', 'aktif')->name('aktif')->middleware('hakakses:template-wawancara,ubah')->whereNumber('template');
         Route::post('/{template}/duplikat', 'duplikat')->name('duplikat')->middleware('hakakses:template-wawancara,buat')->whereNumber('template');
         Route::delete('/{template}', 'destroy')->name('destroy')->middleware('hakakses:template-wawancara,hapus')->whereNumber('template');
     });
     Route::prefix('ppsb/wawancara')->name('wawancara.')->controller(\App\Http\Controllers\WawancaraController::class)->group(function () {
         Route::get('/', 'index')->name('index')->middleware('hakakses:wawancara-ppsb,lihat');
+        Route::get('/rekap', 'rekap')->name('rekap')->middleware('hakakses:wawancara-ppsb,lihat');
         Route::post('/', 'store')->name('store')->middleware('hakakses:wawancara-ppsb,buat');
         Route::get('/{sesi}', 'show')->name('show')->middleware('hakakses:wawancara-ppsb,lihat')->whereNumber('sesi');
         Route::get('/{sesi}/qr', 'qr')->name('qr')->middleware('hakakses:wawancara-ppsb,ubah')->whereNumber('sesi');

@@ -43,6 +43,9 @@
         <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
             <div class="text-xs text-gray-400">Sisa</div>
             <div class="mt-1 text-lg font-bold tabular-nums {{ (float) $ringkasan['sisa'] > 0 ? 'text-amber-700' : 'text-gray-900' }}">@rp($ringkasan['sisa'])</div>
+            @if ((float) $ringkasan['potongan'] > 0)
+                <div class="text-[11px] text-gray-400">sesudah potongan/koreksi @rp($ringkasan['potongan'])</div>
+            @endif
         </div>
         <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
             <div class="text-xs text-gray-400">Menunggu Verifikasi</div>

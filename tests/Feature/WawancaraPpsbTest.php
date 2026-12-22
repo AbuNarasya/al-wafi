@@ -91,6 +91,12 @@ class WawancaraPpsbTest extends TestCase
             ->assertSessionHas('error', fn ($m) => str_contains($m, 'Duplikat'));
         $this->assertSame('Form Interview Calon Siswa SMP/SMA', $tpl->refresh()->nama);
         $this->delete(route('template_wawancara.destroy', $tpl))->assertSessionHas('error');
+        // Isi terkunci, tetapi aktif/nonaktif tetap bisa (audit 22 Des 2026).
+        $this->get(route('template_wawancara.show', $tpl))->assertSee('Nonaktifkan');
+        $this->post(route('template_wawancara.aktif', $tpl))->assertSessionHas('status');
+        $this->assertFalse($tpl->refresh()->aktif);
+        $this->post(route('template_wawancara.aktif', $tpl));
+        $this->assertTrue($tpl->refresh()->aktif);
 
         $this->post(route('template_wawancara.duplikat', $tpl))->assertRedirect();
         $salinan = TemplateWawancara::where('nama', $tpl->nama.' (salinan)')->sole();
@@ -191,9 +197,18 @@ class WawancaraPpsbTest extends TestCase
         // berlaku sampai jadwal + 14 hari
         $this->travelTo(now()->addDays(16));
         $this->get(route('wawancara_link.form', $kodeBaru))->assertStatus(410)->assertSee('kedaluwarsa');
+        // Menampilkan QR lagi tak lagi memperpanjang batas tanpa akhir (audit 22 Des 2026).
+        $this->actingAs($this->admin)->get(route('wawancara.qr', $sesi))->assertSessionHas('error', fn ($m) => str_contains($m, 'lewat 14 hari'));
+        $this->assertSame($kodeBaru, Crypt::decryptString($sesi->refresh()->token_enkripsi));
+
+        // Calon yang sudah mundur: link ikut tertutup.
+        $this->travelBack();
+        $this->calon->update(['status' => 'mengundurkan_diri']);
+        auth()->logout();
+        $this->get(route('wawancara_link.form', $kodeBaru))->assertStatus(410)->assertSee('tidak dalam proses penerimaan');
+        $this->calon->update(['status' => 'terverifikasi']);
 
         // batal → mati
-        $this->travelBack();
         $this->actingAs($this->admin)->post(route('wawancara.batalkan', $sesi))->assertRedirect();
         $this->assertSame('dibatalkan', $sesi->refresh()->status);
     }
@@ -238,9 +253,51 @@ class WawancaraPpsbTest extends TestCase
         $this->post(route('wawancara_link.tukar'), ['kode' => $kode2])->assertSessionHas('error');
         $this->travelBack();
 
-        // Menebak dibatasi 5 kali per menit.
-        $status = collect(range(1, 6))->map(fn ($i) => $this->post(route('wawancara_link.tukar'), ['kode' => '12345'.$i])->getStatusCode());
+        // Menebak dibatasi 10 kali per menit per IP (dilonggarkan 22 Des 2026 untuk laptop se-jaringan).
+        $status = collect(range(1, 11))->map(fn ($i) => $this->post(route('wawancara_link.tukar'), ['kode' => '12345'.$i])->getStatusCode());
         $this->assertContains(429, $status->all());
+    }
+
+    /** Saklar wawancara wajib (22 Des 2026): Selesai Seleksi menunggu minimal satu sesi selesai; bawaan mati. */
+    public function test_saklar_wawancara_wajib_menahan_selesai_seleksi(): void
+    {
+        $this->assertFalse(\App\Services\PortalWali\SaklarPendaftaran::wawancaraWajib(), 'bawaan mati');
+        $this->actingAs($this->admin)->get(route('template_wawancara.index'))->assertSee('tidak menghalangi seleksi');
+        $this->put(route('template_wawancara.saklar_wajib'), ['wajib' => 1])->assertRedirect(route('template_wawancara.index'));
+        $this->assertTrue(\App\Services\PortalWali\SaklarPendaftaran::wawancaraWajib());
+        $this->assertDatabaseHas('activity_log', ['aksi' => 'wawancara_diwajibkan']);
+
+        $sesi = $this->sesi(); // belum selesai → tetap ditahan
+        $this->post(route('santri.aksi', [$this->calon->id, 'seleksi']))
+            ->assertSessionHas('error', fn ($m) => str_contains($m, 'Wawancara wajib'));
+        $this->assertSame('terverifikasi', $this->calon->refresh()->status);
+
+        $sesi->update(['status' => 'selesai', 'rekomendasi' => 'direkomendasikan', 'selesai_pada' => now()]);
+        $this->post(route('santri.aksi', [$this->calon->id, 'seleksi']))->assertSessionMissing('error');
+        $this->assertNotSame('terverifikasi', $this->calon->refresh()->status);
+    }
+
+    /** Rekap hasil (22 Des 2026): status & rekomendasi per jenis, saringan, tanpa jawaban, pembukaan tercatat. */
+    public function test_rekap_hasil_wawancara(): void
+    {
+        \App\Models\TahunAjaran::create(['kode' => '2027/2028', 'status' => 'aktif']);
+        $this->calon->update(['tahun_ajaran' => '2027/2028']);
+        $wali = $this->calon->wali;
+        $belum = Santri::create(['no_pendaftaran' => 'ZZWW-2', 'nama' => 'Bakar', 'jenis_kelamin' => 'L', 'tahun_ajaran' => '2027/2028',
+            'kode_jenjang' => 'J002', 'jalur' => 'reguler', 'status' => 'terverifikasi', 'id_wali' => $wali->id]);
+        $sesi = $this->sesi();
+        $sesi->update(['status' => 'selesai', 'rekomendasi' => 'tidak_direkomendasikan', 'selesai_pada' => now()]);
+
+        $r = $this->actingAs($this->admin)->get(route('wawancara.rekap', ['ta' => '2027/2028']))->assertOk()
+            ->assertSee('ZAID')->assertSee('BAKAR')->assertSee('Ustadz Hamid')->assertSee('Ada yang tidak direkomendasikan');
+        $this->assertDatabaseHas('activity_log', ['aksi' => 'lihat_rekap_wawancara']);
+
+        $zaid = 'href="'.route('santri.show', $this->calon->id).'"';
+        $bakar = 'href="'.route('santri.show', $belum->id).'"';
+        $this->get(route('wawancara.rekap', ['ta' => '2027/2028', 'rekomendasi' => 'belum']))->assertSee($bakar, false)->assertDontSee($zaid, false);
+        $this->get(route('wawancara.rekap', ['ta' => '2027/2028', 'rekomendasi' => 'tidak']))->assertSee($zaid, false)->assertDontSee($bakar, false);
+        $this->get(route('wawancara.rekap', ['ta' => '2027/2028', 'rekomendasi' => 'ya']))->assertDontSee($zaid, false)->assertDontSee($bakar, false);
+        $this->get(route('wawancara.index'))->assertSee(route('wawancara.rekap'), false);
     }
 
     public function test_tanpa_hak_tak_bisa_melihat_hasil(): void

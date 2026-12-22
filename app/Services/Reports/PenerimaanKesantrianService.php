@@ -115,9 +115,15 @@ class PenerimaanKesantrianService
     }
 
     /**
-     * Uji-diri: jumlah setoran harus sama dengan jumlah sisi DEBET seluruh jurnal
-     * bersumber `PembayaranSantri` pada rentang yang sama — tiap setoran melahirkan
-     * tepat satu jurnal sebesar nominalnya, entah mendebet kas atau titipan dompet.
+     * Uji-diri: jumlah setoran harus sama dengan sisi KREDIT tujuan jurnal setorannya
+     * (tagihan: pendapatan/piutang) — tiap setoran melahirkan tepat satu jurnal sebesar
+     * nominalnya, entah mendebet kas, titipan dompet, atau rekening DOKU.
+     *
+     * Audit 22 Des 2026: dulu menjumlah DEBET semua jurnal bersumber `PembayaranSantri`, padahal
+     * jurnal akrual & pembatalan sisa tagihan ikut berlabel itu, dan jurnal VA mendebet
+     * nominal + biaya VA → lampu merah palsu. Kini hanya jurnal yang ditunjuk setoran
+     * (`journal_entry_id`; data lama: id_sumber + referensi = nomor setoran), tanpa baris
+     * biaya VA & selisih potongan DOKU.
      *
      * Saat laporan sedang DISARING, perbandingan ini dimatikan: buku besar tak
      * mengenal jenjang maupun perilaku, jadi membandingkan sebagian lawan
@@ -129,13 +135,21 @@ class PenerimaanKesantrianService
             return ['buku_besar' => null, 'selisih' => null, 'cocok' => true, 'dimatikan' => true];
         }
 
+        $akunLuar = array_values(array_filter([
+            \App\Services\PembayaranOnline\PembayaranOnline::akunBiaya(),
+            \App\Models\CompanySettings::whereKey(1)->value('kode_coa_selisih_biaya_va'),
+        ]));
         $bukuBesar = Money::of(
             DB::table('journal_lines as jl')
                 ->join('journal_entries as je', 'jl.entry_id', '=', 'je.id')
-                ->where('je.sumber_modul', 'PembayaranSantri')
                 ->where('je.status', 'aktif')
                 ->whereBetween('je.tanggal', [$from, $to])
-                ->sum('jl.debet')
+                ->whereExists(fn ($q) => $q->from('pembayaran_santri as p')->where('p.status', 'terverifikasi')
+                    ->where(fn ($w) => $w->whereColumn('p.journal_entry_id', 'je.id')
+                        ->orWhere(fn ($lama) => $lama->whereNull('p.journal_entry_id')->where('je.sumber_modul', 'PembayaranSantri')
+                            ->whereRaw('je.id_sumber = p.id::text')->whereColumn('je.referensi', 'p.nomor'))))
+                ->when($akunLuar, fn ($q) => $q->whereNotIn('jl.kode_coa', $akunLuar))
+                ->sum('jl.kredit')
         );
         $selisih = Money::sub($total, $bukuBesar);
 

@@ -158,6 +158,11 @@ class PenerimaanKesantrianTest extends TestCase
 
         $this->bayar($santri, $tagihan, '2026-07-20', '150000');
         $this->bayar($santri, $tagihan, '2026-08-05', '100000');
+        // Jurnal akrual tagihan juga berlabel PembayaranSantri (id_sumber = id TAGIHAN) — dulu ikut terhitung → merah palsu.
+        \App\Services\Ledger\PostingService::postJournal(['referensi' => 'AKRUAL-UJI', 'tanggal' => '2026-08-01',
+            'sumber_modul' => 'PembayaranSantri', 'id_sumber' => (string) $tagihan->id, 'id_pengguna' => $this->admin, 'keterangan' => 'Akrual uji',
+            'lines' => [['kode_coa' => self::KAS, 'debet' => '700000', 'kredit' => '0'],
+                ['kode_coa' => $tagihan->jenis->kode_coa_pendapatan, 'debet' => '0', 'kredit' => '700000']]]);
 
         $d = $this->laporan();
 

@@ -35,6 +35,45 @@ class WawancaraController extends Controller
         ]);
     }
 
+    /**
+     * Rekap hasil wawancara per calon (22 Des 2026, keputusan user): status & rekomendasi per jenis template, tanpa
+     * jawaban (jawaban tetap dibuka per sesi). Setiap pembukaan tercatat — hasil wawancara rahasia.
+     */
+    public function rekap(Request $request): View
+    {
+        $daftarTa = \App\Models\TahunAjaran::orderByDesc('kode')->pluck('kode');
+        $ta = (string) ($request->query('ta') ?: (\App\Models\TahunAjaran::where('default_pendaftaran', true)->value('kode') ?? $daftarTa->first()));
+        $saring = [
+            'jenjang' => (string) $request->query('jenjang'), 'gelombang' => (string) $request->query('gelombang'),
+            'rekomendasi' => in_array($request->query('rekomendasi'), ['ya', 'tidak', 'belum'], true) ? (string) $request->query('rekomendasi') : '',
+            'cari' => trim((string) $request->query('cari')),
+        ];
+        $selesaiTidak = fn ($q) => $q->where('status', 'selesai')->where('rekomendasi', 'tidak_direkomendasikan');
+
+        $q = \App\Models\Santri::query()->where('tahun_ajaran', $ta)->whereNotIn('status', ['alumni', 'keluar'])
+            ->when($saring['jenjang'], fn ($q, $v) => $q->where('kode_jenjang', $v))
+            ->when($saring['gelombang'], fn ($q, $v) => $q->where('gelombang', $v))
+            ->when($saring['cari'], fn ($q, $v) => $q->where('nama', 'ilike', "%{$v}%"))
+            ->when($saring['rekomendasi'] === 'tidak', fn ($q) => $q->whereHas('sesiWawancara', $selesaiTidak))
+            ->when($saring['rekomendasi'] === 'ya', fn ($q) => $q->whereHas('sesiWawancara', fn ($s) => $s->where('status', 'selesai'))
+                ->whereDoesntHave('sesiWawancara', $selesaiTidak))
+            ->when($saring['rekomendasi'] === 'belum', fn ($q) => $q->whereDoesntHave('sesiWawancara', fn ($s) => $s->where('status', 'selesai')))
+            ->with(['jenjang:kode,nama', 'sesiWawancara' => fn ($s) => $s->where('status', '!=', 'dibatalkan')->with('template:id,jenis')->latest('id')])
+            ->orderBy('nama');
+
+        \App\Support\Audit\Jejak::catat('lihat_rekap_wawancara', [
+            'modul' => 'wawancara-ppsb', 'id_pengguna' => (int) $request->user()->id_pengguna,
+            'detail' => "Rekap hasil wawancara T.A {$ta} dibuka".(array_filter($saring) ? ' (saringan: '.json_encode(array_filter($saring), JSON_UNESCAPED_UNICODE).')' : '').'.',
+        ]);
+
+        return view('wawancara.rekap', [
+            'ta' => $ta, 'daftarTa' => $daftarTa, 'saring' => $saring,
+            'baris' => $q->paginate(50)->withQueryString(),
+            'jenjang' => \App\Models\Jenjang::where('status', 'aktif')->orderBy('urutan')->get(['kode', 'nama']),
+            'gelombang' => \App\Models\Gelombang::where('tahun_ajaran', $ta)->orderBy('kode')->pluck('nama', 'kode'),
+        ]);
+    }
+
     public function store(Request $request, Wawancara $svc): RedirectResponse
     {
         $data = $request->validate([

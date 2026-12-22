@@ -18,6 +18,12 @@
                 @if ($dipakai === 0 && \App\Support\Akses::boleh('template-wawancara', 'ubah'))
                     <a href="{{ route('template_wawancara.edit', $tpl) }}" class="rounded-lg bg-brand px-3 py-1.5 text-sm font-semibold text-white hover:bg-brand-dark">Ubah</a>
                 @endif
+                @if (\App\Support\Akses::boleh('template-wawancara', 'ubah'))
+                    <form method="POST" action="{{ route('template_wawancara.aktif', $tpl) }}" data-no-confirm>
+                        @csrf
+                        <button class="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-semibold text-gray-700 hover:bg-gray-50">{{ $tpl->aktif ? 'Nonaktifkan' : 'Aktifkan' }}</button>
+                    </form>
+                @endif
                 @if (\App\Support\Akses::boleh('template-wawancara', 'buat'))
                     <form method="POST" action="{{ route('template_wawancara.duplikat', $tpl) }}">
                         @csrf
@@ -36,7 +42,7 @@
         @if ($dipakai > 0)
             <p class="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
                 Template ini sudah dipakai, jadi isinya dikunci. Untuk mengubah pertanyaan, tekan <b>Duplikat</b>, ubah salinannya,
-                lalu nonaktifkan template ini.
+                lalu tekan <b>Nonaktifkan</b> pada template ini.
             </p>
         @endif
 

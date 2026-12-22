@@ -163,6 +163,8 @@ class GelombangMasterTest extends TestCase
     {
         $g = $this->buatPotonganGelombang(self::TA, 'G1', 'J001', '5000000');
         $santri = $this->buatSantri('G1');
+        $jadwal = \App\Models\JadwalUjian::create(['tahun_ajaran' => self::TA, 'kode_jenjang' => 'J001', 'kode_gelombang' => 'G1',
+            'tanggal' => '2027-02-01', 'jam' => '08:00', 'tempat' => 'Aula']);
 
         $this->svc->simpanMaster([
             'tahun_ajaran' => self::TA, 'kode' => 'GEL-1', 'nama' => 'Gelombang 1',
@@ -171,6 +173,7 @@ class GelombangMasterTest extends TestCase
 
         $this->assertSame('GEL-1', $g->refresh()->gelombang, 'sel matriks ikut beralih');
         $this->assertSame('GEL-1', $santri->refresh()->gelombang, 'data santri ikut beralih');
+        $this->assertSame('GEL-1', $jadwal->refresh()->kode_gelombang, 'jadwal ujian ikut beralih (audit 22 Des 2026)');
     }
 
     /** Gelombang yang masih dipakai santri tak boleh dihapus — diarsipkan saja. */

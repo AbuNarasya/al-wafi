@@ -26,7 +26,7 @@
                 {!! $baris('Keluhan', $k->keluhan) !!}
                 {!! $baris('Tanda vital', collect([$k->suhu ? "Suhu {$k->suhu}°C" : null, $k->tensi ? "Tensi {$k->tensi}" : null, $k->nadi ? "Nadi {$k->nadi}/mnt" : null, $k->berat ? "Berat {$k->berat} kg" : null])->filter()->join(' · ')) !!}
                 {!! $baris('Pemeriksaan', $k->pemeriksaan) !!}
-                {!! $baris('Tindakan', $k->tindakan) !!}
+                {!! $baris('Therapi', $k->tindakan) !!}
                 {!! $baris('Obat', $k->obat->map(fn ($o) => trim($o->nama.' '.($o->dosis ? "({$o->dosis})" : '').' '.($o->jumlah ? "× {$o->jumlah}" : '')))->join("\n")) !!}
                 {!! $baris('Tindak lanjut', $k->labelTindakLanjut().($k->rujukan_ke ? " — {$k->rujukan_ke}" : '')) !!}
                 {!! $baris('Selesai', $jam($k->selesai_pada)) !!}

@@ -1514,5 +1514,9 @@
     "Aktif — tagihan rutin bulanan (SPP, laundry, dll.) dibayar otomatis saat saldo cukup.": "مفعّل — تُدفع الفواتير الشهرية الدورية (الرسوم الدراسية، الغسيل، إلخ) تلقائيًا عند كفاية الرصيد.",
     "Boleh dicicil, paling banyak sisa Termin :ke: :nominal.": "يمكن الدفع على دفعات، بحد أقصى المتبقي من القسط :ke: :nominal.",
     "Boleh dicicil, paling banyak sisa tagihan: :nominal.": "يمكن الدفع على دفعات، بحد أقصى المتبقي من الفاتورة: :nominal.",
-    "Saldo dompet Anda baru :saldo, jadi dari dompet paling banyak :saldo.": "رصيد محفظتك :saldo فقط، لذا يمكن الدفع من المحفظة بحد أقصى :saldo."
+    "Saldo dompet Anda baru :saldo, jadi dari dompet paling banyak :saldo.": "رصيد محفظتك :saldo فقط، لذا يمكن الدفع من المحفظة بحد أقصى :saldo.",
+    ":nama sudah didaftarkan untuk tahun ajaran ini. Lihat statusnya di menu Pendaftaran.": "تم تسجيل :nama بالفعل لهذا العام الدراسي. راجع حالته في قائمة التسجيل.",
+    "Berkas ini tidak diminta untuk pendaftaran anak Anda.": "هذا المستند غير مطلوب لتسجيل طفلك.",
+    "Ada kelebihan bayar :nominal yang dititipkan pesantren untuk keluarga Anda. Saldo ini bisa dipakai setelah anak menjadi santri aktif; hubungi bagian keuangan bila ingin dikembalikan.": "يوجد مبلغ زائد قدره :nominal محفوظ لدى المعهد لأسرتكم. يمكن استخدامه بعد أن يصبح الطفل طالبًا نشطًا؛ تواصلوا مع قسم المالية إذا رغبتم في استرداده.",
+    "Therapi": "العلاج"
 }

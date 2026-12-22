@@ -280,6 +280,47 @@ class UangPangkalTest extends TestCase
         $this->assertSame('earned', PotonganUangPangkal::where('id_tagihan', $tagihan->id)->value('status'));
     }
 
+    /** Audit PPSB 22 Des 2026: setoran bertanggal ≤ tenggat yang masih menunggu verifikasi menunda hangus. */
+    public function test_potongan_tak_hangus_selama_setoran_tepat_waktu_menunggu(): void
+    {
+        CoaDetail::create(['kode_coa' => '1.ZZUP.KAS', 'nama_coa' => 'Kas', 'kode_grup' => self::GRP, 'jenis_saldo' => 'debet']);
+        BankAccount::create(['kode_coa' => '1.ZZUP.KAS', 'nama_rekening' => 'Kas', 'jenis_rekening' => 'tunai', 'status' => 'aktif']);
+        User::where('id_pengguna', $this->admin)->update(['tim_keuangan' => true]);
+        $tagihan = $this->tagihanBerpotongan();
+        $this->lewatiTenggat($tagihan);
+
+        $bayar = PembayaranSantri::create([
+            'nomor' => 'UJI-UP-T', 'id_santri' => $tagihan->id_santri, 'id_tagihan' => $tagihan->id,
+            'tanggal' => Carbon::now()->subDays(2)->toDateString(), 'nominal' => '2000000', 'kode_rekening' => '1.ZZUP.KAS',
+            'status' => 'menunggu_verifikasi', 'dicatat_oleh' => $this->admin,
+        ]);
+        $hasil = (new AngsuranUangPangkalService)->evaluasiPotongan($tagihan->id);
+        $this->assertSame('berlaku', $hasil['status']);
+        $this->assertTrue($hasil['ditunda'] ?? false);
+        $this->assertSame(4000000.0, (float) $tagihan->refresh()->nominal, 'belum hangus');
+
+        (new PembayaranSantriService)->verifikasi($bayar->id, $this->admin);
+        $this->assertSame('earned', PotonganUangPangkal::where('id_tagihan', $tagihan->id)->value('status'), 'tanggal setoran ≤ tenggat → earned');
+    }
+
+    /** Setoran tepat waktu yang DITOLAK → penilaian berikutnya tetap hangus. */
+    public function test_potongan_hangus_bila_setoran_tepat_waktu_ditolak(): void
+    {
+        CoaDetail::create(['kode_coa' => '1.ZZUP.KAS', 'nama_coa' => 'Kas', 'kode_grup' => self::GRP, 'jenis_saldo' => 'debet']);
+        BankAccount::create(['kode_coa' => '1.ZZUP.KAS', 'nama_rekening' => 'Kas', 'jenis_rekening' => 'tunai', 'status' => 'aktif']);
+        User::where('id_pengguna', $this->admin)->update(['tim_keuangan' => true]);
+        $tagihan = $this->tagihanBerpotongan();
+        $this->lewatiTenggat($tagihan);
+        $bayar = PembayaranSantri::create([
+            'nomor' => 'UJI-UP-X', 'id_santri' => $tagihan->id_santri, 'id_tagihan' => $tagihan->id,
+            'tanggal' => Carbon::now()->subDays(2)->toDateString(), 'nominal' => '2000000', 'kode_rekening' => '1.ZZUP.KAS',
+            'status' => 'menunggu_verifikasi', 'dicatat_oleh' => $this->admin,
+        ]);
+        (new PembayaranSantriService)->tolak($bayar->id, 'dana tak masuk', $this->admin);
+
+        $this->assertSame('hangus', (new AngsuranUangPangkalService)->evaluasiPotongan($tagihan->id)['status']);
+    }
+
     public function test_perintah_terjadwal_memutuskan_potongan_yang_tenggatnya_lewat(): void
     {
         $tagihan = $this->tagihanBerpotongan();

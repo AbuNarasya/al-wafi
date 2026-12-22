@@ -60,9 +60,14 @@ class WawancaraLinkController extends Controller
             return $this->tertutup($alasan);
         }
         try {
-            $svc->ikatPerangkat($sesi, $request->cookie($this->namaCookie($sesi)));
+            // Bila sesi justru terikat lewat kiriman ini, cookie-nya wajib ikut dikirim — dulu dibuang, sehingga
+            // perangkat itu sendiri tertolak pada kiriman berikutnya (audit PPSB 22 Des 2026).
+            $cookieBaru = $svc->ikatPerangkat($sesi, $request->cookie($this->namaCookie($sesi)));
         } catch (AppException $e) {
             return $this->tertutup($e->getMessage(), 403);
+        }
+        if ($cookieBaru !== null) {
+            \Illuminate\Support\Facades\Cookie::queue($this->cookie($sesi, $cookieBaru));
         }
         $data = $request->validate([
             'j' => ['nullable', 'array'], 'j.*' => ['array'],

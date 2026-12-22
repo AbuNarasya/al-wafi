@@ -282,6 +282,22 @@ class AngsuranUangPangkalService
         if ($kini->lte($tenggat)) {
             return ['status' => 'berlaku', 'berubah' => false];
         }
+        // Tenggat lewat, TETAPI masih ada setoran bertanggal ≤ tenggat yang menunggu verifikasi (atau VA yang
+        // dipesan ≤ tenggat belum lunas) dan cukup mencapai syaratnya → TUNDA (audit PPSB 22 Des 2026). Dulu
+        // potongan hangus semalam sebelum keuangan sempat memverifikasi transfer tepat waktu, dan hangus tak
+        // bisa dinilai ulang. Begitu setoran diverifikasi, penilaian berikutnya EARNED (tanggal setoranlah yang
+        // dipakai); bila ditolak, penilaian berikutnya hangus.
+        $batasTenggat = $tenggat->copy()->endOfDay();
+        $menunggu = PembayaranSantri::where('id_tagihan', $idTagihan)->where('status', 'menunggu_verifikasi')
+            ->whereDate('tanggal', '<=', $tenggat->toDateString())->sum('nominal');
+        $vaMenunggu = \App\Models\TransaksiGateway::where('status', 'menunggu')->where('created_at', '<=', $batasTenggat)
+            ->where(fn ($q) => $q->where('id_tagihan', $idTagihan)->orWhereHas('rincian', fn ($r) => $r->where('id_tagihan', $idTagihan)))
+            ->exists();
+        $terverifikasiTepat = PembayaranSantri::where('id_tagihan', $idTagihan)->where('status', 'terverifikasi')
+            ->whereDate('tanggal', '<=', $tenggat->toDateString())->sum('nominal');
+        if ($vaMenunggu || (Money::gtZero((string) $menunggu) && Money::gte(Money::add((string) $terverifikasiTepat, (string) $menunggu), $ambang))) {
+            return ['status' => 'berlaku', 'berubah' => false, 'ditunda' => true];
+        }
 
         // HANGUS: potongan ditambahkan kembali ke tagihan + termin baru.
         $nominalBaru = Money::add($tagihan->nominal, $potongan->potongan);
@@ -664,10 +680,16 @@ class AngsuranUangPangkalService
         return $t;
     }
 
+    /**
+     * Tagihan komponen yang BERLAKU dan TERBARU. Dulu `->first()` tanpa saringan & urutan: santri yang naik jenjang
+     * (atau tagihannya terbit ulang sesudah dibatalkan) bisa mendapat tagihan lama yang lunas/batal, sehingga
+     * rencana termin melekat ke tagihan yang salah (audit PPSB 22 Des 2026).
+     */
     private function cariTagihan(int $idSantri, string $komponen): ?TagihanSantri
     {
         return TagihanSantri::whereHas('jenis', fn ($q) => $q->whereIn('tipe', TipeBiaya::kodeBerperilaku($komponen)))
-            ->where('id_santri', $idSantri)->first();
+            ->where('id_santri', $idSantri)->whereNotIn('status', TagihanSantri::TIDAK_BERLAKU)
+            ->orderByDesc('id')->first();
     }
 
     private function assertKomponen(string $komponen): void

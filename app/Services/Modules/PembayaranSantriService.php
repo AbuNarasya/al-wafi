@@ -110,6 +110,9 @@ class PembayaranSantriService
         $this->assertRekeningAda($data['kode_rekening']);
 
         $pembayaran = DB::transaction(function () use ($data, $idPengguna, $nominal, $wali) {
+            // Nomor BYR = MAX+1 → dua setoran serentak dulu berebut nomor yang sama (unik) → galat 500. Kunci per
+            // transaksi (audit PPSB 22 Des 2026).
+            DB::statement('SELECT pg_advisory_xact_lock(?)', [crc32('nomor-byr')]);
             $base = DocNumber::docBase('BYR', $data['tanggal']);
             $last = PembayaranSantri::where('nomor', 'like', $base.'%')->orderByDesc('nomor')->value('nomor');
 
@@ -237,6 +240,13 @@ class PembayaranSantriService
             if (! $tagihan->berlaku()) {
                 throw new AppException(422, 'Tagihan pembayaran ini sudah dibatalkan atau dihapus — tolak pembayarannya.');
             }
+            // Uang pangkal DULU juga saat verifikasi (audit PPSB 22 Des 2026): loket boleh mencatat perlengkapan bila
+            // setoran uang pangkal yang menunggu menutup sisanya — bila setoran itu lalu DITOLAK, perlengkapan dulu
+            // tetap bisa diverifikasi lunas. Kini perlengkapan baru bisa diverifikasi setelah uang pangkal lunas.
+            if ($sisaUp = \App\Services\PortalWali\PembayaranPortal::sisaUangPangkalDulu($tagihan)) {
+                throw new AppException(422, 'Verifikasi setoran Uang Pangkal anak ini lebih dulu (sisa Rp '.number_format((float) $sisaUp, 0, ',', '.')
+                    .'). Setoran perlengkapan baru bisa diverifikasi setelah Uang Pangkal lunas; bila setoran Uang Pangkal ditolak, tolak juga setoran perlengkapan ini.');
+            }
             $pembayaran->load('santri');
             $nominal = Money::of($pembayaran->nominal);
             $sisaBaru = Money::sub($tagihan->sisa, $nominal);
@@ -308,6 +318,9 @@ class PembayaranSantriService
 
         return DB::transaction(function () use ($tagihan, $d, $nominal, $sisaBaru) {
             $jenis = $tagihan->jenis;
+            // Nomor BYR = MAX+1 → dua setoran serentak dulu berebut nomor yang sama (unik) → galat 500. Kunci per
+            // transaksi (audit PPSB 22 Des 2026).
+            DB::statement('SELECT pg_advisory_xact_lock(?)', [crc32('nomor-byr')]);
             $base = DocNumber::docBase('BYR', $d['tanggal']);
             $last = PembayaranSantri::where('nomor', 'like', $base.'%')->orderByDesc('nomor')->value('nomor');
             $pembayaran = PembayaranSantri::create([

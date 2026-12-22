@@ -50,6 +50,24 @@ class SaklarPendaftaran
         ]);
     }
 
+    /**
+     * Saklar "Wawancara wajib sebelum Selesai Seleksi" (22 Des 2026, PPSB › Setting Awal › Template Wawancara; hak
+     * `template-wawancara` ubah). Menyala = calon butuh minimal satu sesi wawancara berstatus selesai.
+     */
+    public static function wawancaraWajib(): bool
+    {
+        return (bool) DB::table('pengaturan_pendaftaran_portal')->where('id', 1)->value('wawancara_wajib');
+    }
+
+    public static function aturWawancaraWajib(bool $wajib, ?int $idPengguna): void
+    {
+        DB::table('pengaturan_pendaftaran_portal')->updateOrInsert(['id' => 1], ['wawancara_wajib' => $wajib, 'updated_at' => now()]);
+        \App\Support\Audit\Jejak::catat($wajib ? 'wawancara_diwajibkan' : 'wawancara_tidak_wajib', [
+            'modul' => 'template-wawancara', 'id_pengguna' => $idPengguna,
+            'detail' => 'Wawancara '.($wajib ? 'WAJIB' : 'tidak wajib').' sebelum Selesai Seleksi.',
+        ]);
+    }
+
     /** @return object{buka: bool, oleh: ?string, pada: mixed}|null */
     public static function status(): ?object
     {

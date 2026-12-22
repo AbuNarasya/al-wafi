@@ -256,7 +256,9 @@ class SiapAktivasiTest extends TestCase
         Carbon::setTestNow('2027-07-01');
         $hasil = (new JadwalPerubahanService)->terapkanYangJatuhTempo();
         $this->assertSame(0, $hasil['diterapkan']);
-        $this->assertNotEmpty($hasil['gagal'], 'ditolak dengan sebab, bukan diam-diam dilewati');
+        // Sejak 22 Des 2026 jadwal aktivasinya DITARIK saat calon mundur — tak lagi gagal berulang tiap jadwal dijalankan.
+        $this->assertSame([], $hasil['gagal']);
+        $this->assertSame('dibatalkan', \App\Models\JadwalPerubahanSantri::where('id_santri', $santri->id)->value('status'));
         $this->assertSame('mengundurkan_diri', $santri->refresh()->status);
     }
 
@@ -447,6 +449,21 @@ class SiapAktivasiTest extends TestCase
         // T.A sama dengan/ sesudah T.A masuk = tarif normal (dihapus).
         \App\Services\Ppsb\TarifIndent::simpan($santri, ['uang_pangkal' => self::TA_DEPAN], $this->admin->id_pengguna);
         $this->assertArrayNotHasKey('uang_pangkal', \App\Services\Ppsb\TarifIndent::untuk($santri->id));
+    }
+
+    /** Audit PPSB 22 Des 2026: tarif indent registrasi Bebas tak lagi berlalu diam-diam. */
+    public function test_tarif_indent_registrasi_bebas_disebut(): void
+    {
+        $this->pasangTarif(self::TA_KINI, 'SD', null, 'registrasi', null, bebas: true);
+        $wali = (new WaliService)->create(['kontak_utama' => 'ayah', 'nama_ayah' => 'Budi', 'telepon_ayah' => '0812345679']);
+        $santri = (new SantriService)->create(['id_wali' => $wali->id, 'nama' => 'Indent Bebas', 'jenis_kelamin' => 'L',
+            'tahun_ajaran' => self::TA_DEPAN, 'jalur' => 'reguler', 'kode_jenjang' => 'SD', 'tingkat' => 1, 'gelombang' => 1]);
+        $reg = TagihanSantri::where('id_santri', $santri->id)->where('perilaku', 'registrasi')->sole();
+
+        $catatan = \App\Services\Ppsb\TarifIndent::simpan($santri, ['registrasi' => self::TA_KINI], $this->admin->id_pengguna);
+
+        $this->assertStringContainsString('Bebas', implode(' ', $catatan));
+        $this->assertEqualsWithDelta(500000, (float) $reg->refresh()->nominal, 0.01, 'tidak dikoreksi otomatis');
     }
 
     public function test_ktp_wali_wajib_bila_keluarga_punya_wali_tersendiri(): void

@@ -119,7 +119,16 @@ class TarifIndent
         }
         $taTarif = self::ta($santri, 'registrasi', (string) $santri->tahun_ajaran);
         $tarif = (new TarifService)->cari('registrasi', $taTarif, $santri->kode_jenjang, $santri->jalur);
-        if ($tarif['status'] !== 'ada' || Money::eq($tarif['nominal'], $t->nominal)) {
+        // Dulu tarif Bebas / belum diisi berlalu diam-diam: petugas mengira registrasinya sudah ikut tarif indent
+        // (audit PPSB 22 Des 2026). Tidak dikoreksi otomatis — menghapus tagihan adalah keputusan petugas.
+        $rp = 'Rp '.number_format((float) $t->nominal, 0, ',', '.');
+        if ($tarif['status'] === 'bebas') {
+            return "Tarif registrasi T.A {$taTarif} untuk jenjang & jalur ini Bebas, tetapi tagihan registrasi {$rp} sudah terbit — tidak diubah otomatis. Pakai Koreksi Tagihan ke 0 bila memang dibebaskan.";
+        }
+        if ($tarif['status'] !== 'ada') {
+            return "Tarif registrasi T.A {$taTarif} belum diisi di Setting Awal › Tarif, jadi tagihan registrasi {$rp} tidak diubah.";
+        }
+        if (Money::eq($tarif['nominal'], $t->nominal)) {
             return null;
         }
         if (! Money::eq((string) $t->sisa, (string) $t->nominal)) {

@@ -5,6 +5,8 @@
 @section('content')
     @php $bolehBuat = \App\Support\Akses::boleh('wawancara-ppsb', 'buat'); @endphp
     <div class="mx-auto max-w-6xl space-y-4">
+        @include('wawancara._tab', ['aktif' => 'sesi'])
+
         <p class="max-w-4xl text-sm text-gray-500">
             Jadwalkan wawancara orang tua, wawancara calon santri, atau observasi. Pewawancara <b>tidak perlu akun ERP</b>:
             saat ia datang ke PPSB, buka sesinya, tekan <b>Tampilkan QR</b>, dan minta ia memindai dengan HP-nya. Link itu

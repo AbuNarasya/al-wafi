@@ -72,6 +72,9 @@
             <div class="rounded border border-gray-300 px-2 py-2">
                 <div class="text-[10px] text-gray-500">Sisa</div>
                 <div class="font-bold tabular-nums text-gray-900">@rp($ringkasan['sisa'])</div>
+                @if ((float) $ringkasan['potongan'] > 0)
+                    <div class="text-[9px] text-gray-500">sesudah potongan/koreksi @rp($ringkasan['potongan'])</div>
+                @endif
             </div>
             <div class="rounded border border-gray-300 px-2 py-2">
                 <div class="text-[10px] text-gray-500">Menunggu Verifikasi</div>

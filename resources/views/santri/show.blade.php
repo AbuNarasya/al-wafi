@@ -173,44 +173,26 @@
                 </dl>
             </div>
             <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-                <h3 class="mb-2 text-sm font-bold text-gray-800">Hasil Tes &amp; Wawancara</h3>
+                <h3 class="mb-2 text-sm font-bold text-gray-800">Hasil Tes</h3>
                 <dl class="grid grid-cols-[9rem_1fr] gap-x-2 gap-y-1.5 text-sm">
                     <dt class="text-gray-600">Baca Qur'an</dt><dd class="text-gray-800">: {{ $p && $p->nilai_baca !== null ? $p->nilai_baca : '—' }}</dd>
                     <dt class="text-gray-600">Akademik</dt><dd class="text-gray-800">: {{ $p && $p->nilai_akademik !== null ? $p->nilai_akademik : '—' }}</dd>
-                    <dt class="text-gray-600">Wawancara Wali</dt><dd class="whitespace-pre-wrap break-words text-gray-800">: {{ $p?->wawancara_wali ?: '—' }}</dd>
-                    <dt class="text-gray-600">Wawancara Calon</dt><dd class="whitespace-pre-wrap break-words text-gray-800">: {{ $p?->wawancara_santri ?: '—' }}</dd>
+                    {{-- Catatan wawancara lama (sebelum wawancara digital) — hanya bila pernah terisi. --}}
+                    @if ($p?->wawancara_wali)
+                        <dt class="text-gray-600">Wawancara Wali</dt><dd class="whitespace-pre-wrap break-words text-gray-800">: {{ $p->wawancara_wali }}</dd>
+                    @endif
+                    @if ($p?->wawancara_santri)
+                        <dt class="text-gray-600">Wawancara Calon</dt><dd class="whitespace-pre-wrap break-words text-gray-800">: {{ $p->wawancara_santri }}</dd>
+                    @endif
                     <dt class="text-gray-600">Catatan Panitia</dt><dd class="whitespace-pre-wrap break-words text-gray-800">: {{ $p?->catatan ?: '—' }}</dd>
                 </dl>
             </div>
         </div>
 
-        {{-- Wawancara & observasi digital (21 Des 2026) — hasil rahasia: hanya pemegang hak wawancara-ppsb. --}}
-        @if (\App\Support\Akses::boleh('wawancara-ppsb', 'lihat'))
-            @php $sesiWawancara = \App\Models\SesiWawancara::with('template')->where('id_santri', $santri->id)->where('status', '!=', 'dibatalkan')->latest('id')->get(); @endphp
-            <div class="mb-4 rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-                <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
-                    <h3 class="text-sm font-bold text-gray-800">Wawancara &amp; Observasi</h3>
-                    @if (\App\Support\Akses::boleh('wawancara-ppsb', 'buat') && ! in_array($santri->status, array_merge(\App\Services\Ppsb\Tahap::STATUS_FINAL, ['aktif']), true))
-                        <a href="{{ route('wawancara.index', ['santri' => $santri->id]) }}" class="text-xs font-semibold text-brand hover:underline">+ Jadwalkan wawancara</a>
-                    @endif
-                </div>
-                @forelse ($sesiWawancara as $sw)
-                    <div class="flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 py-1.5 text-sm first:border-0">
-                        <span class="text-gray-800">{{ $sw->template?->nama }} <span class="text-xs text-gray-500">· {{ $sw->pewawancara_nama }}{{ $sw->jadwal ? ' · '.$sw->jadwal->translatedFormat('d M Y') : '' }}</span></span>
-                        <span class="flex items-center gap-2">
-                            @if ($sw->status === 'selesai')
-                                <span @class(['rounded-full px-2 py-0.5 text-xs font-semibold', 'bg-emerald-100 text-emerald-800' => $sw->rekomendasi === 'direkomendasikan', 'bg-rose-100 text-rose-800' => $sw->rekomendasi !== 'direkomendasikan'])>{{ $sw->labelRekomendasi() }}</span>
-                            @else
-                                <span class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">Belum selesai</span>
-                            @endif
-                            <a href="{{ route('wawancara.show', $sw) }}" class="text-xs font-semibold text-brand hover:underline">Buka</a>
-                        </span>
-                    </div>
-                @empty
-                    <p class="text-sm text-gray-500">Belum ada sesi wawancara.</p>
-                @endforelse
-            </div>
-        @endif
+        {{-- Di dalam Proses Penerimaan bila kartu itu tampil; selain itu (santri final / tanpa hak ubah) berdiri sendiri. --}}
+        @unless (! $final && \App\Support\Akses::boleh('santri', 'ubah'))
+            @include('santri._wawancara', ['dalamProses' => false])
+        @endunless
 
         {{-- Tagihan --}}
         {{-- Koreksi nominal hanya untuk pemegang hak `koreksi-tagihan` (kepala
@@ -632,6 +614,7 @@
         @if (! $final && \App\Support\Akses::boleh('santri', 'ubah'))
             <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
                 <h3 class="mb-3 text-sm font-semibold text-gray-800">Proses Penerimaan</h3>
+                @include('santri._wawancara', ['dalamProses' => true])
                 <div class="flex flex-wrap gap-2">
                     @if ($santri->status === 'terbayar')
                         <form method="POST" action="{{ $act('verifikasi') }}">@csrf<button class="rounded-lg bg-blue-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-blue-700">Verifikasi Berkas</button></form>
@@ -644,12 +627,6 @@
                                 </label>
                                 <label class="block text-xs text-gray-600">Nilai Akademik
                                     <input type="number" step="0.01" name="nilai_akademik" placeholder="0–100" class="mt-0.5 w-full rounded border-gray-300 text-sm">
-                                </label>
-                                <label class="block text-xs text-gray-600">Wawancara Wali
-                                    <textarea name="wawancara_wali" rows="2" class="mt-0.5 w-full rounded border-gray-300 text-sm"></textarea>
-                                </label>
-                                <label class="block text-xs text-gray-600">Wawancara Calon Santri
-                                    <textarea name="wawancara_santri" rows="2" class="mt-0.5 w-full rounded border-gray-300 text-sm"></textarea>
                                 </label>
                             </div>
                             <label class="block text-xs text-gray-600">Catatan Seleksi
@@ -670,7 +647,7 @@
                             <input type="hidden" name="lolos" value="1"><input type="hidden" name="dokumen_lengkap" value="1">
                             <button class="rounded-lg bg-brand px-3 py-1.5 text-sm font-semibold text-white hover:bg-brand-dark">Med Check: Lolos</button>
                         </form>
-                        <form method="POST" action="{{ $act('medcheck') }}">@csrf<input type="hidden" name="lolos" value="0"><button class="rounded-lg border border-red-300 bg-red-50 px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-100">Med Check: Gagal</button></form>
+                        <form method="POST" action="{{ $act('medcheck') }}" data-confirm="Med check gagal membatalkan penerimaan calon ini, dan tagihan registrasi/uang pangkal/perlengkapan yang belum lunas ikut ditutup (yang sudah dibayar tidak dikembalikan otomatis). Lanjutkan?">@csrf<input type="hidden" name="lolos" value="0"><button class="rounded-lg border border-red-300 bg-red-50 px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-100">Med Check: Gagal</button></form>
                     @endif
                     {{-- Formnya muncul hanya bila MASIH ADA yang bisa diterbitkan. Dulu
                          syaratnya "belum ada tagihan uang pangkal", sehingga calon berjalur
@@ -1008,8 +985,6 @@
                                         <input type="number" step="0.01" name="nilai_baca" class="mt-0.5 w-full rounded border-gray-300 text-sm"></label>
                                     <label class="block text-xs text-gray-600">Nilai Akademik
                                         <input type="number" step="0.01" name="nilai_akademik" class="mt-0.5 w-full rounded border-gray-300 text-sm"></label>
-                                    <label class="block text-xs text-gray-600 sm:col-span-2">Catatan Wawancara
-                                        <input type="text" name="wawancara_santri" class="mt-0.5 w-full rounded border-gray-300 text-sm"></label>
                                 </div>
                                 <button class="rounded-lg bg-brand px-3 py-1.5 text-sm font-semibold text-white hover:bg-brand-dark">Simpan Seleksi</button>
                             </form>

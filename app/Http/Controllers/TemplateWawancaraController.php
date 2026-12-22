@@ -18,7 +18,19 @@ class TemplateWawancaraController extends Controller
     {
         return view('wawancara.template-index', [
             'daftar' => TemplateWawancara::with('jenjang')->withCount('sesi')->orderByDesc('aktif')->orderBy('nama')->get(),
+            'wajib' => \App\Services\PortalWali\SaklarPendaftaran::wawancaraWajib(),
         ]);
+    }
+
+    /** Saklar "wawancara wajib sebelum Selesai Seleksi" (22 Des 2026). */
+    public function saklarWajib(Request $request): RedirectResponse
+    {
+        $wajib = (bool) $request->validate(['wajib' => ['required', 'boolean']])['wajib'];
+        \App\Services\PortalWali\SaklarPendaftaran::aturWawancaraWajib($wajib, (int) $request->user()->id_pengguna);
+
+        return redirect()->route('template_wawancara.index')->with('status', $wajib
+            ? 'Wawancara kini WAJIB: Selesai Seleksi menunggu minimal satu sesi wawancara selesai.'
+            : 'Wawancara tidak lagi menghalangi Selesai Seleksi.');
     }
 
     public function create(Request $request): View
@@ -85,6 +97,22 @@ class TemplateWawancaraController extends Controller
 
         return redirect()->route('template_wawancara.edit', $baru)
             ->with('status', 'Salinan dibuat dalam keadaan NONAKTIF. Ubah isinya, lalu centang Aktif agar bisa dipakai.');
+    }
+
+    /**
+     * Aktif/nonaktif boleh walau template sudah dipakai — isinya tetap terkunci, hanya tak lagi ditawarkan untuk sesi
+     * baru. Dulu satu-satunya jalan adalah form ubah yang terkunci (audit PPSB 22 Des 2026).
+     */
+    public function aktif(Request $request, TemplateWawancara $template): RedirectResponse
+    {
+        $template->update(['aktif' => ! $template->aktif, 'diubah_oleh' => (int) $request->user()->id_pengguna]);
+        \App\Support\Audit\Jejak::catat('ubah_template_wawancara', [
+            'modul' => 'template-wawancara', 'ref_jenis' => 'TemplateWawancara', 'ref_id' => $template->id,
+            'id_pengguna' => (int) $request->user()->id_pengguna,
+            'detail' => "Template wawancara \"{$template->nama}\" ".($template->aktif ? 'diaktifkan' : 'dinonaktifkan').'.',
+        ]);
+
+        return back()->with('status', $template->aktif ? 'Template diaktifkan.' : 'Template dinonaktifkan — tak lagi ditawarkan untuk sesi baru.');
     }
 
     public function destroy(Request $request, TemplateWawancara $template, Wawancara $svc): RedirectResponse

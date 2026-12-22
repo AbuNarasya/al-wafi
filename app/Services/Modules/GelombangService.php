@@ -88,6 +88,10 @@ class GelombangService
                 ->where('gelombang', $lama->kode)->update(['gelombang' => $kodeBaru]);
             Santri::where('tahun_ajaran', $lama->tahun_ajaran)
                 ->where('gelombang', $lama->kode)->update(['gelombang' => $kodeBaru]);
+            // Jadwal ujian per gelombang tak ber-FK: dulu tertinggal di kode lama, sehingga kartu peserta diam-diam
+            // memakai jadwal umum (audit PPSB 22 Des 2026).
+            \App\Models\JadwalUjian::where('tahun_ajaran', $lama->tahun_ajaran)
+                ->where('kode_gelombang', $lama->kode)->update(['kode_gelombang' => $kodeBaru]);
         });
     }
 
@@ -99,6 +103,11 @@ class GelombangService
         if ($dipakai > 0) {
             throw new AppException(409, "Gelombang ini masih dipakai {$dipakai} santri, jadi tidak bisa dihapus. "
                 .'Ubah statusnya menjadi Arsip agar tak lagi ditawarkan saat registrasi.');
+        }
+
+        $jadwal = \App\Models\JadwalUjian::where('tahun_ajaran', $row->tahun_ajaran)->where('kode_gelombang', $row->kode)->count();
+        if ($jadwal > 0) {
+            throw new AppException(409, "Gelombang ini masih dipakai {$jadwal} jadwal ujian, jadi tidak bisa dihapus. Hapus atau ubah jadwal ujiannya dulu, atau ubah statusnya menjadi Arsip.");
         }
 
         DB::transaction(function () use ($row) {

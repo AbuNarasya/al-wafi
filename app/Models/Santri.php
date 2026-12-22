@@ -188,6 +188,12 @@ class Santri extends Model
         return $this->belongsTo(Kelas::class, 'id_kelas', 'id');
     }
 
+    /** Sesi wawancara PPSB (21 Des 2026) — hasilnya rahasia; jangan dimuat untuk portal wali. */
+    public function sesiWawancara(): HasMany
+    {
+        return $this->hasMany(SesiWawancara::class, 'id_santri');
+    }
+
     protected static function booted(): void
     {
         // Kelas milik SATU jenjang, tingkat & tahun: begitu salah satunya berganti (naik, mengulang,

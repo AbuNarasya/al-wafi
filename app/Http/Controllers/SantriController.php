@@ -1082,11 +1082,18 @@ class SantriController extends Controller
     public function aksi(Request $request, int $id, string $aksi): RedirectResponse
     {
         try {
+            // Saklar "wawancara wajib" (22 Des 2026, keputusan user) — ditegakkan di controller, bukan service, supaya
+            // impor/jalur lain tak ikut tertolak.
+            if ($aksi === 'seleksi' && \App\Services\PortalWali\SaklarPendaftaran::wawancaraWajib()
+                && ! \App\Models\SesiWawancara::where('id_santri', $id)->where('status', 'selesai')->exists()) {
+                throw new AppException(422, 'Wawancara wajib sebelum Selesai Seleksi: calon ini belum punya sesi wawancara yang selesai. '
+                    .'Jadwalkan dan selesaikan wawancaranya di kotak Wawancara & Observasi, atau matikan saklarnya di PPSB › Setting Awal › Template Wawancara.');
+            }
             match ($aksi) {
                 'verifikasi' => $this->service->verifikasiBerkas($id),
                 'seleksi' => $this->service->seleksi($id, $request->only(['nilai_baca', 'nilai_akademik', 'wawancara_wali', 'wawancara_santri', 'catatan'])),
                 'pengumuman' => $this->service->pengumuman($id, ['lulus' => $request->boolean('lulus'), 'catatan' => $request->input('catatan')]),
-                'medcheck' => $this->service->medcheck($id, ['lolos' => $request->boolean('lolos'), 'dokumen_lengkap' => $request->boolean('dokumen_lengkap'), 'catatan' => $request->input('catatan')]),
+                'medcheck' => $this->service->medcheck($id, ['lolos' => $request->boolean('lolos'), 'dokumen_lengkap' => $request->boolean('dokumen_lengkap'), 'catatan' => $request->input('catatan')], (int) $request->user()->id_pengguna),
                 // Satu form menerbitkan dua tagihan: uang pangkal (dipotong
                 // potongan gelombang) & biaya perlengkapan (utuh, boleh kosong).
                 // SPP-nya ikut di form yang sama tetapi TIDAK menerbitkan apa pun.

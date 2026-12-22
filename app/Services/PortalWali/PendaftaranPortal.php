@@ -173,12 +173,21 @@ class PendaftaranPortal
      *
      * @throws AppException
      */
+    /** Sidik surat yang tampil di formulir: isi + berkas PDF-nya. */
+    public static function sidikSurat(\App\Models\TermTemplate $surat): string
+    {
+        return hash('sha256', $surat->isi.'|'.($surat->berkas_pdf ?? ''));
+    }
+
     public function daftar(array $data, ?Wali $wali, array $penanda): Santri
     {
         $pilihan = $this->pilihan();
 
         $surat = $pilihan['surat'];
-        if (! $surat || (int) ($data['versi_surat'] ?? 0) !== $surat->versi) {
+        // Versi yang belum pernah disetujui masih boleh disunting panitia (nomornya tetap) — sidik isi + PDF memastikan
+        // yang disetujui wali sama persis dengan yang ia baca (audit PPSB 22 Des 2026).
+        if (! $surat || (int) ($data['versi_surat'] ?? 0) !== $surat->versi
+            || (isset($data['sidik_surat']) && ! hash_equals(self::sidikSurat($surat), (string) $data['sidik_surat']))) {
             // Versi yang dibaca wali harus versi yang disimpan: bila panitia
             // mengaktifkan versi baru saat formulir terbuka, wali membaca ulang.
             throw new AppException(409, __('Surat pernyataan baru saja diperbarui panitia. Muat ulang halaman dan baca kembali sebelum mendaftar.'));
@@ -220,6 +229,18 @@ class PendaftaranPortal
 
         try {
             return DB::transaction(function () use ($isianSantri, $surat, $peran, $penanda, $data, $wali) {
+                // Tombol Daftar ditekan dua kali / koneksi lambat dikirim ulang → dulu terbit DUA calon (dan dua tagihan
+                // registrasi). Kunci per email penanda tangan, lalu tolak anak bernama sama di T.A yang sama yang sudah
+                // didaftarkan dari email ini (audit PPSB 22 Des 2026).
+                DB::statement('SELECT pg_advisory_xact_lock(?)', [crc32('daftar-portal|'.mb_strtolower((string) $penanda['email']))]);
+                $kembar = PersetujuanTerm::query()->where('penanda_tangan_email', $penanda['email'])
+                    ->whereHas('santri', fn ($q) => $q->where('tahun_ajaran', $isianSantri['tahun_ajaran'])
+                        ->whereRaw('lower(trim(nama)) = ?', [mb_strtolower(trim((string) $isianSantri['nama']))]))
+                    ->exists();
+                if ($kembar) {
+                    throw new AppException(409, __(':nama sudah didaftarkan untuk tahun ajaran ini. Lihat statusnya di menu Pendaftaran.', ['nama' => $isianSantri['nama']]));
+                }
+
                 $santri = (new SantriService)->create($isianSantri);
 
                 Pendaftaran::where('id_santri', $santri->id)->update(['asal' => 'portal']);
@@ -240,6 +261,9 @@ class PendaftaranPortal
                 return $santri;
             });
         } catch (AppException $e) {
+            if ($e->status === 409) {
+                throw $e; // pendaftaran kembar — pesannya untuk wali
+            }
             // Pesan service ditulis untuk panitia (mis. "isi selnya di Setting Awal → Tarif").
             // Wali tak bisa berbuat apa-apa atasnya — dicatat untuk panitia, wali diberi pesan umum.
             Log::warning('Pendaftaran portal ditolak service', ['pesan' => $e->getMessage(), 'email' => $penanda['email']]);

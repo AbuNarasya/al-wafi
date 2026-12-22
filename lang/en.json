@@ -1514,5 +1514,9 @@
     "Aktif — tagihan rutin bulanan (SPP, laundry, dll.) dibayar otomatis saat saldo cukup.": "On — routine monthly bills (tuition, laundry, etc.) are paid automatically when the balance is enough.",
     "Boleh dicicil, paling banyak sisa Termin :ke: :nominal.": "Can be paid in parts, up to the remaining Instalment :ke: :nominal.",
     "Boleh dicicil, paling banyak sisa tagihan: :nominal.": "Can be paid in parts, up to the remaining bill: :nominal.",
-    "Saldo dompet Anda baru :saldo, jadi dari dompet paling banyak :saldo.": "Your wallet balance is only :saldo, so at most :saldo can be paid from the wallet."
+    "Saldo dompet Anda baru :saldo, jadi dari dompet paling banyak :saldo.": "Your wallet balance is only :saldo, so at most :saldo can be paid from the wallet.",
+    ":nama sudah didaftarkan untuk tahun ajaran ini. Lihat statusnya di menu Pendaftaran.": ":nama has already been registered for this academic year. Check its status in the Registration menu.",
+    "Berkas ini tidak diminta untuk pendaftaran anak Anda.": "This document is not required for your child's registration.",
+    "Ada kelebihan bayar :nominal yang dititipkan pesantren untuk keluarga Anda. Saldo ini bisa dipakai setelah anak menjadi santri aktif; hubungi bagian keuangan bila ingin dikembalikan.": "An overpayment of :nominal is being held by the school for your family. It can be used once your child becomes an active student; contact the finance office if you would like it refunded.",
+    "Therapi": "Therapy"
 }

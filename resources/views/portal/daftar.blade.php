@@ -46,6 +46,7 @@
             <input type="hidden" name="tahun_ajaran" :value="ta">
             <input type="hidden" name="gelombang" :value="gel">
             <input type="hidden" name="versi_surat" value="{{ $surat->versi }}">
+            <input type="hidden" name="sidik_surat" value="{{ \App\Services\PortalWali\PendaftaranPortal::sidikSurat($surat) }}">
 
             {{-- Gelombang --}}
             <section>

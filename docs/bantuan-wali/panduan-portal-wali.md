@@ -277,7 +277,7 @@ Paling banyak 24 tagihan dalam sekali bayar. Tagihan perlengkapan hanya bisa iku
 ## Apa itu Dompet Wali?
 kata kunci: dompet wali, saldo, dompet, e-wallet, deposit, saldo wali, uang di aplikasi, dompet orang tua
 
-Dompet Wali adalah saldo milik keluarga di aplikasi. Saldo ini dipakai untuk membayar tagihan santri dan untuk mengisi uang saku atau tabungan anak. Dompet Wali hanya tersedia bila keluarga Anda punya anak berstatus santri aktif.
+Dompet Wali adalah saldo milik keluarga di aplikasi. Saldo ini dipakai untuk membayar tagihan santri dan untuk mengisi uang saku atau tabungan anak. Dompet Wali hanya tersedia bila keluarga Anda punya anak berstatus santri aktif. Bila Anda masih calon dan ternyata ada kelebihan bayar (misalnya tagihan dikoreksi lebih kecil sesudah Anda membayar), kelebihannya dititipkan dan tampil sebagai pemberitahuan di halaman **Tagihan**; saldonya bisa dipakai setelah anak aktif, atau hubungi bagian keuangan bila ingin dikembalikan.
 
 Buka lewat **Dompet** di menu bawah layar atau **Menu Lengkap › Keuangan › Dompet**. Di sana tampil saldo Dompet Wali, uang saku dan tabungan setiap anak, serta riwayat mutasi Dompet Wali.
 
@@ -434,6 +434,8 @@ Bagi keluarga yang belum punya anak di pesantren:
 3. Isi formulir **Pendaftaran santri baru**: gelombang pendaftaran, data keluarga, data anak, jenjang, jalur pendaftaran, dan sumber informasi.
 4. Baca surat pernyataan (bisa diunduh sebagai PDF), centang persetujuan, lalu ketuk **Kirim pendaftaran**.
 5. Setelah terkirim, Anda mendapat nomor pendaftaran dan diminta membuat password untuk masuk berikutnya.
+
+Cukup ketuk **Kirim pendaftaran** satu kali. Bila sinyal lambat dan Anda mengirim ulang, anak dengan nama yang sama di tahun ajaran yang sama tidak akan terdaftar dua kali — layar akan memberi tahu bahwa anak itu sudah didaftarkan; lihat statusnya di menu **Pendaftaran**.
 
 Bila pendaftaran lewat portal belum dibuka, tombol **Buat Akun & Daftarkan Calon Santri** tidak tampil dan layar menampilkan "Pendaftaran belum dibuka". Pantau pengumuman pesantren atau hubungi panitia PSB untuk mendaftar.
 

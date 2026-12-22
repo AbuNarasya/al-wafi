@@ -37,7 +37,7 @@
                         $k->berat ? __('Berat :berat kg', ['berat' => $k->berat]) : null,
                     ])->filter()->join(' · '),
                     __('Pemeriksaan') => $k->pemeriksaan,
-                    __('Tindakan') => $k->tindakan,
+                    __('Therapi') => $k->tindakan,
                     __('Obat') => $k->obat->map(fn ($o) => trim($o->nama.' '.($o->dosis ? "({$o->dosis})" : '').' '.($o->jumlah ? "× {$o->jumlah}" : '')))->join("\n"),
                 ], fn ($v) => $v !== null && $v !== '');
                 $sesudah = array_filter([

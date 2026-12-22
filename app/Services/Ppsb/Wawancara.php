@@ -198,6 +198,7 @@ class Wawancara
         if ($sesi->token_enkripsi && $sesi->berlaku_sampai && now()->lt($sesi->berlaku_sampai)) {
             $kode = Crypt::decryptString($sesi->token_enkripsi);
         } else {
+            $this->pastikanDalamBatas($sesi);
             $kode = $this->kodeBaru($sesi);
         }
         $this->catat($sesi, 'tampilkan_qr_wawancara', "QR wawancara {$sesi->santri?->nama} ditampilkan untuk {$sesi->pewawancara_nama}.", $idPengguna);
@@ -262,18 +263,23 @@ class Wawancara
     public function ikatUlang(SesiWawancara $sesi, ?int $idPengguna): void
     {
         $this->pastikanBelum($sesi);
+        $this->pastikanDalamBatas($sesi);
         $this->kodeBaru($sesi);
         $this->catat($sesi, 'ikat_ulang_wawancara', "Link wawancara {$sesi->santri?->nama} diikat ulang (HP lama dilepas).", $idPengguna);
     }
 
-    private function kodeBaru(SesiWawancara $sesi): string
+    private function kodeBaru(SesiWawancara $sesi, bool $bukaUlang = false): string
     {
         $kode = Str::random(40);
         $dasar = $sesi->jadwal && $sesi->jadwal->isFuture() ? $sesi->jadwal->copy() : now();
+        $sampai = $dasar->endOfDay()->addDays(self::HARI_BERLAKU);
+        if (! $bukaUlang && $sesi->jadwal) {
+            $sampai = $sampai->min($sesi->jadwal->copy()->endOfDay()->addDays(self::HARI_BERLAKU));
+        }
         $sesi->update([
             'token_hash' => self::sidik($kode), 'token_enkripsi' => Crypt::encryptString($kode),
             'perangkat_hash' => null, 'terikat_pada' => null,
-            'berlaku_sampai' => $dasar->endOfDay()->addDays(self::HARI_BERLAKU),
+            'berlaku_sampai' => $sampai,
         ]);
 
         return $kode;
@@ -293,7 +299,7 @@ class Wawancara
             throw new AppException(422, 'Hanya sesi yang sudah selesai yang bisa dibuka ulang.');
         }
         $sesi->update(['status' => 'belum', 'selesai_pada' => null]);
-        $this->kodeBaru($sesi);
+        $this->kodeBaru($sesi, true);
         $this->catat($sesi, 'buka_ulang_wawancara', "Sesi wawancara {$sesi->santri?->nama} dibuka ulang untuk diperbaiki.", $idPengguna);
     }
 
@@ -301,6 +307,21 @@ class Wawancara
     {
         if ($sesi->status !== 'belum') {
             throw new AppException(422, 'Sesi ini sudah '.mb_strtolower($sesi->labelStatus()).'.');
+        }
+        if (in_array($sesi->santri?->status, Tahap::STATUS_FINAL, true)) {
+            throw new AppException(422, 'Calon santri ini sudah '.mb_strtolower(Tahap::labelStatus($sesi->santri->status)).', jadi wawancaranya tak bisa dilanjutkan.');
+        }
+    }
+
+    /**
+     * Batas mutlak link = jadwal + HARI_BERLAKU. Dulu menampilkan QR sesudah kedaluwarsa menerbitkan kode baru yang
+     * dihitung dari HARI INI, sehingga batas 14 hari bisa diperpanjang tanpa akhir (audit PPSB 22 Des 2026).
+     * Buka Ulang (perbaikan hasil yang sudah selesai) tetap boleh — tindakan sadar yang tercatat.
+     */
+    private function pastikanDalamBatas(SesiWawancara $sesi): void
+    {
+        if ($sesi->jadwal && now()->gt($sesi->jadwal->copy()->endOfDay()->addDays(self::HARI_BERLAKU))) {
+            throw new AppException(422, 'Sesi ini sudah lewat '.self::HARI_BERLAKU.' hari dari jadwalnya, jadi link-nya tak bisa diterbitkan lagi. Batalkan sesi ini lalu buat sesi baru.');
         }
     }
 
@@ -327,6 +348,8 @@ class Wawancara
             $sesi === null => 'Link wawancara tidak dikenal atau sudah diganti. Minta petugas PPSB menampilkan QR yang baru.',
             $sesi->status === 'selesai' => 'Sesi wawancara ini sudah selesai dan terkunci. Terima kasih.',
             $sesi->status === 'dibatalkan' => 'Sesi wawancara ini sudah dibatalkan oleh PPSB.',
+            // Calon tak lulus / gagal med check / mundur: link-nya ikut mati (audit PPSB 22 Des 2026).
+            in_array($sesi->santri?->status, Tahap::STATUS_FINAL, true) => 'Calon santri ini sudah tidak dalam proses penerimaan, jadi wawancaranya ditutup.',
             ! $sesi->berlaku_sampai || now()->gte($sesi->berlaku_sampai) => 'Link wawancara ini sudah kedaluwarsa. Minta petugas PPSB menampilkan QR yang baru.',
             default => null,
         };

@@ -551,6 +551,20 @@ class PembayaranOnlineDokuTest extends TestCase
             && $r['order']['invoice_number'] === $lama->order_id);
     }
 
+    /** Audit PPSB 22 Des 2026: pesanan baru yang DITOLAK tak boleh ikut membatalkan VA lama yang sah. */
+    public function test_pesanan_baru_ditolak_va_lama_tetap_hidup(): void
+    {
+        $reg = $this->tagihan($this->santri('Calon', 'calon'), 'registrasi', 500000);
+        $this->sebagaiIbu()->post(route('portal.online.tagihan', $reg->id), ['nominal' => 500000]);
+        $lama = TransaksiGateway::sole();
+        $this->apiMenjawab($lama, 'PENDING');
+
+        $this->sebagaiIbu()->post(route('portal.online.tagihan', $reg->id), ['nominal' => 900000])->assertSessionHas('error');
+
+        $this->assertSame('menunggu', $lama->refresh()->status);
+        Http::assertNotSent(fn (PermintaanHttp $r) => str_ends_with($r->url(), '/checkout/v3/cancellations'));
+    }
+
     /** Sisa tagihan berkurang sebelum VA dibayar: kelebihannya dititipkan ke Dompet Wali, bukan hilang. */
     public function test_kelebihan_bayar_masuk_dompet_wali(): void
     {

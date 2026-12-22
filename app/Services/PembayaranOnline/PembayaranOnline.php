@@ -174,24 +174,40 @@ class PembayaranOnline
             throw new AppException(422, $alasan ?? __('Tagihan ini dibayar dari Dompet Wali, bukan lewat pembayaran online.'));
         }
 
-        // Satu tagihan, satu VA yang hidup: pesanan lama dibatalkan dulu supaya wali tak
-        // membayar dua VA untuk tagihan yang sama.
-        foreach (TransaksiGateway::where('id_tagihan', $tagihan->id)->where('status', 'menunggu')->get() as $lama) {
-            $this->batalkan($lama);
-        }
-        $tagihan->refresh();
-
         $nominal = $this->rupiahBulat($nominal);
-        $ruang = PembayaranPortal::ruang($tagihan);
-        if (Money::isZero($ruang)) {
-            throw new AppException(422, __('Tagihan ini').': '.__(PembayaranPortal::PESAN_RUANG_HABIS));
+        $periksa = function () use ($tagihan, $nominal) {
+            $tagihan->refresh();
+            $ruang = PembayaranPortal::ruang($tagihan);
+            if (Money::isZero($ruang)) {
+                throw new AppException(422, __('Tagihan ini').': '.__(PembayaranPortal::PESAN_RUANG_HABIS));
+            }
+            if (Money::lte($nominal, '0') || Money::gt($nominal, $ruang)) {
+                throw new AppException(422, __('Nominal melebihi sisa tagihan yang belum tercatat (:nominal).', ['nominal' => 'Rp '.number_format((float) $ruang, 0, ',', '.')]));
+            }
+            PembayaranPortal::assertPenuh($tagihan, $nominal);
+            PembayaranPortal::assertTermin($tagihan, $nominal);
+            PembayaranPortal::assertUangPangkalDulu($tagihan);
+        };
+
+        // Satu tagihan, satu VA yang hidup: pesanan lama dibatalkan supaya wali tak membayar dua VA untuk tagihan
+        // yang sama — TETAPI baru sesudah pesanan baru lolos pemeriksaan (audit PPSB 22 Des 2026). Dulu VA lama
+        // dibatalkan lebih dulu, sehingga pesanan baru yang ditolak (mis. nominal melebihi termin) ikut
+        // menghilangkan VA yang sah. Pemeriksaan dicoba dalam transaksi yang selalu digulung balik, seolah VA lama
+        // sudah batal (ruangnya ikut dihitung).
+        $lamaList = TransaksiGateway::where('id_tagihan', $tagihan->id)->where('status', 'menunggu')->get();
+        if ($lamaList->isNotEmpty()) {
+            DB::beginTransaction();
+            try {
+                TransaksiGateway::whereKey($lamaList->modelKeys())->update(['status' => 'batal']);
+                $periksa();
+            } finally {
+                DB::rollBack();
+            }
+            foreach ($lamaList as $lama) {
+                $this->batalkan($lama);
+            }
         }
-        if (Money::lte($nominal, '0') || Money::gt($nominal, $ruang)) {
-            throw new AppException(422, __('Nominal melebihi sisa tagihan yang belum tercatat (:nominal).', ['nominal' => 'Rp '.number_format((float) $ruang, 0, ',', '.')]));
-        }
-        PembayaranPortal::assertPenuh($tagihan, $nominal);
-        PembayaranPortal::assertTermin($tagihan, $nominal);
-        PembayaranPortal::assertUangPangkalDulu($tagihan);
+        $periksa();
 
         $nama = \App\Http\Controllers\PortalKeluargaController::namaTagihan($tagihan).' — '.$tagihan->santri->nama;
 

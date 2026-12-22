@@ -110,7 +110,7 @@ class KlinikTest extends TestCase
 
         $this->travel(2)->hours();
         $portal()->assertOk()->assertSee('Masih observasi di UKS — sudah 2 jam')
-            ->assertSee('Datang')->assertSee('Nadi 80/mnt')->assertSee('Berat 40.0 kg')->assertSee('Tindakan')
+            ->assertSee('Datang')->assertSee('Nadi 80/mnt')->assertSee('Berat 40.0 kg')->assertSee('Therapi')
             ->assertSee('Paracetamol (3x1) × 6')->assertSee('Dicatat oleh')->assertSee($this->perawat->nama);
 
         $this->travel(75)->minutes();
@@ -215,6 +215,29 @@ class KlinikTest extends TestCase
 
         return $this->actingAs($u ?? $this->perawat)->post(route('klinik.store'), ['id_santri' => $s->id, 'alasan_tanpa_kartu' => 'lupa',
             'keluhan' => 'Demam', 'tindak_lanjut' => 'kembali_kelas', 'obat' => $obat]);
+    }
+
+    /** Rekap Klinik (22 Des 2026): daftar kunjungan + petugas, saringan petugas/santri/tindak lanjut, kartu per petugas. */
+    public function test_rekap_daftar_petugas_dan_saringan(): void
+    {
+        $kedua = $this->petugas('ikhwan');
+        $catat = fn (User $u, string $keluhan, string $tl) => $this->actingAs($u)->post(route('klinik.store'), ['id_santri' => $this->ahmad->id,
+            'alasan_tanpa_kartu' => 'lupa', 'keluhan' => $keluhan, 'tindak_lanjut' => $tl])->assertRedirect();
+        $catat($this->perawat, 'Batuk kering', 'kembali_kelas');
+        $catat($this->perawat, 'Pusing berat', 'istirahat_asrama');
+        $catat($kedua, 'Luka lutut', 'kembali_kelas');
+
+        $semua = $this->actingAs($this->perawat)->get(route('klinik.rekap'))->assertOk()
+            ->assertSee('Penanganan per petugas')->assertSee('Daftar kunjungan')
+            ->assertSee('Batuk kering')->assertSee('Luka lutut')->assertSee('Petugas ikhwan')
+            ->assertSee('<option value="'.$kedua->id_pengguna.'"', false);
+        $this->assertMatchesRegularExpression('/Perawat<\/span><b class="tabular-nums">2</', $semua->getContent());
+
+        $this->actingAs($this->perawat)->get(route('klinik.rekap', ['petugas' => $kedua->id_pengguna]))->assertOk()
+            ->assertSee('Luka lutut')->assertDontSee('Batuk kering');
+        $this->actingAs($this->perawat)->get(route('klinik.rekap', ['tindak_lanjut' => 'istirahat_asrama']))->assertOk()
+            ->assertSee('Pusing berat')->assertDontSee('Luka lutut');
+        $this->actingAs($this->perawat)->get(route('klinik.rekap', ['santri' => $this->ahmad->id]))->assertOk()->assertSee('Luka lutut');
     }
 
     public function test_obat_mengurangi_stok_klinik_sesuai_jenis_kelamin_santri(): void

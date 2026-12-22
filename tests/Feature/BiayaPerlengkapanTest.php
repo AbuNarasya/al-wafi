@@ -466,10 +466,12 @@ class BiayaPerlengkapanTest extends TestCase
             $this->assertStringContainsString('PPSB', $e->getMessage());
         }
 
-        // Lewat PPSB diterima, dan pembayarannya mengurangi sisa perlengkapan saja.
+        // Lewat PPSB diterima, dan pembayarannya mengurangi sisa perlengkapan saja. Uang pangkal dilunasi dulu:
+        // sejak 22 Des 2026 setoran perlengkapan baru bisa diverifikasi sesudah uang pangkal lunas.
+        $this->bayar($santri->id, $hasil['uang_pangkal']->id, '5000000');
         $this->bayar($santri->id, $hasil['perlengkapan']->id, '500000');
         $this->assertSame(1500000.0, (float) $hasil['perlengkapan']->refresh()->sisa);
-        $this->assertSame(5000000.0, (float) $hasil['uang_pangkal']->refresh()->sisa);
+        $this->assertSame(0.0, (float) $hasil['uang_pangkal']->refresh()->sisa);
     }
 
     public function test_dashboard_ppsb_memisahkan_penerimaan_perlengkapan(): void
@@ -479,17 +481,18 @@ class BiayaPerlengkapanTest extends TestCase
         $hasil = (new SantriService)->tagihkanUangPangkal($santri->id, [
             'nominal' => '5000000', 'nominal_perlengkapan' => '2000000',
         ]);
-        $this->bayar($santri->id, $hasil['uang_pangkal']->id, '1000000');
+        // Uang pangkal lunas dulu (perlengkapan baru bisa diverifikasi sesudahnya — 22 Des 2026).
+        $this->bayar($santri->id, $hasil['uang_pangkal']->id, '5000000');
         $this->bayar($santri->id, $hasil['perlengkapan']->id, '750000');
 
         $penerimaan = (new PpsbDashboardService)->penerimaan(self::TA);
 
-        $this->assertSame(1000000.0, (float) $penerimaan['uang_pangkal']);
+        $this->assertSame(5000000.0, (float) $penerimaan['uang_pangkal']);
         $this->assertSame(750000.0, (float) $penerimaan['perlengkapan']);
         // Registrasi 500rb: terbit otomatis saat mendaftar dan kini memang
         // sudah dibayar — syarat memperoleh potongan gelombang.
         $this->assertSame(500000.0, (float) $penerimaan['registrasi']);
-        $this->assertSame(2250000.0, (float) $penerimaan['total'], 'total menjumlahkan ketiga komponen');
+        $this->assertSame(6250000.0, (float) $penerimaan['total'], 'total menjumlahkan ketiga komponen');
     }
 
     public function test_koreksi_nominal_perlengkapan_menonaktifkan_jadwalnya(): void

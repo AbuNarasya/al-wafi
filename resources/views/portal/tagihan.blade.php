@@ -65,6 +65,19 @@
 
         @include('portal._va-menunggu', ['daftar' => $va])
 
+        {{-- Kelebihan bayar keluarga calon (koreksi tagihan) masuk ke Dompet Wali, padahal menu Dompet baru ada setelah
+             anak aktif — dulu saldonya tak terlihat di mana pun (audit PPSB 22 Des 2026). --}}
+        @php
+            $idWaliTitipan = \App\Services\PortalWali\SesiWali::wali()?->id;
+            $titipan = $idWaliTitipan && ! \App\Services\PortalWali\PembayaranPortal::keluargaBerdompet((int) $idWaliTitipan)
+                ? (float) \App\Models\DompetWali::where('id_wali', $idWaliTitipan)->value('saldo') : 0;
+        @endphp
+        @if ($titipan > 0)
+            <div class="mt-4 rounded-2xl bg-sky-50 p-4 text-sm text-sky-900 ring-1 ring-sky-200">
+                {{ __('Ada kelebihan bayar :nominal yang dititipkan pesantren untuk keluarga Anda. Saldo ini bisa dipakai setelah anak menjadi santri aktif; hubungi bagian keuangan bila ingin dikembalikan.', ['nominal' => $rp($titipan)]) }}
+            </div>
+        @endif
+
         <div class="mt-4 grid grid-cols-2 gap-1 rounded-2xl bg-slate-200 p-1 text-center text-sm">
             <a href="{{ route('portal.tagihan', ['anak' => $dipilih->id]) }}" @class(['rounded-xl py-2', 'bg-white font-semibold text-slate-900 shadow-sm' => $tab === 'tagihan', 'text-slate-600' => $tab !== 'tagihan'])>{{ __('Tagihan') }}</a>
             <a href="{{ route('portal.tagihan', ['anak' => $dipilih->id, 'tab' => 'riwayat']) }}" @class(['rounded-xl py-2', 'bg-white font-semibold text-slate-900 shadow-sm' => $tab === 'riwayat', 'text-slate-600' => $tab !== 'riwayat'])>{{ __('Riwayat bayar') }}</a>
