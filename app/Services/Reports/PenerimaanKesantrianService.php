@@ -135,10 +135,10 @@ class PenerimaanKesantrianService
             return ['buku_besar' => null, 'selisih' => null, 'cocok' => true, 'dimatikan' => true];
         }
 
-        $akunLuar = array_values(array_filter([
-            \App\Services\PembayaranOnline\PembayaranOnline::akunBiaya(),
-            \App\Models\CompanySettings::whereKey(1)->value('kode_coa_selisih_biaya_va'),
-        ]));
+        $pg = \App\Services\PembayaranOnline\PembayaranOnline::class;
+        $akunLuar = array_values(array_unique(array_filter([
+            $pg::akunBiaya(), $pg::akunBiaya('bsi'), $pg::akunSelisih(), $pg::akunSelisih('bsi'),
+        ])));
         $bukuBesar = Money::of(
             DB::table('journal_lines as jl')
                 ->join('journal_entries as je', 'jl.entry_id', '=', 'je.id')

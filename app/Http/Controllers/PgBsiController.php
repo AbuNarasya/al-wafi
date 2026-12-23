@@ -1,0 +1,68 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\BankAccount;
+use App\Models\CoaDetail;
+use App\Models\PengaturanVaBsi;
+use App\Services\PembayaranOnline\KlienMaja;
+use App\Services\PembayaranOnline\PembayaranOnline;
+use App\Support\MetodeBayar;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+
+/**
+ * KEUANGAN › Pengaturan Payment Gateway › BSI (24 Des 2026) — VA BSI host-to-host lewat Maja, hak `pg-bsi`.
+ * Kunci Maja tetap di `.env` server; saklarnya di Metode Pembayaran Portal, sama seperti DOKU.
+ */
+class PgBsiController extends Controller
+{
+    public function edit(): View
+    {
+        $akun = fn ($q) => $q->where('status', 'aktif')->orderBy('kode_coa')->get()
+            ->mapWithKeys(fn ($c) => [$c->kode_coa => "{$c->kode_coa} — {$c->nama_coa}"])->all();
+
+        return view('payment-gateway.bsi', [
+            'p' => PengaturanVaBsi::kini(),
+            'rekening' => BankAccount::where('status', 'aktif')->where('kode_coa', '!=', PembayaranOnline::kodeRekening())->orderBy('kode_coa')->get()
+                ->mapWithKeys(fn ($b) => [$b->kode_coa => "{$b->kode_coa} — {$b->nama_rekening}"])->all(),
+            'kewajiban' => $akun(CoaDetail::where('kode_coa', 'like', '2%')),
+            'pendapatan' => $akun(CoaDetail::where('kode_coa', 'not like', '1%')->where('kode_coa', 'not like', '2%')->where('kode_coa', 'not like', '3%')),
+            'kurang' => PembayaranOnline::kurangBsi(),
+            'kunci' => KlienMaja::siap(), 'produksi' => KlienMaja::produksi(),
+            'saklar' => MetodeBayar::aktif('bsi'),
+        ]);
+    }
+
+    public function simpan(Request $request): RedirectResponse
+    {
+        $d = $request->validate([
+            'kode_coa_penampung' => ['nullable', 'string', Rule::exists('bank_accounts', 'kode_coa')->where('status', 'aktif'),
+                Rule::notIn([PembayaranOnline::kodeRekening()])],
+            'kode_coa_titipan_biaya' => ['nullable', 'string', 'starts_with:2', 'exists:coa_detail,kode_coa'],
+            'kode_coa_selisih' => ['nullable', 'string', 'exists:coa_detail,kode_coa'],
+            'biaya' => ['nullable', 'integer', 'min:0', 'max:100000'],
+            'menit_kedaluwarsa' => ['nullable', 'integer', 'min:'.PembayaranOnline::MENIT_BATAS_MIN, 'max:'.PembayaranOnline::MENIT_BATAS_MAKS],
+            'awalan_va' => ['nullable', 'digits_between:1,12'],
+            'panjang_va' => ['nullable', 'integer', 'min:6', 'max:20'],
+            'awalan_tampil' => ['nullable', 'digits_between:1,12'],
+            'petunjuk_bayar' => ['nullable', 'string', 'max:2000'],
+        ], [
+            'kode_coa_penampung.not_in' => 'Rekening penampung VA BSI harus berbeda dari Rekening DOKU.',
+            'menit_kedaluwarsa.min' => 'Batas bayar VA paling cepat '.PembayaranOnline::MENIT_BATAS_MIN.' menit.',
+            'menit_kedaluwarsa.max' => 'Batas bayar VA paling lama 7 hari ('.PembayaranOnline::MENIT_BATAS_MAKS.' menit).',
+            'awalan_va.digits_between' => 'Awalan nomor VA hanya angka, paling banyak 12.',
+            'awalan_tampil.digits_between' => 'Kode di depan nomor VA hanya angka, paling banyak 12.',
+        ]);
+        // Nomor urut pesanan butuh ruang; terlalu pendek = VA cepat habis dan semua pesanan baru gagal.
+        if (filled($d['panjang_va'] ?? null) && (int) $d['panjang_va'] - strlen((string) ($d['awalan_va'] ?? '')) < 6) {
+            return back()->withInput()->withErrors(['panjang_va' => 'Sisakan paling sedikit 6 angka di belakang awalan untuk nomor urut pesanan.']);
+        }
+        $d = array_map(fn ($v) => $v === '' ? null : $v, $d);
+        PengaturanVaBsi::kini()->fill($d)->save();
+
+        return redirect()->route('pg_bsi.edit')->with('status', 'Pengaturan VA BSI disimpan. Berlaku untuk VA yang terbit sesudah ini.');
+    }
+}

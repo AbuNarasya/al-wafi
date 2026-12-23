@@ -141,6 +141,7 @@ final class ModulRegistry
         ['kode' => 'dana', 'nama' => 'Dana Terikat (wakaf, donasi, beasiswa, bantuan)', 'grup' => 'KEUANGAN', 'sub' => 'Kontrol'],
         // Pengaturan Payment Gateway (17 Des 2026): satu modul per penyedia; kode `pg-<nama>`.
         ['kode' => 'pg-doku', 'nama' => 'DOKU', 'grup' => 'KEUANGAN', 'sub' => 'Pengaturan Payment Gateway'],
+        ['kode' => 'pg-bsi', 'nama' => 'BSI', 'grup' => 'KEUANGAN', 'sub' => 'Pengaturan Payment Gateway'],
         ['kode' => 'period-close', 'nama' => 'Tutup Buku Periode', 'grup' => 'KEUANGAN', 'sub' => 'Kontrol'],
         // Dua tangan membuka kembali periode yang sudah ditutup:
         //   `buat` = mengajukan  → admin keuangan

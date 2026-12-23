@@ -327,9 +327,9 @@ class PembayaranSantriService
                 'nomor' => DocNumber::nextDocNumber($base, $last),
                 'id_santri' => $tagihan->id_santri, 'id_tagihan' => $tagihan->id,
                 'tanggal' => $d['tanggal'], 'nominal' => $nominal, 'kode_rekening' => $d['kode_rekening'],
-                'metode' => $d['metode'] ?? null, 'sumber' => 'doku',
+                'metode' => $d['metode'] ?? null, 'sumber' => $d['penyedia'] ?? 'doku',
                 'external_id' => $d['external_id'], 'provider_ref' => $d['provider_ref'] ?? null,
-                'catatan' => 'Dibayar online lewat DOKU (Virtual Account).',
+                'catatan' => ($d['penyedia'] ?? 'doku') === 'bsi' ? 'Dibayar online lewat Virtual Account BSI.' : 'Dibayar online lewat DOKU (Virtual Account).',
                 'status' => 'terverifikasi', 'diverifikasi_pada' => Carbon::now(),
                 'kelompok_bayar' => $d['kelompok_bayar'] ?? null,
             ] + \App\Services\PortalWali\Pencatat::kolom(null, $d['pencatat']));
@@ -337,7 +337,7 @@ class PembayaranSantriService
             [$entry] = PostingService::postJournals(\App\Services\PembayaranOnline\JurnalGateway::susun([
                 'referensi' => $pembayaran->nomor, 'tanggal' => $d['tanggal'], 'kode_unit' => $jenis->kode_unit,
                 'sumber_modul' => 'PembayaranSantri', 'id_sumber' => (string) $pembayaran->id,
-                'keterangan' => "{$jenis->nama} (VA DOKU) — {$tagihan->santri->nama} ({$tagihan->santri->no_pendaftaran})",
+                'keterangan' => "{$jenis->nama} (".\App\Services\PembayaranOnline\PembayaranOnline::label($d['penyedia'] ?? 'doku').") — {$tagihan->santri->nama} ({$tagihan->santri->no_pendaftaran})",
             ], $d['kode_rekening'], $this->akunKredit($tagihan), $nominal, Money::of($d['biaya']), $d['akun_biaya'],
                 null, $d['potongan'] ?? null, $d['akun_selisih'] ?? null));
 

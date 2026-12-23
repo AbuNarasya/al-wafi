@@ -30,7 +30,7 @@ class TransaksiGateway extends Model
     {
         return [
             'nominal' => 'decimal:2', 'biaya' => 'decimal:2', 'total' => 'decimal:2', 'potongan' => 'decimal:2',
-            'potongan_lunas' => 'decimal:2', 'kedaluwarsa_pada' => 'datetime', 'dibayar_pada' => 'datetime',
+            'potongan_lunas' => 'decimal:2', 'kedaluwarsa_pada' => 'datetime', 'dibayar_pada' => 'datetime', 'notifikasi_pada' => 'datetime',
         ];
     }
 
@@ -68,6 +68,12 @@ class TransaksiGateway extends Model
     public function labelStatus(): string
     {
         return self::LABEL_STATUS[$this->status] ?? $this->status;
+    }
+
+    /** Nomor yang diketik wali: untuk VA BSI didahului kode institusi (bila diatur), yang tak ikut dikirim ke Maja. */
+    public function nomorVaTampil(): ?string
+    {
+        return $this->penyedia === 'bsi' && $this->nomor_va ? PengaturanVaBsi::kini()->awalan_tampil.$this->nomor_va : $this->nomor_va;
     }
 
     public function labelBank(): ?string

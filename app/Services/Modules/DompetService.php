@@ -94,7 +94,7 @@ class DompetService
             $mutasi = MutasiDompet::create([
                 'nomor' => $this->nomorMutasi($d['tanggal']), 'pemilik' => 'wali', 'id_dompet' => $dompet->id,
                 'jenis' => 'topup', 'nominal' => $nominal, 'saldo_setelah' => $saldo, 'tanggal' => $d['tanggal'],
-                'keterangan' => $d['keterangan'], 'status' => 'terverifikasi', 'sumber' => 'doku',
+                'keterangan' => $d['keterangan'], 'status' => 'terverifikasi', 'sumber' => $d['penyedia'] ?? 'doku',
                 'kode_rekening' => $d['kode_rekening'], 'diverifikasi_pada' => Carbon::now(),
             ] + \App\Services\PortalWali\Pencatat::kolom(null, $d['pencatat']));
 

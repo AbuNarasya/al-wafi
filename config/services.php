@@ -50,6 +50,19 @@ return [
             'VIRTUAL_ACCOUNT_BANK_SYARIAH_MANDIRI,VIRTUAL_ACCOUNT_BCA,VIRTUAL_ACCOUNT_BANK_MANDIRI,VIRTUAL_ACCOUNT_BRI,VIRTUAL_ACCOUNT_BNI,VIRTUAL_ACCOUNT_BANK_PERMATA,VIRTUAL_ACCOUNT_BANK_CIMB'))))),
     ],
 
+    // VA BSI host-to-host lewat Maja (24 Des 2026) — App\Services\PembayaranOnline\KlienMaja. Kunci hanya di `.env`
+    // (pasang lewat deploy/pasang-kunci-bsi.sh). MAJA_GRANT: client_credentials (PDF v2.2) atau password (Postman).
+    'maja' => [
+        'client_id' => env('MAJA_CLIENT_ID'),
+        'client_secret' => env('MAJA_CLIENT_SECRET'),
+        'grant' => env('MAJA_GRANT', 'client_credentials'),
+        'username' => env('MAJA_USERNAME'),
+        'password' => env('MAJA_PASSWORD'),
+        'url' => env('MAJA_URL'),
+        'token_url' => env('MAJA_TOKEN_URL'),
+        'production' => (bool) env('MAJA_PRODUCTION', false),
+    ],
+
     // Asisten bantuan AI portal wali (11 Nov 2026) — kunci API paket gratis; kosong = penyedia itu tak terpakai
     // (asisten jatuh ke pencarian artikel saja). Penyedia aktif & model dipilih di layar Pengaturan Asisten Wali.
     'asisten_wali' => [

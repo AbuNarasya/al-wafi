@@ -44,7 +44,7 @@ class PgDokuController extends Controller
                 'kunci' => KlienDoku::siap(),
                 'produksi' => KlienDoku::produksi(),
                 'siap' => PembayaranOnline::siap(),
-                'tersedia' => PembayaranOnline::tersedia(),
+                'tersedia' => PembayaranOnline::tersedia('doku'),
                 'bank' => PembayaranOnline::namaBank(),
                 'notifikasi' => route('doku.notifikasi'),
             ],

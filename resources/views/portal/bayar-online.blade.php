@@ -50,10 +50,21 @@
             <div class="mt-4 rounded-2xl bg-slate-50 p-4">
                 <p class="text-xs font-semibold uppercase tracking-widest text-slate-500">Virtual Account {{ $t->labelBank() }}</p>
                 <div class="mt-1 flex items-center justify-between gap-2">
-                    <p class="font-mono text-lg font-bold tracking-wide text-slate-900">{{ $t->nomor_va }}</p>
+                    <p class="font-mono text-lg font-bold tracking-wide text-slate-900">{{ $t->nomorVaTampil() }}</p>
                     <button type="button" class="shrink-0 rounded-xl bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600"
-                            onclick="navigator.clipboard?.writeText(@js(preg_replace('/\D/', '', $t->nomor_va))); this.textContent = @js(__('Tersalin'))">{{ __('Salin') }}</button>
+                            onclick="navigator.clipboard?.writeText(@js(preg_replace('/\D/', '', $t->nomorVaTampil()))); this.textContent = @js(__('Tersalin'))">{{ __('Salin') }}</button>
                 </div>
+            </div>
+        @endif
+
+        @if ($t->penyedia === 'bsi' && $t->status === 'menunggu')
+            @php $petunjuk = \App\Models\PengaturanVaBsi::kini()->petunjuk_bayar; @endphp
+            <div class="mt-3 text-sm text-slate-700">
+                <p class="font-semibold">{{ __('Cara bayar') }}</p>
+                @if (filled($petunjuk))
+                    <p class="mt-1 whitespace-pre-line">{{ $petunjuk }}</p>
+                @endif
+                <p class="mt-1">{{ __('Bayar tepat :nominal ke nomor Virtual Account di atas, dalam satu kali pembayaran.', ['nominal' => $rp($t->total)]) }}</p>
             </div>
         @endif
 
@@ -62,7 +73,7 @@
         @endif
     </div>
 
-    @if ($t->status === 'menunggu' && $t->url_bayar)
+    @if ($t->status === 'menunggu' && ($t->url_bayar || $t->penyedia === 'bsi'))
       {{-- Halaman memantau dirinya sendiri (tiap 5 detik, ringan — lihat PortalBayarOnlineController::status)
            supaya tak tampak macet: berganti sendiri begitu notifikasi DOKU membukukan pembayarannya.
            Wali yang kembali dari halaman bayar DOKU (?dari=doku) langsung melihat tanda "sedang diproses".
@@ -89,9 +100,11 @@
             {{ __('Menunggu pembayaran — halaman ini diperbarui otomatis') }}
         </p>
 
-        <a href="{{ $t->url_bayar }}" rel="noopener" class="mt-3 block w-full rounded-2xl bg-brand py-3 text-center text-sm font-bold text-white">
-            {{ $t->nomor_va ? __('Lihat cara bayar') : __('Pilih bank & bayar') }}
-        </a>
+        @if ($t->url_bayar)
+            <a href="{{ $t->url_bayar }}" rel="noopener" class="mt-3 block w-full rounded-2xl bg-brand py-3 text-center text-sm font-bold text-white">
+                {{ $t->nomor_va ? __('Lihat cara bayar') : __('Pilih bank & bayar') }}
+            </a>
+        @endif
         <a href="{{ route('portal.online.lihat', $t->order_id) }}" @click="memeriksa = true"
            class="mt-3 flex items-center justify-center gap-2 rounded-2xl bg-white py-3 text-center text-sm font-semibold text-brand shadow-sm ring-1 ring-slate-200">
             <svg x-show="memeriksa" x-cloak class="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" class="opacity-25"/><path d="M22 12a10 10 0 0 0-10-10" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>

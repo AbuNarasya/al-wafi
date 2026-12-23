@@ -1537,5 +1537,12 @@
     "penanggung jawab": "المسؤول",
     "Tetap diisi walau sudah meninggal dunia.": "يُكتب الاسم حتى لو كان الوالد متوفى.",
     "Email :peran belum diisi. Isi dulu lewat tautan \"isi email\" pada Data :peran, lalu pilih :peran sebagai penanggung jawab.": "لم يُسجَّل البريد الإلكتروني لـ :peran بعد. أضفه أولاً عبر رابط \"إضافة بريد إلكتروني\" في بيانات :peran، ثم اختر :peran مسؤولاً.",
-    "Email :peran sama dengan email Anda. Setiap orang tua / wali memakai email sendiri.": "البريد الإلكتروني لـ :peran هو نفس بريدك. يجب أن يستخدم كل وليّ أمر بريده الخاص."
+    "Email :peran sama dengan email Anda. Setiap orang tua / wali memakai email sendiri.": "البريد الإلكتروني لـ :peran هو نفس بريدك. يجب أن يستخدم كل وليّ أمر بريده الخاص.",
+    "VA BSI": "حساب BSI الافتراضي",
+    "VA bank lain": "حساب افتراضي لبنوك أخرى",
+    "Pilih Virtual Account": "اختر الحساب الافتراضي",
+    "Biaya :nominal": "الرسوم :nominal",
+    "Tanpa biaya": "بدون رسوم",
+    "Cara bayar": "طريقة الدفع",
+    "Bayar tepat :nominal ke nomor Virtual Account di atas, dalam satu kali pembayaran.": "ادفع المبلغ :nominal بالضبط إلى رقم الحساب الافتراضي أعلاه، في دفعة واحدة."
 }

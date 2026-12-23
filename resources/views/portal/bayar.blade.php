@@ -77,7 +77,7 @@
     @if ($online)
         <div class="mt-4" x-show="cara === 'online'" @if ($caraAwal !== 'online') x-cloak @endif>
             @include('portal._online', ['aksi' => route('portal.online.tagihan', $tagihan->id), 'nominalAwal' => (int) $ruang,
-                'min' => $penuh ? (int) $ruang : 1, 'maks' => (int) $ruang, 'biaya' => $biaya])
+                'min' => $penuh ? (int) $ruang : 1, 'maks' => (int) $ruang])
         </div>
     @endif
 

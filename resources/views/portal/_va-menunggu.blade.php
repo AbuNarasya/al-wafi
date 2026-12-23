@@ -31,7 +31,7 @@
         @endif
 
         @if ($p->nomor_va)
-            <p class="mt-2 text-xs">VA {{ $p->labelBank() }}: <span class="font-mono font-bold">{{ $p->nomor_va }}</span></p>
+            <p class="mt-2 text-xs">VA {{ $p->labelBank() }}: <span class="font-mono font-bold">{{ $p->nomorVaTampil() }}</span></p>
         @else
             <p class="mt-2 text-xs">{{ __('Bank belum dipilih.') }}</p>
         @endif

@@ -51,7 +51,6 @@ class PortalBayarBanyakController extends Controller
 
         return view('portal.bayar-banyak', $k + [
             'saldo' => DompetWali::where('id_wali', SesiWali::wali()->id)->value('saldo') ?? '0',
-            'biaya' => PembayaranOnline::biaya(),
             'rekening' => in_array('transfer', $k['cara'], true) ? BankAccount::untukPortal()->map(fn (BankAccount $r) => [
                 'kode' => $r->kode_coa, 'bank' => $r->nama_bank, 'nomor' => $r->no_rekening, 'atas_nama' => $r->atas_nama ?: $lembaga,
             ])->all() : [],
@@ -102,10 +101,11 @@ class PortalBayarBanyakController extends Controller
 
     public function online(Request $request, PembayaranOnline $layanan): RedirectResponse
     {
+        $penyedia = $request->validate(['penyedia' => ['nullable', 'in:doku,bsi']])['penyedia'] ?? null;
         $isian = $this->isian($request);
         try {
             $t = $layanan->mulaiBayarKelompok(SesiWali::wali(),
-                ['id' => SesiWali::wali()->id, 'peran' => (string) SesiWali::peran($request)], $isian);
+                ['id' => SesiWali::wali()->id, 'peran' => (string) SesiWali::peran($request)], $isian, $penyedia);
         } catch (AppException $e) {
             return back()->withInput()->with('error', $e->getMessage());
         }

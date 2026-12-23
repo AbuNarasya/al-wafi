@@ -28,6 +28,7 @@ class MetodePembayaranController extends Controller
                 'pada' => $b->updated_at,
             ] : null,
             'onlineSiap' => PembayaranOnline::siap(),
+            'bsiSiap' => PembayaranOnline::siap('bsi'),
         ]);
     }
 

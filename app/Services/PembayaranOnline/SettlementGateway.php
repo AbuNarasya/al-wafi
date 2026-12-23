@@ -116,7 +116,7 @@ final class SettlementGateway
         if (Batch::where('kanal', 'doku')->where('batch_id', $laporan['batch_id'])->where('status', 'aktif')->exists()) {
             $galat[] = 'Batch ini sudah pernah diimpor.';
         }
-        $tx = TransaksiGateway::whereIn('order_id', array_column($laporan['baris'], 'invoice'))->get()->keyBy('order_id');
+        $tx = TransaksiGateway::where('penyedia', 'doku')->whereIn('order_id', array_column($laporan['baris'], 'invoice'))->get()->keyBy('order_id');
         $total = ['amount' => '0', 'fee' => '0', 'cair' => '0', 'biaya' => '0', 'selisih' => '0', 'rekening' => '0'];
         $beda = [];   // potongan_lunas ≠ fee aktual → tarif potongan perlu diperbarui
         $tanggal = null;
@@ -240,7 +240,7 @@ final class SettlementGateway
     public static function void(int $id, string $alasan, int $idPengguna): Batch
     {
         return DB::transaction(function () use ($id, $alasan, $idPengguna) {
-            $batch = Batch::whereKey($id)->lockForUpdate()->first();
+            $batch = Batch::whereKey($id)->where('kanal', 'doku')->lockForUpdate()->first();
             if (! $batch || $batch->status !== 'aktif') {
                 throw new AppException(422, 'Settlement tidak ditemukan atau sudah dibatalkan.');
             }
@@ -261,7 +261,7 @@ final class SettlementGateway
     /** VA lunas yang belum di-settle (dibukukan dengan cara baru) — dana yang masih ditahan DOKU. */
     public static function belumCair(): \Illuminate\Support\Collection
     {
-        return TransaksiGateway::where('status', 'lunas')->whereNull('id_settlement')->whereNull('potongan')
+        return TransaksiGateway::where('penyedia', 'doku')->where('status', 'lunas')->whereNull('id_settlement')->whereNull('potongan')
             ->orderBy('dibayar_pada')->get();
     }
 

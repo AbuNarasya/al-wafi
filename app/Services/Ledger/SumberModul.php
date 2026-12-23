@@ -25,6 +25,8 @@ final class SumberModul
         'PindahBuku',
         // Settlement DOKU dari laporan XLSX (17 Des 2026): D Bank, D Titipan Biaya Admin, K Rekening DOKU, K/D Selisih.
         'SettlementDoku',
+        // Pencairan VA BSI (24 Des 2026): D Bank, D Titipan Biaya Admin, K penampung VA BSI, K/D Selisih.
+        'PencairanVaBsi',
         'PengakuanPendapatan',
         'PengajuanPembayaran',
         'PembayaranSantri',

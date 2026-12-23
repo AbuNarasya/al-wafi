@@ -274,6 +274,9 @@ Route::prefix('api/ise/v1')->middleware([\App\Http\Middleware\TokenIse::class, '
 // Notifikasi DOKU — tanpa sesi & dikecualikan dari CSRF (bootstrap/app.php). Alamat ini dipasang di Back Office DOKU.
 Route::post('/doku/notifikasi', \App\Http\Controllers\DokuNotifikasiController::class)
     ->name('doku.notifikasi')->middleware('throttle:120,1');
+// Notifikasi VA BSI dari Maja — tanpa tanda tangan, jadi status selalu ditanyakan ulang (BsiNotifikasiController).
+Route::post('/bsi/notifikasi', \App\Http\Controllers\BsiNotifikasiController::class)
+    ->name('bsi.notifikasi')->middleware('throttle:120,1');
 // Kartu belanja Wafi Mart per anak — di bawah /wali/anak, BUKAN /wali/data (mode verifikasi).
 // Laundry di portal wali (tahap 3, 26 Okt 2026): kuota, cucian berjalan, riwayat, tagihan kelebihan.
 Route::prefix('wali')->name('portal.')->middleware('portal.wali')->group(function () {
@@ -1266,6 +1269,18 @@ Route::middleware('auth')->group(function () {
         // Potongan DOKU per transaksi VA (21 Des 2026) — dijurnal saat VA lunas.
         Route::post('/potongan', 'simpanPotongan')->name('potongan')->middleware('hakakses:pg-doku,ubah');
         Route::delete('/potongan/{id}', 'batalPotongan')->name('potongan.batal')->middleware('hakakses:pg-doku,ubah')->whereNumber('id');
+    });
+
+    // Pengaturan Payment Gateway › BSI (24 Des 2026) — VA BSI host-to-host lewat Maja, hak `pg-bsi`.
+    Route::prefix('payment-gateway/bsi')->name('pg_bsi.')->controller(\App\Http\Controllers\PgBsiController::class)->group(function () {
+        Route::get('/', 'edit')->name('edit')->middleware('hakakses:pg-bsi,lihat');
+        Route::put('/', 'simpan')->name('simpan')->middleware('hakakses:pg-bsi,ubah');
+    });
+    // Pencairan VA BSI — dana VA lunas pindah dari penampung ke rekening bank. Hak ikut Pindah Buku.
+    Route::prefix('pencairan-va-bsi')->name('pencairan_bsi.')->controller(\App\Http\Controllers\PencairanBsiController::class)->group(function () {
+        Route::get('/', 'index')->name('index')->middleware('hakakses:book-transfer,lihat');
+        Route::post('/', 'simpan')->name('simpan')->middleware('hakakses:book-transfer,buat');
+        Route::delete('/{id}', 'void')->name('void')->middleware('hakakses:book-transfer,hapus')->whereNumber('id');
     });
 
     // Settlement DOKU (17 Des 2026) — impor laporan settlement → satu jurnal per batch. Hak ikut Pindah Buku.

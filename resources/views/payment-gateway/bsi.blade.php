@@ -1,0 +1,106 @@
+@extends('layouts.app')
+
+@section('title', 'Pengaturan VA BSI')
+
+@section('content')
+    @php
+        $bolehUbah = \App\Support\Akses::boleh('pg-bsi', 'ubah');
+        $ya = 'rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700';
+        $tidak = 'rounded-full bg-red-50 px-2 py-0.5 text-xs font-semibold text-red-700';
+        $isian = 'w-full rounded-lg border border-gray-300 px-3 py-2 text-sm';
+    @endphp
+    <div class="mx-auto max-w-3xl space-y-6">
+        <p class="text-sm text-gray-500">
+            Virtual Account BSI langsung (host-to-host) lewat Maja, berdampingan dengan DOKU. Kunci rahasianya tersimpan di server dan
+            tidak tampil di sini.
+        </p>
+
+        <div class="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+            <h2 class="text-base font-semibold text-gray-900">Status</h2>
+            <dl class="mt-3 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+                <div class="flex justify-between gap-3"><dt class="text-gray-500">Kunci Maja di server</dt>
+                    <dd><span class="{{ $kunci ? $ya : $tidak }}">{{ $kunci ? 'Terpasang' : 'Belum' }}</span>
+                        @if ($kunci)<span class="text-xs text-gray-500">{{ $produksi ? 'Produksi' : 'Sandbox' }}</span>@endif</dd></div>
+                <div class="flex justify-between gap-3"><dt class="text-gray-500">Tampil untuk wali</dt>
+                    <dd><span class="{{ $saklar && ! $kurang ? $ya : $tidak }}">{{ $saklar && ! $kurang ? 'Ya' : 'Tidak' }}</span></dd></div>
+                <div class="sm:col-span-2"><dt class="text-gray-500">Alamat notifikasi (diberikan ke Maja)</dt>
+                    <dd class="break-all font-mono text-xs">{{ route('bsi.notifikasi') }}</dd></div>
+            </dl>
+            @if ($kurang)
+                <div class="mt-4 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-200">
+                    Belum bisa dipakai. Yang masih kurang: <b>{{ implode(', ', $kurang) }}</b>.
+                </div>
+            @endif
+            <p class="mt-3 text-xs text-gray-500">
+                Saklar VA BSI ada di <b>SETTING AWAL › Setting Umum › Metode Pembayaran Portal</b>
+                @if (\App\Support\Akses::boleh('metode-pembayaran', 'lihat'))
+                    (<a href="{{ route('metode_pembayaran.edit') }}" class="text-brand hover:underline">buka</a>),
+                @endif
+                sekarang <b>{{ $saklar ? 'nyala' : 'mati' }}</b>. Dana yang sudah cair ke bank dicatat di <b>KEUANGAN › Transaksi › Pencairan VA BSI</b>.
+            </p>
+        </div>
+
+        <form method="POST" action="{{ route('pg_bsi.simpan') }}" class="space-y-6 rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+            @csrf @method('PUT')
+
+            <section class="space-y-4">
+                <h2 class="text-base font-semibold text-gray-900">Akun & biaya</h2>
+                <x-field name="kode_coa_penampung" label="Rekening penampung VA BSI" :value="$p->kode_coa_penampung"
+                         :options="['' => '— belum dipilih —'] + $rekening"
+                         hint="Menampung uang VA yang sudah lunas tetapi belum cair ke bank. Buat rekening tersendiri, jangan memakai Bank BSI langsung." />
+                <x-field name="kode_coa_titipan_biaya" label="Akun Titipan Biaya Admin VA" :value="$p->kode_coa_titipan_biaya"
+                         :options="['' => '— sama dengan DOKU —'] + $kewajiban" />
+                <x-field name="kode_coa_selisih" label="Akun Pendapatan Selisih Biaya Layanan" :value="$p->kode_coa_selisih"
+                         :options="['' => '— sama dengan DOKU —'] + $pendapatan"
+                         hint="Menampung selisih biaya yang dipungut dari wali dengan potongan bank, dicatat saat pencairan." />
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <div>
+                        <label class="mb-1 block text-sm font-medium text-gray-700">Biaya layanan yang dipungut dari wali</label>
+                        <x-input-rupiah name="biaya" :class="$isian" :value="old('biaya', $p->biaya !== null ? (int) $p->biaya : null)" placeholder="0 = gratis untuk wali" />
+                        @error('biaya')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+                    </div>
+                    <div>
+                        <label for="menit_kedaluwarsa" class="mb-1 block text-sm font-medium text-gray-700">Batas bayar VA (menit)</label>
+                        <input id="menit_kedaluwarsa" name="menit_kedaluwarsa" type="number" inputmode="numeric" data-bukan-rupiah placeholder="1440"
+                               value="{{ old('menit_kedaluwarsa', $p->menit_kedaluwarsa) }}" class="{{ $isian }}">
+                        @error('menit_kedaluwarsa')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+                        <p class="mt-1 text-xs text-gray-500">15 menit sampai 7 hari. Kosong = 24 jam.</p>
+                    </div>
+                </div>
+            </section>
+
+            <section class="space-y-4 border-t border-gray-100 pt-5">
+                <div>
+                    <h2 class="text-base font-semibold text-gray-900">Nomor VA</h2>
+                    <p class="mt-1 text-xs text-gray-500">Ikuti ketentuan nomor dari Maja. Setiap pesanan mendapat nomor baru: awalan + nomor urut pesanan.</p>
+                </div>
+                <div class="grid gap-4 sm:grid-cols-3">
+                    @foreach ([['awalan_va', 'Awalan nomor', 'Dikirim ke Maja. Boleh kosong.'],
+                        ['panjang_va', 'Panjang nomor', 'Jumlah angka, termasuk awalan.'],
+                        ['awalan_tampil', 'Kode di depan nomor', 'Hanya ditampilkan ke wali, mis. kode institusi. Boleh kosong.']] as [$nama, $label, $ket])
+                        <div>
+                            <label for="{{ $nama }}" class="mb-1 block text-sm font-medium text-gray-700">{{ $label }}</label>
+                            <input id="{{ $nama }}" name="{{ $nama }}" type="text" inputmode="numeric" data-bukan-rupiah value="{{ old($nama, $p->{$nama}) }}" class="{{ $isian }}">
+                            @error($nama)<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+                            <p class="mt-1 text-xs text-gray-500">{{ $ket }}</p>
+                        </div>
+                    @endforeach
+                </div>
+                <div>
+                    <label for="petunjuk_bayar" class="mb-1 block text-sm font-medium text-gray-700">Petunjuk bayar untuk wali</label>
+                    <textarea id="petunjuk_bayar" name="petunjuk_bayar" rows="6" maxlength="2000" class="{{ $isian }}"
+                              placeholder="Langkah membayar di BYOND / BSI Mobile, ATM BSI, dan bank lain">{{ old('petunjuk_bayar', $p->petunjuk_bayar) }}</textarea>
+                    @error('petunjuk_bayar')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+                    <p class="mt-1 text-xs text-gray-500">Tampil di bawah nomor VA. Tulis sesudah langkahnya dicoba sendiri di aplikasi bank.</p>
+                </div>
+            </section>
+
+            <p class="text-xs text-gray-500">Berlaku untuk VA yang terbit <b>sesudah</b> disimpan. Pembayaran yang sudah dibukukan tetap di akun lamanya.</p>
+            @if ($bolehUbah)
+                <div class="flex justify-end border-t border-gray-100 pt-4">
+                    <button class="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark">Simpan</button>
+                </div>
+            @endif
+        </form>
+    </div>
+@endsection

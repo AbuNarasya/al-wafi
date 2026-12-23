@@ -43,7 +43,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // wawancara/* (audit PPSB 22 Des 2026): form pewawancara dilindungi kode rahasia 40 karakter di alamat + cookie
         // perangkat; token sesi (120 menit) hanya membuat isian wawancara panjang hilang dengan galat 419.
         // POST /wawancara (tukar kode masuk) TIDAK termasuk pola ini — tetap berjaga CSRF.
-        $middleware->validateCsrfTokens(except: ['doku/notifikasi', 'api/dompet-toko/*', 'api/ise/*', 'wawancara/*']);
+        $middleware->validateCsrfTokens(except: ['doku/notifikasi', 'bsi/notifikasi', 'api/dompet-toko/*', 'api/ise/*', 'wawancara/*']);
 
         // Rute web belum ditemukan / tamu diarahkan ke halaman login.
         $middleware->redirectGuestsTo(fn () => route('login'));

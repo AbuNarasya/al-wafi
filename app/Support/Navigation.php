@@ -108,6 +108,7 @@ final class Navigation
         ['url' => '/book-transfer', 'label' => 'Pindah Buku', 'group' => 'KEUANGAN', 'sub' => 'Transaksi', 'modul' => 'book-transfer'],
         // Settlement DOKU (17 Des 2026): impor laporan settlement → jurnal fee aktual. Hak ikut Pindah Buku.
         ['url' => '/settlement-doku', 'label' => 'Settlement DOKU', 'group' => 'KEUANGAN', 'sub' => 'Transaksi', 'modul' => 'book-transfer'],
+        ['url' => '/pencairan-va-bsi', 'label' => 'Pencairan VA BSI', 'group' => 'KEUANGAN', 'sub' => 'Transaksi', 'modul' => 'book-transfer'],
         ['url' => '/pinjaman-karyawan', 'label' => 'Pinjaman Karyawan', 'group' => 'KEUANGAN', 'sub' => 'Transaksi', 'modul' => 'pinjaman-karyawan'],
         ['url' => '/bank-reconciliation', 'label' => 'Rekonsiliasi Bank', 'group' => 'KEUANGAN', 'sub' => 'Transaksi', 'modul' => 'bank-reconciliation'],
         ['url' => '/journal', 'label' => 'Jurnal Umum', 'group' => 'KEUANGAN', 'sub' => 'Transaksi', 'modul' => 'journal'],
@@ -158,6 +159,7 @@ final class Navigation
         ['url' => '/dana/laporan', 'label' => 'Laporan Pertanggungjawaban Dana', 'group' => 'KEUANGAN', 'sub' => 'Kontrol', 'modul' => 'dana'],
         // Sub Pengaturan Payment Gateway (17 Des 2026): satu modul per penyedia (DOKU; PG lain kelak menyusul di sini).
         ['url' => '/payment-gateway/doku', 'label' => 'DOKU', 'group' => 'KEUANGAN', 'sub' => 'Pengaturan Payment Gateway', 'modul' => 'pg-doku'],
+        ['url' => '/payment-gateway/bsi', 'label' => 'BSI', 'group' => 'KEUANGAN', 'sub' => 'Pengaturan Payment Gateway', 'modul' => 'pg-bsi'],
         ['url' => '/period-close', 'label' => 'Tutup Buku Periode', 'group' => 'KEUANGAN', 'sub' => 'Kontrol', 'modul' => 'period-close'],
         ['url' => '/export', 'label' => 'Export Data', 'group' => 'KEUANGAN', 'sub' => 'Kontrol', 'modul' => 'reports'],
 

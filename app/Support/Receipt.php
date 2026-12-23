@@ -18,7 +18,7 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class Receipt
 {
-    private const METODE = ['dompet_wali' => 'Dompet Wali', 'doku' => 'Virtual Account', 'midtrans' => 'Virtual Account', 'xendit' => 'Pembayaran online', 'manual' => 'Transfer / Tunai'];
+    private const METODE = ['dompet_wali' => 'Dompet Wali', 'doku' => 'Virtual Account', 'bsi' => 'Virtual Account', 'midtrans' => 'Virtual Account', 'xendit' => 'Pembayaran online', 'manual' => 'Transfer / Tunai'];
 
     /** @param Collection<int,PembayaranSantri> $baris */
     public static function data(Collection $baris): array

@@ -69,6 +69,13 @@ Artisan::command('ise:kirim-kartu', function (App\Services\Ise\KirimKartuIse $k)
 })->purpose('Kirim nomor kartu santri yang berubah ke ISE');
 Schedule::command('ise:kirim-kartu')->everyMinute()->withoutOverlapping();
 
+// VA BSI (24 Des 2026): tutup yang lewat batas bayar & tanyakan ulang yang sudah diberitahukan Maja. Kosong = tak berbuat apa-apa.
+Artisan::command('bsi:periksa-va', function (App\Services\PembayaranOnline\PembayaranOnline $p) {
+    $h = $p->periksaBsi();
+    $this->info("VA BSI: {$h['diperiksa']} diperiksa, {$h['lunas']} lunas, {$h['gagal']} gagal.");
+})->purpose('Periksa VA BSI yang lewat batas bayar atau menunggu kepastian lunas');
+Schedule::command('bsi:periksa-va')->everyFiveMinutes()->withoutOverlapping();
+
 // Uji pengiriman email (keputusan user 21 Okt 2026: SMTP Email Hostinger, noreply@al-wafi.sch.id). Email gagal
 // SENYAP — kode masuk wali tak sampai tanpa galat di layar — jadi alat ini menampilkan pengaturan & galat SMTP apa adanya.
 Artisan::command('email:uji {alamat : Alamat tujuan email uji}', function (string $alamat) {

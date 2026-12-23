@@ -853,7 +853,7 @@ class PembayaranOnlineDokuTest extends TestCase
     {
         $this->santri('Ahmad', 'aktif');
         $html = $this->sebagaiIbu()->get(route('portal.dompet.isi'))->assertOk()->getContent();
-        $this->assertStringContainsString("nominal: '', biaya:", $html);
+        $this->assertStringContainsString("nominal: '', daftarVa:", $html);
         $this->assertStringNotContainsString('nominal: 100000', $html);
     }
 }

@@ -1537,5 +1537,12 @@
     "penanggung jawab": "responsible person",
     "Tetap diisi walau sudah meninggal dunia.": "Fill this in even if the parent has passed away.",
     "Email :peran belum diisi. Isi dulu lewat tautan \"isi email\" pada Data :peran, lalu pilih :peran sebagai penanggung jawab.": "The :peran's email has not been filled in. Add it first using the \"add email\" link under :peran details, then choose :peran as the responsible person.",
-    "Email :peran sama dengan email Anda. Setiap orang tua / wali memakai email sendiri.": "The :peran's email is the same as yours. Each parent / guardian must use their own email."
+    "Email :peran sama dengan email Anda. Setiap orang tua / wali memakai email sendiri.": "The :peran's email is the same as yours. Each parent / guardian must use their own email.",
+    "VA BSI": "BSI VA",
+    "VA bank lain": "Other banks VA",
+    "Pilih Virtual Account": "Choose a Virtual Account",
+    "Biaya :nominal": "Fee :nominal",
+    "Tanpa biaya": "No fee",
+    "Cara bayar": "How to pay",
+    "Bayar tepat :nominal ke nomor Virtual Account di atas, dalam satu kali pembayaran.": "Pay exactly :nominal to the Virtual Account number above, in a single payment."
 }

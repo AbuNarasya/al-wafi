@@ -48,7 +48,7 @@ class PortalDonasiController extends Controller
 
         return view('portal.donasi-lihat', [
             'p' => $p, 'angka' => ProgramDonasiService::angka([$p])[$p->id] ?? null,
-            'online' => PembayaranOnline::tersedia(), 'biaya' => PembayaranOnline::biaya(),
+            'online' => PembayaranOnline::tersedia(),
             'dompet' => PembayaranPortal::keluargaBerdompet((int) $wali->id),
             'saldo' => DompetWali::where('id_wali', $wali->id)->value('saldo') ?? '0',
             'pesanan' => TransaksiGateway::where('id_wali', $wali->id)->where('id_program_donasi', $p->id)
@@ -59,9 +59,9 @@ class PortalDonasiController extends Controller
     public function online(Request $request, int $id, PembayaranOnline $layanan): RedirectResponse
     {
         $p = ProgramDonasi::tampilPortal()->findOrFail($id);
-        $data = $request->validate(['nominal' => ['required', 'integer', 'min:1']]);
+        $data = $request->validate(['nominal' => ['required', 'integer', 'min:1'], 'penyedia' => ['nullable', 'in:doku,bsi']]);
         try {
-            $t = $layanan->mulaiDonasi(SesiWali::wali(), $this->pencatat($request), $p, (string) $data['nominal']);
+            $t = $layanan->mulaiDonasi(SesiWali::wali(), $this->pencatat($request), $p, (string) $data['nominal'], $data['penyedia'] ?? null);
         } catch (AppException $e) {
             return back()->withInput()->with('error', $e->getMessage());
         }

@@ -592,7 +592,7 @@ Pembayaran ini **langsung berlaku** tanpa menunggu verifikasi, karena dananya su
 ## Apakah pembayaran wali lewat Virtual Account perlu diverifikasi?
 kata kunci: virtual account, va, midtrans, bayar online, pembayaran otomatis, va lunas, va belum masuk
 
-Tidak. Pembayaran lewat Virtual Account (DOKU) dicatat **langsung terverifikasi** beserta jurnalnya begitu bank melaporkan lunas. Biaya VA ditanggung wali; tagihan berkurang sebesar nominal tagihannya. Bila staf mencatat pembayaran manual untuk tagihan yang masih punya VA belum dibayar, layar memperingatkan bahwa VA itu dapat dibatalkan bila nominalnya tak lagi muat di sisa tagihan. Yang perlu diverifikasi manual hanya transfer dengan unggahan bukti.
+Tidak. Pembayaran lewat Virtual Account (DOKU maupun VA BSI) dicatat **langsung terverifikasi** beserta jurnalnya begitu bank melaporkan lunas. Biaya VA ditanggung wali; tagihan berkurang sebesar nominal tagihannya. Bila staf mencatat pembayaran manual untuk tagihan yang masih punya VA belum dibayar, layar memperingatkan bahwa VA itu dapat dibatalkan bila nominalnya tak lagi muat di sisa tagihan. Yang perlu diverifikasi manual hanya transfer dengan unggahan bukti.
 
 ## Muncul pesan "Tagihan berjenis ... bukan urusan modul ...", apa artinya?
 kata kunci: bukan urusan modul, salah modul pembayaran, tagihan tidak muncul, pakai modul ppsb, pakai modul kependidikan
@@ -948,7 +948,7 @@ Buka **KLINIK › Klinik Hari Ini**, lalu tekan **Rekap**. Pilih rentang tanggal
 ## Bagaimana mengatur metode pembayaran di portal wali?
 kata kunci: metode pembayaran, cara bayar portal, matikan va, transfer bukti, pengumuman wali, va gangguan, midtrans mati
 
-Buka **SETTING AWAL › Setting Umum › Metode Pembayaran Portal**. Nyalakan atau matikan **Virtual Account** (lewat DOKU) dan **Transfer + bukti**. **Dompet Wali selalu aktif**, dan minimal satu metode lain harus tetap nyala. Isi **Pengumuman untuk wali** bila perlu (mis. "VA sedang gangguan, silakan gunakan Transfer + bukti"), lalu **Simpan**. Mematikan metode hanya menahan pesanan baru: VA yang sudah terbit tetap bisa dibayar dan bukti transfer yang menunggu tetap diverifikasi. Butuh hak Metode Pembayaran Portal (Ubah).
+Buka **SETTING AWAL › Setting Umum › Metode Pembayaran Portal**. Nyalakan atau matikan **Online (VA DOKU)**, **VA BSI**, dan **Transfer + bukti**. Bila kedua Virtual Account nyala, wali memilih salah satunya dan melihat biaya masing-masing. **Dompet Wali selalu aktif**, dan minimal satu metode lain harus tetap nyala. Isi **Pengumuman untuk wali** bila perlu (mis. "VA sedang gangguan, silakan gunakan Transfer + bukti"), lalu **Simpan**. Mematikan metode hanya menahan pesanan baru: VA yang sudah terbit tetap bisa dibayar dan bukti transfer yang menunggu tetap diverifikasi. Butuh hak Metode Pembayaran Portal (Ubah).
 
 ## Bagaimana mengubah biaya payment gateway (biaya Virtual Account DOKU)?
 kata kunci: biaya payment gateway, biaya va, biaya virtual account, tarif doku, biaya admin va, ubah biaya va, potongan doku, fee doku
@@ -1004,7 +1004,30 @@ Semua pengaturan DOKU ada di **KEUANGAN › Pengaturan Payment Gateway › DOKU*
 - **Potongan DOKU per transaksi VA**: fee yang dipotong DOKU seketika, dijurnal saat VA lunas.
 - **Biaya Virtual Account**: biaya layanan yang dipungut dari wali, dengan tanggal berlaku dan riwayatnya.
 
-Butuh hak **DOKU** (grup KEUANGAN, sub Pengaturan Payment Gateway): Lihat untuk membuka, Ubah untuk menyimpan. Kunci rahasia DOKU tetap tersimpan di server dan tidak tampil di layar. Saklar menyalakan bayar online tetap di **SETTING AWAL › Setting Umum › Metode Pembayaran Portal**, dan pencairan dana dicatat di **KEUANGAN › Transaksi › Settlement DOKU**. Payment gateway lain kelak mendapat menu dan hak sendiri di sub Pengaturan Payment Gateway.
+Butuh hak **DOKU** (grup KEUANGAN, sub Pengaturan Payment Gateway): Lihat untuk membuka, Ubah untuk menyimpan. Kunci rahasia DOKU tetap tersimpan di server dan tidak tampil di layar. Saklar menyalakan bayar online tetap di **SETTING AWAL › Setting Umum › Metode Pembayaran Portal**, dan pencairan dana dicatat di **KEUANGAN › Transaksi › Settlement DOKU**. VA BSI langsung punya menu dan hak sendiri di sub yang sama: lihat artikel "Bagaimana mengatur VA BSI (host-to-host)?".
+
+## Bagaimana mengatur VA BSI (host-to-host)?
+kata kunci: va bsi, virtual account bsi, host to host bsi, h2h bsi, maja, pg-bsi, pengaturan bsi, menyalakan va bsi, biaya va bsi, nomor va bsi, petunjuk bayar bsi
+
+VA BSI adalah Virtual Account langsung dari BSI lewat Maja, terpisah dari DOKU. Buka **KEUANGAN › Pengaturan Payment Gateway › BSI**:
+
+1. Periksa kotak **Status**. Bila ada yang belum lengkap, layar menyebut apa saja yang masih kurang. Kunci Maja dipasang di server oleh pengelola sistem dan tidak tampil di layar.
+2. **Akun & biaya**: pilih **Rekening penampung VA BSI** (rekening tersendiri untuk uang yang sudah dibayar tetapi belum cair, bukan Bank BSI dan bukan Rekening DOKU). Isi **Biaya layanan yang dipungut dari wali** (0 = gratis) dan **Batas bayar VA** (15 menit sampai 7 hari; kosong = 24 jam). Akun Titipan Biaya dan Akun Selisih boleh dikosongkan, artinya sama dengan DOKU.
+3. **Nomor VA**: isi awalan dan panjang nomor sesuai ketentuan Maja, kode di depan nomor bila ada, dan **Petunjuk bayar untuk wali**.
+4. Tekan **Simpan**.
+5. Nyalakan **VA BSI** di **SETTING AWAL › Setting Umum › Metode Pembayaran Portal**. Bawaannya mati.
+
+Setiap pesanan mendapat nomor VA baru dengan nominal pasti. Lunasnya selalu dipastikan ulang ke Maja sebelum dibukukan, lalu dijurnal: Debet Rekening penampung VA BSI (nominal + biaya), Kredit akun tujuan (nominal), Kredit Titipan Biaya Admin VA (biaya). VA yang lewat batas bayar dibatalkan otomatis. Butuh hak **BSI** (grup KEUANGAN, sub Pengaturan Payment Gateway): Lihat untuk membuka, Ubah untuk menyimpan.
+
+## Bagaimana mencatat pencairan VA BSI ke rekening bank?
+kata kunci: pencairan va bsi, settlement bsi, dana va bsi masuk, va bsi dalam proses, penampung va bsi, potongan va bsi, void pencairan
+
+1. Buka **KEUANGAN › Transaksi › Pencairan VA BSI**. Kotak **Belum cair** berisi VA BSI lunas yang dananya belum dicatat masuk ke bank.
+2. Centang transaksi yang dananya sudah cair (kotak di judul tabel memilih semuanya).
+3. Isi **Dana masuk ke bank** sesuai mutasi bank, **Tanggal cair**, dan **Rekening bank penerima**.
+4. Tekan **Bukukan pencairan**.
+
+Potongan dihitung sendiri: total VA yang dipilih dikurangi dana masuk. Terbit satu jurnal: Debet rekening bank (dana masuk), Debet Titipan Biaya Admin VA (biaya yang dipungut dari wali), Kredit Rekening penampung VA BSI (total VA), dan selisih biaya dengan potongan ke Akun Pendapatan Selisih Biaya Layanan. Satu transaksi hanya bisa dicairkan sekali. Salah catat dibatalkan dengan **Void** di daftar bawah; jurnalnya dibalik dan transaksinya kembali ke Belum cair. Butuh hak Pindah Buku (Lihat untuk membuka, Buat untuk membukukan, Hapus untuk void).
 
 ## Bagaimana mengatur batas waktu bayar (kedaluwarsa) VA DOKU?
 kata kunci: batas bayar va, kedaluwarsa va, expired va, va kadaluarsa, lama va berlaku, batas waktu pembayaran, 30 menit, payment due date

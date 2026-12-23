@@ -230,7 +230,7 @@ kata kunci: virtual account, VA, bayar online, nomor VA, bayar lewat bank, m-ban
 Bila cara ini tersedia:
 1. Buka **Tagihan**, ketuk **Bayar**, lalu pilih **Online (VA)**.
 2. Periksa nominal, biaya layanan Virtual Account (bila ada), dan total yang harus dibayar, lalu ketuk **Lanjut ke pembayaran**.
-3. Ketuk **Pilih bank & bayar**. Anda dibawa ke halaman pembayaran DOKU; pilih bank Anda, lalu catat atau salin nomor Virtual Account yang muncul.
+3. Ketuk **Pilih bank & bayar**. Anda dibawa ke halaman pembayaran DOKU; pilih bank Anda, lalu catat atau salin nomor Virtual Account yang muncul. Bila di layar ada kotak **Pilih Virtual Account** dan Anda memilih **VA BSI**, langkah ini tidak ada: nomor Virtual Account dan cara bayarnya langsung tampil, tinggal ketuk **Salin**. Biaya tiap pilihan tertulis di sampingnya.
 4. Bayar dari m-banking, internet banking, atau ATM sebelum batas waktu yang tertera ("Bayar sebelum ... WIB").
 
 Pembayaran dicatat otomatis begitu diterima, tanpa kirim bukti. Setelah membayar, ketuk tombol kembali ke merchant di halaman DOKU (atau buka lagi portal). Anda bisa menunggu di halaman itu atau ketuk **Saya sudah bayar — cek status**. Bila muncul "Pembayaran sedang diproses", halaman boleh ditutup; tagihan akan diperbarui otomatis. Bank yang bisa dipilih adalah yang tampil di halaman DOKU; bila bank Anda tidak ada, pilih bank lain yang bisa Anda bayar, atau gunakan Transfer + bukti.

@@ -76,7 +76,6 @@ class PortalBayarController extends Controller
             'rekening' => PembayaranPortal::bisaTransfer($alur) && MetodeBayar::aktif('transfer') ? $this->rekening() : [],
             // Bayar online ikut alur transfer (calon santri) — tagihan santri aktif tetap dari dompet.
             'online' => PembayaranPortal::bisaTransfer($alur) && PembayaranOnline::tersedia(),
-            'biaya' => PembayaranOnline::biaya(),
             // VA yang belum dibayar — satuan MAUPUN gabungan — dan bukti transfer yang menunggu diperiksa:
             // keduanya mengurangi ruang, jadi keduanya disebut terpisah di layar.
             'va' => PembayaranPortal::vaMenunggu(SesiWali::wali()->id, [$t->id]),
@@ -126,7 +125,7 @@ class PortalBayarController extends Controller
         return view('portal.isi-dompet', [
             'transfer' => MetodeBayar::aktif('transfer'),
             'rekening' => MetodeBayar::aktif('transfer') ? $this->rekening() : [],
-            'online' => PembayaranOnline::tersedia(), 'biaya' => PembayaranOnline::biaya(),
+            'online' => PembayaranOnline::tersedia(),
             'pesanan' => TransaksiGateway::where('id_wali', SesiWali::wali()->id)->where('jenis', 'isi_dompet')
                 ->where('status', 'menunggu')->latest('id')->get(),
         ]);

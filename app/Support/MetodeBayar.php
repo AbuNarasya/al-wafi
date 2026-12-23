@@ -20,9 +20,10 @@ use Illuminate\Support\Facades\Schema;
  */
 final class MetodeBayar
 {
-    /** kode => label. Menambah metode (mis. VA BSI) = kolom baru + baris di sini. */
+    /** kode => label. Menambah metode = kolom baru + baris di sini. */
     public const METODE = [
         'online' => 'Online (VA DOKU)',
+        'bsi' => 'VA BSI',
         'transfer' => 'Transfer + bukti',
     ];
 
@@ -40,7 +41,8 @@ final class MetodeBayar
         }
         $b = self::baris();
 
-        return $b === null ? true : (bool) $b->{$kode};
+        // VA BSI bawaannya MATI — harus dinyalakan dengan sengaja.
+        return $b === null ? $kode !== 'bsi' : (bool) $b->{$kode};
     }
 
     public static function pengumuman(): ?string
@@ -67,11 +69,11 @@ final class MetodeBayar
         foreach (array_keys(self::METODE) as $k) {
             $baru[$k] = (bool) ($aktif[$k] ?? false);
         }
-        // Minimal satu metode di luar Dompet Wali yang BENAR-BENAR bisa dipakai — VA DOKU yang belum
+        // Minimal satu metode di luar Dompet Wali yang BENAR-BENAR bisa dipakai — VA yang belum
         // terpasang (kunci/rekening) tak dihitung. Tanpa itu wali tak punya jalan memasukkan uang sama sekali.
-        $bisaDipakai = $baru['transfer'] || ($baru['online'] && PembayaranOnline::siap());
+        $bisaDipakai = $baru['transfer'] || ($baru['online'] && PembayaranOnline::siap()) || ($baru['bsi'] && PembayaranOnline::siap('bsi'));
         if (! $bisaDipakai) {
-            throw new AppException(422, 'Minimal satu metode pembayaran selain Dompet Wali harus tetap nyala (VA DOKU dihitung hanya bila sudah terpasang).');
+            throw new AppException(422, 'Minimal satu metode pembayaran selain Dompet Wali harus tetap nyala (Virtual Account dihitung hanya bila sudah terpasang).');
         }
 
         $lama = self::baris();

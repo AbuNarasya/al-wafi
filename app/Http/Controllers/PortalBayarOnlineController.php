@@ -32,12 +32,12 @@ class PortalBayarOnlineController extends Controller
 
     public function isiDompet(Request $request): RedirectResponse
     {
-        $data = $request->validate(['nominal' => ['required', 'integer', 'min:'.PembayaranOnline::MIN_ISI_DOMPET]], [
+        $data = $request->validate(['nominal' => ['required', 'integer', 'min:'.PembayaranOnline::MIN_ISI_DOMPET], 'penyedia' => ['nullable', 'in:doku,bsi']], [
             'nominal.min' => __('Isi saldo online minimal :nominal.', ['nominal' => 'Rp '.number_format(PembayaranOnline::MIN_ISI_DOMPET, 0, ',', '.')]),
         ]);
 
         try {
-            $t = $this->layanan->mulaiIsiDompet(SesiWali::wali(), $this->pencatat($request), (string) $data['nominal']);
+            $t = $this->layanan->mulaiIsiDompet(SesiWali::wali(), $this->pencatat($request), (string) $data['nominal'], $data['penyedia'] ?? null);
         } catch (AppException $e) {
             return back()->withInput()->with('error', $e->getMessage());
         }
@@ -47,14 +47,14 @@ class PortalBayarOnlineController extends Controller
 
     public function bayarTagihan(Request $request, int $id): RedirectResponse
     {
-        $data = $request->validate(['nominal' => ['required', 'integer', 'min:1']]);
+        $data = $request->validate(['nominal' => ['required', 'integer', 'min:1'], 'penyedia' => ['nullable', 'in:doku,bsi']]);
         $tagihan = TagihanSantri::with(['santri', 'jenis'])->find($id);
         if (! $tagihan) {
             return redirect()->route('portal.tagihan')->with('error', __('Tagihan tidak ditemukan.'));
         }
 
         try {
-            $t = $this->layanan->mulaiBayarTagihan(SesiWali::wali(), $this->pencatat($request), $tagihan, (string) $data['nominal']);
+            $t = $this->layanan->mulaiBayarTagihan(SesiWali::wali(), $this->pencatat($request), $tagihan, (string) $data['nominal'], $data['penyedia'] ?? null);
         } catch (AppException $e) {
             return back()->withInput()->with('error', $e->getMessage());
         }
