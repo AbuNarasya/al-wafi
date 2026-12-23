@@ -1531,5 +1531,11 @@
     "Surat pernyataan disetujui. Jangan lupa menyerahkan cetakan bermaterainya ke panitia PPSB.": "Statement letter accepted. Remember to hand the printed, stamped copy to the admissions committee.",
     "Surat pernyataan untuk jenjang dan tahun ajaran ini belum tersedia. Silakan hubungi panitia PSB.": "The statement letter for this school level and academic year is not available yet. Please contact the admissions committee.",
     "Surat pernyataan anak ini sudah sesuai — tidak perlu disetujui ulang.": "This child's statement letter is already up to date — no need to accept it again.",
-    "Surat pernyataan baru saja diperbarui panitia. Muat ulang halaman dan baca kembali.": "The committee has just updated the statement letter. Reload the page and read it again."
+    "Surat pernyataan baru saja diperbarui panitia. Muat ulang halaman dan baca kembali.": "The committee has just updated the statement letter. Reload the page and read it again.",
+    "Penanggung jawab santri": "Student's responsible person",
+    "Orang yang dihubungi pesantren dan tercantum di kuitansi. Data penanggung jawab wajib lengkap (nama, nomor HP, email); orang tua lainnya cukup diisi namanya.": "The person the school contacts and whose name appears on receipts. The responsible person's details must be complete (name, mobile number, email); for the other parent, the name is enough.",
+    "penanggung jawab": "responsible person",
+    "Tetap diisi walau sudah meninggal dunia.": "Fill this in even if the parent has passed away.",
+    "Email :peran belum diisi. Isi dulu lewat tautan \"isi email\" pada Data :peran, lalu pilih :peran sebagai penanggung jawab.": "The :peran's email has not been filled in. Add it first using the \"add email\" link under :peran details, then choose :peran as the responsible person.",
+    "Email :peran sama dengan email Anda. Setiap orang tua / wali memakai email sendiri.": "The :peran's email is the same as yours. Each parent / guardian must use their own email."
 }

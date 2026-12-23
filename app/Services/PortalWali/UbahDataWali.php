@@ -26,8 +26,9 @@ use Illuminate\Support\Facades\Notification;
  * rincian lama → baru, dan setiap perubahan tercatat di Jejak Audit (modul
  * `portal-wali`) dengan nama & peran pengubahnya.
  *
- * Yang SENGAJA tak bisa diubah wali: NIS, jenjang, tingkat, jalur, status, kontak
- * utama — keputusan administrasi sekolah, bukan data pribadi. Santri berstatus akhir
+ * Yang SENGAJA tak bisa diubah wali: NIS, jenjang, tingkat, jalur, status — keputusan
+ * administrasi sekolah, bukan data pribadi. Penanggung jawab (kontak utama) BOLEH diganti wali
+ * sejak 23 Des 2026; staf diberi kabar seperti perubahan lainnya. Santri berstatus akhir
  * (alumni, keluar, …) hanya bisa dilihat.
  *
  * Email = identitas masuk portal, jadi gantiEmail() hanya boleh dipanggil SESUDAH
@@ -60,7 +61,7 @@ class UbahDataWali
     /** Kolom keluarga per peran (nama_ayah, telepon_ayah, …). Email lewat gantiEmail(). */
     public const KOLOM_PERAN = ['nama' => 'Nama', 'telepon' => 'No. HP', 'pekerjaan' => 'Pekerjaan', 'pendapatan' => 'Pendapatan'];
 
-    public const KOLOM_KELUARGA = ['nik' => 'NIK', 'alamat' => 'Alamat'];
+    public const KOLOM_KELUARGA = ['kontak_utama' => 'Penanggung jawab', 'nik' => 'NIK', 'alamat' => 'Alamat'];
 
     public const JENIS_KELAMIN = ['L' => 'Laki-laki', 'P' => 'Perempuan'];
 
@@ -154,6 +155,10 @@ class UbahDataWali
             if (array_key_exists($kolom, $data)) {
                 $baru[$kolom] = self::teks($data[$kolom]);
             }
+        }
+        // Penanggung jawab tak pernah dikosongkan (kolomnya NOT NULL) dan hanya ayah/ibu/wali.
+        if (! in_array($baru['kontak_utama'] ?? $this->wali->kontak_utama, MasukWali::PERAN, true)) {
+            unset($baru['kontak_utama']);
         }
         foreach (MasukWali::PERAN as $p) {
             foreach (array_keys(self::KOLOM_PERAN) as $jenis) {
@@ -333,7 +338,7 @@ class UbahDataWali
             return '—';
         }
 
-        return in_array($nilai, self::JENIS_KELAMIN, true) || in_array($nilai, Wali::PENDAPATAN, true) ? Teks::k($nilai) : $nilai;
+        return in_array($nilai, self::JENIS_KELAMIN, true) || in_array($nilai, Wali::PENDAPATAN, true) || in_array($nilai, Wali::PERAN, true) ? Teks::k($nilai) : $nilai;
     }
 
     /**
@@ -429,6 +434,9 @@ class UbahDataWali
         }
         if ($kolom === 'jenis_kelamin') {
             return self::JENIS_KELAMIN[$nilai] ?? (string) $nilai;
+        }
+        if ($kolom === 'kontak_utama') {
+            return Wali::PERAN[$nilai] ?? (string) $nilai;
         }
         if (str_starts_with($kolom, 'pendapatan_')) {
             return Wali::PENDAPATAN[$nilai] ?? (string) $nilai;

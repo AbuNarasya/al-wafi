@@ -8,6 +8,7 @@ use App\Models\SumberInformasi;
 use App\Models\Wali;
 use App\Services\PortalWali\KataSandiWali;
 use App\Services\PortalWali\MasukWali;
+use App\Support\AturanPenanggungJawab;
 use App\Services\PortalWali\PendaftaranPortal;
 use App\Services\PortalWali\SaklarPendaftaran;
 use App\Services\PortalWali\SesiWali;
@@ -325,23 +326,26 @@ class PortalWaliController extends Controller
 
     /**
      * Data keluarga baru — kolomnya mengikuti modul Wali/Keluarga (keputusan user 13 Okt 2026).
-     * Wajib: nama ayah & ibu, plus nama & HP peran pendaftar. Email pendaftar TIDAK
-     * diterima dari form: ia email yang terbukti lewat OTP (lihat PendaftaranPortal).
+     * Kewajiban isian mengikuti PENANGGUNG JAWAB pilihan wali (AturanPenanggungJawab, 23 Des 2026):
+     * nama ayah & ibu selalu, penanggung jawab lengkap (nama, HP, email). Email pendaftar TIDAK
+     * diterima dari form: ia email yang terbukti lewat OTP (lihat PendaftaranPortal) — jadi bila
+     * pendaftar sendiri penanggung jawabnya, emailnya tak diminta lagi.
      *
      * @return array<string,mixed>
      */
-    private function aturanKeluargaBaru(string $peranPendaftar): array
+    private function aturanKeluargaBaru(string $peranPendaftar, string $penanggungJawab): array
     {
         $aturan = [
             'peran' => ['required', Rule::in(MasukWali::PERAN)],
+            // Tak dikirim (halaman lama yang masih terbuka) = pendaftar sendiri penanggung jawabnya.
+            'kontak_utama' => ['nullable', Rule::in(MasukWali::PERAN)],
             'nik' => ['nullable', 'string', 'max:32'],
             'alamat' => ['nullable', 'string', 'max:1000'],
         ];
         foreach (MasukWali::PERAN as $p) {
-            $milikPendaftar = $p === $peranPendaftar;
             $aturan += [
-                "nama_{$p}" => [$milikPendaftar || $p !== 'wali' ? 'required' : 'nullable', 'string', 'max:255'],
-                "telepon_{$p}" => [$milikPendaftar ? 'required' : 'nullable', 'string', 'regex:/^[0-9+\-\s()]{8,20}$/'],
+                "nama_{$p}" => ['nullable', 'string', 'max:255'],
+                "telepon_{$p}" => ['nullable', 'string', 'regex:/^[0-9+\-\s()]{8,20}$/'],
                 "email_{$p}" => ['nullable', 'email', 'max:255'],
                 "pekerjaan_{$p}" => ['nullable', Rule::in([...Wali::PEKERJAAN, Wali::PEKERJAAN_LAIN])],
                 "pekerjaan_lain_{$p}" => ['nullable', "required_if:pekerjaan_{$p},".Wali::PEKERJAAN_LAIN, 'string', 'max:100'],
@@ -349,7 +353,7 @@ class PortalWaliController extends Controller
             ];
         }
 
-        return $aturan;
+        return AturanPenanggungJawab::gabung($aturan, AturanPenanggungJawab::wajib($penanggungJawab, '', $penanggungJawab !== $peranPendaftar));
     }
 
     public function simpanDaftar(Request $request, PendaftaranPortal $pendaftaran): View|RedirectResponse
@@ -376,7 +380,7 @@ class PortalWaliController extends Controller
             'versi_surat' => ['required', 'integer'],
             'sidik_surat' => ['nullable', 'string', 'size:64'],
             'setuju' => ['accepted'],
-        ] + ($baru ? $this->aturanKeluargaBaru((string) $request->input('peran')) : []), [
+        ] + ($baru ? $this->aturanKeluargaBaru((string) $request->input('peran'), (string) ($request->input('kontak_utama') ?: $request->input('peran'))) : []), [
             'setuju.accepted' => __('Surat pernyataan wajib dibaca dan disetujui.'),
             'required' => __(':Attribute wajib diisi.'),
             'required_if' => __('Sebutkan pekerjaannya.'),
@@ -385,7 +389,7 @@ class PortalWaliController extends Controller
         ], collect(MasukWali::PERAN)->flatMap(fn ($p) => [
             // Kunci terjemahan utuh per peran (nama ayah, nomor HP ibu, …) — lihat lang/*.json.
             "nama_{$p}" => __("nama {$p}"), "telepon_{$p}" => __("nomor HP {$p}"), "email_{$p}" => __("email {$p}"),
-        ])->all());
+        ])->all() + ['kontak_utama' => __('penanggung jawab')]);
 
         $peran = $baru ? $data['peran'] : SesiWali::peran($request);
         $email = $baru ? SesiWali::emailPendaftar($request) : MasukWali::normalEmail((string) $wali->{"email_{$peran}"});

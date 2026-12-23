@@ -22,9 +22,9 @@
             @endif
 
             <div class="grid gap-4 sm:grid-cols-3">
-                <x-field name="kontak_utama" label="Kontak Utama" :value="$wali->kontak_utama ?? 'ayah'"
+                <x-field name="kontak_utama" label="Kontak Utama (Penanggung Jawab)" :value="$wali->kontak_utama ?? 'ayah'"
                          :options="\App\Models\Wali::PERAN" required
-                         hint="Nama & telepon wali diambil dari kontak utama ini." />
+                         hint="Wajib lengkap: nama, telepon, email. Nama & telepon keluarga diambil dari sini." />
                 <x-field name="nik" label="NIK" :value="$wali->nik" />
                 <x-field name="status" label="Status" :value="$wali->status ?? 'aktif'" :options="['aktif' => 'Aktif', 'nonaktif' => 'Nonaktif']" />
             </div>
@@ -34,7 +34,8 @@
                 <fieldset class="rounded-lg border border-gray-200 p-4">
                     <legend class="px-2 text-sm font-semibold text-gray-700">{{ $judul }}</legend>
                     <div class="grid gap-3 sm:grid-cols-2">
-                        <x-field :name="'nama_' . $p" label="Nama" :value="$wali->{'nama_' . $p}" />
+                        <x-field :name="'nama_' . $p" label="Nama" :value="$wali->{'nama_' . $p}" :required="$p !== 'wali'"
+                                 :hint="$p !== 'wali' ? 'Wajib, tetap diisi walau sudah meninggal.' : 'Wajib bila wali menjadi kontak utama.'" />
                         <x-field :name="'telepon_' . $p" label="Telepon" :value="$wali->{'telepon_' . $p}" />
                         <x-field :name="'email_' . $p" label="Email" type="email" :value="$wali->{'email_' . $p}" />
                         <x-field :name="'pekerjaan_' . $p" label="Pekerjaan" :value="$wali->{'pekerjaan_' . $p}" />

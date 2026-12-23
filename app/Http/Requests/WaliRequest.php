@@ -2,13 +2,15 @@
 
 namespace App\Http\Requests;
 
+use App\Support\AturanPenanggungJawab;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 /**
  * Validasi Wali (satu wali = satu keluarga). nama & telepon SALINAN kontak utama
- * (diisi service), jadi tidak divalidasi di sini. Kelengkapan kontak utama
- * ditegakkan WaliService (AppException).
+ * (diisi service), jadi tidak divalidasi di sini. Kewajiban isian mengikuti kontak
+ * utama / penanggung jawab lewat AturanPenanggungJawab (sama dengan portal, 23 Des 2026):
+ * nama ayah & ibu selalu, penanggung jawab lengkap (nama, HP, email).
  */
 class WaliRequest extends FormRequest
 {
@@ -42,6 +44,18 @@ class WaliRequest extends FormRequest
             $rules["pendapatan_{$p}"] = ['nullable', Rule::in(self::PENDAPATAN)];
         }
 
-        return $rules;
+        return AturanPenanggungJawab::gabung($rules, AturanPenanggungJawab::wajib((string) $this->input('kontak_utama')));
+    }
+
+    public function attributes(): array
+    {
+        $label = ['kontak_utama' => 'kontak utama (penanggung jawab)'];
+        foreach (['ayah' => 'ayah', 'ibu' => 'ibu', 'wali' => 'wali'] as $p => $nama) {
+            $label["nama_{$p}"] = "nama {$nama}";
+            $label["telepon_{$p}"] = "no. HP {$nama}";
+            $label["email_{$p}"] = "email {$nama}";
+        }
+
+        return $label;
     }
 }

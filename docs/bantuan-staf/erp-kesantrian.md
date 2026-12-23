@@ -18,7 +18,7 @@ Kotak cari menerima nama, nomor pendaftaran, NISN, atau NIS. Butuh hak Calon San
 kata kunci: daftar calon, tambah calon santri, pendaftaran baru, input pendaftar, registrasi santri baru, daftarkan calon, psb, ppsb
 
 1. Buka **DATA SISWA/SANTRI › Calon Santri**, tekan **+ Daftarkan Calon**.
-2. **Cari wali** yang sudah ada (kakak-adik satu keluarga), atau isi data keluarga baru (kontak utama, nama, telepon, email, pekerjaan, alamat).
+2. **Cari wali** yang sudah ada (kakak-adik satu keluarga), atau isi data keluarga baru (kontak utama, nama, telepon, email, pekerjaan, alamat). Data keluarga baru wajib memuat nama ayah dan nama ibu (walau sudah meninggal), serta nama, telepon, dan email **Kontak Utama (Penanggung Jawab)**.
 3. Isi data calon: nama, jenis kelamin, tempat dan tanggal lahir, NISN, jenjang, asal sekolah.
 4. Pilih **Tahun Ajaran**, **Jalur**, dan **Gelombang** (wajib). Pilih "Tanpa Gelombang" untuk pindahan dan kasus khusus — tidak mendapat potongan.
 5. Simpan dengan tombol **Daftarkan**.
@@ -243,9 +243,12 @@ kata kunci: data wali, tambah wali, ubah wali, keluarga santri, orang tua, nomor
 
 1. Buka **DATA SISWA/SANTRI › Wali / Keluarga**. Cari lewat nama atau telepon.
 2. Tekan **+ Tambah Wali** untuk keluarga baru, atau ubah pada barisnya.
-3. Lengkapi kontak utama (nama dan telepon wajib), data ayah, ibu, atau wali, beserta email.
+3. Pilih **Kontak Utama (Penanggung Jawab)**, lalu lengkapi isian wajibnya:
+   - **Nama ayah** dan **nama ibu** selalu wajib, walaupun sudah meninggal dunia.
+   - Kontak utama wajib lengkap: **nama, telepon, dan email**.
+   - Telepon dan email orang tua yang bukan kontak utama boleh kosong. Data wali hanya wajib bila wali menjadi kontak utama.
 
-Pesan "Nomor ... sudah dipakai wali ..." berarti keluarga itu sudah ada — bila kakak-adik, pakai data wali itu. Wali yang masih menaungi santri tidak bisa dihapus; nonaktifkan saja. Email dipakai wali untuk masuk portal. Butuh hak Wali / Keluarga Santri (Buat atau Ubah).
+Aturan ini sama dengan portal wali, tempat wali juga bisa memilih atau mengganti penanggung jawabnya sendiri lewat menu Data Wali (staf pemegang hak ubah santri menerima kabar setiap kali diganti). Karena itu, saat mengubah data keluarga lama yang belum lengkap, sistem akan meminta nama ibu/ayah atau email kontak utama yang masih kosong. Pesan "Nomor ... sudah dipakai wali ..." berarti keluarga itu sudah ada — bila kakak-adik, pakai data wali itu. Wali yang masih menaungi santri tidak bisa dihapus; nonaktifkan saja. Email dipakai wali untuk masuk portal. Butuh hak Wali / Keluarga Santri (Buat atau Ubah).
 
 ## Bagaimana mengirim link verifikasi data wali lewat WhatsApp?
 kata kunci: verifikasi data wali, link verifikasi, kirim link wa, whatsapp wali, salin pesan, buat link, verifikasi keluarga

@@ -394,14 +394,25 @@ kata kunci: ganti email, ubah email, email baru, email lama, perbarui email, ema
 3. Ketik email baru, lalu ketuk **Kirim kode ke email baru**.
 4. Buka email baru itu dan masukkan kode 6 angka yang dikirim.
 
-Email ini dipakai untuk masuk portal. Setelah diganti, email lama tidak bisa dipakai lagi dan pemiliknya diberi tahu, dan perangkat lain keluarga ini harus masuk ulang. Bila nama orang tua tersebut belum tercatat, isi dulu namanya lewat **Perbaharui Data Wali**. Kontak utama keluarga diatur oleh bagian kesantrian.
+Email ini dipakai untuk masuk portal. Setelah diganti, email lama tidak bisa dipakai lagi dan pemiliknya diberi tahu, dan perangkat lain keluarga ini harus masuk ulang. Bila nama orang tua tersebut belum tercatat, isi dulu namanya lewat **Perbaharui Data Wali**.
+
+## Bagaimana memilih atau mengganti penanggung jawab santri?
+kata kunci: penanggung jawab, kontak utama, ganti penanggung jawab, ayah meninggal, ibu meninggal, yatim, piatu, data wajib, wali penanggung jawab, orang tua sudah meninggal
+
+Penanggung jawab adalah orang yang dihubungi pesantren dan namanya tercantum di kuitansi: ayah, ibu, atau wali.
+1. Saat mendaftar, pilih di bagian **Penanggung jawab santri** pada formulir pendaftaran. Bila sudah terdaftar, buka **Data Wali & Santri** › tab **Data Wali** › **Perbaharui Data Wali**.
+2. Ketuk **Ayah**, **Ibu**, atau **Wali**.
+3. Lengkapi data penanggung jawab: nama lengkap, nomor HP, dan email.
+4. Ketuk **Simpan perubahan** (atau **Kirim pendaftaran** di formulir pendaftaran).
+
+Yang wajib diisi hanya data penanggung jawab, ditambah **nama ayah dan nama ibu**. Nama orang tua tetap ditulis walaupun sudah meninggal dunia, sedangkan nomor HP dan emailnya boleh dikosongkan. Data wali hanya perlu diisi bila wali yang menjadi penanggung jawab. Penanggung jawab boleh diganti oleh siapa pun yang masuk ke akun keluarga; bagian kesantrian dan anggota keluarga lainnya diberi tahu. Di menu Data Wali, email penanggung jawab baru harus sudah terisi; bila belum, isi dulu lewat tautan **isi email** pada data orang tersebut.
 
 ## Saya menerima link verifikasi data lewat WhatsApp, bagaimana cara mengisinya?
 kata kunci: link verifikasi, verifikasi data, link WhatsApp, link WA, pembaharuan data, verifikasi keluarga, cek data, konfirmasi data, NIS
 
 1. Buka link dari pesantren. Pilih Anda membuka sebagai siapa (ayah, ibu, atau wali).
 2. Ketik **NIS** salah satu anak Anda (tertera di rapor atau kartu santri), lalu ketuk **Lanjut periksa data**.
-3. **Langkah 1 — Data Wali:** periksa dan betulkan data orang tua/wali. Email Anda wajib diisi karena dipakai untuk masuk portal, dan setiap orang tua memakai email sendiri. Ketuk **Simpan & lanjut**.
+3. **Langkah 1 — Data Wali:** periksa dan betulkan data orang tua/wali, lalu pilih **Penanggung jawab santri**. Email Anda wajib diisi karena dipakai untuk masuk portal, dan setiap orang tua memakai email sendiri. Data penanggung jawab (nama, nomor HP, email) wajib lengkap; orang tua lainnya cukup namanya. Ketuk **Simpan & lanjut**.
 4. **Langkah 2 — Data Santri:** periksa data setiap anak, betulkan bila perlu, lalu **Simpan & lanjut**.
 5. **Langkah 3 — Selesai:** centang pernyataan bahwa data sudah benar dan sesuai Kartu Keluarga, lalu ketuk **Selesai — data sudah benar**.
 
@@ -431,7 +442,7 @@ kata kunci: pendaftaran, daftar santri baru, PSB, PPDB, daftar pondok, calon san
 Bagi keluarga yang belum punya anak di pesantren:
 1. Di halaman depan SANAD Wali, ketuk **Buat Akun & Daftarkan Calon Santri**.
 2. Ketik email aktif Anda, lalu ketuk **Kirim kode ke email**, dan masukkan kode 6 angka yang dikirim.
-3. Isi formulir **Pendaftaran santri baru**: gelombang pendaftaran, data keluarga, data anak, jenjang, jalur pendaftaran, dan sumber informasi.
+3. Isi formulir **Pendaftaran santri baru**: gelombang pendaftaran, data keluarga, data anak, jenjang, jalur pendaftaran, dan sumber informasi. Di data keluarga, pilih **Anda sebagai** (siapa yang mengisi) dan **Penanggung jawab santri**. Data penanggung jawab wajib lengkap (nama, nomor HP, email); nama ayah dan nama ibu wajib diisi walau sudah meninggal dunia, sedangkan nomor HP dan email orang tua lainnya boleh kosong.
 4. Baca surat pernyataan (bisa diunduh sebagai PDF), centang persetujuan, lalu ketuk **Kirim pendaftaran**. Surat yang tampil menyesuaikan jenjang dan tahun ajaran yang Anda pilih (SDTQ atau SMP/SMA, dan versi indent bila mendaftar untuk tahun ajaran berikutnya), jadi pilih gelombang dan jenjang lebih dulu. Bila muncul "Surat pernyataan untuk jenjang dan tahun ajaran ini belum tersedia", pendaftaran belum bisa dikirim; hubungi panitia PSB.
 5. Setelah terkirim, Anda mendapat nomor pendaftaran dan diminta membuat password untuk masuk berikutnya.
 

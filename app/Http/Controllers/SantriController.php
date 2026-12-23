@@ -470,13 +470,13 @@ class SantriController extends Controller
      * kunci galat — dan nama bersarang membuat ketiganya tak lagi cocok, sehingga
      * isian yang gagal tervalidasi kembali kosong tanpa pesan.
      *
-     * Kelengkapan kontak utama (nama & telepon peran terpilih) TIDAK diperiksa di
-     * sini melainkan oleh WaliService — aturannya bergantung pada peran yang
-     * dipilih, dan menyalinnya ke dua tempat berarti suatu saat keduanya berbeda.
+     * Kewajiban isian mengikuti penanggung jawab (kontak utama) lewat AturanPenanggungJawab —
+     * satu sumber dengan portal wali & master Wali/Keluarga (23 Des 2026): nama ayah & ibu
+     * selalu, penanggung jawab lengkap (nama, HP, email).
      *
      * @return array<string,array<int,mixed>>
      */
-    private function aturanWaliBaru(): array
+    private function aturanWaliBaru(?string $penanggungJawab = null): array
     {
         $aturan = [
             'wali_kontak_utama' => ['required', Rule::in(array_keys(Wali::PERAN))],
@@ -492,7 +492,21 @@ class SantriController extends Controller
             $aturan["wali_pendapatan_{$peran}"] = ['nullable', Rule::in(array_keys(Wali::PENDAPATAN))];
         }
 
-        return $aturan;
+        return $penanggungJawab === null ? $aturan
+            : \App\Support\AturanPenanggungJawab::gabung($aturan, \App\Support\AturanPenanggungJawab::wajib($penanggungJawab, 'wali_'));
+    }
+
+    /** Label galat isian wali baru: "Nama ibu wajib diisi", bukan "wali nama ibu". */
+    private function labelWaliBaru(): array
+    {
+        $label = ['wali_kontak_utama' => 'kontak utama (penanggung jawab)'];
+        foreach (Wali::PERAN as $peran => $nama) {
+            foreach (['nama' => 'nama', 'telepon' => 'no. HP', 'email' => 'email'] as $kolom => $teks) {
+                $label["wali_{$kolom}_{$peran}"] = $teks.' '.strtolower($nama);
+            }
+        }
+
+        return $label;
     }
 
     /**
@@ -580,7 +594,7 @@ class SantriController extends Controller
             // setahun kemudian.
             'gratis_registrasi' => ['nullable', 'boolean'],
             'alasan_gratis_registrasi' => ['nullable', 'required_with:gratis_registrasi', 'string', 'max:1000'],
-        ] + ($waliBaru ? $this->aturanWaliBaru() : []));
+        ] + ($waliBaru ? $this->aturanWaliBaru((string) $request->input('wali_kontak_utama')) : []), [], $waliBaru ? $this->labelWaliBaru() : []);
 
         // "Tanpa Gelombang" disimpan sebagai NULL, bukan kode sentinel — supaya
         // pencarian potongan berhenti sejak awal, bukan mencari kode yang tak

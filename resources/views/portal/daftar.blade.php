@@ -77,9 +77,10 @@
             </section>
 
             @if ($pendaftarBaru)
-                {{-- Data keluarga selengkap modul Wali/Keluarga (13 Okt 2026). Wajib: nama ayah & ibu,
-                     plus nama & HP peran pendaftar — sama dengan aturan di PortalWaliController. --}}
-                <section class="space-y-4" x-data="{ peran: @js(old('peran', '')) }">
+                {{-- Data keluarga selengkap modul Wali/Keluarga (13 Okt 2026). Wajib (AturanPenanggungJawab, 23 Des 2026):
+                     nama ayah & ibu, plus penanggung jawab lengkap (nama, HP, email) — sama dengan aturan di server. --}}
+                <section class="space-y-4" x-data="{ peran: @js(old('peran', '')), pj: @js(old('kontak_utama', '')), pjDisentuh: @js(filled(old('kontak_utama'))) }"
+                         x-effect="if (! pjDisentuh && peran) pj = peran">
                     <h2 class="flex items-center gap-2 text-sm font-bold text-slate-800"><span class="h-4 w-1 rounded-full bg-brand"></span>{{ __('Data keluarga') }}</h2>
                     <div>
                         <label class="{{ $kelasLabel }}">{{ __('Anda sebagai') }} <span class="text-red-500">*</span></label>
@@ -92,11 +93,23 @@
                         </div>
                         @error('peran')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
                     </div>
+                    <div>
+                        <label class="{{ $kelasLabel }}">{{ __('Penanggung jawab santri') }} <span class="text-red-500">*</span></label>
+                        <div class="grid grid-cols-3 gap-2">
+                            @foreach (\App\Models\Wali::PERAN as $kode => $label)
+                                <label class="flex cursor-pointer items-center justify-center gap-1.5 rounded-2xl border border-slate-300 bg-white py-2.5 text-sm has-[:checked]:border-brand has-[:checked]:bg-blue-50 has-[:checked]:text-brand">
+                                    <input type="radio" name="kontak_utama" value="{{ $kode }}" x-model="pj" @change="pjDisentuh = true" required class="sr-only">{{ __($label) }}
+                                </label>
+                            @endforeach
+                        </div>
+                        <p class="mt-1 text-xs text-slate-500">{{ __('Orang yang dihubungi pesantren dan tercantum di kuitansi. Data penanggung jawab wajib lengkap (nama, nomor HP, email); orang tua lainnya cukup diisi namanya.') }}</p>
+                        @error('kontak_utama')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+                    </div>
 
                     @foreach (\App\Models\Wali::PERAN as $p => $label)
                         @php
                             $pilihanKerja = old('pekerjaan_'.$p, '');
-                            $bukaAwal = $p !== 'wali' || filled(old('nama_wali')) || old('peran') === 'wali';
+                            $bukaAwal = $p !== 'wali' || filled(old('nama_wali')) || old('peran') === 'wali' || old('kontak_utama') === 'wali';
                         @endphp
                         <div class="rounded-3xl bg-white p-4 shadow-sm ring-1 ring-slate-200"
                              x-data="{ buka: @js($bukaAwal), kerja: @js($pilihanKerja) }">
@@ -104,36 +117,42 @@
                                 <h3 class="text-sm font-bold text-slate-900">
                                     {{ __('Data '.$label) }}
                                     <span x-show="peran === @js($p)" x-cloak class="ms-1 rounded-full bg-blue-50 px-2 py-0.5 text-xs font-semibold text-brand">{{ __('Anda') }}</span>
+                                    <span x-show="pj === @js($p)" x-cloak class="ms-1 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700">{{ __('penanggung jawab') }}</span>
                                 </h3>
                                 @if ($p === 'wali')
-                                    <button type="button" x-show="peran !== 'wali'" @click="buka = ! buka" class="text-xs font-semibold text-brand"
+                                    <button type="button" x-show="peran !== 'wali' && pj !== 'wali'" @click="buka = ! buka" class="text-xs font-semibold text-brand"
                                             x-text="buka ? @js(__('Tutup')) : @js(__('Isi bila bukan orang tua'))"></button>
                                 @endif
                             </div>
 
-                            <div x-show="buka || peran === @js($p)" @if (! $bukaAwal) x-cloak @endif class="mt-3 space-y-3">
+                            <div x-show="buka || peran === @js($p) || pj === @js($p)" @if (! $bukaAwal) x-cloak @endif class="mt-3 space-y-3">
                                 <div>
                                     <label for="nama_{{ $p }}" class="{{ $kelasLabel }}">{{ __('Nama lengkap') }}
-                                        <span @if ($p === 'wali') x-show="peran === 'wali'" x-cloak @endif class="text-red-500">*</span></label>
+                                        <span @if ($p === 'wali') x-show="pj === 'wali'" x-cloak @endif class="text-red-500">*</span></label>
                                     <input id="nama_{{ $p }}" name="nama_{{ $p }}" value="{{ old('nama_'.$p) }}" class="{{ $kelasInput }}"
-                                           @if ($p === 'wali') :required="peran === 'wali'" @else required @endif>
+                                           @if ($p === 'wali') :required="pj === 'wali'" @else required @endif>
+                                    @if ($p !== 'wali')
+                                        <p class="mt-1 text-xs text-slate-500">{{ __('Tetap diisi walau sudah meninggal dunia.') }}</p>
+                                    @endif
                                     @error('nama_'.$p)<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
                                 </div>
                                 <div>
                                     <label for="telepon_{{ $p }}" class="{{ $kelasLabel }}">{{ __('Nomor HP / WhatsApp') }}
-                                        <span x-show="peran === @js($p)" x-cloak class="text-red-500">*</span></label>
+                                        <span x-show="pj === @js($p)" x-cloak class="text-red-500">*</span></label>
                                     <input id="telepon_{{ $p }}" name="telepon_{{ $p }}" inputmode="tel" value="{{ old('telepon_'.$p) }}"
-                                           placeholder="0812 3456 7890" :required="peran === @js($p)" class="{{ $kelasInput }}">
+                                           placeholder="0812 3456 7890" :required="pj === @js($p)" class="{{ $kelasInput }}">
                                     @error('telepon_'.$p)<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
                                 </div>
                                 <div>
-                                    <label for="email_{{ $p }}" class="{{ $kelasLabel }}">{{ __('Email') }}</label>
+                                    <label for="email_{{ $p }}" class="{{ $kelasLabel }}">{{ __('Email') }}
+                                        <span x-show="pj === @js($p) && peran !== @js($p)" x-cloak class="text-red-500">*</span></label>
                                     <div x-show="peran === @js($p)" x-cloak class="rounded-2xl bg-slate-50 px-4 py-3 text-sm text-slate-700">
                                         {{ $emailPendaftar }}
                                         <span class="block text-xs text-slate-500">{{ __('Email masuk Anda — tak bisa diubah di sini.') }}</span>
                                     </div>
                                     <div x-show="peran !== @js($p)">
-                                        <input id="email_{{ $p }}" name="email_{{ $p }}" type="email" value="{{ old('email_'.$p) }}" class="{{ $kelasInput }}">
+                                        <input id="email_{{ $p }}" name="email_{{ $p }}" type="email" value="{{ old('email_'.$p) }}" class="{{ $kelasInput }}"
+                                               :required="pj === @js($p) && peran !== @js($p)" :disabled="peran === @js($p)">
                                         <p class="mt-1 text-xs text-slate-500">{{ __('Bila diisi, '.strtolower($label).' bisa masuk portal dengan email ini.') }}</p>
                                     </div>
                                     @error('email_'.$p)<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror

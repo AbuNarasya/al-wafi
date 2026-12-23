@@ -16,6 +16,22 @@
 
 @include('portal._keterangan-wajib')
 
+{{-- Penanggung jawab (kontak utama) — boleh diganti siapa pun yang masuk ke akun keluarga (23 Des 2026).
+     Tanda wajib di bawah mengikuti pilihan ini (AturanPenanggungJawab). --}}
+<div x-data="{ pj: @js(old('kontak_utama', $wali->kontak_utama)) }">
+<section class="mb-3 space-y-2 rounded-3xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
+    <h2 class="flex items-center gap-2 text-sm font-bold text-slate-800"><span class="h-4 w-1 rounded-full bg-brand"></span>{{ __('Penanggung jawab santri') }} <span class="text-red-500">*</span></h2>
+    <div class="grid grid-cols-3 gap-2">
+        @foreach (\App\Models\Wali::PERAN as $kode => $label)
+            <label class="flex cursor-pointer items-center justify-center gap-1.5 rounded-2xl border border-slate-300 bg-white py-2.5 text-sm has-[:checked]:border-brand has-[:checked]:bg-blue-50 has-[:checked]:text-brand">
+                <input type="radio" name="kontak_utama" value="{{ $kode }}" x-model="pj" required class="sr-only">{{ __($label) }}
+            </label>
+        @endforeach
+    </div>
+    <p class="text-xs text-slate-500">{{ __('Orang yang dihubungi pesantren dan tercantum di kuitansi. Data penanggung jawab wajib lengkap (nama, nomor HP, email); orang tua lainnya cukup diisi namanya.') }}</p>
+    @error('kontak_utama')<p class="text-xs text-red-600">{{ $message }}</p>@enderror
+</section>
+
 <section class="space-y-3 rounded-3xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
     <h2 class="flex items-center gap-2 text-sm font-bold text-slate-800"><span class="h-4 w-1 rounded-full bg-brand"></span>{{ __('Keluarga') }}</h2>
     <div>
@@ -33,12 +49,12 @@
 
 @foreach (\App\Models\Wali::PERAN as $p => $label)
     @php
-        $utama = $p === $wali->kontak_utama;
+        $wajibNama = $p !== 'wali';
         $kerjaTersimpan = (string) $wali->{'pekerjaan_'.$p};
         $diDaftar = in_array($kerjaTersimpan, \App\Models\Wali::PEKERJAAN, true);
         $pilihanKerja = old('pekerjaan_'.$p, $kerjaTersimpan === '' ? '' : ($diDaftar ? $kerjaTersimpan : \App\Models\Wali::PEKERJAAN_LAIN));
         $kerjaLain = old('pekerjaan_lain_'.$p, $diDaftar ? '' : $kerjaTersimpan);
-        $bukaAwal = $p !== 'wali' || filled($wali->nama_wali) || $peranSaya === 'wali' || filled(old('nama_wali'));
+        $bukaAwal = $p !== 'wali' || filled($wali->nama_wali) || $peranSaya === 'wali' || filled(old('nama_wali')) || $wali->kontak_utama === 'wali' || old('kontak_utama') === 'wali';
         $saya = $p === $peranSaya;
     @endphp
     <section class="rounded-3xl bg-white p-4 shadow-sm ring-1 ring-slate-200" x-data="{ buka: @js($bukaAwal), kerja: @js($pilihanKerja) }">
@@ -46,35 +62,42 @@
             <h2 class="flex items-center gap-2 text-sm font-bold text-slate-800">
                 <span class="h-4 w-1 rounded-full bg-brand"></span>{{ __('Data :peran', ['peran' => __($label)]) }}
                 @if ($saya)<span class="rounded-full bg-blue-50 px-2 py-0.5 text-xs font-semibold text-brand">{{ __('Anda') }}</span>@endif
-                @if ($utama)<span class="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700">{{ __('kontak utama') }}</span>@endif
+                <span x-show="pj === @js($p)" x-cloak class="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700">{{ __('penanggung jawab') }}</span>
             </h2>
             @if (! $bukaAwal)
-                <button type="button" @click="buka = ! buka" class="text-xs font-semibold text-brand" x-text="buka ? @js(__('Tutup')) : @js(__('Isi bila bukan orang tua'))"></button>
+                <button type="button" x-show="pj !== @js($p)" @click="buka = ! buka" class="text-xs font-semibold text-brand" x-text="buka ? @js(__('Tutup')) : @js(__('Isi bila bukan orang tua'))"></button>
             @endif
         </div>
 
-        <div x-show="buka" @if (! $bukaAwal) x-cloak @endif class="mt-3 space-y-3">
+        <div x-show="buka || pj === @js($p)" @if (! $bukaAwal) x-cloak @endif class="mt-3 space-y-3">
             <div>
-                <label for="nama_{{ $p }}" class="{{ $kelasLabel }}">{{ __('Nama lengkap') }} @if ($utama)<span class="text-red-500">*</span> @else{!! $opsional !!}@endif</label>
-                <input id="nama_{{ $p }}" name="nama_{{ $p }}" value="{{ old('nama_'.$p, $wali->{'nama_'.$p}) }}" maxlength="255" @required($utama) class="{{ $kelasInput }}">
+                <label for="nama_{{ $p }}" class="{{ $kelasLabel }}">{{ __('Nama lengkap') }}
+                    @if ($wajibNama)<span class="text-red-500">*</span>@else<span x-show="pj === @js($p)" x-cloak class="text-red-500">*</span><span x-show="pj !== @js($p)">{!! $opsional !!}</span>@endif</label>
+                <input id="nama_{{ $p }}" name="nama_{{ $p }}" value="{{ old('nama_'.$p, $wali->{'nama_'.$p}) }}" maxlength="255"
+                       @if ($wajibNama) required @else :required="pj === @js($p)" @endif class="{{ $kelasInput }}">
+                @if ($wajibNama)
+                    <p class="mt-1 text-xs text-slate-500">{{ __('Tetap diisi walau sudah meninggal dunia.') }}</p>
+                @endif
                 @error('nama_'.$p)<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
             </div>
             <div>
-                <label for="telepon_{{ $p }}" class="{{ $kelasLabel }}">{{ __('Nomor HP / WhatsApp') }} @if ($utama)<span class="text-red-500">*</span> @else{!! $opsional !!}@endif</label>
+                <label for="telepon_{{ $p }}" class="{{ $kelasLabel }}">{{ __('Nomor HP / WhatsApp') }}
+                    <span x-show="pj === @js($p)" x-cloak class="text-red-500">*</span><span x-show="pj !== @js($p)">{!! $opsional !!}</span></label>
                 <input id="telepon_{{ $p }}" name="telepon_{{ $p }}" inputmode="tel" placeholder="0812 3456 7890"
-                       value="{{ old('telepon_'.$p, $wali->{'telepon_'.$p}) }}" @required($utama) class="{{ $kelasInput }}">
+                       value="{{ old('telepon_'.$p, $wali->{'telepon_'.$p}) }}" :required="pj === @js($p)" class="{{ $kelasInput }}">
                 @error('telepon_'.$p)<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
             </div>
             @if ($emailLangsung)
                 <div>
-                    <label for="email_{{ $p }}" class="{{ $kelasLabel }}">{{ __('Email') }} @if (! empty($punyaSandi[$p])) @elseif ($saya)<span class="text-red-500">*</span> @else{!! $opsional !!}@endif</label>
+                    <label for="email_{{ $p }}" class="{{ $kelasLabel }}">{{ __('Email') }} @if (! empty($punyaSandi[$p])) @elseif ($saya)<span class="text-red-500">*</span> @else<span x-show="pj === @js($p)" x-cloak class="text-red-500">*</span><span x-show="pj !== @js($p)">{!! $opsional !!}</span>@endif</label>
                     @if (! empty($punyaSandi[$p]))
                         {{-- Sudah pernah masuk portal: emailnya hanya bisa diganti orangnya sendiri. --}}
                         <div class="break-all rounded-2xl bg-slate-50 px-4 py-3 text-base font-semibold text-slate-900">{{ $wali->{'email_'.$p} }}</div>
                         <p class="mt-1 text-xs text-slate-500">{{ __('Sudah dipakai masuk Portal Wali. Untuk mengganti, :peran masuk sendiri lalu buka menu Data Wali & Santri.', ['peran' => mb_strtolower(__($label))]) }}</p>
                     @else
                         <input id="email_{{ $p }}" name="email_{{ $p }}" type="email" inputmode="email" autocomplete="{{ $saya ? 'email' : 'off' }}" maxlength="255"
-                               value="{{ old('email_'.$p, $wali->{'email_'.$p}) }}" placeholder="{{ __('nama@email.com') }}" @required($saya) class="{{ $kelasInput }}">
+                               value="{{ old('email_'.$p, $wali->{'email_'.$p}) }}" placeholder="{{ __('nama@email.com') }}"
+                               @if ($saya) required @else :required="pj === @js($p)" @endif class="{{ $kelasInput }}">
                         <p class="mt-1 text-xs text-slate-500">{{ $saya
                             ? __('Dipakai untuk masuk Portal Wali. Pastikan ejaannya benar — kode masuk pertama kali dikirim ke email ini.')
                             : __('Boleh dikosongkan. Pastikan ejaannya benar — :peran memakai email ini untuk masuk Portal Wali.', ['peran' => mb_strtolower(__($label))]) }}</p>
@@ -112,3 +135,4 @@
         </div>
     </section>
 @endforeach
+</div>

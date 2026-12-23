@@ -114,7 +114,7 @@
     @else
         @php
             $keluarga = [
-                'Kontak utama' => isset(Wali::PERAN[$wali->kontak_utama]) ? __(Wali::PERAN[$wali->kontak_utama]) : $wali->kontak_utama,
+                'Penanggung jawab' => isset(Wali::PERAN[$wali->kontak_utama]) ? __(Wali::PERAN[$wali->kontak_utama]) : $wali->kontak_utama,
                 'NIK (kepala keluarga)' => $wali->nik,
                 'Alamat' => $wali->alamat,
             ];

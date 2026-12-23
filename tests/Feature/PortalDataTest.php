@@ -218,6 +218,38 @@ class PortalDataTest extends TestCase
         $this->assertSame('0811111111', $this->wali->fresh()->telepon_ibu);
     }
 
+    // ---- Penanggung jawab (23 Des 2026) ----
+
+    public function test_wali_mengganti_penanggung_jawab_dan_staf_dikabari(): void
+    {
+        // Ayah belum ber-HP → ditolak; data ibu (bukan penanggung jawab lagi) boleh tanpa HP.
+        $this->sebagai('ibu')->put(route('portal.data.keluarga'), $this->isianKeluarga(['kontak_utama' => 'ayah']))
+            ->assertSessionHasErrors('telepon_ayah');
+
+        $this->sebagai('ibu')->put(route('portal.data.keluarga'), $this->isianKeluarga([
+            'kontak_utama' => 'ayah', 'telepon_ayah' => '0812 5555 0001', 'telepon_ibu' => '',
+        ]))->assertRedirect(route('portal.data', ['tab' => 'wali']));
+
+        $w = $this->wali->fresh();
+        $this->assertSame(['ayah', 'Bapak Hasan', '081255550001', null], [$w->kontak_utama, $w->nama, $w->telepon, $w->telepon_ibu]);
+        $jejak = ActivityLog::where('modul', UbahDataWali::MODUL_JEJAK)->sole();
+        $this->assertEquals(['lama' => 'Ibu', 'baru' => 'Ayah'], $jejak->perubahan['Penanggung jawab']);
+        $this->assertTrue(NotifikasiStaf::where('jenis', UbahDataWali::JENIS_NOTIF)->where('id_pengguna', $this->kesantrian->id_pengguna)->exists());
+    }
+
+    public function test_penanggung_jawab_baru_harus_sudah_beremail(): void
+    {
+        $this->sebagai('ibu')->put(route('portal.data.keluarga'), $this->isianKeluarga([
+            'kontak_utama' => 'wali', 'nama_wali' => 'Paman Yusuf', 'telepon_wali' => '0812 5555 0002',
+        ]))->assertSessionHasErrors('kontak_utama');
+        $this->assertSame('ibu', $this->wali->fresh()->kontak_utama);
+
+        $this->sebagai('ibu')->put(route('portal.data.keluarga'), $this->isianKeluarga(['nama_ibu' => '']))
+            ->assertSessionHasErrors('nama_ibu');
+        $this->sebagai('ibu')->get(route('portal.data.keluarga'))->assertOk()
+            ->assertSee('Penanggung jawab santri')->assertSee('name="kontak_utama" value="ayah"', false);
+    }
+
     // ---- Ganti email ----
 
     private function kodeTerkirimKe(string $email): string

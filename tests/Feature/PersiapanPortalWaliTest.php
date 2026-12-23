@@ -206,6 +206,7 @@ class PersiapanPortalWaliTest extends TestCase
         $this->actingAs($this->admin)->put(route('wali.update', $tanpa->id), [
             'dari' => 'kesiapan', 'kontak_utama' => 'wali', 'nama_wali' => 'Keluarga Tanpa Email',
             'telepon_wali' => $tanpa->telepon, 'email_wali' => 'baru@contoh.id', 'status' => 'aktif',
+            'nama_ayah' => 'Ayah Tanpa Email', 'nama_ibu' => 'Ibu Tanpa Email', // wajib sejak 23 Des 2026
         ])->assertRedirect(route('wali.kesiapan_portal'));
 
         $this->assertSame([], (new KesiapanPortalWaliService)->ringkasan()['tanpa_email']);

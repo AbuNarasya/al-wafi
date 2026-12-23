@@ -129,8 +129,9 @@ class PendaftaranPortal
      */
     private function keluargaBaru(array $data, string $peran, string $emailPendaftar): array
     {
+        // Penanggung jawab dipilih wali (23 Des 2026) — boleh berbeda dengan yang mengisi formulir.
         $keluarga = [
-            'kontak_utama' => $peran, 'status' => 'aktif',
+            'kontak_utama' => in_array($data['kontak_utama'] ?? null, MasukWali::PERAN, true) ? $data['kontak_utama'] : $peran, 'status' => 'aktif',
             'nik' => self::teks($data['nik'] ?? null), 'alamat' => self::teks($data['alamat'] ?? null),
         ];
 
@@ -144,6 +145,10 @@ class PendaftaranPortal
                     ? __('Nomor HP ini sudah terdaftar di data keluarga santri. Masuklah dengan email yang tercatat di '
                         .'keluarga Anda, atau hubungi panitia PSB untuk memperbarui email Anda.')
                     : __('Nomor HP :peran sudah terdaftar di data keluarga santri lain. Kosongkan isiannya, atau hubungi panitia PSB.', ['peran' => __($label)]));
+            }
+            // Satu email = satu orang: masuk portal mencari peran lewat email.
+            if ($p !== $peran && $email !== null && MasukWali::normalEmail($email) === MasukWali::normalEmail($emailPendaftar)) {
+                throw new AppException(422, __('Email :peran sama dengan email Anda. Setiap orang tua / wali memakai email sendiri.', ['peran' => __($label)]));
             }
             if ($p !== $peran && $email !== null && self::emailTerdaftar($email)) {
                 throw new AppException(409, __('Email :peran sudah terdaftar di data keluarga santri lain. Kosongkan isiannya, atau hubungi panitia PSB.', ['peran' => __($label)]));
@@ -257,7 +262,7 @@ class PendaftaranPortal
                 $nama = $wali ? (string) $wali->{"nama_{$peran}"} : (string) $data["nama_{$peran}"];
                 SuratPernyataanService::catatPersetujuan($santri, $surat, [
                     'nama' => $nama ?: $santri->wali->nama,
-                    'telepon' => $wali ? $wali->{"telepon_{$peran}"} : self::normalTelepon($data["telepon_{$peran}"]),
+                    'telepon' => $wali ? $wali->{"telepon_{$peran}"} : (filled($data["telepon_{$peran}"] ?? null) ? self::normalTelepon($data["telepon_{$peran}"]) : null),
                     'email' => $penanda['email'], 'peran' => $peran,
                     'ip' => $penanda['ip'], 'user_agent' => $penanda['user_agent'],
                 ]);

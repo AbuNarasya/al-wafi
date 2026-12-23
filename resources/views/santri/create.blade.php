@@ -72,9 +72,9 @@
                 <div x-show="modeWali === 'baru'" x-cloak class="space-y-4">
                     @php $pendapatanOpts = ['' => '—'] + \App\Models\Wali::PENDAPATAN; @endphp
                     <div class="grid gap-4 sm:grid-cols-2">
-                        <x-field name="wali_kontak_utama" label="Kontak Utama" :value="old('wali_kontak_utama', 'ayah')"
+                        <x-field name="wali_kontak_utama" label="Kontak Utama (Penanggung Jawab)" :value="old('wali_kontak_utama', 'ayah')"
                                  :options="\App\Models\Wali::PERAN"
-                                 hint="Nama & telepon wali diambil dari kontak utama ini — isian peran itu wajib terisi." />
+                                 hint="Wajib lengkap: nama, telepon, email. Nama ayah & nama ibu selalu wajib (walau sudah meninggal); lainnya boleh kosong." />
                         <x-field name="wali_nik" label="NIK" :value="old('wali_nik')" />
                     </div>
 

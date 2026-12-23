@@ -182,7 +182,7 @@ class PendaftaranSatuLayarTest extends TestCase
             ->post(route('santri.store'), $this->isianForm([
                 'mode_wali' => 'baru',
                 'wali_kontak_utama' => 'ibu',
-                'wali_nama_ibu' => 'Ibu Sarah', 'wali_telepon_ibu' => '081233333',
+                'wali_nama_ibu' => 'Ibu Sarah', 'wali_telepon_ibu' => '081233333', 'wali_email_ibu' => 'sarah@contoh.id',
                 'wali_pendapatan_ibu' => 'juta_5_10',
                 'wali_nama_ayah' => 'Ayah Umar', 'wali_telepon_ayah' => '081244444',
                 'wali_alamat' => 'Jl. Kirim 9', 'wali_auto_debet' => '1',
