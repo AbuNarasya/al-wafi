@@ -2,7 +2,7 @@
 @php
     $tpl = $sesi->template;
     $s = $sesi->santri;
-    $sekolah = \App\Models\CompanySettings::query()->value('nama_perusahaan') ?: 'Al Wafi';
+    $sekolah = \App\Models\CompanySettings::query()->value('nama_perusahaan') ?: 'Al Wafi International Islamic Boarding School';
     $petunjuk = collect(preg_split('/\R/', (string) $tpl->petunjuk))->map(fn ($b) => trim($b))->filter()->values();
     $no = 0;
 @endphp

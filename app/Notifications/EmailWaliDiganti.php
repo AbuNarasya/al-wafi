@@ -35,6 +35,6 @@ class EmailWaliDiganti extends Notification
             ]))
             ->line(__('Mulai sekarang, alamat ini tidak bisa lagi dipakai untuk masuk Portal Wali.'))
             ->line(__('Bila Anda tidak mengenali perubahan ini, segera hubungi panitia / bagian kesantrian pesantren.'))
-            ->salutation('Al Wafi Islamic Boarding School');
+            ->salutation('Al Wafi International Islamic Boarding School');
     }
 }

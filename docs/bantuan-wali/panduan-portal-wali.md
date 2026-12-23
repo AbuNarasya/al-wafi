@@ -1,4 +1,4 @@
-Panduan ini menjawab pertanyaan yang sering diajukan Bapak/Ibu wali santri tentang aplikasi SANAD Wali (Portal Wali Santri AL Wafi Islamic Boarding School): cara masuk, melihat dan membayar tagihan, Dompet Wali, kartu belanja anak, perizinan, laundry, sampai pengaturan akun. Nama menu ditulis persis seperti yang tampil di layar. Bila jawaban yang Bapak/Ibu cari tidak ada di sini, silakan hubungi admin pesantren.
+Panduan ini menjawab pertanyaan yang sering diajukan Bapak/Ibu wali santri tentang aplikasi SANAD Wali (Portal Wali Santri Al Wafi International Islamic Boarding School): cara masuk, melihat dan membayar tagihan, Dompet Wali, kartu belanja anak, perizinan, laundry, sampai pengaturan akun. Nama menu ditulis persis seperti yang tampil di layar. Bila jawaban yang Bapak/Ibu cari tidak ada di sini, silakan hubungi admin pesantren.
 
 ## Bagaimana cara masuk ke SANAD Wali?
 kata kunci: masuk, login, log in, cara masuk, buka aplikasi, sign in, masuk portal, email dan password, pasword, tidak bisa masuk

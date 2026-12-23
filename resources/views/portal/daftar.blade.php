@@ -18,7 +18,7 @@
         <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#9b7bb0] text-white shadow-sm"><x-portal.ikon nama="psb" /></span>
         <div class="min-w-0">
             <h1 class="truncate text-xl font-bold text-slate-900">{{ __('Pendaftaran santri baru') }}</h1>
-            <p class="truncate text-sm text-slate-500">AL Wafi Islamic Boarding School</p>
+            <p class="text-sm leading-snug text-slate-500">Al Wafi International Islamic Boarding School</p>
         </div>
     </div>
 

@@ -33,7 +33,7 @@ class PortalBayarController extends Controller
 
     private function rekening(): array
     {
-        $lembaga = DB::table('company_settings')->value('nama_perusahaan') ?: 'AL Wafi Islamic Boarding School';
+        $lembaga = DB::table('company_settings')->value('nama_perusahaan') ?: 'Al Wafi International Islamic Boarding School';
 
         return BankAccount::untukPortal()->map(fn (BankAccount $r) => [
             'kode' => $r->kode_coa, 'bank' => $r->nama_bank, 'nomor' => $r->no_rekening,

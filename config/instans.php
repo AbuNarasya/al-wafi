@@ -30,11 +30,11 @@ return [
     'daftar' => [
         'alwafi' => [
             'nama' => 'Al Wafi ERP',
-            'subjudul' => 'AL Wafi Islamic Boarding School',
+            'subjudul' => 'Al Wafi International Islamic Boarding School',
             'logo' => 'ikon/logo.png',
             // ?v= dinaikkan tiap manifest diubah (10 Des 2026: orientation any) — Chrome menyimpan manifest lama berhari-hari
             // (tanpa Cache-Control) sehingga aplikasi yang dipasang ulang pun masih memakai versi lama.
-            'manifest' => '/manifest.json?v=2',
+            'manifest' => '/manifest.json?v=3',
             'portal_wali' => true,
             'grup_mati' => [],
             // Rekonsiliasi kartu berjalan di sisi kasir (instans Wafi Mart) — di sini pemilik dompet, tak dipakai.

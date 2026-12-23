@@ -50,7 +50,7 @@
 <body onload="window.print()">
     <div class="kop">
         <div>
-            <div class="nm">{{ $company?->nama_perusahaan ?? 'AL Wafi' }}</div>
+            <div class="nm">{{ $company?->nama_perusahaan ?? 'Al Wafi International Islamic Boarding School' }}</div>
             @if ($company?->alamat)<div class="meta">{{ $company->alamat }}</div>@endif
             @if ($company?->telepon || $company?->email)<div class="meta">{{ collect([$company?->telepon, $company?->email])->filter()->join(' · ') }}</div>@endif
         </div>

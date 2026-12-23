@@ -337,7 +337,7 @@ class DatabaseSeeder extends Seeder
             ['id' => 1],
             [
                 'id' => 1,
-                'nama_perusahaan' => 'AL Wafi Islamic Boarding School',
+                'nama_perusahaan' => 'Al Wafi International Islamic Boarding School',
                 'jenis_perusahaan' => 'Yayasan',
                 'mata_uang' => 'IDR',
                 'periode_awal_pembukuan' => "{$tahun}-01-01",

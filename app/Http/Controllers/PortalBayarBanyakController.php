@@ -47,7 +47,7 @@ class PortalBayarBanyakController extends Controller
             return redirect()->route('portal.tagihan')->with('error', $e->getMessage());
         }
 
-        $lembaga = DB::table('company_settings')->value('nama_perusahaan') ?: 'AL Wafi Islamic Boarding School';
+        $lembaga = DB::table('company_settings')->value('nama_perusahaan') ?: 'Al Wafi International Islamic Boarding School';
 
         return view('portal.bayar-banyak', $k + [
             'saldo' => DompetWali::where('id_wali', SesiWali::wali()->id)->value('saldo') ?? '0',

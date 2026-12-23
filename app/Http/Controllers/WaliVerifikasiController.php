@@ -228,7 +228,7 @@ class WaliVerifikasiController extends Controller
                 'wali' => $v->wali, 'url' => $url = LinkVerifikasi::url($v), 'qr' => \App\Services\Modules\BeritaAcaraClearance::qrPng($url, $layar ? 12 : 6),
                 'sampai' => $v->berlaku_sampai->copy()->subDay(),
             ]),
-            'lembaga' => \Illuminate\Support\Facades\DB::table('company_settings')->value('nama_perusahaan') ?: 'AL Wafi Islamic Boarding School',
+            'lembaga' => \Illuminate\Support\Facades\DB::table('company_settings')->value('nama_perusahaan') ?: 'Al Wafi International Islamic Boarding School',
         ]);
     }
 

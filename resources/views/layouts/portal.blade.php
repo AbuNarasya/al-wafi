@@ -50,7 +50,7 @@
          pekerja layanan di perangkat yang sama (lihat komentar di komponennya).
          Manifest sendiri → terpasang sebagai aplikasi "SANAD Wali". --}}
     {{-- Portal Wali = aplikasi "SANAD Wali" (10 Nov 2026): ikon & nama sendiri, terpisah dari ERP staf. --}}
-    <x-kepala-pwa manifest="/manifest-wali.json" judul="SANAD Wali" ikon-apple="/ikon/wali-apple-touch-icon.png?v=1" />
+    <x-kepala-pwa manifest="/manifest-wali.json?v=2" judul="SANAD Wali" ikon-apple="/ikon/wali-apple-touch-icon.png?v=1" />
     {{-- 12 Nov 2026: pekerja layanan SENDIRI berlingkup /wali/ (= scope manifest). Chrome Android hanya menyerahkan
          notifikasi ke aplikasi terpasang bila lingkup pekerja layanannya di dalam scope aplikasi; dengan pekerja
          berlingkup "/" notifikasi wali tampil atas nama Chrome & ikon "SANAD Wali" tak pernah berangka. --}}
@@ -163,7 +163,7 @@
         <img src="/ikon/wali-any-512.png?v=2" alt="" style="width:112px;height:112px">
         <div style="font-size:24px;font-weight:700;margin-top:6px">SANAD Wali</div>
         <div style="font-size:13px;opacity:.85;max-width:280px;line-height:1.4;text-wrap:balance">Sistem Administrasi, Neraca, dan Akademik Digital</div>
-        <div style="position:absolute;bottom:calc(28px + env(safe-area-inset-bottom));font-size:12px;opacity:.7">AL Wafi Islamic Boarding School</div>
+        <div style="position:absolute;bottom:calc(28px + env(safe-area-inset-bottom));font-size:12px;opacity:.7">Al Wafi International Islamic Boarding School</div>
     </div>
     <script>
         (function () {
@@ -194,7 +194,8 @@
                     <x-portal.logo class="h-9 w-9 shrink-0 rounded-xl" />
                     <span class="min-w-0 leading-tight">
                         <span class="block truncate text-sm font-semibold text-slate-900">SANAD Wali</span>
-                        <span class="block truncate text-xs text-slate-500">AL Wafi Islamic Boarding School</span>
+                        {{-- Nama lembaga panjang (23 Des 2026): boleh dua baris, tidak dipotong. --}}
+                        <span class="block text-[11px] leading-snug text-slate-500">Al Wafi International Islamic Boarding School</span>
                     </span>
                 </a>
             @endif
@@ -257,7 +258,7 @@
 
         @yield('content')
 
-        <p class="mt-8 text-center text-xs text-slate-400">SANAD Wali · AL Wafi Islamic Boarding School</p>
+        <p class="mt-8 text-center text-xs text-slate-400">SANAD Wali · Al Wafi International Islamic Boarding School</p>
     </main>
 
     @if ($masuk)

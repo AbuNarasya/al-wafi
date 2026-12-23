@@ -37,7 +37,7 @@ class PwaTest extends TestCase
     {
         return [
             '<meta name="pwa" content="aktif">',
-            '<link rel="manifest" href="/manifest.json?v=2">',
+            '<link rel="manifest" href="/manifest.json?v=3">',
             '<meta name="theme-color" content="#164a9e">',
             '<link rel="apple-touch-icon" href="/ikon/apple-touch-icon.png?v=6">',
             '<meta name="apple-mobile-web-app-title" content="Al Wafi ERP">',
@@ -139,14 +139,14 @@ class PwaTest extends TestCase
         }
 
         $this->get(route('portal.masuk'))->assertOk()
-            ->assertSee('<link rel="manifest" href="/manifest-wali.json">', false)
+            ->assertSee('<link rel="manifest" href="/manifest-wali.json?v=2">', false)
             ->assertSee('<meta name="apple-mobile-web-app-title" content="SANAD Wali">', false)
             ->assertSee('<link rel="apple-touch-icon" href="/ikon/wali-apple-touch-icon.png?v=1">', false)
             ->assertSee('ikon/wali-logo.png', false)
             ->assertSee('<meta name="pwa" content="aktif">', false);
         // Staf tetap ikon ERP.
         $this->get(route('login'))->assertOk()->assertSee('<link rel="apple-touch-icon" href="/ikon/apple-touch-icon.png?v=6">', false);
-        $this->get(route('login'))->assertOk()->assertSee('<link rel="manifest" href="/manifest.json?v=2">', false);
+        $this->get(route('login'))->assertOk()->assertSee('<link rel="manifest" href="/manifest.json?v=3">', false);
     }
 
     /**
