@@ -57,6 +57,19 @@ Dashboard ada di menu paling atas sidebar (**Dashboard**) atau tombol **Buka Das
 
 Anda hanya melihat tab yang menjadi hak Anda, jadi wajar bila tampilannya berbeda dengan rekan kerja. Bila muncul pesan "Anda belum diberi akses ke dashboard mana pun", minta admin mencentang (Lihat) salah satu tab Dashboard di hak akses Anda.
 
+## Apa yang dihitung sebagai kas masuk dan keluar di Resume Cash Flow?
+kata kunci: resume cash flow, resume cashflow, kas masuk dashboard, kas keluar dashboard, pindah buku kas masuk, void cash flow, saldo awal cash flow, arus kas bersih
+
+Buka **Dashboard**, tab **Keuangan**, kartu **Resume Cash Flow** dan **Resume Cash Flow per Unit Bisnis**. Masuk dan Keluar hanya memuat uang yang benar-benar diterima atau dibayar lembaga:
+
+- **Pindah Buku** antar rekening tidak dihitung, karena uangnya hanya berpindah tempat.
+- Transaksi yang di-**void** beserta jurnal pembaliknya tidak dihitung, juga di bulan aslinya.
+- **Saldo awal** kas tidak dihitung sebagai kas masuk, jadi angka Bersih tidak sama dengan saldo kas. Saldo kas lihat di kartu saldo kas dan rekening.
+- Pinjaman karyawan yang dicairkan tampil sebagai kas keluar, dan cicilan tunainya sebagai kas masuk. Cicilan potong gaji tidak tampil karena tidak ada uang yang diterima.
+- Bila satu jurnal menyentuh kas di sisi debet dan kredit sekaligus, yang tampil hanya selisihnya. Contohnya pencairan DOKU ke bank: yang tampil hanya biayanya, bila ada.
+
+Di tabel per unit bisnis, jurnal yang memindahkan kas dari satu unit ke unit lain tetap tampil: keluar di unit asal, masuk di unit tujuan. Butuh hak "Dashboard — tab Keuangan" (Lihat).
+
 ## Bagaimana cara memakai sidebar dan mencari menu?
 kata kunci: sidebar, menu samping, cari menu, mencari menu, menu hilang, garis tiga, hamburger, buka menu, grup menu
 

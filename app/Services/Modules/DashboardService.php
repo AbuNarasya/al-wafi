@@ -36,7 +36,10 @@ class DashboardService
         return JournalLine::query()
             ->join('journal_entries', 'journal_lines.entry_id', '=', 'journal_entries.id')
             ->where('journal_entries.sumber_modul', '!=', PeriodCloseService::SUMBER)
-            ->get(['journal_lines.kode_coa', 'journal_lines.debet', 'journal_lines.kredit', 'journal_lines.kode_unit', 'journal_entries.tanggal']);
+            ->get([
+                'journal_lines.entry_id', 'journal_lines.kode_coa', 'journal_lines.debet', 'journal_lines.kredit', 'journal_lines.kode_unit',
+                'journal_entries.tanggal', 'journal_entries.sumber_modul', 'journal_entries.status', 'journal_entries.reversal_of',
+            ]);
     }
 
     /**
@@ -164,12 +167,44 @@ class DashboardService
         ];
     }
 
+    /**
+     * Baris kas yang benar-benar uang masuk/keluar lembaga, dinetokan PER JURNAL
+     * (dan per unit untuk kartu per unit) — keputusan user 23 Des 2026.
+     * Dulu debet/kredit akun kas dijumlahkan mentah, sehingga pindah buku antar
+     * rekening tampil sebagai kas masuk SEKALIGUS kas keluar. Dinetokan hanya di
+     * dalam satu jurnal: pencairan pinjaman & cicilannya dua jurnal, tetap penuh.
+     *
+     * Tak dihitung: jurnal yang di-void beserta pembaliknya, dan jurnal saldo awal
+     * (kas pembuka, bukan penerimaan).
+     */
+    private function kasNetoPerJurnal(Collection $lines, array $bankSet, bool $perUnit): Collection
+    {
+        return $lines
+            ->filter(fn ($l) => isset($bankSet[$l->kode_coa])
+                && $l->status !== 'void'
+                && $l->reversal_of === null
+                && $l->sumber_modul !== OpeningBalanceService::SUMBER)
+            ->groupBy(fn ($l) => $l->entry_id.'|'.($perUnit ? ($l->kode_unit ?? '-') : ''))
+            ->map(function (Collection $baris) {
+                $neto = $baris->reduce(fn ($s, $l) => Money::sub(Money::add($s, $l->debet), $l->kredit), '0');
+                $masuk = Money::gtZero($neto);
+
+                return (object) [
+                    'kode_unit' => $baris->first()->kode_unit,
+                    'tanggal' => $baris->first()->tanggal,
+                    'debet' => $masuk ? $neto : '0',
+                    'kredit' => $masuk ? '0' : Money::sub('0', $neto),
+                ];
+            })
+            ->values();
+    }
+
     // (e) Cash Flow
     public function cashFlow(Collection $lines, array $bankSet): array
     {
         return $this->twoMode(
-            $lines,
-            fn ($l) => isset($bankSet[$l->kode_coa]) ? 'x' : null,
+            $this->kasNetoPerJurnal($lines, $bankSet, false),
+            fn ($l) => 'x',
             fn ($k, $p) => ['periode' => $p, 'masuk' => '0', 'keluar' => '0'],
             fn ($b, $l) => ['periode' => $b['periode'], 'masuk' => Money::add($b['masuk'], $l->debet), 'keluar' => Money::add($b['keluar'], $l->kredit)],
             fn ($b) => ['periode' => $b['periode'], 'masuk' => $b['masuk'], 'keluar' => $b['keluar'], 'net' => Money::sub($b['masuk'], $b['keluar'])],
@@ -180,8 +215,8 @@ class DashboardService
     public function cashFlowUnit(Collection $lines, array $bankSet, array $unitName): array
     {
         return $this->twoMode(
-            $lines,
-            fn ($l) => isset($bankSet[$l->kode_coa]) ? ($l->kode_unit ?? '-') : null,
+            $this->kasNetoPerJurnal($lines, $bankSet, true),
+            fn ($l) => $l->kode_unit ?? '-',
             fn ($k, $p) => ['unit' => $k, 'periode' => $p, 'masuk' => '0', 'keluar' => '0'],
             fn ($b, $l) => ['unit' => $b['unit'], 'periode' => $b['periode'], 'masuk' => Money::add($b['masuk'], $l->debet), 'keluar' => Money::add($b['keluar'], $l->kredit)],
             fn ($b) => ['_sortU' => $b['unit'], 'kode_unit' => $b['unit'], 'nama_unit' => $b['unit'] === '-' ? '(Tanpa Unit)' : ($unitName[$b['unit']] ?? $b['unit']), 'periode' => $b['periode'], 'masuk' => $b['masuk'], 'keluar' => $b['keluar'], 'net' => Money::sub($b['masuk'], $b['keluar'])],
