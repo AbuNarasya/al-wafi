@@ -29,6 +29,7 @@ class SinkronArtikelBantuan extends Command
         $daftar = array_map(fn ($b) => ["docs/bantuan-staf/{$b}.md", 'staf'], $staf);
         if (Instans::portalWali()) {
             $daftar[] = ['docs/bantuan-wali/panduan-portal-wali.md', 'wali'];
+            $daftar[] = ['docs/bantuan-wali/faq-wali.md', 'wali'];
         }
 
         return $daftar;

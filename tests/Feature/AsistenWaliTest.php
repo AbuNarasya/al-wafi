@@ -310,6 +310,28 @@ class AsistenWaliTest extends TestCase
         $this->assertSame($jumlah, DB::table('artikel_bantuan')->count());
     }
 
+    /** FAQ (25 Des 2026): artikel yang kata kuncinya diawali "faq" tampil di bagian tersendiri halaman Bantuan. */
+    public function test_faq_wali_tampil_di_bagian_tersendiri(): void
+    {
+        $this->atur(['aktif' => true]);
+        // Belum ada artikel FAQ → bagiannya tak tampil.
+        $this->sebagaiWali()->get('/wali/bantuan')->assertOk()->assertDontSee('id="faq"', false);
+
+        $this->assertContains(['docs/bantuan-wali/faq-wali.md', 'wali'], \App\Console\Commands\SinkronArtikelBantuan::daftarBerkas());
+        $faq = ImporArtikelBantuan::urai((string) file_get_contents(base_path('docs/bantuan-wali/faq-wali.md')));
+        $this->assertCount(11, $faq);
+        foreach ($faq as $a) {
+            $this->assertStringStartsWith('faq,', (string) $a['kata_kunci'], $a['judul']);
+        }
+
+        $this->artisan('bantuan:impor-artikel', ['berkas' => 'docs/bantuan-wali/faq-wali.md', '--audiens' => 'wali', '--jalankan' => true])->assertSuccessful();
+        $html = $this->sebagaiWali()->get('/wali/bantuan')->assertOk()->assertSee('Pertanyaan yang sering diajukan')->getContent();
+        $bagian = \Illuminate\Support\Str::between($html, 'id="faq"', 'Semua panduan');
+        $this->assertSame(11, substr_count($bagian, '<details'));
+        $this->assertStringContainsString('Kartu Wafi Mart anak hilang', $bagian);
+        $this->assertStringNotContainsString('membayar tagihan SPP?', $bagian); // artikel biasa tak ikut
+    }
+
     public function test_urai_berkas_artikel(): void
     {
         $md = "Pengantar singkat.\n\n## Bagaimana cara masuk portal?\nkata kunci: masuk, login, otp\n\n1. Buka portal.\n2. Masukkan email.\n\n---\n\n## Cara ganti PIN?\nIsi tanpa kata kunci. [PERLU DICEK: jalur menu]\n";

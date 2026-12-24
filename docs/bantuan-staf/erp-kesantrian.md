@@ -1047,6 +1047,8 @@ Buka **SETTING AWAL › Setting Umum › Asisten Bantuan Portal**:
 3. Kelola artikel panduan untuk wali dan staf: tambah, ubah, nonaktifkan, atau hapus. Judul ditulis sebagai pertanyaan, isi berupa langkah bernomor, ditambah kata kunci.
 4. Pakai **Uji** untuk mencoba pertanyaan, dan **Riwayat pertanyaan** untuk melihat pertanyaan yang belum punya artikel cocok.
 
+Artikel wali yang kata kuncinya **diawali** kata `faq` (mis. "faq, kartu hilang, blokir kartu") ikut tampil di bagian **Pertanyaan yang sering diajukan** pada halaman Bantuan portal wali. Hapus kata itu untuk mengeluarkannya dari FAQ; artikelnya tetap ada di Semua panduan.
+
 Artikel bawaan aplikasi diperbarui otomatis setiap ada pembaruan aplikasi. Artikel bawaan yang diubah lewat layar akan kembali ke isi bawaan pada pembaruan berikutnya; untuk catatan khusus pesantren, buat artikel baru dengan judul sendiri.
 
 AI hanya menjawab dari artikel dan tidak melihat data. Jangan memuat tarif, nomor rekening, kata sandi, atau nama orang di artikel. Bila AI tidak bisa dipakai, penanya tetap mendapat hasil pencarian artikel. Butuh hak Asisten Bantuan Portal (Lihat; Buat/Ubah/Hapus untuk artikel; Ubah untuk pengaturan).
