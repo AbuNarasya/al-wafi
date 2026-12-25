@@ -1,0 +1,225 @@
+Panduan grup menu **HRD**: brankas gaji, data kepegawaian, gaji, PPh 21, BPJS, persetujuan keuangan, pembayaran, dan slip. Jalur menu ditulis persis seperti di sidebar dengan tanda › (grup › menu), dan hak akses disebut dengan nama modulnya seperti di layar Hak Akses Modul. Bila hak Anda kurang, mintalah kepada admin. Asisten Bantuan tidak bisa melihat gaji siapa pun.
+
+## Di mana menu Karyawan dan Pinjaman Karyawan setelah modul HRD aktif?
+kata kunci: menu karyawan pindah, menu karyawan hilang, pinjaman karyawan di mana, data karyawan, data pegawai, menu HRD
+
+Selama modul HRD aktif, keduanya berada di grup HRD: **HRD › Karyawan** dan **HRD › Pinjaman Karyawan**. Sebelumnya Karyawan ada di SETTING AWAL dan Pinjaman Karyawan di KEUANGAN. Yang berpindah hanya menunya; data dan haknya tetap sama (hak Karyawan dan hak Pinjaman Karyawan). Bila panduan lain masih menyebut letak lama, cari menunya di grup HRD.
+
+## Bagaimana urutan proses gaji dari awal sampai dibayar?
+kata kunci: alur penggajian, urutan gaji, proses gaji bulanan, tahapan payroll, cara menggaji, siapa mengerjakan apa
+
+1. **HRD** membuka brankas di **HRD › Brankas Gaji**.
+2. **HRD** membuat paket bulan itu di **HRD › Proses Gaji**, mengisi komponen tidak tetap per slip, lalu menekan **Ajukan ke keuangan**.
+3. **Keuangan** memeriksa ringkasan jurnal di **HRD › Persetujuan Gaji**, lalu menekan **Setujui & posting** atau **Tolak**.
+4. **HRD** menekan **Siapkan pembayaran** di halaman paketnya.
+5. **Keuangan** mentransfer, lalu menekan **Catat pembayaran** di **HRD › Persetujuan Gaji**.
+6. **HRD** mengirim atau mencetak slip, dan mengisi tagihan BPJS di **HRD › Tagihan BPJS**.
+7. **Keuangan** menyetor pajak dan iuran, lalu mencatatnya di **HRD › Setoran PPh 21 & BPJS**.
+
+Status paket berjalan Draf → Diajukan → Disetujui → Dibayar. Pada tiap tahap, orang yang mengajukan atau menyiapkan tidak boleh menyetujui atau mencatatnya sendiri. HRD butuh hak Brankas & Data Gaji (HRD); keuangan butuh hak Persetujuan Gaji & Akun Penggajian (HRD).
+
+## Apa itu Brankas Gaji dan siapa yang bisa membukanya?
+kata kunci: brankas gaji, sandi brankas, gaji rahasia, enkripsi gaji, admin tidak bisa lihat gaji, buka brankas, brankas terkunci
+
+Gaji per orang, nomor rekening, dan NPWP disimpan terenkripsi. Yang bisa membacanya hanya pemegang kunci yang membuka brankas dengan **sandi brankas**, yaitu sandi yang terpisah dari sandi login. Administrator dan tim IT tidak bisa membacanya, kecuali diberi izin pemeliharaan berwaktu oleh anggota HRD.
+
+1. Buka **HRD › Brankas Gaji**.
+2. Ketik sandi brankas Anda, lalu tekan **Buka**.
+3. Setelah selesai, tekan **Kunci sekarang**.
+
+Brankas terkunci sendiri setelah 30 menit tidak dipakai atau saat Anda keluar. Semua pembukaan, cetakan, dan unduhan tercatat di **Log akses** di halaman yang sama. Butuh hak Brankas & Data Gaji (HRD), dan Anda harus sudah disetujui sebagai pemegang kunci.
+
+## Bagaimana menyiapkan brankas gaji pertama kali?
+kata kunci: siapkan brankas, brankas belum disiapkan, kode cadangan, amplop, anggota pertama HRD, setup brankas
+
+Penyiapan dilakukan sekali saja oleh pengguna HRD, sebelum data gaji asli dimasukkan.
+
+1. Siapkan printer atau kertas. Kode cadangan hanya tampil **satu kali**.
+2. Buka **HRD › Brankas Gaji**, isi **Sandi brankas Anda** (minimal 10 karakter) dan ulangi.
+3. Centang pernyataan siap menyimpan kode cadangan, lalu tekan **Siapkan brankas**.
+4. Cetak atau salin kode cadangan dengan tangan, masukkan ke amplop tersegel, lalu simpan di tempat aman. Jangan difoto atau dikirim lewat chat dan email.
+5. Tekan **Sudah saya simpan — lanjut**.
+
+Bila semua sandi brankas dan kode cadangan hilang, data gaji **tidak bisa dipulihkan siapa pun**. Butuh hak Brankas & Data Gaji (HRD).
+
+## Bagaimana menambah atau mencabut anggota HRD yang memegang kunci brankas?
+kata kunci: tambah anggota brankas, daftar anggota HRD, setujui anggota, cabut akses gaji, pegawai HRD baru, pegawai HRD keluar
+
+Menambah anggota:
+1. Admin memberi hak Brankas & Data Gaji (HRD) kepada orang itu. Hak ini baru membuatnya boleh mendaftar, belum bisa membaca gaji.
+2. Orang itu membuka **HRD › Brankas Gaji**, menyetel sandi brankasnya sendiri, lalu menekan **Kirim pendaftaran**.
+3. Anggota HRD yang brankasnya sedang terbuka menekan **Setujui** pada tabel **Pemegang kunci**.
+
+Mencabut: anggota HRD menekan **Cabut** di tabel yang sama. Orang itu langsung tidak bisa membuka brankas lagi. Lakukan ini begitu petugas HRD pindah tugas atau berhenti.
+
+## Bagaimana bila lupa sandi brankas atau ingin menggantinya?
+kata kunci: lupa sandi brankas, ganti sandi brankas, pulihkan brankas, kode cadangan, reset brankas, amplop dibuka
+
+- **Masih ingat sandinya:** buka brankas, lalu pakai bagian **Ganti sandi brankas**.
+- **Lupa, tetapi ada anggota HRD lain:** minta anggota itu menekan **Cabut** pada nama Anda, lalu buka **HRD › Brankas Gaji** untuk mendaftar ulang dan minta disetujui kembali.
+- **Semua sandi anggota hilang:** tekan **Pulihkan dengan kunci cadangan** di **HRD › Brankas Gaji**, ketik kode dari amplop, dan setel sandi baru.
+
+Setelah amplop dibuka atau kodenya diragukan, buat kode baru lewat **Ganti kode cadangan / ganti kunci data › Buat kode cadangan baru**. Kode lama langsung tidak berlaku. **Ganti kunci data** hanya untuk dugaan kebocoran serius: semua data dienkripsi ulang dan kode cadangan ikut diganti. Admin dan tim IT tidak bisa menyetel ulang sandi brankas.
+
+## Bagaimana memberi izin tim IT melihat data gaji untuk perbaikan?
+kata kunci: izin pemeliharaan, akses IT gaji, IT memperbaiki gaji, izin sementara brankas
+
+1. Petugas IT membuka **HRD › Brankas Gaji**, mengisi alasan dan **Lama izin** (paling lama 8 jam), menyetel sandi untuk izin itu, lalu menekan **Ajukan izin**.
+2. Anggota HRD memeriksa alasannya di tabel **Pemegang kunci**, lalu menekan **Setujui** atau **Tolak**.
+
+Izin berakhir sendiri sesuai lamanya, bisa dicabut lebih cepat dengan **Cabut**, dan semuanya tercatat di Log akses. Tanpa izin, IT hanya melihat struktur, bukan isi gaji.
+
+## Bagaimana mengisi data kepegawaian, NPWP, dan rekening karyawan?
+kata kunci: data kepegawaian, tanggal masuk, golongan, status PTKP, nomor BPJS, NPWP, rekening karyawan, rekening gaji, karyawan keluar
+
+1. Buka **HRD › Karyawan**, lalu ubah atau tambah karyawannya.
+2. Isi **Kepegawaian**: tanggal masuk dan keluar, status kepegawaian, golongan, unit bisnis, jenis kelamin, status PTKP, dan nomor BPJS.
+3. NPWP, rekening, dan email slip berada di bagian bertanda **rahasia · brankas**. Bagian itu hanya tampil dan bisa diubah saat brankas Anda terbuka; bila terkunci, tekan **Buka brankas**.
+
+Yang wajib lengkap supaya gajinya bisa diproses: **Bagian** (untuk jurnal beban), **Status PTKP** (untuk PPh 21), dan rekening (untuk pembayaran). Riwayat mencatat bahwa isian rahasia pernah diubah, tanpa nilainya. Butuh hak Karyawan (Ubah).
+
+## Bagaimana mengimpor data karyawan dari Excel?
+kata kunci: impor karyawan, unggah data pegawai, CSV karyawan, template karyawan, import excel karyawan, data massal
+
+1. Buka **HRD › Karyawan**, tekan **Impor dari Excel**.
+2. Tekan **Unduh template CSV**, isi di Excel, lalu simpan sebagai CSV.
+3. Unggah berkasnya, tekan **Pratinjau**, dan periksa hasil tiap baris: Baru, Diperbarui, Tak berubah, atau Bermasalah.
+4. Tekan **Impor … baris**. Sebelum tombol ini ditekan, belum ada yang tersimpan.
+
+Kode yang sudah ada diperbarui, kode yang belum ada menjadi karyawan baru. **Sel kosong tidak mengosongkan** isian lama. Kolom NPWP dan rekening hanya diterima saat brankas Anda terbuka. Butuh hak Karyawan (Buat dan Ubah).
+
+## Bagaimana menambah komponen gaji seperti tunjangan, lembur, atau potongan?
+kata kunci: komponen gaji, tunjangan, lembur, insentif, THR, bonus, potongan gaji, tetap tidak tetap, kena PPh, dasar BPJS
+
+1. Buka **HRD › Komponen Gaji**, tekan **+ Tambah Komponen**.
+2. Pilih jenisnya (pendapatan atau potongan) dan sifatnya:
+   - **Tetap**: nominalnya diatur per karyawan di **HRD › Gaji Karyawan** dan terbawa tiap bulan.
+   - **Tidak tetap**: misalnya lembur, insentif, THR; diisi di slip tiap bulan.
+3. Tentukan apakah komponen itu **Kena PPh 21** dan ikut **dasar perhitungan iuran BPJS**, lalu simpan.
+4. Minta keuangan memilih akunnya di **HRD › Akun Penggajian**. Tanpa akun, paket gaji tidak bisa diajukan.
+
+Komponen yang sudah dipakai tidak bisa dihapus dan jenis serta sifatnya terkunci; nonaktifkan bila tidak diperlukan lagi. Butuh hak Komponen Gaji (HRD).
+
+## Bagaimana menetapkan atau menaikkan gaji karyawan?
+kata kunci: atur gaji, naik gaji, kenaikan gaji, ubah gaji pokok, gaji karyawan baru, templat gaji, gaji per golongan, hentikan tunjangan
+
+1. Buka brankas, lalu buka **HRD › Gaji Karyawan** dan tekan **Atur** pada karyawannya.
+2. Bila ada templat yang cocok, pilih di **Isi dari templat** dan tekan **Isikan**. Nominalnya masih bisa diubah.
+3. Isi tanggal berlaku dan nominal tiap komponen, lalu tekan **Simpan**.
+
+Kenaikan gaji dicatat sebagai nilai baru mulai tanggal berlakunya; riwayat lama tidak ditimpa. **Mengosongkan** komponen yang sebelumnya terisi berarti komponen itu dihentikan sejak tanggal itu.
+
+Templat per golongan atau jabatan dibuat di **HRD › Templat Gaji**. Mengubah templat tidak mengubah gaji karyawan yang sudah ditetapkan. Keduanya butuh hak Brankas & Data Gaji (HRD) dan brankas terbuka.
+
+## Bagaimana membuat dan mengajukan paket gaji bulanan?
+kata kunci: buat paket gaji, proses gaji, hitung gaji, isi lembur, ajukan gaji, hitung ulang, slip gaji, gaji bulan ini
+
+1. Buka brankas, lalu **HRD › Proses Gaji**. Pilih bulannya dan tekan **Buat paket gaji**. Tiap karyawan yang digaji bulan itu mendapat slip, dihitung dari gaji tetap di akhir bulan, BPJS, PPh 21, dan cicilan pinjaman.
+2. Tekan **Isi** pada slip yang punya lembur, insentif, atau komponen tidak tetap lain, lalu tekan **Simpan & hitung ulang**.
+3. Selesaikan semua baris bertanda ⚠. Bila gaji atau data karyawan baru saja diubah, tekan **Hitung ulang**; isian per slip tetap dipakai.
+4. Tekan **Ajukan ke keuangan**. Slip terkunci sampai keuangan memutus.
+
+Karyawan yang tidak perlu digaji bulan itu bisa dilepas lewat **Keluarkan dari paket** di slipnya. Paket Draf yang keliru bisa dihapus dengan **Hapus paket**. Satu bulan hanya punya satu paket.
+
+## Kenapa paket gaji tidak bisa diajukan ke keuangan?
+kata kunci: gagal ajukan gaji, peringatan slip, tanda seru slip, akun penggajian belum lengkap, PTKP kosong, gaji bersih negatif, bagian kosong
+
+Biasanya karena masih ada peringatan pada slip:
+- **Belum ada gaji tetap yang berlaku** → tetapkan di **HRD › Gaji Karyawan**.
+- **Status PTKP kosong** atau **Bagian kosong** → lengkapi di **HRD › Karyawan**.
+- **Dasar upah BPJS nol** → periksa komponen bertanda Dasar BPJS, atau isi dasar upah pengganti di **HRD › BPJS Karyawan**.
+- **Belum ada aturan BPJS** → tambahkan di **HRD › Aturan BPJS**.
+- **Gaji bersih negatif** → kurangi cicilan pinjaman atau potongan bulan itu.
+
+Setelah dibetulkan, tekan **Hitung ulang** di halaman paketnya. Bila pesannya **Pemetaan akun penggajian belum lengkap**, minta keuangan melengkapinya di **HRD › Akun Penggajian**.
+
+## Bagaimana cicilan pinjaman karyawan dipotong dari gaji?
+kata kunci: potong gaji pinjaman, cicilan pinjaman, kasbon, tunda cicilan, pinjaman karyawan potong gaji
+
+Cicilan yang jatuh tempo sampai akhir bulan gaji dan belum dibayar masuk otomatis ke slip. Untuk mengubahnya, buka slipnya di **HRD › Proses Gaji** dan isi bagian **Cicilan pinjaman**: kosong berarti otomatis, **0** berarti ditunda bulan itu, atau isi nominal lain. Lalu tekan **Simpan & hitung ulang**.
+
+Pembayaran cicilannya baru tercatat di pinjaman saat keuangan menyetujui paket gaji, jadi jangan dicatat lagi secara manual. Bila persetujuan paket dibatalkan, catatan cicilannya ikut dibatalkan.
+
+## Bagaimana PPh 21 karyawan dihitung dan bagaimana mencocokkannya?
+kata kunci: PPh 21, pajak karyawan, TER, tarif efektif, PTKP, simulasi pajak, pajak Desember, lebih potong, saldo awal PPh 21
+
+Januari sampai bulan sebelum masa pajak terakhir memakai tarif efektif bulanan (TER) sesuai status PTKP. Pada masa pajak terakhir, yaitu Desember atau bulan karyawan berhenti, pajak setahun dihitung ulang dan dikurangi yang sudah dipotong. Karena itu potongan bulan itu bisa jauh berbeda, atau malah dikembalikan bila sebelumnya lebih dipotong.
+
+- Untuk mencocokkan dengan hitungan manual, buka **HRD › Simulasi PPh 21**. Layar ini tidak menyimpan apa pun.
+- Bila aplikasi baru dipakai di tengah tahun, isi dulu gaji dan pajak bulan-bulan sebelumnya lewat **HRD › Proses Gaji › Saldo awal PPh 21**. Tanpa itu, hitungan masa pajak terakhir keliru.
+- Bila peraturan pajak berubah, buka **HRD › Aturan Pajak** dan tekan **+ Versi baru dari aturan ini** dengan tanggal berlakunya. Bulan sebelumnya tetap memakai aturan lama. Butuh hak Aturan Pajak & BPJS (HRD).
+
+## Bagaimana mengatur BPJS karyawan dan tarif iurannya?
+kata kunci: BPJS karyawan, BPJS Kesehatan, BPJS Ketenagakerjaan, JHT, JP, JKK, JKM, iuran BPJS, kepesertaan, batas upah, tarif BPJS
+
+**Per karyawan:** buka brankas, lalu **HRD › BPJS Karyawan** dan tekan **Atur**. Tentukan program yang diikuti. Isi **Dasar upah pengganti** hanya bila upah yang dilaporkan ke BPJS berbeda dari jumlah komponen bertanda Dasar BPJS.
+
+**Tarif dan batas upah:** buka **HRD › Aturan BPJS**, isi program, tarif, batas atas upah, dan tanggal berlaku, lalu tekan **Simpan aturan**. Perubahan dicatat sebagai baris baru sehingga bulan sebelumnya tidak berubah. Butuh hak Aturan Pajak & BPJS (HRD).
+
+Bagian pegawai dipotong dari gaji, sedangkan bagian yayasan menjadi beban yayasan dan tidak mengurangi gaji bersih.
+
+## Bagaimana keuangan menyetujui atau menolak gaji?
+kata kunci: persetujuan gaji, setujui gaji, tolak gaji, posting jurnal gaji, jurnal penggajian, batalkan gaji, ringkasan jurnal gaji
+
+1. Buka **HRD › Persetujuan Gaji**, lalu tekan **Buka** pada paket berstatus Diajukan.
+2. Periksa rekap, perbandingan dengan bulan sebelumnya, dan **Pratinjau jurnal**. Yang tampil hanya jumlah per akun, bagian, dan unit, tanpa nama dan angka per orang.
+3. Tekan **Setujui & posting**, atau **Tolak** dengan catatan supaya HRD memperbaikinya.
+
+Jurnal diposting bertanggal akhir bulan gaji, dan cicilan pinjaman ikut tercatat. Orang yang mengajukan tidak boleh menyetujuinya sendiri. Bila ternyata salah, tekan **Batalkan persetujuan**: jurnalnya dibalik dan paket kembali Draf. Paket yang sudah dibayar atau setorannya sudah dicatat harus dibatalkan pembayaran atau setorannya lebih dulu. Butuh hak Persetujuan Gaji & Akun Penggajian (HRD).
+
+## Bagaimana mengatur akun untuk jurnal gaji?
+kata kunci: akun penggajian, akun beban gaji, utang gaji, utang PPh 21, utang BPJS, COA gaji, pemetaan akun gaji
+
+1. Buka **HRD › Akun Penggajian**.
+2. Pilih akun tetapnya, seperti utang gaji, utang PPh 21, utang BPJS, dan beban BPJS.
+3. Pilih akun tiap komponen: komponen pendapatan memakai akun beban, komponen potongan memakai akun yang dikredit, misalnya utang ke koperasi.
+4. Simpan. Kotak peringatan di atas menyebut akun yang masih kurang.
+
+Beban gaji dipecah otomatis menurut bagian karyawan. Selama belum lengkap, HRD tidak bisa mengajukan paket gaji. Pekerjaan ini milik keuangan; butuh hak Persetujuan Gaji & Akun Penggajian (HRD).
+
+## Bagaimana membayar gaji ke rekening karyawan?
+kata kunci: bayar gaji, transfer gaji, berkas transfer, CSV gaji, payroll bank, cara A cara B, catat pembayaran gaji, bendahara lihat gaji
+
+HRD memilih cara bayarnya sekali di **HRD › Pembayaran Gaji**:
+- **Cara A — rincian per orang ke bendahara**: keuangan menerima daftar nama, rekening, dan nominal, sehingga gaji per orang terbuka bagi keuangan.
+- **Cara B — berkas transfer dari HRD**: HRD mengunduh berkas CSV untuk diunggah ke internet banking; keuangan hanya melihat jumlah orang dan total. Susunan CSV masih umum, jadi mungkin perlu disesuaikan dengan format bank.
+
+Setiap bulan:
+1. HRD membuka paket yang sudah Disetujui di **HRD › Proses Gaji**, lalu menekan **Siapkan pembayaran**.
+2. Transfer dilakukan lewat internet banking. Aplikasi tidak mentransfer uang sendiri.
+3. Keuangan membuka **HRD › Persetujuan Gaji**, memilih rekening dan tanggal transfer, lalu menekan **Catat pembayaran**. Paket menjadi Dibayar.
+
+Bila ditolak karena rekening belum lengkap, isi dulu rekeningnya di **HRD › Karyawan**; gaji tunai belum tersedia. Bila rekening perlu dibetulkan setelah disiapkan, tekan **Tarik pembayaran**, betulkan, lalu siapkan ulang. Orang yang menyiapkan tidak boleh mencatat pembayarannya.
+
+## Bagaimana menyetor PPh 21 dan iuran BPJS dari gaji?
+kata kunci: setor PPh 21, bayar BPJS, tagihan BPJS, selisih BPJS, NTPN, rekonsiliasi BPJS, EDABU, SIPP, jatuh tempo pajak gaji
+
+1. **HRD** membuka **HRD › Tagihan BPJS**, mengisi nominal tagihan asli dari BPJS Kesehatan dan BPJS Ketenagakerjaan, lalu menekan **Simpan tagihan**. PPh 21 tidak perlu diisi.
+2. Bila tagihan berbeda dari hitungan gaji, **keuangan** membuka **HRD › Setoran PPh 21 & BPJS**, memeriksa jurnalnya, lalu menekan **Setujui selisih** atau **Kembalikan ke HRD**.
+3. Setelah menyetor, **keuangan** mengisi rekening, tanggal setor, dan nomor bukti (NTPN untuk PPh 21), lalu menekan **Catat setoran**.
+
+Layar itu menandai setoran yang lewat jatuh tempo. Denda keterlambatan dicatat lewat kas keluar biasa. Tagihan yang selisihnya sudah dijurnal baru bisa diubah setelah keuangan menekan **Batalkan penyesuaian**.
+
+## Bagaimana mengirim atau mencetak slip gaji?
+kata kunci: slip gaji, kirim slip email, cetak slip, PDF slip, sandi slip gaji, lupa sandi slip, verifikasi email slip, slip tidak terkirim
+
+**Cetak:** buka paketnya di **HRD › Proses Gaji**, tekan **Cetak semua slip** atau **PDF semua slip**. Untuk satu orang, buka slipnya. Slip yang belum disetujui keuangan bercap DRAF.
+
+**Kirim lewat email:**
+1. Isi email karyawan di **HRD › Karyawan** (brankas terbuka), simpan, lalu tekan **Kirim tautan verifikasi**.
+2. Karyawan membuka tautannya dalam 7 hari dan membuat sandi PDF sendiri, minimal 6 karakter.
+3. Setelah paket disetujui, tekan **Kirim slip lewat email** di halaman paket, lalu kirim. Jangan tutup halamannya sampai selesai.
+
+Slip hanya terkirim ke karyawan aktif yang emailnya Terverifikasi. Karyawan yang lupa sandi PDF dikirimi tautan baru lewat **Kirim ulang tautan (ganti sandi PDF)**. HRD tidak perlu menanyakan sandi itu. Mengganti email membatalkan verifikasi lama.
+
+## Di mana laporan gaji, rekap PPh 21, dan rekap BPJS?
+kata kunci: laporan gaji, rekap gaji, rekap PPh 21, rekap BPJS, unduh gaji excel, bukti potong, 1721-A1, e-bupot
+
+Buka brankas, lalu **HRD › Laporan Gaji**. Tersedia rekap gaji per orang serta per unit dan bagian, rekap PPh 21 per masa dan setahun, dan rekap BPJS per orang serta per program. Semuanya bisa diunduh sebagai Excel, CSV, atau PDF.
+
+Paket yang belum disetujui keuangan angkanya masih bisa berubah. Setiap unduhan tercatat di log brankas, dan berkas hasil unduhan tidak lagi terlindungi brankas, jadi simpan dengan hati-hati. Bukti potong 1721-A1 belum tersedia; rekap PPh 21 setahun bisa dipakai sebagai bahannya. Butuh hak Brankas & Data Gaji (HRD).
+
+## Apakah absensi, cuti, dan kontrak kerja sudah ada di aplikasi?
+kata kunci: absensi karyawan, cuti, izin karyawan, kontrak kerja, kehadiran pegawai, potong gaji absen
+
+Belum. Potongan ketidakhadiran atau lembur dihitung HRD di luar aplikasi, lalu diisikan pada komponen tidak tetap di slip bulan itu lewat **HRD › Proses Gaji**.

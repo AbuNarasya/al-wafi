@@ -26,6 +26,10 @@ class SinkronArtikelBantuan extends Command
         $staf = Instans::adalah('wafimart')
             ? ['umum', 'keuangan', 'wafimart']
             : ['umum', 'keuangan', 'erp-kesantrian', 'erp-tambahan'];
+        // Panduan HRD baru dimuat saat modulnya hidup (HRD_AKTIF, dan bukan instans Wafi Mart).
+        if (Instans::modulHidup('hrd-gaji')) {
+            $staf[] = 'hrd';
+        }
         $daftar = array_map(fn ($b) => ["docs/bantuan-staf/{$b}.md", 'staf'], $staf);
         if (Instans::portalWali()) {
             $daftar[] = ['docs/bantuan-wali/panduan-portal-wali.md', 'wali'];
