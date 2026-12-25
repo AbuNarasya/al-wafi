@@ -152,6 +152,49 @@ class VerifikasiWaliTest extends TestCase
         $lihat(['jenjang' => 'ZZZ'])->assertSee('Keluarga SMA')->assertSee('Ibu Aminah');
     }
 
+    public function test_saring_per_tanggal(): void
+    {
+        $dua = Wali::create(['kontak_utama' => 'ayah', 'nama_ayah' => 'Bapak Umar', 'telepon_ayah' => '0833', 'nama' => 'Bapak Umar', 'telepon' => '0833', 'status' => 'aktif']);
+        Santri::create(['no_pendaftaran' => 'ZZVW-T', 'nama' => 'Bilal', 'jenis_kelamin' => 'L', 'kode_jenjang' => 'SMP',
+            'jalur' => 'reguler', 'status' => 'aktif', 'id_wali' => $dua->id]);
+
+        $this->travelTo('2026-12-01 08:00:00');
+        $a = $this->link();
+        $b = (new LinkVerifikasi)->buat($dua->id, now(), $this->admin->id_pengguna);
+        $a->update(['dikirim_pada' => '2026-12-02 09:00', 'dibuka_pertama' => '2026-12-03 09:00', 'dibuka_terakhir' => '2026-12-05 09:00',
+            'selesai_pada' => '2026-12-05 23:30', 'selesai_peran' => 'ibu', 'selesai_email' => 'aminah@contoh.id']);
+        $b->update(['dikirim_pada' => '2026-12-04 09:00', 'dibuka_pertama' => '2026-12-06 09:00', 'dibuka_terakhir' => '2026-12-08 09:00']);
+        $this->travelTo('2026-12-10 08:00:00');
+
+        $nama = fn (array $p) => $this->actingAs($this->admin)->get(route('wali.verifikasi', $p))->assertOk()
+            ->viewData('rows')->map(fn ($r) => $r['wali']->nama)->all();
+
+        // Ujung rentang ikut terhitung, termasuk jam malam di hari terakhir.
+        $this->assertSame(['Ibu Aminah'], $nama(['tanggal' => 'selesai', 'dari' => '2026-12-05', 'sampai' => '2026-12-05']));
+        $this->assertSame([], $nama(['tanggal' => 'selesai', 'dari' => '2026-12-06']), 'yang belum selesai tak ikut');
+        $this->assertSame(['Bapak Umar'], $nama(['tanggal' => 'dikirim', 'dari' => '2026-12-03']));
+        $this->assertSame(['Ibu Aminah'], $nama(['tanggal' => 'dibuka_pertama', 'sampai' => '2026-12-05']));
+        $this->assertSame(['Bapak Umar'], $nama(['tanggal' => 'dibuka_terakhir', 'dari' => '2026-12-06', 'sampai' => '2026-12-08']));
+        $this->assertCount(2, $nama(['tanggal' => 'dibuat', 'dari' => '2026-12-01', 'sampai' => '2026-12-01']));
+        $this->assertCount(2, $nama(['tanggal' => 'mulai', 'dari' => '2026-12-01', 'sampai' => '2026-12-01']));
+        $this->assertCount(2, $nama(['tanggal' => 'berakhir', 'dari' => '2026-12-30', 'sampai' => '2026-12-30']), 'hari terakhir link bisa dibuka');
+
+        // Digabung dengan status; rentang terbalik ditukar; isian tak sah diabaikan.
+        $this->assertSame([], $nama(['tanggal' => 'dikirim', 'dari' => '2026-12-03', 'status' => 'selesai']));
+        $this->assertSame(['Bapak Umar'], $nama(['tanggal' => 'dikirim', 'dari' => '2026-12-04', 'sampai' => '2026-12-03']));
+        $this->assertCount(2, $nama(['tanggal' => 'ngawur', 'dari' => '2026-13-45']));
+
+        // Angka tombol status ikut tanggal, persen selesai tidak; tautan status membawa tanggalnya.
+        $r = $this->get(route('wali.verifikasi', ['tanggal' => 'dikirim', 'dari' => '2026-12-03']))
+            ->assertSee('Semua · 1')->assertSee('dari 2 keluarga (50%)')->assertSee('Tanggal dikirim: 4 Des 2026')
+            ->assertSee(route('wali.verifikasi', ['status' => 'dibuka', 'tanggal' => 'dikirim', 'dari' => '2026-12-03']));
+        $this->assertSame(1, $r->viewData('hitung')['selesai']);
+
+        // Verifikasi ulang: tanggal selesai sebelumnya tetap ditemukan.
+        $this->link();
+        $this->assertSame(['Ibu Aminah'], $nama(['tanggal' => 'selesai', 'sampai' => '2026-12-05']));
+    }
+
     public function test_daftar_wali_menampilkan_anak_bertaut_ke_detail_santri(): void
     {
         $this->actingAs($this->admin)->get(route('wali.index'))->assertOk()

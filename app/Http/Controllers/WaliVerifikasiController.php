@@ -58,9 +58,25 @@ class WaliVerifikasiController extends Controller
             fn ($s) => $kelas === self::TANPA_KELAS ? $s->id_kelas === null : (int) $s->id_kelas === (int) $kelas))->values();
         $hitung = $barisKelas->countBy('status');
 
+        // Saringan TANGGAL (25 Des 2026): satu jenis tanggal + rentang, inklusif di kedua ujung. Hanya mempersempit
+        // daftar & angka di tombol status; persen selesai & tombol Akhiri tetap memakai $hitung yang utuh.
+        $jenisTanggal = (string) $request->query('tanggal', '');
+        $jenisTanggal = isset(self::JENIS_TANGGAL[$jenisTanggal]) ? $jenisTanggal : 'selesai';
+        $dari = self::tanggal($request->query('dari'));
+        $sampai = self::tanggal($request->query('sampai'));
+        if ($dari !== null && $sampai !== null && $dari > $sampai) {
+            [$dari, $sampai] = [$sampai, $dari];
+        }
+        $barisTanggal = ($dari === null && $sampai === null) ? $barisKelas
+            : $barisKelas->filter(function ($b) use ($jenisTanggal, $dari, $sampai) {
+                $t = self::tanggalBaris($b, $jenisTanggal)?->format('Y-m-d');
+
+                return $t !== null && ($dari === null || $t >= $dari) && ($sampai === null || $t <= $sampai);
+            })->values();
+
         $status = (string) $request->query('status', '');
         $q = mb_strtolower(trim((string) $request->query('q', '')));
-        $tersaring = $barisKelas
+        $tersaring = $barisTanggal
             ->when($status !== '', fn ($c) => $c->where('status', $status))
             // Dicari di nama keluarga, nama ayah, ibu, wali, nama santri, dan NIS (4 Nov 2026).
             ->when($q !== '', fn ($c) => $c->filter(fn ($b) => str_contains(mb_strtolower(implode(' ', [
@@ -79,7 +95,44 @@ class WaliVerifikasiController extends Controller
             'kelas' => $kelas, 'rekapKelas' => $rekapKelas, 'jenjang' => $jenjang, 'daftarJenjang' => $daftarJenjang,
             'aktif' => LinkVerifikasi::aktif(),
             'saklar' => LinkVerifikasi::pengaturan(),
+            'jenisTanggal' => $jenisTanggal, 'dari' => $dari, 'sampai' => $sampai,
+            'hitungTanggal' => $barisTanggal->countBy('status'), 'totalTanggal' => $barisTanggal->count(),
         ]);
+    }
+
+    /** Pilihan saringan tanggal di layar. */
+    public const JENIS_TANGGAL = [
+        'selesai' => 'Tanggal selesai', 'dibuka_pertama' => 'Tanggal pertama dibuka', 'dibuka_terakhir' => 'Tanggal terakhir dibuka',
+        'dikirim' => 'Tanggal dikirim', 'dibuat' => 'Tanggal link dibuat', 'mulai' => 'Tanggal mulai berlaku', 'berakhir' => 'Tanggal terakhir berlaku',
+    ];
+
+    /**
+     * Tanggal satu baris menurut jenisnya; null = peristiwanya belum terjadi (atau belum ada link).
+     * "Selesai" memakai riwayat bila keluarga sedang verifikasi ulang — sama dengan "pernah selesai" di layar.
+     *
+     * @param  array{link:?VerifikasiWali, pernah_selesai:?Carbon}  $b
+     */
+    public static function tanggalBaris(array $b, string $jenis): ?\Carbon\CarbonInterface
+    {
+        $v = $b['link'];
+
+        return match ($jenis) {
+            'selesai' => $v?->selesai_pada ?? $b['pernah_selesai'],
+            'dibuka_pertama' => $v?->dibuka_pertama,
+            'dibuka_terakhir' => $v?->dibuka_terakhir,
+            'dikirim' => $v?->dikirim_pada,
+            'dibuat' => $v?->created_at,
+            'mulai' => $v?->berlaku_mulai,
+            // berlaku_sampai = batas eksklusif; hari terakhir link bisa dibuka adalah sehari sebelumnya.
+            'berakhir' => $v?->berlaku_sampai->copy()->subDay(),
+        };
+    }
+
+    /** Isian tanggal dari alamat; yang tak sah diabaikan, bukan galat. */
+    private static function tanggal(mixed $nilai): ?string
+    {
+        return is_string($nilai) && preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $nilai, $m) && checkdate((int) $m[2], (int) $m[3], (int) $m[1])
+            ? $nilai : null;
     }
 
     /** Nilai saringan untuk santri yang belum ditempatkan di kelas (calon santri, atau belum diatur). */

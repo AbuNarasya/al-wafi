@@ -1118,6 +1118,15 @@ kata kunci: tangguhkan kartu, penangguhan kartu, hukuman kartu, spam tap, kartu 
 
 Di **Pengaturan penangguhan**, centang pemakaian yang ditolak (bawaan: kasir Wafi Mart, kantin/toko mitra, penarikan tunai kegiatan) dan **Lama bawaan**, lalu **Simpan pengaturan**. Pemakaian yang tidak dicentang tetap dilayani dengan keterangan kuning. Penangguhan melekat pada santri (ganti kartu tidak menghapusnya) dan berakhir otomatis; laporan spam dari ISE juga masuk ke sini. Wali melihat keterangan penangguhan di portal. Butuh hak Kartu Santri (Ubah).
 
+## Bagaimana menyaring verifikasi data wali menurut tanggal selesai, dibuka, atau dikirim?
+kata kunci: filter tanggal verifikasi, saring tanggal, tanggal selesai verifikasi, tanggal dibuka, tanggal dikirim, verifikasi hari ini, siapa yang selesai minggu ini, rentang tanggal
+
+1. Buka **DATA SISWA/SANTRI › Wali / Keluarga**, tekan **Verifikasi Data Wali**.
+2. Di baris saringan di atas tabel, pilih jenis tanggalnya: **Tanggal selesai**, **Tanggal pertama dibuka**, **Tanggal terakhir dibuka**, **Tanggal dikirim**, **Tanggal link dibuat**, **Tanggal mulai berlaku**, atau **Tanggal terakhir berlaku**.
+3. Isi **dari** dan **s.d.**, lalu tekan **Terapkan**. Boleh diisi salah satu saja; untuk satu hari, isi keduanya dengan tanggal yang sama.
+
+Saringan ini bisa digabung dengan jenjang, kelas, pencarian, dan tombol status. Contoh: status **Sudah dibuka** dengan **Tanggal terakhir dibuka** sampai minggu lalu menampilkan keluarga yang membuka link tetapi belum menyelesaikannya. Angka di tombol status mengikuti tanggal yang dipilih, sedangkan persen selesai tetap dihitung dari seluruh keluarga. **Tanggal dikirim** dicatat saat tombol **Kirim WA** pertama kali ditekan, jadi link yang dibagikan lewat **Salin pesan** atau kartu QR tidak punya tanggal kirim. Keluarga yang sedang verifikasi ulang tetap ditemukan lewat tanggal selesai sebelumnya. **Hapus tanggal** melepas saringan. Butuh hak Wali / Keluarga Santri (Lihat).
+
 ## Bagaimana memantau verifikasi data wali per jenjang atau per kelas?
 kata kunci: verifikasi per kelas, verifikasi per jenjang, saring jenjang, rekap kelas verifikasi, saring kelas, kelas tertinggal, persen selesai verifikasi
 
