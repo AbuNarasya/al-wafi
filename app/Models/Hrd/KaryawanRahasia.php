@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * NPWP & rekening gaji karyawan — terenkripsi kunci data brankas HRD (Fase 2).
+ * NIK KTP, NPWP & rekening gaji karyawan — terenkripsi kunci data brankas HRD (Fase 2).
  * Membaca/menulis kolomnya saat brankas terkunci melempar BrankasTerkunci; karena itu dipisah dari
  * tabel `karyawan` yang dibaca bebas oleh modul ERP lain.
  * Menambah kolom rahasia baru → daftarkan juga di BrankasHrd::KOLOM_RAHASIA (untuk rotasi kunci).
@@ -24,6 +24,7 @@ class KaryawanRahasia extends Model
     protected $keyType = 'string';
 
     public const KOLOM = [
+        'nik_ktp' => 'NIK KTP',
         'npwp' => 'NPWP',
         'nama_bank' => 'Nama Bank',
         'no_rekening' => 'Nomor Rekening',
@@ -31,10 +32,11 @@ class KaryawanRahasia extends Model
         'email' => 'Email (slip gaji)',
     ];
 
-    protected $fillable = ['kode_karyawan', 'npwp', 'nama_bank', 'no_rekening', 'atas_nama_rekening', 'email',
+    protected $fillable = ['kode_karyawan', 'nik_ktp', 'npwp', 'nama_bank', 'no_rekening', 'atas_nama_rekening', 'email',
         'sandi_slip', 'email_terverifikasi_hash', 'email_terverifikasi_pada'];
 
     protected $casts = [
+        'nik_ktp' => RahasiaHrd::class,
         'npwp' => RahasiaHrd::class,
         'nama_bank' => RahasiaHrd::class,
         'no_rekening' => RahasiaHrd::class,

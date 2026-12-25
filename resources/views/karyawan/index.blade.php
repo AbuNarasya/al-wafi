@@ -7,7 +7,7 @@
     <div x-data="rowFilter" x-cloak>
     <p class="mb-3 text-sm text-gray-500">
         @if ($hrd)
-            Data pegawai. NPWP &amp; rekening gaji tersimpan terenkripsi di brankas HRD dan hanya tampil di layar ubah saat brankas terbuka.
+            Data pegawai. NIK KTP, NPWP &amp; rekening gaji tersimpan terenkripsi di brankas HRD dan hanya tampil di layar ubah saat brankas terbuka.
         @else
             Master karyawan ringkas — dipakai modul Pinjaman Karyawan. Bagian di sini menentukan
             bagian mana yang memikul beban gajinya saat cicilan dipotong dari gaji.
@@ -57,6 +57,7 @@
                         <td class="px-4 py-3"><span class="rounded-full px-2 py-0.5 text-xs font-medium {{ $r->status === 'aktif' ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-500' }}">{{ ucfirst($r->status) }}</span></td>
                         <td class="px-4 py-3 text-right">
                             <div class="flex items-center justify-end gap-2">
+                                @if ($hrd && \App\Support\Akses::boleh('hrd-kepegawaian', 'lihat'))<a href="{{ route('hrd.profil.show', $r->kode) }}" class="text-brand hover:underline">Profil</a>@endif
                                 @if (\App\Support\Akses::boleh('karyawan', 'ubah'))<a href="{{ route('karyawan.edit', $r->kode) }}" class="text-brand hover:underline">Ubah</a>@endif
                                 @if (\App\Support\Akses::boleh('karyawan', 'hapus'))
                                     <form method="POST" action="{{ route('karyawan.destroy', $r->kode) }}" onsubmit="return confirm('Hapus karyawan {{ $r->kode }}?')">@csrf @method('DELETE')<button class="text-red-600 hover:underline">Hapus</button></form>

@@ -9,6 +9,9 @@
     @endphp
     <div class="mx-auto {{ $hrd ? 'max-w-3xl' : 'max-w-lg' }} space-y-4">
         <a href="{{ route('karyawan.index') }}" class="inline-block text-sm text-gray-500 hover:text-gray-700">&larr; Kembali</a>
+        @if ($hrd && ! $baru && \App\Support\Akses::boleh('hrd-kepegawaian', 'lihat'))
+            <a href="{{ route('hrd.profil.show', $row->kode) }}" class="ml-4 inline-block text-sm font-medium text-brand hover:underline">Buka profil lengkap</a>
+        @endif
 
         @if ($errors->has('rahasia'))
             <div class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{{ $errors->first('rahasia') }}</div>
@@ -28,7 +31,7 @@
                 @endif
 
                 <x-field name="nama" label="Nama" :value="$row->nama" required />
-                <x-field name="jabatan" label="Jabatan" :value="$row->jabatan" />
+                <x-field name="jabatan" label="Jabatan" :value="$row->jabatan" :hint="$hrd ? 'Tampil di slip & daftar. Rangkap jabatan dan masa berlakunya diisi di Profil.' : null" />
                 <x-field name="kode_bagian" label="Bagian" :value="$row->kode_bagian" :options="$bagianOptions"
                          hint="Menentukan bagian yang memikul beban gaji saat cicilan pinjaman dipotong dari gaji." />
                 <x-field name="id_pengguna" label="Akun Login" :value="$row->id_pengguna" :options="$penggunaOptions"
@@ -57,7 +60,7 @@
                 </div>
 
                 <h3 class="flex items-center gap-2 border-t border-gray-100 pt-4 font-semibold text-gray-900">
-                    NPWP &amp; Rekening Gaji
+                    NIK KTP, NPWP &amp; Rekening Gaji
                     <span class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">rahasia · brankas</span>
                 </h3>
                 @if ($terbuka)
@@ -65,7 +68,7 @@
                         @foreach (\App\Models\Hrd\KaryawanRahasia::KOLOM as $kolom => $label)
                             <label class="block text-sm font-medium text-gray-700">{{ $label }}
                                 <input type="text" name="rahasia[{{ $kolom }}]" value="{{ $nilaiRahasia[$kolom] ?? '' }}" autocomplete="off"
-                                       @if (in_array($kolom, ['npwp', 'no_rekening'])) inputmode="numeric" data-bukan-rupiah @endif
+                                       @if (in_array($kolom, ['nik_ktp', 'npwp', 'no_rekening'])) inputmode="numeric" data-bukan-rupiah @endif
                                        class="{{ $kolomRahasia }} @error('rahasia.'.$kolom) border-red-400 @enderror">
                                 @error('rahasia.'.$kolom)<span class="text-xs text-red-600">{{ $message }}</span>@enderror
                             </label>

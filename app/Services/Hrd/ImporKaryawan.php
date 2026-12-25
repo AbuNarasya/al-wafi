@@ -52,6 +52,7 @@ final class ImporKaryawan
             'status_ptkp' => ['wajib' => false, 'contoh' => 'K/1', 'ket' => implode(' ', Karyawan::STATUS_PTKP).'.'],
             'no_bpjs_kesehatan' => ['wajib' => false, 'contoh' => '0001234567890', 'ket' => 'Ketik sebagai teks di Excel supaya nol di depan tak hilang.'],
             'no_bpjs_ketenagakerjaan' => ['wajib' => false, 'contoh' => '12345678901', 'ket' => ''],
+            'nik_ktp' => ['wajib' => false, 'contoh' => '', 'ket' => 'RAHASIA — 16 angka, ketik sebagai teks di Excel supaya angkanya tak berubah.'],
             'npwp' => ['wajib' => false, 'contoh' => '', 'ket' => 'RAHASIA — hanya diterima saat brankas HRD terbuka.'],
             'nama_bank' => ['wajib' => false, 'contoh' => '', 'ket' => 'RAHASIA.'],
             'no_rekening' => ['wajib' => false, 'contoh' => '', 'ket' => 'RAHASIA.'],
@@ -249,6 +250,8 @@ final class ImporKaryawan
                         $masalah[] = "{$c} terlalu panjang";
                     } elseif ($c === 'email' && ! filter_var($isi($c), FILTER_VALIDATE_EMAIL)) {
                         $masalah[] = 'email tidak sah';
+                    } elseif ($c === 'nik_ktp' && ! preg_match('/^\d{16}$/', $isi($c))) {
+                        $masalah[] = 'nik_ktp harus 16 angka (ketik sebagai teks di Excel)';
                     } else {
                         $rahasia[$c] = $c === 'email' ? mb_strtolower($isi($c)) : $isi($c);
                     }

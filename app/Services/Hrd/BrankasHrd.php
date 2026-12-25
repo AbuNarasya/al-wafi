@@ -57,7 +57,7 @@ final class BrankasHrd
      * mengenkripsi ulang tepat daftar ini — kolom RahasiaHrd baru WAJIB didaftarkan di sini (dijaga test).
      */
     public const KOLOM_RAHASIA = [
-        'hrd_karyawan_rahasia' => ['kunci' => 'kode_karyawan', 'kolom' => ['npwp', 'nama_bank', 'no_rekening', 'atas_nama_rekening', 'email', 'sandi_slip']],
+        'hrd_karyawan_rahasia' => ['kunci' => 'kode_karyawan', 'kolom' => ['npwp', 'nama_bank', 'no_rekening', 'atas_nama_rekening', 'email', 'sandi_slip', 'nik_ktp']],
         'hrd_verifikasi_email' => ['kunci' => 'id', 'kolom' => ['token']],
         'hrd_templat_gaji_rinci' => ['kunci' => 'id', 'kolom' => ['nominal']],
         'hrd_gaji_karyawan' => ['kunci' => 'id', 'kolom' => ['nominal']],

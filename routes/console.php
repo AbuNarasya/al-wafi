@@ -237,3 +237,12 @@ Artisan::command('hrd:bersihkan-izin', function () {
     $this->info("Izin pemeliharaan berakhir: {$n}");
 })->purpose('Akhiri izin pemeliharaan brankas HRD yang sudah lewat waktunya');
 Schedule::command('hrd:bersihkan-izin')->everyFiveMinutes()->withoutOverlapping();
+
+// HRD tahap A: karyawan yang tanggal keluarnya sudah tiba → nonaktif.
+Artisan::command('hrd:karyawan-keluar', function () {
+    if (! App\Support\Instans::modulHidup('hrd-kepegawaian')) {
+        return;
+    }
+    $this->info('Dinonaktifkan: '.App\Services\Hrd\ProfilKaryawan::nonaktifkanYangKeluar());
+})->purpose('Nonaktifkan karyawan yang tanggal keluarnya sudah tiba');
+Schedule::command('hrd:karyawan-keluar')->dailyAt('00:15')->withoutOverlapping();

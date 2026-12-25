@@ -70,11 +70,11 @@ kata kunci: izin pemeliharaan, akses IT gaji, IT memperbaiki gaji, izin sementar
 Izin berakhir sendiri sesuai lamanya, bisa dicabut lebih cepat dengan **Cabut**, dan semuanya tercatat di Log akses. Tanpa izin, IT hanya melihat struktur, bukan isi gaji.
 
 ## Bagaimana mengisi data kepegawaian, NPWP, dan rekening karyawan?
-kata kunci: data kepegawaian, tanggal masuk, golongan, status PTKP, nomor BPJS, NPWP, rekening karyawan, rekening gaji, karyawan keluar
+kata kunci: NIK KTP, data kepegawaian, tanggal masuk, golongan, status PTKP, nomor BPJS, NPWP, rekening karyawan, rekening gaji, karyawan keluar
 
 1. Buka **HRD › Karyawan**, lalu ubah atau tambah karyawannya.
 2. Isi **Kepegawaian**: tanggal masuk dan keluar, status kepegawaian, golongan, unit bisnis, jenis kelamin, status PTKP, dan nomor BPJS.
-3. NPWP, rekening, dan email slip berada di bagian bertanda **rahasia · brankas**. Bagian itu hanya tampil dan bisa diubah saat brankas Anda terbuka; bila terkunci, tekan **Buka brankas**.
+3. NIK KTP, NPWP, rekening, dan email slip berada di bagian bertanda **rahasia · brankas**. Bagian itu hanya tampil dan bisa diubah saat brankas Anda terbuka; bila terkunci, tekan **Buka brankas**.
 
 Yang wajib lengkap supaya gajinya bisa diproses: **Bagian** (untuk jurnal beban), **Status PTKP** (untuk PPh 21), dan rekening (untuk pembayaran). Riwayat mencatat bahwa isian rahasia pernah diubah, tanpa nilainya. Butuh hak Karyawan (Ubah).
 
@@ -86,7 +86,7 @@ kata kunci: impor karyawan, unggah data pegawai, CSV karyawan, template karyawan
 3. Unggah berkasnya, tekan **Pratinjau**, dan periksa hasil tiap baris: Baru, Diperbarui, Tak berubah, atau Bermasalah.
 4. Tekan **Impor … baris**. Sebelum tombol ini ditekan, belum ada yang tersimpan.
 
-Kode yang sudah ada diperbarui, kode yang belum ada menjadi karyawan baru. **Sel kosong tidak mengosongkan** isian lama. Kolom NPWP dan rekening hanya diterima saat brankas Anda terbuka. Butuh hak Karyawan (Buat dan Ubah).
+Kode yang sudah ada diperbarui, kode yang belum ada menjadi karyawan baru. **Sel kosong tidak mengosongkan** isian lama. Kolom NIK KTP, NPWP, dan rekening hanya diterima saat brankas Anda terbuka. Ketik NIK sebagai teks di Excel supaya 16 angkanya tidak berubah. Butuh hak Karyawan (Buat dan Ubah).
 
 ## Bagaimana menambah komponen gaji seperti tunjangan, lembur, atau potongan?
 kata kunci: komponen gaji, tunjangan, lembur, insentif, THR, bonus, potongan gaji, tetap tidak tetap, kena PPh, dasar BPJS
@@ -219,7 +219,45 @@ Buka brankas, lalu **HRD › Laporan Gaji**. Tersedia rekap gaji per orang serta
 
 Paket yang belum disetujui keuangan angkanya masih bisa berubah. Setiap unduhan tercatat di log brankas, dan berkas hasil unduhan tidak lagi terlindungi brankas, jadi simpan dengan hati-hati. Bukti potong 1721-A1 belum tersedia; rekap PPh 21 setahun bisa dipakai sebagai bahannya. Butuh hak Brankas & Data Gaji (HRD).
 
-## Apakah absensi, cuti, dan kontrak kerja sudah ada di aplikasi?
-kata kunci: absensi karyawan, cuti, izin karyawan, kontrak kerja, kehadiran pegawai, potong gaji absen
+## Bagaimana mengisi profil lengkap karyawan: biodata, keluarga, pendidikan, dan dokumen?
+kata kunci: profil karyawan, biodata karyawan, alamat karyawan, keluarga karyawan, anak karyawan, ijazah, dokumen karyawan, KTP karyawan, kontak darurat
 
-Belum. Potongan ketidakhadiran atau lembur dihitung HRD di luar aplikasi, lalu diisikan pada komponen tidak tetap di slip bulan itu lewat **HRD › Proses Gaji**.
+1. Buka **HRD › Karyawan**, lalu tekan **Profil** pada baris karyawannya.
+2. Pilih tab: **Biodata**, **Keluarga**, **Pendidikan**, **Jabatan**, **Kontrak**, **Dokumen**, atau **Karyawan Keluar**.
+3. Isi formulir di bawah daftar, lalu tekan **Simpan**. Untuk mengubah baris yang sudah ada, tekan **Ubah**.
+
+Anak karyawan yang bersekolah di sini sebaiknya ditautkan lewat isian **Santri di Sini** di tab Keluarga. Di tab Pendidikan, isi **Diakui Mulai** bila ijazahnya menjadi dasar tunjangan pendidikan. Berkas dokumen berupa PDF atau gambar, dan setiap kali dibuka tercatat siapa yang membukanya.
+
+NIK KTP tidak ada di profil. Isiannya di **HRD › Karyawan**, tombol **Ubah**, dan hanya tampil saat brankas gaji terbuka. Butuh hak Profil Karyawan, Jabatan & Kontrak (HRD). Hak Karyawan saja tidak membuka profil.
+
+## Bagaimana mengatur jabatan struktural dan fungsional, termasuk rangkap jabatan?
+kata kunci: jabatan struktural, jabatan fungsional, rangkap jabatan, kepala sekolah, wali kelas, SK jabatan, master jabatan, tambah jabatan
+
+1. Daftarkan jabatannya di **HRD › Jabatan**: nama, jenis (struktural atau fungsional), lalu tekan **Simpan**.
+2. Buka **HRD › Karyawan**, tekan **Profil**, lalu tab **Jabatan**.
+3. Pilih jabatan, isi tanggal mulai dan nomor SK, lalu tekan **Simpan**. Kosongkan tanggal selesai selama masih dipangku.
+
+Satu karyawan boleh merangkap beberapa jabatan yang berbeda. Jabatan yang sama tidak bisa dicatat dua kali pada masa yang sama. Saat jabatan berakhir, isi tanggal selesainya dan jangan dihapus, supaya riwayatnya tetap ada. Jabatan yang pernah dipangku hanya bisa dinonaktifkan. Butuh hak Profil Karyawan, Jabatan & Kontrak (HRD).
+
+## Bagaimana mencatat kontrak karyawan dan mengetahui kontrak yang akan habis?
+kata kunci: kontrak kerja, PKWT, kontrak habis, perpanjang kontrak, masa percobaan, pengingat kontrak, honorer
+
+1. Buka **HRD › Karyawan**, tekan **Profil**, lalu tab **Kontrak**.
+2. Isi nomor, jenis, tanggal mulai dan selesai, lampirkan berkasnya bila ada, lalu tekan **Simpan**.
+3. Untuk memperpanjang, tambahkan kontrak baru. Kontrak lama tidak perlu diubah.
+
+Semua kontrak yang berjalan tampil di **HRD › Kontrak Karyawan**, yang paling dekat habisnya di atas. Pengingat muncul di Tugas Saya mulai 60 hari sebelum habis dan ditandai mendesak mulai 30 hari. Pengingat hilang setelah kontrak barunya dicatat, status kepegawaiannya diubah menjadi pegawai tetap, atau karyawannya dicatat keluar. Butuh hak Profil Karyawan, Jabatan & Kontrak (HRD).
+
+## Bagaimana mencatat karyawan yang keluar atau berhenti?
+kata kunci: karyawan keluar, resign, mengundurkan diri, pensiun, berhenti kerja, nonaktifkan karyawan, gaji terakhir
+
+1. Buka **HRD › Karyawan**, tekan **Profil**, lalu tab **Karyawan Keluar**.
+2. Periksa bagian **Yang perlu diselesaikan**: pinjaman berjalan, akun login, dan jabatan yang masih berlaku.
+3. Isi tanggal keluar dan alasan, centang daftar periksa yang sudah beres, lalu tekan **Simpan**.
+
+Bila tanggalnya hari ini atau sudah lewat, karyawan langsung dinonaktifkan. Bila tanggalnya masih nanti, karyawan tetap aktif sampai hari itu lalu dinonaktifkan otomatis. Gaji bulan terakhirnya tetap ikut diproses. Salah catat bisa diperbaiki dengan **Batalkan, aktifkan kembali**. Akun login tidak ikut dimatikan, jadi mintalah kepada admin. Butuh hak Profil Karyawan, Jabatan & Kontrak (HRD).
+
+## Apakah absensi, cuti, dan rekrutmen karyawan sudah ada di aplikasi?
+kata kunci: absensi karyawan, cuti, izin karyawan, kehadiran pegawai, potong gaji absen, rekrutmen, lowongan kerja
+
+Belum. Potongan ketidakhadiran atau lembur dihitung HRD di luar aplikasi, lalu diisikan pada komponen tidak tetap di slip bulan itu lewat **HRD › Proses Gaji**. Kontrak kerja sudah tersedia di **HRD › Kontrak Karyawan**.

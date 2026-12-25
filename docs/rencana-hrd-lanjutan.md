@@ -1,6 +1,6 @@
 # Rancangan HRD Lanjutan — rekrutmen, data karyawan, payroll lengkap, jurnal otomatis
 
-Disusun 25 Des 2026 atas permintaan user. Status: **rancangan disetujui user 25 Des 2026 dengan empat koreksi (ditandai "keputusan user"); belum ada kode.**
+Disusun 25 Des 2026 atas permintaan user. Status: **rancangan disetujui user 25 Des 2026 dengan empat koreksi (ditandai "keputusan user"). Tahap A selesai dibuat 25 Des 2026.**
 Melanjutkan `rencana-modul-hrd.md` (Fase 0–8 sudah jadi). Prinsip lama tetap: gaji per orang di balik brankas,
 jurnal disetujui keuangan sebelum diposting, koreksi lewat jurnal balik, kode di cabang `fitur/hrd`.
 

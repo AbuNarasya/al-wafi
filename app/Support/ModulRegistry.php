@@ -155,6 +155,9 @@ final class ModulRegistry
         // Hak ini hanya membuat seseorang boleh MENDAFTAR ke brankas gaji; jalan pintas admin TIDAK
         // berlaku untuk data gaji — menjadi pemegang kunci tetap butuh persetujuan anggota HRD.
         ['kode' => 'hrd-gaji', 'nama' => 'Brankas & Data Gaji (HRD)', 'grup' => 'HRD'],
+        // Profil karyawan (biodata, keluarga, dokumen, …) terpisah dari hak `karyawan` supaya petugas pinjaman
+        // tak ikut melihat data pribadi.
+        ['kode' => 'hrd-kepegawaian', 'nama' => 'Profil Karyawan, Jabatan & Kontrak (HRD)', 'grup' => 'HRD'],
         // Komponen gaji = STRUKTUR saja (tanpa angka per orang) → hak biasa, boleh untuk IT.
         ['kode' => 'hrd-komponen-gaji', 'nama' => 'Komponen Gaji (HRD)', 'grup' => 'HRD'],
         // Aturan PPh 21 (TER, PTKP, Pasal 17) & tarif BPJS = peraturan publik → hak biasa, untuk keuangan/IT/HRD.

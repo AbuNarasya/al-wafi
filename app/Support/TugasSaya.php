@@ -136,6 +136,14 @@ final class TugasSaya
             ['/kesantrian/penagihan-tunggakan', Akses::boleh('penagihan-tunggakan', 'buat')
                 ? \App\Services\Modules\PenagihanTunggakanService::jumlahJanjiLewat() : 0, 'santri janji bayarnya sudah lewat', $K],
 
+            // HRD tahap A: kontrak kerja yang akan / sudah habis, sampai diperpanjang atau karyawannya keluar.
+            ['/hrd/kontrak', $mendesak = Akses::boleh('hrd-kepegawaian', 'ubah')
+                ? \App\Models\Hrd\Kontrak::perluDitindak(\App\Models\Hrd\Kontrak::MENDESAK_HARI)->count() : 0,
+                'kontrak karyawan habis dalam 30 hari atau sudah lewat', null],
+            ['/hrd/kontrak', Akses::boleh('hrd-kepegawaian', 'ubah')
+                ? \App\Models\Hrd\Kontrak::perluDitindak()->count() - $mendesak : 0,
+                'kontrak karyawan habis dalam 60 hari', null],
+
             // HRD Fase 6b: paket gaji menunggu keputusan keuangan (modul hrd-* mati selama HRD_AKTIF mati).
             ['/hrd/persetujuan-gaji', Akses::boleh('hrd-persetujuan-gaji', 'ubah')
                 ? \App\Models\Hrd\PaketGaji::where('status', 'diajukan')->where('diajukan_oleh', '!=', $user->id_pengguna)->count() : 0,

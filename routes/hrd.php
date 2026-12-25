@@ -5,11 +5,13 @@ use App\Http\Controllers\Hrd\AturanPajakController;
 use App\Http\Controllers\Hrd\BpjsKaryawanController;
 use App\Http\Controllers\Hrd\BrankasController;
 use App\Http\Controllers\Hrd\GajiKaryawanController;
+use App\Http\Controllers\Hrd\JabatanController;
 use App\Http\Controllers\Hrd\KomponenGajiController;
 use App\Http\Controllers\Hrd\LaporanGajiController;
 use App\Http\Controllers\Hrd\PembayaranGajiController;
 use App\Http\Controllers\Hrd\PenggajianController;
 use App\Http\Controllers\Hrd\PersetujuanGajiController;
+use App\Http\Controllers\Hrd\ProfilKaryawanController;
 use App\Http\Controllers\Hrd\SetoranGajiController;
 use App\Http\Controllers\Hrd\SimulasiPph21Controller;
 use App\Http\Controllers\Hrd\SlipEmailController;
@@ -37,6 +39,27 @@ Route::prefix('hrd/brankas')->name('hrd.brankas.')->controller(BrankasController
     Route::post('/rotasi', 'rotasi')->name('rotasi')->middleware('throttle:3,1');
     Route::get('/pulihkan', 'formPulihkan')->name('pulihkan.form');
     Route::post('/pulihkan', 'pulihkan')->name('pulihkan')->middleware('throttle:5,1');
+});
+
+// ── Lanjutan tahap A: profil karyawan, jabatan, kontrak ─────────────────
+Route::prefix('hrd/karyawan/{kode}/profil')->name('hrd.profil.')->controller(ProfilKaryawanController::class)->group(function () {
+    $bagian = array_keys(\App\Services\Hrd\ProfilKaryawan::BAGIAN);
+    Route::get('/', 'show')->name('show')->middleware('hakakses:hrd-kepegawaian,lihat');
+    Route::put('/biodata', 'simpanBiodata')->name('biodata')->middleware('hakakses:hrd-kepegawaian,ubah');
+    Route::post('/keluar', 'keluar')->name('keluar')->middleware('hakakses:hrd-kepegawaian,ubah');
+    Route::delete('/keluar', 'batalKeluar')->name('keluar.batal')->middleware('hakakses:hrd-kepegawaian,ubah');
+    Route::post('/{bagian}', 'store')->name('store')->whereIn('bagian', $bagian)->middleware('hakakses:hrd-kepegawaian,buat');
+    Route::put('/{bagian}/{id}', 'update')->name('update')->whereIn('bagian', $bagian)->whereNumber('id')->middleware('hakakses:hrd-kepegawaian,ubah');
+    Route::delete('/{bagian}/{id}', 'destroy')->name('destroy')->whereIn('bagian', $bagian)->whereNumber('id')->middleware('hakakses:hrd-kepegawaian,hapus');
+});
+Route::get('hrd/dokumen-karyawan/{id}', [ProfilKaryawanController::class, 'berkas'])->name('hrd.dokumen.berkas')
+    ->whereNumber('id')->middleware('hakakses:hrd-kepegawaian,lihat');
+Route::get('hrd/kontrak', [JabatanController::class, 'kontrak'])->name('hrd.kontrak.index')->middleware('hakakses:hrd-kepegawaian,lihat');
+Route::prefix('hrd/jabatan')->name('hrd.jabatan.')->controller(JabatanController::class)->group(function () {
+    Route::get('/', 'index')->name('index')->middleware('hakakses:hrd-kepegawaian,lihat');
+    Route::post('/', 'store')->name('store')->middleware('hakakses:hrd-kepegawaian,buat');
+    Route::put('/{id}', 'update')->name('update')->whereNumber('id')->middleware('hakakses:hrd-kepegawaian,ubah');
+    Route::delete('/{id}', 'destroy')->name('destroy')->whereNumber('id')->middleware('hakakses:hrd-kepegawaian,hapus');
 });
 
 // ── Fase 3: struktur gaji ────────────────────────────────────────────────

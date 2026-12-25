@@ -12,6 +12,7 @@ use App\Services\Hrd\BrankasHrd;
 use App\Services\Hrd\BrankasTerkunci;
 use App\Services\Hrd\DataKaryawan;
 use App\Services\Hrd\ImporKaryawan;
+use App\Services\Hrd\ProfilKaryawan;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -71,7 +72,9 @@ class KaryawanController extends Controller
             return back()->with('error', "Karyawan \"{$row->nama}\" masih punya {$row->pinjaman_count} pinjaman. Nonaktifkan saja, jangan dihapus.");
         }
 
+        $berkas = ProfilKaryawan::berkasMilik($kode); // barisnya ikut terhapus oleh database, berkasnya tidak
         $row->delete();
+        \Illuminate\Support\Facades\Storage::disk('local')->delete($berkas);
 
         return redirect()->route('karyawan.index')->with('status', 'Karyawan dihapus.');
     }
@@ -207,16 +210,18 @@ class KaryawanController extends Controller
             return null;
         }
         if (! BrankasHrd::terbuka()) {
-            throw ValidationException::withMessages(['rahasia' => 'Brankas gaji terkunci (otomatis setelah '.BrankasHrd::MENIT_DIAM.' menit tidak dipakai) — NPWP & rekening TIDAK tersimpan. Buka brankas lagi, lalu isi ulang.']);
+            throw ValidationException::withMessages(['rahasia' => 'Brankas gaji terkunci (otomatis setelah '.BrankasHrd::MENIT_DIAM.' menit tidak dipakai) — NIK KTP, NPWP & rekening TIDAK tersimpan. Buka brankas lagi, lalu isi ulang.']);
         }
         $data = $request->validate([
             'rahasia' => ['array'],
+            'rahasia.nik_ktp' => ['nullable', 'string', 'digits:16'],
             'rahasia.npwp' => ['nullable', 'string', 'max:30', 'regex:/^[0-9.\-\s]+$/'],
             'rahasia.nama_bank' => ['nullable', 'string', 'max:100'],
             'rahasia.no_rekening' => ['nullable', 'string', 'max:50', 'regex:/^[0-9\-\s]+$/'],
             'rahasia.atas_nama_rekening' => ['nullable', 'string', 'max:255'],
             'rahasia.email' => ['nullable', 'email', 'max:255'],
         ], [
+            'rahasia.nik_ktp.digits' => 'NIK KTP harus 16 angka.',
             'rahasia.npwp.regex' => 'NPWP hanya berisi angka, titik, dan tanda hubung.',
             'rahasia.no_rekening.regex' => 'Nomor rekening hanya berisi angka dan tanda hubung.',
             'rahasia.email.email' => 'Alamat email tidak sah.',

@@ -78,6 +78,7 @@ final class DataKaryawan
             $kolom === '*' => 'Data dibuat',
             $kolom === 'bpjs_program' => 'Program BPJS',
             $kolom === 'bpjs_dasar_upah' => 'Dasar upah BPJS',
+            str_starts_with($kolom, 'profil:') => 'Profil: '.(['biodata' => 'Biodata'] + array_map(fn ($b) => $b[1], ProfilKaryawan::BAGIAN))[substr($kolom, 7)],
             str_starts_with($kolom, 'gaji:') => 'Gaji: '.(once(fn () => \App\Models\Hrd\KomponenGaji::pluck('nama', 'kode')->all())[substr($kolom, 5)] ?? substr($kolom, 5)),
             default => (Karyawan::KOLOM_DASAR + Karyawan::KOLOM_HRD + KaryawanRahasia::KOLOM)[$kolom] ?? $kolom,
         };
