@@ -166,6 +166,7 @@ class VerifikasiWaliTest extends TestCase
 
         $this->assertStringStartsWith('https://wa.me/6281234567890?text=', $res->headers->get('Location'));
         $this->assertStringContainsString(rawurlencode(LinkVerifikasi::url($v)), $res->headers->get('Location'));
+        $this->assertStringContainsString(rawurlencode('SANAD Wali, Portal Wali Al Wafi International Islamic Boarding School'), $res->headers->get('Location'));
         $this->assertNotNull($v->fresh()->dikirim_pada);
     }
 
