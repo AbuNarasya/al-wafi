@@ -153,6 +153,17 @@ Route::prefix('cek-dokumen')->name('verifikasi_dokumen.')->controller(\App\Http\
             ->where('nomor', '[A-Za-z0-9\-]{3,40}')->where('kode', '[A-Za-z0-9\-]{4,20}');
     });
 
+// ---- Halaman pewawancara PPSB (publik, tanpa login ERP) — 21 Des 2026 ----
+// Dibuka dari QR yang hanya tampil di layar staf; terikat ke HP pertama yang memindai. Sengaja di luar /wali.
+Route::prefix('wawancara')->name('wawancara_link.')->controller(\App\Http\Controllers\WawancaraLinkController::class)
+    ->middleware('throttle:30,1')->group(function () {
+        // Laptop tanpa kamera: ketik kode 6 digit dari layar PPSB. Batas ketat — kodenya pendek.
+        Route::get('/', 'masuk')->name('masuk');
+        Route::post('/', 'tukar')->name('tukar')->middleware('throttle:kode-wawancara');
+        Route::get('/{kode}', 'form')->name('form')->where('kode', '[A-Za-z0-9]{40}');
+        Route::post('/{kode}', 'simpan')->name('simpan')->where('kode', '[A-Za-z0-9]{40}');
+    });
+
 // ---- Portal Wali (guard `wali`, terpisah dari staf) ----
 // Di LUAR grup `auth`: sesi wali tak pernah membuka rute staf, dan sebaliknya.
 // Alamat `/wali` milik portal; layar staf Wali / Keluarga pindah ke `/datawali`.
@@ -183,6 +194,9 @@ Route::prefix('wali')->name('portal.')->controller(PortalWaliController::class)-
     });
     Route::middleware('portal.wali')->group(function () {
         Route::get('/beranda', 'beranda')->name('beranda');
+        // Setuju ulang surat pernyataan bila jenisnya berganti karena jenjang / T.A calon diubah (22 Des 2026).
+        Route::post('/anak/{id}/surat-pernyataan', [\App\Http\Controllers\PortalSuratPernyataanController::class, 'setujuUlang'])
+            ->name('surat_ulang')->middleware('throttle:10,1')->whereNumber('id');
     });
 });
 Route::prefix('wali')->name('portal.')->middleware('portal.wali')->controller(PortalKeluargaController::class)->group(function () {
@@ -216,6 +230,16 @@ Route::prefix('wali')->name('portal.')->middleware('portal.wali')->controller(Po
     Route::post('/dompet/isi', 'isi')->middleware('throttle:10,1');
     Route::post('/dompet/auto-debet', 'autoDebet')->name('dompet.auto_debet')->middleware('throttle:10,1');
 });
+// Donasi (18 Des 2026) — PortalDonasiController. Di luar /wali/data: pemegang link verifikasi tak ikut membukanya.
+Route::prefix('wali/donasi')->name('portal.donasi')->middleware('portal.wali')->controller(\App\Http\Controllers\PortalDonasiController::class)->group(function () {
+    Route::get('/', 'index');
+    Route::get('/riwayat', 'riwayat')->name('.riwayat');
+    Route::get('/{id}', 'lihat')->name('.lihat')->whereNumber('id');
+    Route::get('/{id}/gambar', 'gambar')->name('.gambar')->whereNumber('id');
+    Route::get('/{id}/kabar/{kabar}/foto', 'foto')->name('.foto')->whereNumber(['id', 'kabar']);
+    Route::post('/{id}/online', 'online')->name('.online')->whereNumber('id')->middleware('throttle:10,1');
+    Route::post('/{id}/dompet', 'dompet')->name('.dompet')->whereNumber('id')->middleware('throttle:10,1');
+});
 // Bayar beberapa tagihan sekaligus — PembayaranPortal::keranjang().
 Route::prefix('wali/bayar-banyak')->name('portal.bayar_banyak.')->middleware('portal.wali')->controller(\App\Http\Controllers\PortalBayarBanyakController::class)->group(function () {
     Route::get('/', 'form')->name('form');
@@ -223,7 +247,7 @@ Route::prefix('wali/bayar-banyak')->name('portal.bayar_banyak.')->middleware('po
     Route::post('/transfer', 'transfer')->name('transfer')->middleware('throttle:10,1');
     Route::post('/online', 'online')->name('online')->middleware('throttle:10,1');
 });
-// Bayar online lewat Midtrans (Virtual Account) — PembayaranMidtrans.
+// Bayar online lewat DOKU (Virtual Account) — App/Services/PembayaranOnline/PembayaranOnline.
 Route::prefix('wali/online')->name('portal.online.')->middleware('portal.wali')->controller(\App\Http\Controllers\PortalBayarOnlineController::class)->group(function () {
     Route::post('/dompet', 'isiDompet')->name('dompet')->middleware('throttle:10,1');
     Route::post('/tagihan/{id}', 'bayarTagihan')->name('tagihan')->whereNumber('id')->middleware('throttle:10,1');
@@ -231,7 +255,6 @@ Route::prefix('wali/online')->name('portal.online.')->middleware('portal.wali')-
     Route::get('/{order}/status', 'status')->name('status')->middleware('throttle:30,1');
     Route::post('/{order}/batal', 'batal')->name('batal')->middleware('throttle:10,1');
 });
-// Notifikasi Midtrans — tanpa sesi & dikecualikan dari CSRF (bootstrap/app.php).
 // Penghubung dompet santri untuk kasir Wafi Mart (instans lain) — tanpa sesi login & tanpa CSRF; pengamannya
 // tanda tangan HMAC (TandaTanganToko). Mati (404) bila kunci rahasianya belum dipasang.
 Route::prefix('api/dompet-toko/v1')->middleware([\App\Http\Middleware\TandaTanganToko::class, 'throttle:240,1'])
@@ -253,8 +276,12 @@ Route::prefix('api/ise/v1')->middleware([\App\Http\Middleware\TokenIse::class, '
     Route::post('/kartu/tangguhkan', [$c, 'tangguhkanKartu'])->name('api.ise.kartu_tangguhkan');
     Route::get('/kartu/penangguhan', [$c, 'penangguhanKartu'])->name('api.ise.kartu_penangguhan');
 });
-Route::post('/midtrans/notifikasi', \App\Http\Controllers\MidtransNotifikasiController::class)
-    ->name('midtrans.notifikasi')->middleware('throttle:120,1');
+// Notifikasi DOKU — tanpa sesi & dikecualikan dari CSRF (bootstrap/app.php). Alamat ini dipasang di Back Office DOKU.
+Route::post('/doku/notifikasi', \App\Http\Controllers\DokuNotifikasiController::class)
+    ->name('doku.notifikasi')->middleware('throttle:120,1');
+// Notifikasi VA BSI dari Maja — tanpa tanda tangan, jadi status selalu ditanyakan ulang (BsiNotifikasiController).
+Route::post('/bsi/notifikasi', \App\Http\Controllers\BsiNotifikasiController::class)
+    ->name('bsi.notifikasi')->middleware('throttle:120,1');
 // Kartu belanja Wafi Mart per anak — di bawah /wali/anak, BUKAN /wali/data (mode verifikasi).
 // Laundry di portal wali (tahap 3, 26 Okt 2026): kuota, cucian berjalan, riwayat, tagihan kelebihan.
 Route::prefix('wali')->name('portal.')->middleware('portal.wali')->group(function () {
@@ -418,8 +445,6 @@ Route::middleware('auth')->group(function () {
     Route::prefix('company-settings')->name('company_settings.')->group(function () {
         Route::get('/', [CompanySettingsController::class, 'edit'])->name('edit')->middleware('hakakses:company-settings,lihat');
         Route::put('/', [CompanySettingsController::class, 'update'])->name('update')->middleware('hakakses:company-settings,ubah');
-        Route::post('/biaya-va', [CompanySettingsController::class, 'simpanBiayaVa'])->name('biaya_va')->middleware('hakakses:company-settings,ubah');
-        Route::delete('/biaya-va/{id}', [CompanySettingsController::class, 'batalBiayaVa'])->name('biaya_va.batal')->middleware('hakakses:company-settings,ubah')->whereNumber('id');
     });
 
     // Master Jenjang — sumber tunggal daftar jenjang lintas modul.
@@ -569,6 +594,16 @@ Route::middleware('auth')->group(function () {
     Route::get('/dana/laporan', [DanaController::class, 'laporan'])
         ->name('dana.laporan')->middleware('hakakses:dana,lihat');
     crudModul('dana', DanaController::class, 'kode');
+
+    // LAIN-LAIN › Program Donasi (18 Des 2026) — ProgramDonasiController.
+    Route::prefix('program-donasi')->name('program_donasi.')->controller(\App\Http\Controllers\ProgramDonasiController::class)->group(function () {
+        Route::put('/akun', 'simpanAkun')->name('akun')->middleware('hakakses:program-donasi,ubah');
+        Route::get('/{id}/gambar', 'gambar')->name('gambar')->whereNumber('id')->middleware('hakakses:program-donasi,lihat');
+        Route::get('/{id}/kabar/{kabar}/foto', 'foto')->name('kabar.foto')->whereNumber(['id', 'kabar'])->middleware('hakakses:program-donasi,lihat');
+        Route::post('/{id}/kabar', 'simpanKabar')->name('kabar.simpan')->whereNumber('id')->middleware('hakakses:program-donasi,ubah');
+        Route::delete('/{id}/kabar/{kabar}', 'hapusKabar')->name('kabar.hapus')->whereNumber(['id', 'kabar'])->middleware('hakakses:program-donasi,ubah');
+    });
+    crudModul('program-donasi', \App\Http\Controllers\ProgramDonasiController::class, 'id');
 
     crudModul('vendors', VendorController::class, 'vendor');
     crudModul('customers', CustomerController::class, 'customer');
@@ -776,6 +811,7 @@ Route::middleware('auth')->group(function () {
     Route::prefix('ppsb/surat-pernyataan')->name('surat_pernyataan.')->group(function () {
         $s = SuratPernyataanController::class;
         Route::get('/', [$s, 'index'])->name('index')->middleware('hakakses:surat-pernyataan,lihat');
+        Route::put('/hard-copy', [$s, 'saklarCetak'])->name('saklar_cetak')->middleware('hakakses:surat-pernyataan,ubah');
         Route::get('/create', [$s, 'create'])->name('create')->middleware('hakakses:surat-pernyataan,buat');
         Route::post('/', [$s, 'store'])->name('store')->middleware('hakakses:surat-pernyataan,buat');
         Route::get('/{id}/pdf', [$s, 'pdf'])->name('pdf')->middleware('hakakses:surat-pernyataan,lihat')->whereNumber('id');
@@ -1017,20 +1053,39 @@ Route::middleware('auth')->group(function () {
         Route::post('/tagihan/{tagihan}/batal-kecuali', 'batalKecuali')->name('tagihan.batal_kecuali')->middleware('hakakses:laundry-tagihan,ubah')->whereNumber('tagihan');
         Route::get('/pengaturan', 'pengaturan')->name('pengaturan')->middleware('hakakses:laundry-master,lihat');
         Route::put('/pengaturan', 'simpanPengaturan')->name('pengaturan.simpan')->middleware('hakakses:laundry-master,ubah');
+        // Kuota khusus per santri (18 Des 2026): tanpa batas / kuota sendiri.
+        Route::post('/pengaturan/kuota-khusus', 'simpanKuotaKhusus')->name('pengaturan.khusus')->middleware('hakakses:laundry-master,ubah');
+        Route::delete('/pengaturan/kuota-khusus/{santri}', 'cabutKuotaKhusus')->name('pengaturan.khusus.cabut')->middleware('hakakses:laundry-master,ubah')->whereNumber('santri');
         // Saklar terbit otomatis langsung dari layar Kuota & Tagihan (permintaan user 2 Nov 2026).
         Route::post('/tagihan/otomatis', 'saklarOtomatis')->name('tagihan.otomatis')->middleware('hakakses:laundry-master,ubah');
     });
 
-    // Klinik — catatan kunjungan santri (21 Okt 2026).
+    // Klinik — catatan kunjungan santri (21 Okt 2026), dipecah IKHWAN / AKHWAT (17 Des 2026, App\Support\BagianKlinik):
+    // middleware meloloskan pemegang SALAH SATU hak klinik; controller menyaring per santri/klinik.
     Route::prefix('klinik')->name('klinik.')->controller(\App\Http\Controllers\KlinikController::class)->group(function () {
-        Route::get('/', 'index')->name('index')->middleware('hakakses:klinik,lihat');
-        Route::get('/rekap', 'rekap')->name('rekap')->middleware('hakakses:klinik,lihat');
-        Route::get('/catat', 'create')->name('create')->middleware('hakakses:klinik,buat');
-        Route::post('/catat', 'store')->name('store')->middleware('hakakses:klinik,buat');
-        Route::get('/santri/{id}', 'riwayat')->name('riwayat')->middleware('hakakses:klinik,lihat')->whereNumber('id');
-        Route::get('/{kunjungan}', 'show')->name('show')->middleware('hakakses:klinik,lihat')->whereNumber('kunjungan');
-        Route::post('/{kunjungan}/selesai', 'selesai')->name('selesai')->middleware('hakakses:klinik,ubah')->whereNumber('kunjungan');
-        Route::post('/{kunjungan}/tagihan', 'tagihan')->name('tagihan')->middleware('hakakses:klinik,buat')->whereNumber('kunjungan');
+        $k = 'hakakses:'.\App\Support\BagianKlinik::MODUL_SALAH_SATU;
+        Route::get('/', 'index')->name('index')->middleware("{$k},lihat");
+        Route::get('/rekap', 'rekap')->name('rekap')->middleware("{$k},lihat");
+        Route::get('/dashboard', 'dashboard')->name('dashboard')->middleware("{$k},lihat");
+    });
+    // Persediaan obat (17 Des 2026): daftar obat bersama, stok per klinik.
+    Route::prefix('klinik/obat')->name('klinik.obat.')->controller(\App\Http\Controllers\ObatKlinikController::class)->group(function () {
+        $k = 'hakakses:'.\App\Support\BagianKlinik::MODUL_SALAH_SATU;
+        Route::get('/', 'index')->name('index')->middleware("{$k},lihat");
+        Route::post('/', 'simpan')->name('simpan')->middleware("{$k},ubah");
+        Route::post('/mutasi', 'mutasi')->name('mutasi')->middleware("{$k},buat");
+        Route::post('/minimal', 'minimal')->name('minimal')->middleware("{$k},ubah");
+        Route::get('/{obat}', 'kartu')->name('kartu')->middleware("{$k},lihat")->whereNumber('obat');
+        Route::put('/{obat}', 'ubah')->name('ubah')->middleware("{$k},ubah")->whereNumber('obat');
+    });
+    Route::prefix('klinik')->name('klinik.')->controller(\App\Http\Controllers\KlinikController::class)->group(function () {
+        $k = 'hakakses:'.\App\Support\BagianKlinik::MODUL_SALAH_SATU;
+        Route::get('/catat', 'create')->name('create')->middleware("{$k},buat");
+        Route::post('/catat', 'store')->name('store')->middleware("{$k},buat");
+        Route::get('/santri/{id}', 'riwayat')->name('riwayat')->middleware("{$k},lihat")->whereNumber('id');
+        Route::get('/{kunjungan}', 'show')->name('show')->middleware("{$k},lihat")->whereNumber('kunjungan');
+        Route::post('/{kunjungan}/selesai', 'selesai')->name('selesai')->middleware("{$k},ubah")->whereNumber('kunjungan');
+        Route::post('/{kunjungan}/tagihan', 'tagihan')->name('tagihan')->middleware("{$k},buat")->whereNumber('kunjungan');
     });
 
     // Kelas (rombel) & penempatan santri aktif ke kelas — 21 Okt 2026.
@@ -1202,6 +1257,49 @@ Route::middleware('auth')->group(function () {
         Route::post('/', [$l, 'store'])->name('store')->middleware('hakakses:bank-loans,buat');
         Route::get('/{bank_loan}', [$l, 'show'])->name('show')->middleware('hakakses:bank-loans,lihat');
         Route::delete('/{bank_loan}', [$l, 'void'])->name('void')->middleware('hakakses:bank-loans,hapus');
+        // Jadwal cicilan (termin, nominal bulanan, tanggal jatuh tempo) diatur di Register Kewajiban.
+        Route::get('/{bank_loan}/jadwal', [$l, 'jadwal'])->name('jadwal')->middleware('hakakses:bank-loans,ubah');
+        Route::post('/{bank_loan}/jadwal', [$l, 'simpanJadwal'])->name('jadwal.simpan')->middleware('hakakses:bank-loans,ubah');
+    });
+
+    // Pengingat Cicilan Bulanan — menagih & membayar cicilan berjadwal (16 Des 2026). Hak ikut
+    // Register Kewajiban (bank-loans): lihat = membuka, buat = membayar (membuat Kas Keluar).
+    Route::prefix('cicilan-bulanan')->name('cicilan_bulanan.')->group(function () {
+        $c = \App\Http\Controllers\CicilanBulananController::class;
+        Route::get('/', [$c, 'index'])->name('index')->middleware('hakakses:bank-loans,lihat');
+        Route::post('/{bank_loan}/bayar', [$c, 'bayar'])->name('bayar')->middleware('hakakses:bank-loans,buat');
+    });
+
+    // Pengaturan Payment Gateway › DOKU (17 Des 2026) — semua pengaturan DOKU, hak `pg-doku`. PG lain kelak: awalan
+    // payment-gateway/<nama> dengan modul sendiri.
+    Route::prefix('payment-gateway/doku')->name('pg_doku.')->controller(\App\Http\Controllers\PgDokuController::class)->group(function () {
+        Route::get('/', 'edit')->name('edit')->middleware('hakakses:pg-doku,lihat');
+        Route::put('/', 'simpan')->name('simpan')->middleware('hakakses:pg-doku,ubah');
+        Route::post('/biaya-va', 'simpanBiayaVa')->name('biaya_va')->middleware('hakakses:pg-doku,ubah');
+        Route::delete('/biaya-va/{id}', 'batalBiayaVa')->name('biaya_va.batal')->middleware('hakakses:pg-doku,ubah')->whereNumber('id');
+        // Potongan DOKU per transaksi VA (21 Des 2026) — dijurnal saat VA lunas.
+        Route::post('/potongan', 'simpanPotongan')->name('potongan')->middleware('hakakses:pg-doku,ubah');
+        Route::delete('/potongan/{id}', 'batalPotongan')->name('potongan.batal')->middleware('hakakses:pg-doku,ubah')->whereNumber('id');
+    });
+
+    // Pengaturan Payment Gateway › BSI (24 Des 2026) — VA BSI host-to-host lewat Maja, hak `pg-bsi`.
+    Route::prefix('payment-gateway/bsi')->name('pg_bsi.')->controller(\App\Http\Controllers\PgBsiController::class)->group(function () {
+        Route::get('/', 'edit')->name('edit')->middleware('hakakses:pg-bsi,lihat');
+        Route::put('/', 'simpan')->name('simpan')->middleware('hakakses:pg-bsi,ubah');
+    });
+    // Pencairan VA BSI — dana VA lunas pindah dari penampung ke rekening bank. Hak ikut Pindah Buku.
+    Route::prefix('pencairan-va-bsi')->name('pencairan_bsi.')->controller(\App\Http\Controllers\PencairanBsiController::class)->group(function () {
+        Route::get('/', 'index')->name('index')->middleware('hakakses:book-transfer,lihat');
+        Route::post('/', 'simpan')->name('simpan')->middleware('hakakses:book-transfer,buat');
+        Route::delete('/{id}', 'void')->name('void')->middleware('hakakses:book-transfer,hapus')->whereNumber('id');
+    });
+
+    // Settlement DOKU (17 Des 2026) — impor laporan settlement → satu jurnal per batch. Hak ikut Pindah Buku.
+    Route::prefix('settlement-doku')->name('settlement_doku.')->controller(\App\Http\Controllers\SettlementDokuController::class)->group(function () {
+        Route::get('/', 'index')->name('index')->middleware('hakakses:book-transfer,lihat');
+        Route::post('/pratinjau', 'pratinjau')->name('pratinjau')->middleware('hakakses:book-transfer,buat');
+        Route::post('/simpan', 'simpan')->name('simpan')->middleware('hakakses:book-transfer,buat');
+        Route::delete('/{id}', 'void')->name('void')->middleware('hakakses:book-transfer,hapus')->whereNumber('id');
     });
 
     // Pindah Buku (Debit rekening tujuan; Kredit rekening asal).
@@ -1354,10 +1452,42 @@ Route::middleware('auth')->group(function () {
         Route::get('/ppsb/daftar-hadir-ujian', 'daftarHadir')->name('daftar_hadir')->middleware('hakakses:absensi-ujian,lihat');
     });
 
+    // Wawancara & observasi PPSB (21 Des 2026): template di Setting Awal, sesi di Proses Seleksi.
+    Route::prefix('ppsb/template-wawancara')->name('template_wawancara.')->controller(\App\Http\Controllers\TemplateWawancaraController::class)->group(function () {
+        Route::get('/', 'index')->name('index')->middleware('hakakses:template-wawancara,lihat');
+        Route::get('/baru', 'create')->name('create')->middleware('hakakses:template-wawancara,buat');
+        Route::put('/wajib', 'saklarWajib')->name('saklar_wajib')->middleware('hakakses:template-wawancara,ubah');
+        Route::post('/', 'store')->name('store')->middleware('hakakses:template-wawancara,buat');
+        Route::get('/{template}', 'show')->name('show')->middleware('hakakses:template-wawancara,lihat')->whereNumber('template');
+        Route::get('/{template}/ubah', 'edit')->name('edit')->middleware('hakakses:template-wawancara,ubah')->whereNumber('template');
+        Route::put('/{template}', 'update')->name('update')->middleware('hakakses:template-wawancara,ubah')->whereNumber('template');
+        Route::post('/{template}/aktif', 'aktif')->name('aktif')->middleware('hakakses:template-wawancara,ubah')->whereNumber('template');
+        Route::post('/{template}/duplikat', 'duplikat')->name('duplikat')->middleware('hakakses:template-wawancara,buat')->whereNumber('template');
+        Route::delete('/{template}', 'destroy')->name('destroy')->middleware('hakakses:template-wawancara,hapus')->whereNumber('template');
+    });
+    Route::prefix('ppsb/wawancara')->name('wawancara.')->controller(\App\Http\Controllers\WawancaraController::class)->group(function () {
+        Route::get('/', 'index')->name('index')->middleware('hakakses:wawancara-ppsb,lihat');
+        Route::get('/rekap', 'rekap')->name('rekap')->middleware('hakakses:wawancara-ppsb,lihat');
+        Route::post('/', 'store')->name('store')->middleware('hakakses:wawancara-ppsb,buat');
+        Route::get('/{sesi}', 'show')->name('show')->middleware('hakakses:wawancara-ppsb,lihat')->whereNumber('sesi');
+        Route::get('/{sesi}/qr', 'qr')->name('qr')->middleware('hakakses:wawancara-ppsb,ubah')->whereNumber('sesi');
+        Route::post('/{sesi}/ikat-ulang', 'ikatUlang')->name('ikat_ulang')->middleware('hakakses:wawancara-ppsb,ubah')->whereNumber('sesi');
+        Route::post('/{sesi}/batalkan', 'batalkan')->name('batalkan')->middleware('hakakses:wawancara-ppsb,ubah')->whereNumber('sesi');
+        Route::post('/{sesi}/buka-ulang', 'bukaUlang')->name('buka_ulang')->middleware('hakakses:wawancara-ppsb,ubah')->whereNumber('sesi');
+        Route::get('/{sesi}/cetak', 'cetak')->name('cetak')->middleware('hakakses:wawancara-ppsb,lihat')->whereNumber('sesi');
+    });
+
     // Jalur Pendaftaran (master, CRUD).
+    Route::prefix('ppsb/berkas-pendaftaran')->name('berkas_pendaftaran.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\BerkasPendaftaranController::class, 'index'])->name('index')->middleware('hakakses:berkas-pendaftaran,lihat');
+        Route::put('/', [\App\Http\Controllers\BerkasPendaftaranController::class, 'update'])->name('update')->middleware('hakakses:berkas-pendaftaran,ubah');
+    });
+
     Route::prefix('ppsb/jalur-pendaftaran')->name('jalur_pendaftaran.')->group(function () {
         $j = JalurPendaftaranController::class;
         Route::get('/', [$j, 'index'])->name('index')->middleware('hakakses:jalur-pendaftaran,lihat');
+        // Didaftarkan sebelum PUT /{kode} supaya tak tertangkap sebagai kode jalur.
+        Route::put('/pendaftaran-portal', [$j, 'saklarPendaftaran'])->name('saklar_pendaftaran')->middleware('hakakses:jalur-pendaftaran,ubah');
         Route::get('/create', [$j, 'create'])->name('create')->middleware('hakakses:jalur-pendaftaran,buat');
         Route::post('/', [$j, 'store'])->name('store')->middleware('hakakses:jalur-pendaftaran,buat');
         Route::get('/{kode}/edit', [$j, 'edit'])->name('edit')->middleware('hakakses:jalur-pendaftaran,ubah');
@@ -1407,6 +1537,7 @@ Route::middleware('auth')->group(function () {
         // status sengaja tak ikut — lihat SantriController::update().
         Route::get('/santri/{id}/edit', 'edit')->name('santri.edit')->middleware('hakakses:santri|santri-data,ubah')->whereNumber('id');
         Route::put('/santri/{id}', 'update')->name('santri.update')->middleware('hakakses:santri|santri-data,ubah')->whereNumber('id');
+        Route::put('/santri/{id}/tarif-indent', 'tarifIndent')->name('santri.tarif_indent')->middleware('hakakses:santri,ubah')->whereNumber('id');
         Route::post('/santri/{id}/aksi/{aksi}', 'aksi')->name('santri.aksi')->middleware('hakakses:santri,ubah')->whereNumber('id');
         // Koreksi nominal tagihan — hak TERPISAH dari `santri,ubah`. Ia mengubah
         // piutang yang sudah dibukukan dan menerbitkan jurnal penyesuaian, jadi
@@ -1443,6 +1574,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/santri/{id}/dokumen', 'store')->name('dokumen_santri.store')->middleware('hakakses:dokumen-santri,buat')->whereNumber('id');
         Route::put('/santri/{id}/dokumen/wali-kelas', 'waliKelas')->name('dokumen_santri.wali_kelas')->middleware('hakakses:dokumen-santri,buat')->whereNumber('id');
         // Status per jenis berkas — "diterima" boleh tanpa unggahan (diserahkan fisik).
+        Route::put('/santri/{id}/dokumen/pernyataan-cetak', 'pernyataanCetak')->name('dokumen_santri.pernyataan_cetak')->middleware('hakakses:dokumen-santri,buat')->whereNumber('id');
         Route::post('/santri/{id}/dokumen/status/{jenis}', 'putuskan')->name('dokumen_santri.putuskan')->middleware('hakakses:dokumen-santri,buat')
             ->whereNumber('id')->where('jenis', '[a-z_]+');
         Route::delete('/dokumen-santri/{dokumen}', 'destroy')->name('dokumen_santri.destroy')->middleware('hakakses:dokumen-santri,hapus')->whereNumber('dokumen');
@@ -1535,6 +1667,11 @@ Route::middleware('auth')->group(function () {
         Route::post('/tarik', 'tarik')->name('tarik')->middleware('hakakses:dompet,ubah');
         Route::post('/kunci/{idSantri}', 'kunci')->name('kunci')->middleware('hakakses:dompet,ubah')->whereNumber('idSantri');
         Route::get('/mutasi/{mutasi}/bukti', 'bukti')->name('mutasi.bukti')->middleware('hakakses:dompet,lihat')->whereNumber('mutasi');
+    });
+    // Pengaturan dompet santri (18 Des 2026): dilihat pemegang hak dompet, diubah hanya hak `pengaturan-dompet`.
+    Route::prefix('kesantrian/dompet/pengaturan')->name('dompet.')->controller(\App\Http\Controllers\PengaturanDompetController::class)->group(function () {
+        Route::get('/', 'edit')->name('pengaturan')->middleware('hakakses:dompet|pengaturan-dompet,lihat');
+        Route::put('/', 'simpan')->name('pengaturan.simpan')->middleware('hakakses:pengaturan-dompet,ubah');
     });
 
     // SPP — tarif + generate tagihan per periode.
@@ -1669,6 +1806,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/verifikasi/akhiri', [$v, 'akhiri'])->name('verifikasi.akhiri')->middleware('hakakses:wali,ubah');
         Route::post('/verifikasi/saklar', [$v, 'saklar'])->name('verifikasi.saklar')->middleware('hakakses:wali,ubah');
         Route::post('/verifikasi/keluarga/{idWali}', [$v, 'buat'])->name('verifikasi.buat')->middleware('hakakses:wali,ubah')->whereNumber('idWali');
+        Route::get('/verifikasi/cetak-qr', [$v, 'qr'])->name('verifikasi.cetak_qr')->middleware('hakakses:wali,ubah');
+        Route::get('/verifikasi/{id}/qr', [$v, 'qr'])->name('verifikasi.qr')->middleware('hakakses:wali,ubah')->whereNumber('id');
         Route::get('/verifikasi/{id}/wa', [$v, 'kirimWa'])->name('verifikasi.wa')->middleware('hakakses:wali,ubah')->whereNumber('id');
         Route::post('/verifikasi/{id}/cabut', [$v, 'cabut'])->name('verifikasi.cabut')->middleware('hakakses:wali,ubah')->whereNumber('id');
         Route::get('/create', [$w, 'create'])->name('create')->middleware('hakakses:wali,buat');

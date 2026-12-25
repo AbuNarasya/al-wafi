@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Pembiayaan Baru')
+@section('title', 'Kewajiban Baru')
 
 @section('content')
     <div class="mx-auto max-w-2xl">
@@ -11,13 +11,13 @@
             @csrf
 
             <div class="grid gap-4 sm:grid-cols-2">
-                <x-field name="nama_bank" label="Nama Bank / Lembaga" :value="old('nama_bank')" required />
+                <x-field name="nama_bank" label="Kreditur (bank / leasing / lembaga)" :value="old('nama_bank')" required />
                 <x-field name="nomor_kontrak" label="Nomor Kontrak" :value="old('nomor_kontrak')" />
             </div>
 
             <div class="grid gap-4 sm:grid-cols-3">
                 <x-field name="jenis_akad" label="Jenis Akad" :value="old('jenis_akad', 'murabahah')" :options="$akadOptions" required />
-                <x-field name="pokok_awal" label="Pokok Pembiayaan" type="number" :value="old('pokok_awal')" required />
+                <x-field name="pokok_awal" label="Pokok Kewajiban" type="number" :value="old('pokok_awal')" required />
                 <x-field name="margin" label="Margin/Bagi Hasil" type="number" :value="old('margin')" hint="Opsional." />
             </div>
 
@@ -44,7 +44,7 @@
 
             <div class="flex items-center justify-end gap-2 border-t border-gray-100 pt-4">
                 <a href="{{ route('bank_loans.index') }}" class="rounded-lg border border-gray-300 px-4 py-2 text-sm hover:bg-gray-50">Batal</a>
-                <button class="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark">Simpan Pembiayaan</button>
+                <button class="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark">Simpan Kewajiban</button>
             </div>
         </form>
     </div>

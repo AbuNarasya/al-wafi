@@ -332,10 +332,10 @@ final class AsistenWali
         $artikel = $rujukan->map(fn ($a) => "### {$a->judul}\n{$a->isi}")->implode("\n\n");
 
         $pembuka = $audiens === 'wali' ? [
-            'Anda adalah asisten bantuan di portal wali santri "SANAD Wali" milik Pondok Pesantren Al Wafi.',
+            'Anda adalah asisten bantuan di portal wali santri "SANAD Wali" milik Al Wafi International Islamic Boarding School.',
             'Pengguna adalah orang tua/wali santri. Tugas Anda: menjelaskan CARA MEMAKAI portal.',
         ] : [
-            'Anda adalah asisten bantuan untuk STAF aplikasi "'.Instans::nama().'" (Pondok Pesantren Al Wafi).',
+            'Anda adalah asisten bantuan untuk STAF aplikasi "'.Instans::nama().'" (Al Wafi International Islamic Boarding School).',
             'Pengguna adalah staf yang sedang bekerja di aplikasi. Tugas Anda: menjelaskan CARA MEMAKAI aplikasi.',
             $layar ? "Pengguna sedang membuka layar: {$layar}. Pakai ini untuk memahami pertanyaan seperti \"tombol ini\" atau \"layar ini\"." : null,
         ];

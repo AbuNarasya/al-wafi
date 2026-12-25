@@ -41,7 +41,7 @@
                 <tbody class="divide-y divide-gray-100">
                     @foreach ($entry->lines as $l)
                         <tr>
-                            <td class="px-4 py-2">{{ $l->kode_coa }} — {{ $l->nama_coa }}</td>
+                            <td class="px-4 py-2">{{ $l->kode_coa }}{{ $l->namaAkun() ? ' — '.$l->namaAkun() : '' }}</td>
                             <td class="px-4 py-2 text-gray-600">{{ $l->keterangan }}</td>
                             <td class="px-4 py-2 text-gray-500">{{ $l->bagian?->nama_bagian ?? $l->kode_bagian ?? '—' }}</td>
                             <td class="px-4 py-2 text-gray-500">{{ $l->unit?->nama_unit ?? $l->kode_unit ?? '—' }}</td>

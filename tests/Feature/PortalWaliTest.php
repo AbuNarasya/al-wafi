@@ -26,6 +26,7 @@ use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
 use Tests\Concerns\MembuatGelombang;
+use App\Services\PortalWali\SaklarPendaftaran;
 use Tests\TestCase;
 
 /**
@@ -45,6 +46,8 @@ class PortalWaliTest extends TestCase
         parent::setUp();
         Notification::fake();
         RateLimiter::clear('portal-otp:ip:127.0.0.1');
+        // Test berkas ini menguji alur pendaftaran portal saat DIBUKA; keadaan tertutup diuji di test_saklar_pendaftaran_*.
+        SaklarPendaftaran::atur(true, null);
 
         CoaGroup::create(['kode_grup' => 'ZZPT', 'nama_grup' => 'Portal']);
         CoaDetail::create(['kode_coa' => '4.ZZPT.1', 'nama_coa' => 'Pendapatan', 'kode_grup' => 'ZZPT', 'jenis_saldo' => 'kredit']);
@@ -435,11 +438,65 @@ class PortalWaliTest extends TestCase
         $this->assertSame(0, Santri::count());
     }
 
+    /** 16 Des 2026: saklar MATI — tak ada akun keluarga baru, wali lama tak bisa mendaftarkan anak lain. */
+    public function test_saklar_pendaftaran_tutup_menolak_akun_baru_dan_daftar_anak(): void
+    {
+        SaklarPendaftaran::atur(false, null);
+
+        $this->get(route('portal.depan'))->assertOk()->assertDontSee(route('portal.daftar_baru'), false);
+        $this->get(route('portal.masuk'))->assertOk()->assertDontSee(route('portal.daftar_baru'), false);
+        $this->get(route('portal.daftar_baru'))->assertOk()->assertSee('Pendaftaran belum dibuka')->assertDontSee('Kirim kode ke email');
+
+        // Email tak terdaftar ditolak sebelum kode dikirim — juga lewat pintu daftar baru.
+        $this->post(route('portal.masuk'), ['email' => 'baru@contoh.id'])->assertSessionHas('error');
+        Notification::assertNothingSent();
+        $this->get(route('portal.daftar'))->assertRedirect(route('portal.masuk'));
+        $this->post(route('portal.daftar'), $this->isianDaftar())->assertRedirect(route('portal.masuk'));
+
+        // Wali lama tetap bisa masuk, tetapi tombol & formulir daftar anak lain tertutup.
+        $this->keluarga();
+        $this->masukSebagai('hasan@contoh.id');
+        $this->buatSandi();
+        $this->get(route('portal.beranda'))->assertOk()->assertDontSee('Daftarkan anak lain');
+        $this->get(route('portal.daftar'))->assertRedirect(route('portal.beranda'));
+        $this->post(route('portal.daftar'), $this->isianDaftar(['nama' => 'Adik Hasan']))->assertRedirect(route('portal.beranda'));
+        $this->assertSame(0, Santri::count());
+        $this->assertSame(1, Wali::count());
+    }
+
+    /** Pendaftar yang sudah lolos kode sebelum saklar dimatikan tetap tertolak di formulirnya. */
+    public function test_saklar_pendaftaran_tutup_di_tengah_jalan(): void
+    {
+        $this->masukSebagai('baru@contoh.id')->assertRedirect(route('portal.daftar'));
+        SaklarPendaftaran::atur(false, null);
+
+        $this->get(route('portal.daftar'))->assertOk()->assertSee('Pendaftaran belum dibuka');
+        // Sesi pendaftarnya sudah dibuang oleh layar tadi — kiriman formulir berikutnya dipulangkan ke halaman masuk.
+        $this->post(route('portal.daftar'), $this->isianDaftar())->assertRedirect(route('portal.masuk'));
+        $this->assertSame(0, Wali::count());
+    }
+
+    public function test_staf_membuka_dan_menutup_saklar_pendaftaran(): void
+    {
+        $this->actingAs($this->admin)->get(route('jalur_pendaftaran.index'))->assertOk()->assertSee('Pendaftaran baru lewat portal: DIBUKA');
+        $this->put(route('jalur_pendaftaran.saklar_pendaftaran'), ['buka' => 0])->assertRedirect(route('jalur_pendaftaran.index'));
+        $this->assertFalse(SaklarPendaftaran::buka());
+        $this->get(route('jalur_pendaftaran.index'))->assertSee('Pendaftaran baru lewat portal: DITUTUP')->assertSee('Buka Pendaftaran');
+        // Tak lagi di halaman Surat Pernyataan Wali (permintaan user 16 Des 2026).
+        $this->get(route('surat_pernyataan.index'))->assertOk()->assertDontSee('Pendaftaran baru lewat portal');
+        $this->assertDatabaseHas('activity_log', ['aksi' => 'pendaftaran_portal_ditutup']);
+    }
+
     public function test_wali_terdaftar_mendaftarkan_adik_ke_keluarga_sendiri(): void
     {
         $wali = $this->keluarga();
         $this->masukSebagai('hasan@contoh.id');
         $this->buatSandi();
+
+        // Isi surat disunting panitia saat formulir terbuka (versi sama): sidiknya beda → wali diminta membaca ulang.
+        $this->post(route('portal.daftar'), $this->isianDaftar(['nama' => 'Adik Hasan', 'sidik_surat' => str_repeat('a', 64)]))
+            ->assertSessionHas('error', fn ($p) => str_contains($p, 'diperbarui'));
+        $this->assertSame(0, Santri::count());
 
         // Isian wali yang ikut terkirim diabaikan — keluarga diambil dari sesi, bukan dari form.
         $this->post(route('portal.daftar'), $this->isianDaftar(['nama' => 'Adik Hasan']))
@@ -448,5 +505,56 @@ class PortalWaliTest extends TestCase
         $this->assertSame($wali->id, Santri::sole()->id_wali);
         $this->assertSame(1, Wali::count());
         $this->assertSame('ayah', PersetujuanTerm::sole()->penanda_tangan_peran);
+
+        // Tombol Daftar terkirim dua kali (audit PPSB 22 Des 2026): anak bernama sama di T.A yang sama tak terbit lagi.
+        $this->post(route('portal.daftar'), $this->isianDaftar(['nama' => 'adik hasan ']))
+            ->assertSessionHas('error', fn ($p) => str_contains($p, 'sudah didaftarkan'));
+        $this->assertSame(1, Santri::count());
+    }
+
+    // ---- Penanggung jawab (23 Des 2026) ----
+
+    /** Ibu mengisi formulir, ayah penanggung jawabnya: data ayah wajib lengkap, HP ibu tak wajib. */
+    public function test_pendaftar_memilih_penanggung_jawab_yang_lain(): void
+    {
+        $this->masukSebagai('aminah@contoh.id');
+        $isian = $this->isianDaftar(['kontak_utama' => 'ayah', 'telepon_ibu' => '', 'nama_ayah' => 'Bapak Faqih']);
+
+        // Email & HP ayah belum diisi → ditolak.
+        $this->post(route('portal.daftar'), $isian)->assertSessionHasErrors(['telepon_ayah', 'email_ayah']);
+        $this->assertSame(0, Wali::count());
+
+        // Email ayah sama dengan email pendaftar → ditolak.
+        $this->post(route('portal.daftar'), $isian + ['telepon_ayah' => '081277770001', 'email_ayah' => 'AMINAH@contoh.id'])
+            ->assertSessionHas('error', fn ($m) => str_contains($m, 'sama dengan email Anda'));
+
+        $this->post(route('portal.daftar'), $isian + ['telepon_ayah' => '081277770001', 'email_ayah' => 'faqih@contoh.id'])
+            ->assertRedirect(route('portal.sandi.buat'));
+        $w = Wali::sole();
+        $this->assertSame(['ayah', 'Bapak Faqih', '081277770001'], [$w->kontak_utama, $w->nama, $w->telepon]);
+        $this->assertSame(['faqih@contoh.id', 'aminah@contoh.id', null], [$w->email_ayah, $w->email_ibu, $w->telepon_ibu]);
+        $this->assertSame('ibu', session('portal.peran'), 'yang mengisi tetap masuk sebagai ibu');
+    }
+
+    /** Nama ayah & ibu selalu wajib (orang tua yang sudah meninggal tetap ditulis namanya). */
+    public function test_nama_ayah_dan_ibu_selalu_wajib_data_wali_hanya_bila_penanggung_jawab(): void
+    {
+        $this->masukSebagai('aminah@contoh.id');
+        $this->post(route('portal.daftar'), $this->isianDaftar(['nama_ayah' => '']))->assertSessionHasErrors('nama_ayah');
+
+        // Wali penanggung jawab: nama, HP, email wali wajib; ayah & ibu cukup nama.
+        $isian = $this->isianDaftar(['kontak_utama' => 'wali', 'telepon_ibu' => '', 'nama_ibu' => 'Almh. Ibu Aminah']);
+        $this->post(route('portal.daftar'), $isian)->assertSessionHasErrors(['nama_wali', 'telepon_wali', 'email_wali']);
+        $this->post(route('portal.daftar'), $isian + ['nama_wali' => 'Paman Yusuf', 'telepon_wali' => '081277770002', 'email_wali' => 'yusuf@contoh.id'])
+            ->assertRedirect(route('portal.sandi.buat'));
+        $this->assertSame(['wali', 'Paman Yusuf'], [Wali::sole()->kontak_utama, Wali::sole()->nama]);
+    }
+
+    public function test_formulir_pendaftaran_menampilkan_pilihan_penanggung_jawab(): void
+    {
+        $this->masukSebagai('aminah@contoh.id');
+        $this->get(route('portal.daftar'))->assertOk()
+            ->assertSee('Penanggung jawab santri')->assertSee('name="kontak_utama" value="wali"', false)
+            ->assertSee('Tetap diisi walau sudah meninggal dunia.');
     }
 }

@@ -40,7 +40,7 @@ class PendaftaranPortal
     /**
      * Pilihan formulir — hanya yang sedang dibuka.
      *
-     * @return array{gelombang:list<array{tahun_ajaran:string,kode:string,nama:string,sampai:?string}>, jenjang:list<array<string,mixed>>, jalur:array<string,string>, surat:?\App\Models\TermTemplate}
+     * @return array{gelombang:list<array{tahun_ajaran:string,kode:string,nama:string,sampai:?string,indent:bool}>, jenjang:list<array<string,mixed>>, jalur:array<string,string>, surat:array<string,?\App\Models\TermTemplate>}
      */
     public function pilihan(): array
     {
@@ -54,7 +54,9 @@ class PendaftaranPortal
             }
             foreach ((new GelombangService)->daftar($ta->kode)->filter(fn ($g) => $g->keadaan() === 'berlaku') as $g) {
                 $gelombang[] = ['tahun_ajaran' => $ta->kode, 'kode' => $g->kode, 'nama' => $g->nama,
-                    'sampai' => $g->berlaku_sampai?->format('d/m/Y')];
+                    'sampai' => $g->berlaku_sampai?->format('d/m/Y'),
+                    // T.A setelah T.A pendaftaran utama = indent → surat pernyataan jenis indent.
+                    'indent' => SuratPernyataanService::indent($ta->kode)];
                 $taSah[$ta->kode] = true;
             }
         }
@@ -67,13 +69,16 @@ class PendaftaranPortal
             ->map(fn (Jenjang $j) => [
                 'kode' => $j->kode, 'nama' => $j->nama,
                 'tingkat' => range($j->tingkatMulai(), $j->tingkatAkhir()),
+                // Kelompok surat pernyataan: SDTQ (tak berasrama) atau SMP/SMA.
+                'kelompok_surat' => $j->berasrama === false ? 'sdtq' : 'smp_sma',
                 // Jalur yang dikecualikan pada (T.A, jenjang) — diterapkan di layar per T.A.
                 'jalur_nonaktif' => collect(array_keys($taSah))
                     ->mapWithKeys(fn ($ta) => [$ta => JalurNonaktif::kodeUntuk($ta, $j->kode)])->all(),
             ])->values()->all();
 
         return ['gelombang' => $gelombang, 'jenjang' => $jenjang, 'jalur' => $jalurPortal,
-            'surat' => SuratPernyataanService::aktif()];
+            // Versi aktif per jenis (SDTQ, SMP/SMA, SDTQ indent, SMP/SMA indent); null = jenis itu belum siap.
+            'surat' => SuratPernyataanService::aktifSemua()];
     }
 
     public static function normalTelepon(string $telepon): string
@@ -124,8 +129,9 @@ class PendaftaranPortal
      */
     private function keluargaBaru(array $data, string $peran, string $emailPendaftar): array
     {
+        // Penanggung jawab dipilih wali (23 Des 2026) — boleh berbeda dengan yang mengisi formulir.
         $keluarga = [
-            'kontak_utama' => $peran, 'status' => 'aktif',
+            'kontak_utama' => in_array($data['kontak_utama'] ?? null, MasukWali::PERAN, true) ? $data['kontak_utama'] : $peran, 'status' => 'aktif',
             'nik' => self::teks($data['nik'] ?? null), 'alamat' => self::teks($data['alamat'] ?? null),
         ];
 
@@ -139,6 +145,10 @@ class PendaftaranPortal
                     ? __('Nomor HP ini sudah terdaftar di data keluarga santri. Masuklah dengan email yang tercatat di '
                         .'keluarga Anda, atau hubungi panitia PSB untuk memperbarui email Anda.')
                     : __('Nomor HP :peran sudah terdaftar di data keluarga santri lain. Kosongkan isiannya, atau hubungi panitia PSB.', ['peran' => __($label)]));
+            }
+            // Satu email = satu orang: masuk portal mencari peran lewat email.
+            if ($p !== $peran && $email !== null && MasukWali::normalEmail($email) === MasukWali::normalEmail($emailPendaftar)) {
+                throw new AppException(422, __('Email :peran sama dengan email Anda. Setiap orang tua / wali memakai email sendiri.', ['peran' => __($label)]));
             }
             if ($p !== $peran && $email !== null && self::emailTerdaftar($email)) {
                 throw new AppException(409, __('Email :peran sudah terdaftar di data keluarga santri lain. Kosongkan isiannya, atau hubungi panitia PSB.', ['peran' => __($label)]));
@@ -173,12 +183,25 @@ class PendaftaranPortal
      *
      * @throws AppException
      */
+    /** Sidik surat yang tampil di formulir: isi + berkas PDF-nya. */
+    public static function sidikSurat(\App\Models\TermTemplate $surat): string
+    {
+        return hash('sha256', $surat->isi.'|'.($surat->berkas_pdf ?? ''));
+    }
+
     public function daftar(array $data, ?Wali $wali, array $penanda): Santri
     {
         $pilihan = $this->pilihan();
 
-        $surat = $pilihan['surat'];
-        if (! $surat || (int) ($data['versi_surat'] ?? 0) !== $surat->versi) {
+        // Jenis surat diturunkan dari jenjang & T.A yang dipilih — bukan dari isian form.
+        $surat = SuratPernyataanService::aktif(SuratPernyataanService::jenisUntuk($data['kode_jenjang'] ?? null, $data['tahun_ajaran'] ?? null));
+        if (! $surat) {
+            throw new AppException(422, __('Surat pernyataan untuk jenjang dan tahun ajaran ini belum tersedia. Silakan hubungi panitia PSB.'));
+        }
+        // Versi yang belum pernah disetujui masih boleh disunting panitia (nomornya tetap) — sidik isi + PDF memastikan
+        // yang disetujui wali sama persis dengan yang ia baca (audit PPSB 22 Des 2026).
+        if (! $surat || (int) ($data['versi_surat'] ?? 0) !== $surat->versi
+            || (isset($data['sidik_surat']) && ! hash_equals(self::sidikSurat($surat), (string) $data['sidik_surat']))) {
             // Versi yang dibaca wali harus versi yang disimpan: bila panitia
             // mengaktifkan versi baru saat formulir terbuka, wali membaca ulang.
             throw new AppException(409, __('Surat pernyataan baru saja diperbarui panitia. Muat ulang halaman dan baca kembali sebelum mendaftar.'));
@@ -220,26 +243,36 @@ class PendaftaranPortal
 
         try {
             return DB::transaction(function () use ($isianSantri, $surat, $peran, $penanda, $data, $wali) {
+                // Tombol Daftar ditekan dua kali / koneksi lambat dikirim ulang → dulu terbit DUA calon (dan dua tagihan
+                // registrasi). Kunci per email penanda tangan, lalu tolak anak bernama sama di T.A yang sama yang sudah
+                // didaftarkan dari email ini (audit PPSB 22 Des 2026).
+                DB::statement('SELECT pg_advisory_xact_lock(?)', [crc32('daftar-portal|'.mb_strtolower((string) $penanda['email']))]);
+                $kembar = PersetujuanTerm::query()->where('penanda_tangan_email', $penanda['email'])
+                    ->whereHas('santri', fn ($q) => $q->where('tahun_ajaran', $isianSantri['tahun_ajaran'])
+                        ->whereRaw('lower(trim(nama)) = ?', [mb_strtolower(trim((string) $isianSantri['nama']))]))
+                    ->exists();
+                if ($kembar) {
+                    throw new AppException(409, __(':nama sudah didaftarkan untuk tahun ajaran ini. Lihat statusnya di menu Pendaftaran.', ['nama' => $isianSantri['nama']]));
+                }
+
                 $santri = (new SantriService)->create($isianSantri);
 
                 Pendaftaran::where('id_santri', $santri->id)->update(['asal' => 'portal']);
 
                 $nama = $wali ? (string) $wali->{"nama_{$peran}"} : (string) $data["nama_{$peran}"];
-                PersetujuanTerm::create([
-                    'id_santri' => $santri->id, 'id_wali' => $santri->id_wali, 'id_term_template' => $surat->id,
-                    'isi_umum' => $surat->isi, 'hash_sha256' => hash('sha256', $surat->isi),
-                    'metode_ttd' => 'otp_email', 'status' => 'disetujui', 'disetujui_pada' => now(),
-                    'penanda_tangan_nama' => $nama ?: $santri->wali->nama,
-                    'penanda_tangan_telepon' => $wali ? $wali->{"telepon_{$peran}"} : self::normalTelepon($data["telepon_{$peran}"]),
-                    'penanda_tangan_email' => $penanda['email'], 'penanda_tangan_peran' => $peran,
-                    'ip_address' => $penanda['ip'], 'user_agent' => mb_substr((string) $penanda['user_agent'], 0, 1000),
-                    // Email-nya dibuktikan dengan kode saat masuk sesi ini.
-                    'otp_terverifikasi_pada' => now(),
+                SuratPernyataanService::catatPersetujuan($santri, $surat, [
+                    'nama' => $nama ?: $santri->wali->nama,
+                    'telepon' => $wali ? $wali->{"telepon_{$peran}"} : (filled($data["telepon_{$peran}"] ?? null) ? self::normalTelepon($data["telepon_{$peran}"]) : null),
+                    'email' => $penanda['email'], 'peran' => $peran,
+                    'ip' => $penanda['ip'], 'user_agent' => $penanda['user_agent'],
                 ]);
 
                 return $santri;
             });
         } catch (AppException $e) {
+            if ($e->status === 409) {
+                throw $e; // pendaftaran kembar — pesannya untuk wali
+            }
             // Pesan service ditulis untuk panitia (mis. "isi selnya di Setting Awal → Tarif").
             // Wali tak bisa berbuat apa-apa atasnya — dicatat untuk panitia, wali diberi pesan umum.
             Log::warning('Pendaftaran portal ditolak service', ['pesan' => $e->getMessage(), 'email' => $penanda['email']]);

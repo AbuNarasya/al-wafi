@@ -81,9 +81,10 @@ class TagihanLainLunasSekaligusTest extends TestCase
                 ['nama' => $nama, 'perilaku' => $kode, 'urutan' => $urut, 'bawaan' => true, 'status' => 'aktif']);
         }
 
-        foreach ([['LDR', 'Laundry', 'lain'], ['UP', 'Uang Pangkal', 'uang_pangkal']] as [$kode, $nama, $tipe]) {
+        // LDR = bulanan (berulang) → ikut auto-debet; TOUR = sekali jalan → tidak (keputusan user 21 Des 2026).
+        foreach ([['LDR', 'Laundry', 'lain'], ['TOUR', 'Study Tour', 'lain'], ['UP', 'Uang Pangkal', 'uang_pangkal']] as [$kode, $nama, $tipe]) {
             JenisBiaya::create([
-                'kode' => $kode, 'nama' => $nama, 'tipe' => $tipe,
+                'kode' => $kode, 'nama' => $nama, 'tipe' => $tipe, 'berulang' => $kode === 'LDR',
                 'kode_coa_pendapatan' => self::PENDAPATAN, 'kode_coa_piutang' => self::PIUTANG,
                 'kode_unit' => 'ZZLSU', 'status' => 'aktif', 'pengakuan' => 'akrual',
                 'cara_tagih' => null,
@@ -145,7 +146,7 @@ class TagihanLainLunasSekaligusTest extends TestCase
     {
         $t = $this->tagihan('LDR', 'lain', '87500');
         $this->isiDompet('100000');
-        \App\Models\TransaksiMidtrans::create(['order_id' => 'AW-UJI-1', 'id_wali' => $this->wali->id, 'peran' => 'ayah', 'jenis' => 'bayar_tagihan',
+        \App\Models\TransaksiGateway::create(['order_id' => 'AW-UJI-1', 'id_wali' => $this->wali->id, 'peran' => 'ayah', 'jenis' => 'bayar_tagihan',
             'id_tagihan' => $t->id, 'nominal' => 87500, 'biaya' => 4440, 'total' => 91940, 'status' => 'menunggu']);
 
         $hasil = (new AutoDebetService)->jalankan($this->petugas->id_pengguna, '2026-09-01');
@@ -155,18 +156,19 @@ class TagihanLainLunasSekaligusTest extends TestCase
         $this->assertSame(0, bccomp(DompetWali::first()->saldo, '100000', 2));
     }
 
-    public function test_uang_pangkal_tetap_boleh_terpotong_sebagian(): void
+    /** 21 Des 2026 (keputusan user): auto-debet hanya untuk tagihan rutin bulanan — uang pangkal & lain-lain sekali jalan tak disentuh. */
+    public function test_auto_debet_hanya_tagihan_rutin_bulanan(): void
     {
-        // Batas aturannya: uang pangkal punya modul Angsuran tersendiri, jadi
-        // cicilan di sana memang disengaja dan tak boleh ikut terlarang.
-        $t = $this->tagihan('UP', 'uang_pangkal', '1000000');
-        $this->isiDompet('250000');
+        $up = $this->tagihan('UP', 'uang_pangkal', '1000000');
+        $tour = $this->tagihan('TOUR', 'lain', '50000');
+        $this->isiDompet('2000000');
 
         $hasil = (new AutoDebetService)->jalankan($this->petugas->id_pengguna, '2026-09-01');
 
-        $this->assertSame(1, $hasil['tagihan']);
-        $this->assertSame('sebagian', $t->fresh()->status);
-        $this->assertSame(0, bccomp($t->fresh()->sisa, '750000', 2));
+        $this->assertSame(0, $hasil['tagihan']);
+        $this->assertSame('belum_bayar', $up->fresh()->status);
+        $this->assertSame('belum_bayar', $tour->fresh()->status);
+        $this->assertSame(0, bccomp(DompetWali::first()->saldo, '2000000', 2), 'Saldonya utuh.');
     }
 
     public function test_pembayaran_manual_sebagian_untuk_tagihan_lain_ditolak(): void

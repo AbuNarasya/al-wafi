@@ -159,6 +159,107 @@ class CalonMengundurkanDiriTest extends TestCase
         }
     }
 
+    /** Calon diterima → ditagih uang pangkal & perlengkapan, sebelum med check. */
+    private function calonDiterimaBertagihan(): Santri
+    {
+        $svc = new SantriService;
+        $santri = $this->calon();
+        $santri->update(['status' => 'terbayar']);
+        $svc->verifikasiBerkas($santri->id);
+        $svc->seleksi($santri->id, []);
+        $svc->pengumuman($santri->id, ['lulus' => true]);
+        $svc->tagihkanUangPangkal($santri->id, ['nominal' => '20000000', 'nominal_perlengkapan' => '3000000']);
+
+        return $santri->refresh();
+    }
+
+    /** Audit PPSB 22 Des 2026 (paket 3): Ubah data calon memeriksa gelombang & jalur yang diganti. */
+    public function test_ubah_calon_menolak_gelombang_dan_jalur_tak_sah(): void
+    {
+        $santri = $this->calon();
+        try {
+            (new SantriService)->update($santri->id, ['gelombang' => 'TAKADA']);
+            $this->fail('gelombang tak dikenal seharusnya ditolak');
+        } catch (\App\Exceptions\AppException $e) {
+            $this->assertStringContainsString('tidak ada di tahun ajaran', $e->getMessage());
+        }
+        try {
+            (new SantriService)->update($santri->id, ['jalur' => 'ZZZ']);
+            $this->fail('jalur tak dikenal seharusnya ditolak');
+        } catch (\App\Exceptions\AppException $e) {
+            $this->assertStringContainsString('tidak terdaftar', $e->getMessage());
+        }
+        (new SantriService)->update($santri->id, ['nama' => 'Nama Baru']); // tanpa mengganti keduanya tetap boleh
+        $this->assertSame('NAMA BARU', mb_strtoupper($santri->refresh()->nama));
+    }
+
+    /** Audit PPSB 22 Des 2026 (paket 3): mundur di tahap Siap Diaktifkan menarik jadwal aktivasinya. */
+    public function test_mundur_siap_aktivasi_menarik_jadwal_aktivasi(): void
+    {
+        $santri = $this->calon();
+        $santri->update(['status' => 'siap_aktivasi']);
+        $j = \App\Models\JadwalPerubahanSantri::create(['id_santri' => $santri->id, 'tahun_ajaran' => $santri->tahun_ajaran,
+            'keputusan' => 'aktivasi', 'status' => 'siap', 'ditetapkan_oleh' => $this->admin, 'ditetapkan_pada' => now()]);
+
+        (new SantriService)->mengundurkanDiri($santri->id, 'pindah kota', $this->admin, true);
+
+        $this->assertSame('dibatalkan', $j->refresh()->status);
+        $this->assertStringContainsString('pindah kota', $j->catatan);
+    }
+
+    /** Audit PPSB 22 Des 2026: gagal med check (final) menutup tagihan PSB terbuka seperti pengunduran diri. */
+    public function test_gagal_medcheck_menutup_tagihan_terbuka(): void
+    {
+        $santri = $this->calonDiterimaBertagihan();
+        $this->bayar($santri, $this->tagihan($santri, 'uang_pangkal'), '5000000');
+
+        (new SantriService)->medcheck($santri->id, ['lolos' => false, 'catatan' => 'riwayat penyakit'], $this->admin);
+
+        $this->assertSame('gagal_medcheck', $santri->refresh()->status);
+        foreach (['registrasi', 'uang_pangkal', 'perlengkapan'] as $perilaku) {
+            $t = $this->tagihan($santri, $perilaku);
+            $this->assertSame('batal', $t->status, "tagihan {$perilaku} harus ditutup");
+            $this->assertSame('0.00', $t->sisa);
+        }
+        $this->assertStringContainsString('Hangus — gagal med check: riwayat penyakit', $this->tagihan($santri, 'uang_pangkal')->keterangan);
+        $this->assertDatabaseHas('activity_log', ['aksi' => 'calon_gagal_medcheck_tagihan_ditutup']);
+    }
+
+    public function test_gagal_medcheck_ditahan_setoran_menunggu(): void
+    {
+        $santri = $this->calonDiterimaBertagihan();
+        (new PembayaranSantriService)->catat(['id_santri' => $santri->id, 'id_tagihan' => $this->tagihan($santri, 'uang_pangkal')->id,
+            'tanggal' => now()->toDateString(), 'nominal' => '1000000', 'kode_rekening' => self::KAS, 'metode' => 'transfer'], $this->admin, 'ppsb');
+
+        $this->expectException(AppException::class);
+        (new SantriService)->medcheck($santri->id, ['lolos' => false], $this->admin);
+    }
+
+    /** Audit PPSB 22 Des 2026: setoran perlengkapan baru bisa diverifikasi sesudah uang pangkal lunas. */
+    public function test_verifikasi_perlengkapan_menunggu_uang_pangkal_lunas(): void
+    {
+        $santri = $this->calonDiterimaBertagihan();
+        $svc = new PembayaranSantriService;
+        $catat = fn (string $perilaku, string $n) => $svc->catat(['id_santri' => $santri->id, 'id_tagihan' => $this->tagihan($santri, $perilaku)->id,
+            'tanggal' => now()->toDateString(), 'nominal' => $n, 'kode_rekening' => self::KAS, 'metode' => 'transfer'], $this->admin, 'ppsb');
+        $up = $catat('uang_pangkal', '20000000');
+        $plk = $catat('perlengkapan', '3000000');
+
+        $svc->tolak($up->id, 'dana tak masuk', $this->admin);
+        try {
+            $svc->verifikasi($plk->id, $this->admin);
+            $this->fail('perlengkapan tak boleh lunas sebelum uang pangkal');
+        } catch (AppException $e) {
+            $this->assertStringContainsString('Uang Pangkal', $e->getMessage());
+        }
+        $this->assertSame('menunggu_verifikasi', $plk->refresh()->status);
+
+        $up2 = $catat('uang_pangkal', '20000000');
+        $svc->verifikasi($up2->id, $this->admin);
+        $svc->verifikasi($plk->id, $this->admin);
+        $this->assertSame('lunas', $this->tagihan($santri, 'perlengkapan')->status);
+    }
+
     /**
      * SUDAH ADA PEMBAYARAN → sisanya dihapus, yang telanjur dibayar HANGUS.
      * Uangnya tetap menjadi penerimaan pesantren: registrasi & uang pangkal calon

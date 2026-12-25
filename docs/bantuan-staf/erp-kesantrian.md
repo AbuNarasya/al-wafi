@@ -18,7 +18,7 @@ Kotak cari menerima nama, nomor pendaftaran, NISN, atau NIS. Butuh hak Calon San
 kata kunci: daftar calon, tambah calon santri, pendaftaran baru, input pendaftar, registrasi santri baru, daftarkan calon, psb, ppsb
 
 1. Buka **DATA SISWA/SANTRI › Calon Santri**, tekan **+ Daftarkan Calon**.
-2. **Cari wali** yang sudah ada (kakak-adik satu keluarga), atau isi data keluarga baru (kontak utama, nama, telepon, email, pekerjaan, alamat).
+2. **Cari wali** yang sudah ada (kakak-adik satu keluarga), atau isi data keluarga baru (kontak utama, nama, telepon, email, pekerjaan, alamat). Data keluarga baru wajib memuat nama ayah dan nama ibu (walau sudah meninggal), serta nama, telepon, dan email **Kontak Utama (Penanggung Jawab)**.
 3. Isi data calon: nama, jenis kelamin, tempat dan tanggal lahir, NISN, jenjang, asal sekolah.
 4. Pilih **Tahun Ajaran**, **Jalur**, dan **Gelombang** (wajib). Pilih "Tanpa Gelombang" untuk pindahan dan kasus khusus — tidak mendapat potongan.
 5. Simpan dengan tombol **Daftarkan**.
@@ -33,6 +33,11 @@ kata kunci: jalur tidak muncul, gelombang kosong, tanpa gelombang, jalur disembu
 
 Pilih dulu tahun ajaran dan jenjang, karena keduanya menentukan isi kedua pilihan itu.
 
+## Kenapa calon santri tertahan di status Calon dan tidak bisa diproses?
+kata kunci: calon tertahan, tidak bisa lanjut, pendaftaran macet, status calon tidak berubah, registrasi dihapus, koreksi registrasi nol, tidak bisa melanjutkan proses
+
+Status **Calon** baru maju ke **Registrasi Terbayar** saat tagihan registrasinya lunas (pembayaran diverifikasi keuangan, atau dibayar wali lewat VA/Dompet Wali). Periksa tagihan registrasinya di halaman detail calon: bila masih **Belum bayar**, calon memang menunggu pembayaran. Bila tagihan registrasi dikoreksi menjadi **0** (status **Dihapus**), atau tarif registrasi jalurnya **Bebas**/**0**, calon langsung maju sendiri tanpa pembayaran. Bila calon tetap tertahan padahal tidak ada tagihan registrasi yang bisa dibayar, laporkan ke admin sistem.
+
 ## Bagaimana membebaskan biaya registrasi seorang calon?
 kata kunci: bebas registrasi, gratis pendaftaran, pembebasan registrasi, tidak bayar registrasi, biaya daftar gratis
 
@@ -43,11 +48,11 @@ kata kunci: alur ppsb, tahap penerimaan, proses penerimaan, verifikasi berkas, s
 
 Buka halaman detail calon (tekan namanya), lalu ikuti kotak **Proses Penerimaan**. Tahapnya berurutan dan tidak bisa dilompati:
 
-1. **Calon** → **Registrasi Terbayar**: maju sendiri begitu tagihan registrasi lunas dan pembayarannya diverifikasi keuangan.
+1. **Calon** → **Registrasi Terbayar**: maju sendiri begitu tagihan registrasi lunas dan pembayarannya diverifikasi keuangan. Calon yang tak punya biaya registrasi — tarifnya **Bebas** atau **0**, dibebaskan per anak, atau tagihan registrasinya dikoreksi menjadi 0 lewat Koreksi Tagihan — langsung maju ke Registrasi Terbayar tanpa perlu membayar.
 2. **Verifikasi Berkas** → status Berkas Terverifikasi.
-3. Isi nilai baca Qur'an, nilai akademik, wawancara wali, dan wawancara calon, lalu **Selesai Seleksi**.
+3. Jalankan wawancara/observasi lewat bagian **Wawancara & Observasi** di bagian atas kotak Proses Penerimaan (**+ Jadwalkan wawancara**), lalu isi nilai baca Qur'an, nilai akademik, dan catatan seleksi, kemudian **Selesai Seleksi**. Hasil wawancara tidak lagi diketik di form seleksi — ia tersimpan di sesi wawancara digital.
 4. **Umumkan: Diterima** atau **Umumkan: Tidak Lulus**.
-5. **Med Check: Lolos** atau **Med Check: Gagal** (gagal membatalkan penerimaan).
+5. **Med Check: Lolos** atau **Med Check: Gagal**. Gagal membatalkan penerimaan dan, seperti pengunduran diri, menutup tagihan registrasi/uang pangkal/perlengkapan yang belum lunas (yang sudah dibayar tidak dikembalikan otomatis). Bila masih ada setoran yang menunggu verifikasi, verifikasi atau tolak dulu.
 6. Terbitkan tagihan uang pangkal & perlengkapan, lalu **Siap di Aktifkan**.
 
 Semua tombol tahap butuh hak Calon Santri & Santri (Ubah).
@@ -64,7 +69,29 @@ kata kunci: berkas santri, dokumen santri, upload berkas, akta, kartu keluarga, 
 2. Bagian **Kelengkapan Berkas** menampilkan status tiap jenis berkas. Tekan **Terima** (atau **Terima (fisik)** bila diserahkan dalam bentuk kertas tanpa diunggah), atau **Perlu diganti** dengan alasan — wali dikabari.
 3. Untuk mengunggah, pilih **Jenis Berkas**, pilih berkasnya, isi keterangan (wajib bila jenisnya "Lainnya").
 
-Untuk calon pindahan ada isian **Wali Kelas Sekolah Asal** sebagai kontak konfirmasi. Butuh hak Berkas Santri (Lihat untuk membuka, Buat untuk mengunggah/memutus, Hapus untuk membuang).
+Berkas yang tidak wajib bertanda **opsional**; berkas yang diatur "Tidak diminta" tidak tampil (lihat artikel "Bagaimana mengatur berkas wajib dan opsional untuk santri baru dan pindahan?"). Di bawahnya ada baris **Surat Pernyataan (hard copy)**: tekan **Hard copy diterima** setelah wali menyerahkan surat pernyataan bercetak yang ditandatangani di atas materai (tekan **Batalkan** bila salah centang). Untuk calon pindahan ada isian **Wali Kelas Sekolah Asal** sebagai kontak konfirmasi. Butuh hak Berkas Santri (Lihat untuk membuka, Buat untuk mengunggah/memutus/mencentang hard copy, Hapus untuk membuang).
+
+## Bagaimana mengatur berkas wajib dan opsional untuk santri baru dan pindahan?
+kata kunci: berkas wajib, berkas opsional, dokumen mandatory, berkas tidak diminta, setting berkas, berkas pindahan, rapot terakhir, aturan berkas, berkas pendaftaran
+
+1. Buka **PPSB › Setting Awal › Berkas Pendaftaran**.
+2. Untuk setiap berkas, pilih **Wajib**, **Opsional**, atau **Tidak diminta** di kolom **Santri baru** dan kolom **Santri pindahan**.
+3. Tekan **Simpan aturan berkas**.
+
+Berkas **Wajib** harus sudah **diterima** petugas sebelum calon bisa ditandai Siap di Aktifkan; berkas setelah lulus (Surat Keterangan Sekolah, Hasil Med Check) baru dituntut sesudah calon dinyatakan lulus. Berkas **Opsional** boleh dikosongkan, dan berkas **Tidak diminta** disembunyikan dari portal wali. Hitungan "x dari y berkas wajib" di portal wali ikut aturan ini. KTP Wali tetap hanya diminta dari keluarga yang punya wali tersendiri; Dokumen Lainnya selalu opsional.
+
+Kolom **Santri pindahan** berlaku untuk calon di jalur yang dicentang **Jalur santri pindahan** di **PPSB › Setting Awal › Jalur Pendaftaran**. Perubahan aturan tercatat di Log Aktivitas. Butuh hak Berkas Pendaftaran (Lihat untuk membuka, Ubah untuk menyimpan).
+
+## Bagaimana memakai tarif T.A lain untuk calon santri indent?
+kata kunci: indent, tarif indent, daftar tahun depan, tarif tahun lalu, tarif lama, tarif khusus calon, biaya sama dengan tahun ini, tarif terkunci
+
+Calon yang mendaftar untuk T.A depan (mis. T.A 2028/2029 saat T.A berjalan 2027/2028) boleh dikenai tarif T.A lain, dipilih per jenis biaya:
+
+1. Buka detail calon santri, cari kotak **Tarif Indent**.
+2. Untuk **Registrasi**, **Uang Pangkal**, **Perlengkapan**, dan **SPP (tahun pertama)**, pilih **Tarif T.A …** atau biarkan **Tarif normal**.
+3. Tekan **Simpan tarif indent**.
+
+Tarif pilihan hanya berlaku untuk tagihan T.A masuk calon itu; SPP hanya tahun pertama, tahun berikutnya kembali ke tarif yang berlaku. **Daftar ulang** selalu mengikuti tarif yang berlaku. Tagihan registrasi yang belum dibayar sepeser pun langsung disesuaikan (tercatat sebagai Koreksi Tagihan); bila sudah dibayar sebagian, atau uang pangkal/perlengkapan sudah terbit, sesuaikan nominalnya dengan **Koreksi Tagihan**. Usulan nominal di kotak **Tagihkan Uang Pangkal & Perlengkapan** dan nominal SPP mengikuti pilihan ini. Perubahan tercatat di Log Aktivitas. Butuh hak Calon Santri & Santri (Ubah). Bila tarif registrasi T.A pilihan berstatus **Bebas** atau belum diisi, tagihan registrasi yang sudah terbit tidak diubah — layar menyebutkannya; pakai **Koreksi Tagihan** ke 0 bila memang dibebaskan.
 
 ## Bagaimana menerbitkan tagihan uang pangkal dan perlengkapan untuk calon yang diterima?
 kata kunci: tagih uang pangkal, terbitkan uang pangkal, biaya perlengkapan, tagihan up, uang gedung, uang masuk, potongan gelombang
@@ -111,7 +138,7 @@ kata kunci: aktivasi santri, aktifkan santri, siap diaktifkan, daftar ulang calo
 2. Aktivasinya menyala sendiri saat tahun ajaran masuknya dimulai, beserta jurnal akrual uang pangkal dan perlengkapan. Sampai saat itu ia belum ditagih SPP dan belum ikut kenaikan tingkat.
 3. Untuk santri yang masuk di tengah tahun ajaran, tekan **Aktifkan Sekarang** di detailnya.
 
-Pesan "Santri ini tidak punya jadwal aktivasi yang menunggu" berarti tombol **Siap di Aktifkan** belum ditekan. Butuh hak Calon Santri & Santri (Ubah).
+Pesan "Santri ini tidak punya jadwal aktivasi yang menunggu" berarti tombol **Siap di Aktifkan** belum ditekan. Semua berkas wajib harus sudah **diterima** staf di Berkas Santri; bila belum, tombol menolak dengan pesan "Berkas ... belum lengkap". Butuh hak Calon Santri & Santri (Ubah).
 
 ## Bagaimana mengaktifkan banyak calon sekaligus?
 kata kunci: aktivasi massal, aktifkan banyak, aktifkan semua, centang santri, aktifkan yang dicentang, satu angkatan
@@ -133,7 +160,7 @@ Yang **tidak** bisa diubah di sini: status (punya tahapnya sendiri), gelombang, 
 ## Bagaimana mencatat calon yang mengundurkan diri?
 kata kunci: calon mundur, batal daftar, mengundurkan diri calon, tidak jadi masuk, hapus calon, calon batal
 
-Di detail calon, tekan **Mengundurkan Diri**, tulis alasannya, lalu **Konfirmasi**. Calon pindah ke daftar **Calon Mengundurkan Diri** dan riwayatnya tetap tersimpan. Calon yang sudah melewati tahap awal tidak bisa dihapus — pesan "Santri berstatus ... tidak boleh dihapus" meminta Anda memakai pengunduran diri ini. Untuk santri yang **sudah aktif**, tombol ini tidak berlaku; pakai alur Pengunduran Diri Santri Aktif. Butuh hak Calon Santri & Santri (Ubah).
+Di detail calon, tekan **Mengundurkan Diri**, tulis alasannya, lalu **Konfirmasi**. Calon pindah ke daftar **Calon Mengundurkan Diri** dan riwayatnya tetap tersimpan. Bila calon sudah berstatus **Siap Diaktifkan**, jadwal aktivasinya ikut ditarik (berstatus dibatalkan), dan link wawancara yang belum selesai ikut tertutup. Calon yang sudah melewati tahap awal tidak bisa dihapus — pesan "Santri berstatus ... tidak boleh dihapus" meminta Anda memakai pengunduran diri ini. Untuk santri yang **sudah aktif**, tombol ini tidak berlaku; pakai alur Pengunduran Diri Santri Aktif. Butuh hak Calon Santri & Santri (Ubah).
 
 ## Bagaimana mengajukan pengunduran diri santri aktif?
 kata kunci: santri keluar, pengunduran diri, berhenti sekolah, pindah sekolah, keluar pesantren, resign santri, undur diri santri aktif
@@ -216,9 +243,12 @@ kata kunci: data wali, tambah wali, ubah wali, keluarga santri, orang tua, nomor
 
 1. Buka **DATA SISWA/SANTRI › Wali / Keluarga**. Cari lewat nama atau telepon.
 2. Tekan **+ Tambah Wali** untuk keluarga baru, atau ubah pada barisnya.
-3. Lengkapi kontak utama (nama dan telepon wajib), data ayah, ibu, atau wali, beserta email.
+3. Pilih **Kontak Utama (Penanggung Jawab)**, lalu lengkapi isian wajibnya:
+   - **Nama ayah** dan **nama ibu** selalu wajib, walaupun sudah meninggal dunia.
+   - Kontak utama wajib lengkap: **nama, telepon, dan email**.
+   - Telepon dan email orang tua yang bukan kontak utama boleh kosong. Data wali hanya wajib bila wali menjadi kontak utama.
 
-Pesan "Nomor ... sudah dipakai wali ..." berarti keluarga itu sudah ada — bila kakak-adik, pakai data wali itu. Wali yang masih menaungi santri tidak bisa dihapus; nonaktifkan saja. Email dipakai wali untuk masuk portal. Butuh hak Wali / Keluarga Santri (Buat atau Ubah).
+Aturan ini sama dengan portal wali, tempat wali juga bisa memilih atau mengganti penanggung jawabnya sendiri lewat menu Data Wali (staf pemegang hak ubah santri menerima kabar setiap kali diganti). Karena itu, saat mengubah data keluarga lama yang belum lengkap, sistem akan meminta nama ibu/ayah atau email kontak utama yang masih kosong. Pesan "Nomor ... sudah dipakai wali ..." berarti keluarga itu sudah ada — bila kakak-adik, pakai data wali itu. Wali yang masih menaungi santri tidak bisa dihapus; nonaktifkan saja. Email dipakai wali untuk masuk portal. Butuh hak Wali / Keluarga Santri (Buat atau Ubah).
 
 ## Bagaimana mengirim link verifikasi data wali lewat WhatsApp?
 kata kunci: verifikasi data wali, link verifikasi, kirim link wa, whatsapp wali, salin pesan, buat link, verifikasi keluarga
@@ -229,6 +259,15 @@ kata kunci: verifikasi data wali, link verifikasi, kirim link wa, whatsapp wali,
 4. Pada baris keluarga, tekan tombol kirim WhatsApp, atau **Salin pesan** lalu tempel di WhatsApp.
 
 Wali membuka link, memeriksa dan membetulkan data keluarga dan santri, lalu membuktikan email aktifnya dengan kode — email itu langsung menjadi akun portal. Link berlaku 30 hari sejak tanggal mulai. Butuh hak Wali / Keluarga Santri (Lihat untuk membuka, Ubah untuk membuat dan mengirim link).
+
+## Bagaimana membuat atau mencetak QR code link verifikasi data wali?
+kata kunci: qr code verifikasi, kode qr wali, cetak qr, kartu qr, scan qr verifikasi, pindai qr, link verifikasi qr, bagikan lewat wali kelas
+
+1. Buka **DATA SISWA/SANTRI › Wali / Keluarga**, tekan **Verifikasi Data Wali** (saklar harus **AKTIF**).
+2. Untuk satu keluarga: pada barisnya tekan **QR** — QR berukuran besar terbuka di tab baru, siap dipindai wali langsung dari layar. Bila ingin mencetaknya, tekan **Cetak** di bawah QR: terbuka kartu siap cetak, lalu tekan **Cetak** sekali lagi.
+3. Untuk banyak keluarga: pilih saringan **jenjang** dan/atau **kelas** bila perlu, lalu tekan **Cetak kartu QR**. Terbuka halaman siap cetak A4 (8 kartu per lembar) berisi nama keluarga, nama dan kelas anak, QR, batas berlaku, dan petunjuk singkat. Tekan **Cetak**, lalu potong di garis putus-putus.
+
+QR berisi link verifikasi yang sama dengan pesan WhatsApp, jadi status (Dibuka/Selesai), cabut, dan kedaluwarsa tetap berlaku. Hanya link yang masih berlaku dan belum selesai yang dicetak; keluarga tanpa link perlu dibuatkan link dulu. Kartu QR adalah kunci masuk data keluarga itu — serahkan dalam amplop hanya kepada wali yang bersangkutan; bila kartu hilang, **Cabut** link-nya lalu buat yang baru. Setiap tampil/cetak QR tercatat di Log Aktivitas. Butuh hak Wali / Keluarga Santri (Ubah).
 
 ## Apa arti status link verifikasi dan bagaimana mencabut atau mengulang?
 kata kunci: status verifikasi, belum dikirim, terkirim, sudah dibuka, selesai, kedaluwarsa, cabut link, verifikasi ulang, akhiri verifikasi
@@ -259,7 +298,9 @@ Kode tahun ajaran tidak bisa diubah setelah disimpan karena menjadi rujukan data
 ## Bagaimana mengatur jalur pendaftaran?
 kata kunci: jalur pendaftaran, jalur reguler, jalur beasiswa, jalur pindahan, tambah jalur, jalur setelah naik jenjang, bebas uang pangkal
 
-Buka **PPSB › Setting Awal › Jalur Pendaftaran**. Isi **Kode**, **Nama Jalur**, **Jalur Setelah Naik Jenjang** (jalur yang berlaku sesudah santri naik ke jenjang berikutnya — menentukan tarif uang pangkal lanjutannya), keterangan, dan status. Jalur berlaku untuk semua tahun ajaran; besaran biayanya per jalur diisi di menu **Tarif**. Jalur bertanda bebas uang pangkal tidak ditagih uang pangkal sama sekali, apa pun isi sel tarifnya. Butuh hak Jalur Pendaftaran (Buat/Ubah).
+Buka **PPSB › Setting Awal › Jalur Pendaftaran**. Isi **Kode**, **Nama Jalur**, **Jalur Setelah Naik Jenjang** (jalur yang berlaku sesudah santri naik ke jenjang berikutnya — menentukan tarif uang pangkal lanjutannya), keterangan, dan status. Jalur berlaku untuk semua tahun ajaran; besaran biayanya per jalur diisi di menu **Tarif**. Jalur bertanda bebas uang pangkal tidak ditagih uang pangkal sama sekali, apa pun isi sel tarifnya. Centang **Jalur santri pindahan** untuk jalur pindahan: calonnya mengikuti kolom Santri pindahan di **PPSB › Setting Awal › Berkas Pendaftaran**. Butuh hak Jalur Pendaftaran (Buat/Ubah).
+
+Di bagian atas halaman yang sama ada saklar **Pendaftaran baru lewat portal** (Buka / Tutup Pendaftaran) — lihat artikel tentang membuka atau menutup pendaftaran santri baru lewat portal wali.
 
 ## Bagaimana mengatur gelombang pendaftaran dan potongannya?
 kata kunci: gelombang, potongan gelombang, diskon gelombang, gelombang 1, early bird, masa berlaku potongan, potongan uang pangkal
@@ -267,7 +308,7 @@ kata kunci: gelombang, potongan gelombang, diskon gelombang, gelombang 1, early 
 1. **PPSB › Setting Awal › Gelombang**: pilih tahun ajaran, tambah gelombang dengan **Kode Gelombang**, **Nama Gelombang**, periode **Mulai**–**Sampai**, dan **Masa Berlaku (hari)**.
 2. **PPSB › Setting Awal › Potongan Gelombang**: isi besaran potongan per gelombang × jenjang, lalu **Simpan Potongan**.
 
-Di luar periodenya gelombang tidak ditawarkan saat registrasi; memperpanjang tanggal selesai menghidupkannya lagi. **Masa Berlaku** adalah tenggat tiap calon memenuhi syarat bayar minimal agar potongannya tidak hangus, dihitung sejak uang pangkal ditagihkan. Potongan hanya berlaku untuk uang pangkal, tidak untuk perlengkapan. Butuh hak Gelombang & Potongan Uang Pangkal.
+Di luar periodenya gelombang tidak ditawarkan saat registrasi; memperpanjang tanggal selesai menghidupkannya lagi. **Masa Berlaku** adalah tenggat tiap calon memenuhi syarat bayar minimal agar potongannya tidak hangus, dihitung sejak uang pangkal ditagihkan. Potongan hanya berlaku untuk uang pangkal, tidak untuk perlengkapan. Mengganti **Kode Gelombang** ikut mengalihkan potongan, data calon santri, dan jadwal ujian gelombang itu ke kode baru. Gelombang yang masih dipakai calon santri atau jadwal ujian tidak bisa dihapus — ubah statusnya menjadi Arsip. Butuh hak Gelombang & Potongan Uang Pangkal.
 
 ## Bagaimana mengatur jadwal ujian seleksi, mencetak kartu peserta, dan mencatat kehadiran?
 kata kunci: jadwal ujian, kartu peserta, kartu ujian, daftar hadir ujian, absen ujian, scan qr, seleksi masuk
@@ -278,6 +319,37 @@ kata kunci: jadwal ujian, kartu peserta, kartu ujian, daftar hadir ujian, absen 
 
 Tanggal ujian peserta dicari dari yang paling khusus: tanggal khusus peserta (diisi di detail santri), lalu jadwal umum. Butuh hak Jadwal Ujian Seleksi & Kartu Peserta, dan Absensi Ujian Seleksi untuk memindai.
 
+## Bagaimana mengatur template wawancara dan observasi calon santri?
+kata kunci: template wawancara, form interview, form observasi, pertanyaan wawancara, wawancara orang tua, wawancara calon, ubah pertanyaan, duplikat template
+
+1. Buka **PPSB › Setting Awal › Template Wawancara**. Empat template dari sistem pendaftaran lama sudah tersalin: Interview Orang Tua SDTQ, Interview Orang Tua SMP/SMA, Interview Calon Siswa SMP/SMA, dan Observasi Calon Siswa SDTQ.
+2. **+ Template Baru** untuk membuat sendiri: isi nama, jenis (Wawancara Orang Tua / Wawancara Calon Santri / Observasi), jenjang yang memakai (kosong = semua jenjang), judul cetakan, label penanda tangan, dan petunjuk pengisian (satu butir per baris).
+3. Susun **Bagian** lalu **Pertanyaan**. Tiap pertanyaan punya tipe **Isian bebas**, **Skala**, atau **Pilihan** (minimal dua pilihan), boleh diberi sub-aspek, tujuan/indikator untuk pewawancara, isian lanjutan ("Jika ya, sebutkan…"), dan tanda **Wajib dijawab**.
+4. **Simpan template**. Hanya template **Aktif** yang bisa dipilih saat membuat sesi.
+
+Template yang sudah dipakai sesi wawancara terkunci (supaya hasil lama tetap cocok dengan pertanyaannya) dan tak bisa dihapus. Untuk mengubahnya tekan **Duplikat** — salinannya dibuat nonaktif — ubah salinan itu, aktifkan, lalu buka template lama dan tekan **Nonaktifkan**. Tombol **Aktifkan / Nonaktifkan** di halaman template tetap bisa dipakai walau isinya terkunci; template nonaktif tak lagi ditawarkan untuk sesi baru, sesi lama tidak terpengaruh. Butuh hak Template Wawancara & Observasi (Ubah untuk aktif/nonaktif).
+
+## Bagaimana mewajibkan wawancara sebelum Selesai Seleksi?
+kata kunci: wawancara wajib, wajib wawancara, selesai seleksi ditolak, belum wawancara, saklar wawancara, syarat seleksi
+
+Buka **PPSB › Setting Awal › Template Wawancara**. Di kotak **Wawancara** di atas daftar template, tekan **Jadikan wajib** (tekan **Jadikan tidak wajib** untuk mematikannya). Bawaannya tidak wajib. Selama wajib, tombol **Selesai Seleksi** di detail calon ditolak dengan pesan "Wawancara wajib sebelum Selesai Seleksi" bila calon belum punya minimal satu sesi wawancara berstatus **Selesai** — sesi yang belum selesai atau dibatalkan tidak dihitung. Calon yang memang tidak bisa diwawancara: matikan saklarnya sebentar. Setiap perubahan saklar tercatat di Log Aktivitas. Butuh hak Template Wawancara & Observasi (Ubah).
+
+## Bagaimana melihat rekap hasil wawancara semua calon?
+kata kunci: rekap wawancara, hasil wawancara semua calon, rekomendasi wawancara, daftar hasil interview, belum diwawancara, rapat penerimaan
+
+Buka **PPSB › Proses Seleksi › Wawancara**, lalu tab **Rekap**. Satu baris per calon pada tahun ajaran terpilih, dengan kolom **Wawancara Orang Tua**, **Wawancara Calon Santri**, dan **Observasi** (sesi terakhir yang tidak dibatalkan: rekomendasinya atau "Belum selesai", beserta nama pewawancara) dan **Kesimpulan**: Direkomendasikan, Ada yang tidak direkomendasikan, atau Belum diwawancara. Saring per tahun ajaran, jenjang, gelombang, hasil, atau nama, lalu **Tampilkan**. Tekan hasil di sebuah kolom untuk membuka sesinya. Rekap tidak menampilkan jawaban; setiap pembukaan rekap tercatat di Log Aktivitas karena hasil wawancara rahasia. Butuh hak Wawancara & Observasi Calon (Lihat).
+
+## Bagaimana menjalankan wawancara calon santri secara digital?
+kata kunci: wawancara, interview, observasi, pewawancara, interviewer, qr wawancara, jadwal wawancara, hasil wawancara, rekomendasi, cetak hasil wawancara, wawancara pakai laptop, kode masuk wawancara
+
+1. Buka **PPSB › Proses Seleksi › Wawancara** (atau **+ Jadwalkan wawancara** di bagian Wawancara & Observasi, di dalam kotak Proses Penerimaan pada detail calon).
+2. Di **Sesi baru** pilih calon santri, template, pewawancara (dari daftar karyawan, atau **Bukan karyawan? Tulis namanya**), jadwal, dan tempat, lalu **Buat sesi**.
+3. Saat pewawancara datang ke PPSB, buka sesinya dan tekan **Tampilkan QR**. Pastikan orangnya sesuai nama di layar, lalu minta ia memindai QR dengan kamera HP-nya sendiri. Bila ia memakai **laptop** (tanpa kamera untuk memindai), minta ia membuka alamat **/wawancara** di ERP (tertera di layar QR) lalu mengetik **kode 6 digit** yang tampil di bawah QR — kode berlaku 10 menit, sekali pakai; buka ulang layar QR untuk kode baru. Pewawancara **tidak perlu akun ERP**.
+4. Pewawancara mengisi jawaban di HP-nya, bisa **Simpan draf** dan dilanjutkan, lalu memilih **Direkomendasikan / Tidak direkomendasikan**, menulis catatan, dan menekan **Selesai & kunci**.
+5. Hasil tampil di halaman sesi dan di detail calon. **Cetak hasil** membuka lembar A4 siap cetak/PDF.
+
+Link pewawancara terikat ke perangkat pertama yang membukanya (HP lewat QR, atau laptop lewat kode 6 digit) — perangkat lain ditolak, dan kode 6 digit tak lagi tampil. Bila pewawancara berganti perangkat, tekan **Ikat ulang HP** lalu ia memindai QR baru atau mengetik kode barunya (link lama langsung mati). Link mati setelah Selesai, saat sesi **Batalkan**, saat calon tidak lulus / gagal med check / mengundurkan diri, atau paling lama 14 hari sesudah jadwal — batas ini tidak bisa diperpanjang dengan menampilkan QR lagi (buat sesi baru bila perlu); untuk memperbaiki isian yang sudah selesai pakai **Buka ulang** (QR baru, dipindai di depan petugas). QR tidak boleh dikirim lewat WhatsApp — tidak ada tombol salin link. Hasil wawancara rahasia: tidak tampil di portal wali dan tidak dikirim ke ISE; setiap tampil QR, buka hasil, cetak, dan percobaan dari HP lain tercatat di Log Aktivitas. Lihat hasil butuh hak Wawancara & Observasi Calon (Lihat); membuat sesi (Buat); QR, ikat ulang, batal, buka ulang (Ubah).
+
 ## Bagaimana membuat rencana angsuran uang pangkal?
 kata kunci: angsuran uang pangkal, cicilan, termin, kredit uang pangkal, jadwal bayar, cicil uang masuk, rencana angsuran
 
@@ -286,7 +358,9 @@ kata kunci: angsuran uang pangkal, cicilan, termin, kredit uang pangkal, jadwal 
 3. Isi **Disepakati Pada** dan susun termin uang pangkal serta perlengkapan (masing-masing tabel sendiri). Total termin harus sama dengan total tagihan.
 4. Simpan.
 
-Uang pangkal harus sudah ditagihkan (calon berstatus Diterima). Bila potongan gelombang masih berlaku, termin pertama sudah diisikan mengikuti syarat potongan; setoran yang telat mencapai ambang membuat potongan hangus. Rencana angsuran tidak menerbitkan jurnal — hanya pembayaran nyata yang berjurnal. Butuh hak Angsuran Uang Pangkal (Buat).
+Di portal wali, setiap termin tampil sebagai tagihan terpisah ("Uang Pangkal — Termin 1 dari 3") dan wajib dibayar **berurutan**: termin berikutnya terkunci sampai termin sebelumnya lunas, dan nominal bayarnya paling banyak sebesar sisa termin yang berjalan — termin boleh dicicil, tetapi tak bisa melompat ke termin berikutnya (berlaku untuk VA, transfer, dan Dompet Wali; setoran yang menunggu verifikasi atau VA yang belum dibayar mengurangi sisanya). Di pembukuan tetap satu tagihan; pembayaran dialokasikan ke termin terawal. Uang pangkal harus sudah ditagihkan (calon berstatus Diterima). Bila potongan gelombang masih berlaku, termin pertama sudah diisikan mengikuti syarat potongan; setoran yang telat mencapai ambang membuat potongan hangus. Rencana angsuran tidak menerbitkan jurnal — hanya pembayaran nyata yang berjurnal. Butuh hak Angsuran Uang Pangkal (Buat).
+
+**Uang pangkal dulu, baru perlengkapan.** Sesuai kebijakan, setiap pembayaran diakui untuk uang pangkal lebih dulu. Selama uang pangkal santri masih bersisa, tagihan perlengkapan (termin mana pun) tidak bisa dibayar — di loket **PPSB › Transaksi › Pembayaran Tagihan PPSB** maupun di portal wali — dengan pesan "Biaya perlengkapan baru bisa dibayar setelah Uang Pangkal lunas". Pembayaran uang pangkal yang masih **menunggu verifikasi** (transfer wali) ikut dihitung menutup sisa. Di portal, wali boleh mencentang perlengkapan bersama uang pangkal di **Bayar sekaligus** asalkan seluruh sisa uang pangkal ikut terlunasi dalam keranjang yang sama.
 
 ## Bagaimana mengubah jadwal angsuran yang sudah disepakati (renegosiasi)?
 kata kunci: renegosiasi, ubah termin, jadwal ulang angsuran, wali minta diperingan, versi baru termin, geser cicilan
@@ -296,7 +370,7 @@ Buka detail rencana angsuran santri dari **PPSB › Transaksi › Angsuran Uang 
 ## Bagaimana memantau termin angsuran yang jatuh tempo dan potongan yang hangus?
 kata kunci: termin jatuh tempo, ingatkan wali, sudah diingatkan, evaluasi potongan, potongan hangus, tagih angsuran
 
-Di **PPSB › Transaksi › Angsuran Uang Pangkal**, bagian **Termin jatuh tempo — perlu ditagih** berisi termin yang mendekati atau lewat jatuh tempo. Setelah menghubungi wali, tekan **Sudah diingatkan**. Tombol **Evaluasi Potongan** memeriksa semua tagihan berpotongan: bila syarat bayar minimal gelombangnya belum terpenuhi sampai tenggat, potongan hangus dan tagihan naik ke nominal normal. Rekap dan detail bisa dicetak. Butuh hak Angsuran Uang Pangkal (Ubah).
+Di **PPSB › Transaksi › Angsuran Uang Pangkal**, bagian **Termin jatuh tempo — perlu ditagih** berisi termin yang mendekati atau lewat jatuh tempo. Setelah menghubungi wali, tekan **Sudah diingatkan**. Tombol **Evaluasi Potongan** memeriksa semua tagihan berpotongan: bila syarat bayar minimal gelombangnya belum terpenuhi sampai tenggat, potongan hangus dan tagihan naik ke nominal normal. Bila wali sudah menyetor tepat waktu tetapi setorannya masih **menunggu verifikasi** (atau VA-nya belum lunas), penilaiannya ditunda: begitu setoran diverifikasi, potongan aman (tanggal setoran yang dipakai); bila ditolak, potongan hangus pada penilaian berikutnya. Rekap dan detail bisa dicetak. Butuh hak Angsuran Uang Pangkal (Ubah).
 
 ## Apa urutan mengisi pengaturan biaya sebelum menagih?
 kata kunci: setting biaya, urutan setting, persiapan tagihan, awal tahun ajaran, jenjang tipe jenis tarif, setup biaya
@@ -311,9 +385,11 @@ Isi berurutan di **SETTING AWAL › Setting Biaya**:
 Sebelumnya pastikan **Tahun Ajaran** dan **Jalur Pendaftaran** (grup PPSB) sudah ada. Tiap tahun ajaran baru, cukup isi ulang sel Tarif-nya.
 
 ## Bagaimana mengatur jenjang pendidikan?
-kata kunci: jenjang, jenjang pendidikan, sdtq, smp, sma, jumlah tingkat, jenjang lanjutan, kepala sekolah, tingkat dimulai
+kata kunci: jenjang, jenjang pendidikan, sdtq, smp, sma, jumlah tingkat, jenjang lanjutan, kepala sekolah, tingkat dimulai, berasrama, tanpa asrama, menu asrama portal
 
-Buka **SETTING AWAL › Setting Biaya › Jenjang Pendidikan**. Isi **Kode Jenjang**, **Nama Jenjang**, **Jumlah Tingkat**, **Tingkat Dimulai Dari**, **Jenjang Lanjutan** (tujuan bila santri naik jenjang), dan **Kepala sekolah** (yang memutus pengunduran diri). Jumlah tingkat wajib diisi: tanpa itu, tarif daftar ulang per tingkat tidak bisa diisi dan muncul pesan "Jumlah tingkat jenjang ... belum diisi". Butuh hak Jenjang Pendidikan.
+Buka **SETTING AWAL › Setting Biaya › Jenjang Pendidikan**. Isi **Kode Jenjang**, **Nama Jenjang**, **Jumlah Tingkat**, **Tingkat Dimulai Dari**, **Jenjang Lanjutan** (tujuan bila santri naik jenjang), dan **Kepala sekolah** (yang memutus pengunduran diri). Jumlah tingkat wajib diisi: tanpa itu, tarif daftar ulang per tingkat tidak bisa diisi dan muncul pesan "Jumlah tingkat jenjang ... belum diisi".
+
+Centang **Berasrama** untuk jenjang yang santrinya tinggal di asrama; lepas centangnya untuk jenjang seperti SDTQ (di daftar jenjang tampil label **tanpa asrama**). Wali yang anaknya hanya di jenjang tanpa asrama tidak melihat menu Kehadiran asrama, Penilaian Asrama, Perizinan Insidental, Perizinan Rutin, Kegiatan, dan Laundry di portal, dan tab **Asrama** di menu Absensi hilang. Bila wali juga punya anak di jenjang berasrama (misalnya kakaknya di SMP), menu itu tetap tampil, tetapi pilihan anak di dalamnya hanya anak yang berasrama. Menu Laundry juga mengikuti centang jenjang di Pengaturan Laundry. Butuh hak Jenjang Pendidikan.
 
 ## Apa itu Tipe Biaya dan perilakunya?
 kata kunci: tipe biaya, perilaku biaya, jenis tagihan, registrasi, uang pangkal, daftar ulang, spp, lain-lain, tipe baru
@@ -351,7 +427,7 @@ kata kunci: tarif bebas, tarif kosong, tarif nol, sel kosong, belum diisi, tidak
 
 Setiap sel tarif punya tiga keadaan yang berbeda artinya:
 
-- **Angka** (termasuk **0**) — tarif berlaku. Nol adalah angka sah: tagihan tetap terbit sebesar nol.
+- **Angka** (termasuk **0**) — tarif berlaku. Nol adalah angka sah: tagihan tetap terbit sebesar nol. Pengecualian: tarif **registrasi** 0 diperlakukan seperti Bebas — tagihannya tidak terbit dan calon langsung maju ke Registrasi Terbayar.
 - **Bebas** dicentang — sengaja tidak dipungut; tagihannya **tidak terbit**.
 - **Kosong** — belum diisi; penagihan **berhenti** dan meminta sel itu dilengkapi.
 
@@ -495,7 +571,7 @@ kata kunci: verifikasi pembayaran, cek bukti transfer, konfirmasi bayar, menungg
 
 1. Buka **KEPENDIDIKAN › Transaksi › Pembayaran SPP & Tagihan Lain** atau **PPSB › Transaksi › Pembayaran Tagihan PPSB**. Angka merah menunjukkan jumlah yang menunggu.
 2. Buka bukti transfer pada barisnya, cocokkan dengan mutasi rekening.
-3. Tekan **Verifikasi** dan konfirmasi. Jurnal terbit saat itu.
+3. Tekan **Verifikasi** dan konfirmasi. Jurnal terbit saat itu. Untuk calon santri, setoran **perlengkapan** baru bisa diverifikasi setelah **uang pangkal** anak itu lunas — verifikasi setoran uang pangkalnya lebih dulu; bila setoran uang pangkal ditolak, tolak juga setoran perlengkapannya.
 4. Bila wali membayar beberapa tagihan dengan satu transfer, barisnya bertanda **Kelompok ... tagihan**: cocokkan **total**nya dengan mutasi bank, lalu tekan **Verifikasi kelompok** di baris kepalanya.
 
 Hanya **Anggota Tim Keuangan** (atau admin) yang boleh memverifikasi, ditambah hak Ubah pada modul pembayarannya. Pesan "Pembayaran ini bagian dari transfer berkelompok" berarti gunakan Verifikasi kelompok. Kuitansi bisa dicetak per pembayaran atau **🖨 Gabungan** untuk kelompok.
@@ -516,7 +592,7 @@ Pembayaran ini **langsung berlaku** tanpa menunggu verifikasi, karena dananya su
 ## Apakah pembayaran wali lewat Virtual Account perlu diverifikasi?
 kata kunci: virtual account, va, midtrans, bayar online, pembayaran otomatis, va lunas, va belum masuk
 
-Tidak. Pembayaran lewat Virtual Account (Midtrans) dicatat **langsung terverifikasi** beserta jurnalnya begitu bank melaporkan lunas. Biaya VA ditanggung wali; tagihan berkurang sebesar nominal tagihannya. Bila staf mencatat pembayaran manual untuk tagihan yang masih punya VA belum dibayar, layar memperingatkan bahwa VA itu dapat dibatalkan bila nominalnya tak lagi muat di sisa tagihan. Yang perlu diverifikasi manual hanya transfer dengan unggahan bukti.
+Tidak. Pembayaran lewat Virtual Account (DOKU maupun VA BSI) dicatat **langsung terverifikasi** beserta jurnalnya begitu bank melaporkan lunas. Biaya VA ditanggung wali; tagihan berkurang sebesar nominal tagihannya. Bila staf mencatat pembayaran manual untuk tagihan yang masih punya VA belum dibayar, layar memperingatkan bahwa VA itu dapat dibatalkan bila nominalnya tak lagi muat di sisa tagihan. Yang perlu diverifikasi manual hanya transfer dengan unggahan bukti.
 
 ## Muncul pesan "Tagihan berjenis ... bukan urusan modul ...", apa artinya?
 kata kunci: bukan urusan modul, salah modul pembayaran, tagihan tidak muncul, pakai modul ppsb, pakai modul kependidikan
@@ -531,7 +607,7 @@ Pindah ke layar yang disebut di pesan, lalu catat pembayarannya di sana.
 ## Bagaimana melihat riwayat tagihan dan pembayaran seorang santri?
 kata kunci: rekap pembayaran, riwayat bayar, kartu pembayaran, cetak rekap, histori tagihan, lihat tagihan santri
 
-Buka **KEPENDIDIKAN › Transaksi › Rekap Pembayaran Santri**, cari santrinya, lalu buka detailnya untuk melihat seluruh tagihan dan riwayat pembayaran (registrasi, uang pangkal, SPP, tagihan lain). Rekap bisa dicetak. Menu dengan nama yang sama di **PPSB › Transaksi** hanya memuat santri yang masih punya kewajiban uang pangkal atau perlengkapan. Dari detail santri juga bisa lewat tombol **🧾 Rekap Pembayaran**. Butuh hak Rekap Pembayaran Santri (Lihat).
+Buka **KEPENDIDIKAN › Transaksi › Rekap Pembayaran Santri**, cari santrinya, lalu buka detailnya untuk melihat seluruh tagihan dan riwayat pembayaran (registrasi, uang pangkal, SPP, tagihan lain). Rekap bisa dicetak. Menu dengan nama yang sama di **PPSB › Transaksi** hanya memuat santri yang masih punya kewajiban uang pangkal atau perlengkapan. Dari detail santri juga bisa lewat tombol **🧾 Rekap Pembayaran**. **Sisa** diambil dari tagihan itu sendiri, jadi bila ada potongan gelombang atau koreksi nominal, di bawah Sisa tertulis "sesudah potongan/koreksi Rp …" — karena itu Total Tagihan − Sudah Dibayar bisa lebih besar dari Sisa. Tagihan yang dibatalkan atau dihapus tidak dihitung. Butuh hak Rekap Pembayaran Santri (Lihat).
 
 ## Bagaimana melihat daftar tunggakan SPP?
 kata kunci: outstanding spp, tunggakan spp, belum bayar spp, daftar nunggak, piutang spp, spp belum lunas
@@ -568,7 +644,7 @@ Bila sumber **Tagihan santri** aktif, wali ikut diingatkan lewat portal dan noti
 ## Bagaimana melihat penerimaan uang santri per periode?
 kata kunci: laporan penerimaan, uang masuk, penerimaan per bulan, setoran terverifikasi, rekap penerimaan, pemasukan santri
 
-Buka **KEPENDIDIKAN › Kontrol › Laporan Penerimaan per Periode**. Isinya setoran yang **sudah diverifikasi**, dikelompokkan per jenis biaya dan per bulan — uang yang masuk, bukan tagihan yang terbit. Tanpa saringan, laporan membandingkan jumlahnya dengan buku besar dan menyebut "Cocok" atau besar selisihnya. Saat disaring per jenjang/perilaku, perbandingan itu dimatikan. Bisa diunduh CSV/Excel/PDF. Butuh hak Rekap Pembayaran Santri (Lihat).
+Buka **KEPENDIDIKAN › Kontrol › Laporan Penerimaan per Periode**. Isinya setoran yang **sudah diverifikasi**, dikelompokkan per jenis biaya dan per bulan — uang yang masuk, bukan tagihan yang terbit. Tanpa saringan, laporan membandingkan jumlahnya dengan jurnal setoran di buku besar (tanpa biaya VA dan selisih potongan DOKU, dan tanpa jurnal akrual/pembatalan tagihan) dan menyebut "Cocok" atau besar selisihnya. Saat disaring per jenjang/perilaku, perbandingan itu dimatikan. Bisa diunduh CSV/Excel/PDF. Butuh hak Rekap Pembayaran Santri (Lihat).
 
 ## Bagaimana memeriksa santri sudah bebas tanggungan?
 kata kunci: bebas tanggungan, clearance, cek tunggakan, santri lulus, sisa saldo santri, surat bebas tanggungan
@@ -587,8 +663,16 @@ Top-up dari portal (transfer dengan bukti) juga muncul di sini untuk diverifikas
 ## Bagaimana menyetor tunai langsung ke Dompet Santri?
 kata kunci: setor tunai santri, isi uang saku, dompet santri, titip uang saku, top up santri
 
-Di **KEPENDIDIKAN › Transaksi › Dompet & Tabungan**, tekan **Setor Tunai Santri**. Pilih santri, nominal, kas/rekening, dan keterangan, lalu **Simpan & Kirim ke Keuangan**. Saldo baru bertambah setelah diverifikasi keuangan. Jalur ini bisa dimatikan admin di Pengaturan Perusahaan; bila mati, muncul pesan agar mengisi lewat Dompet Wali lalu dipindahkan. Dompet hanya untuk santri aktif. Butuh hak Dompet & Tabungan Santri (Buat).
+Di **KEPENDIDIKAN › Transaksi › Dompet & Tabungan**, tekan **Setor Tunai Santri**. Pilih santri, nominal, kas/rekening, dan keterangan, lalu **Simpan & Kirim ke Keuangan**. Saldo baru bertambah setelah diverifikasi keuangan. Jalur ini bisa dimatikan di **Dompet & Tabungan › Pengaturan**; bila mati, muncul pesan agar mengisi lewat Dompet Wali lalu dipindahkan. Dompet hanya untuk santri aktif. Butuh hak Dompet & Tabungan Santri (Buat).
 
+## Di mana mengatur setor tunai ke Dompet Santri dan batas belanja kartu harian?
+kata kunci: pengaturan dompet, setor tunai langsung, izinkan setor tunai, batas belanja kartu, batas jajan harian, batas bawaan, hak pengaturan dompet
+
+Buka **KEPENDIDIKAN › Transaksi › Dompet & Tabungan**, tekan tombol **Pengaturan** di kanan atas:
+- **Izinkan setor tunai langsung ke Dompet Santri**: bila dimatikan, Setor Tunai Santri ditolak dan uang santri diisi lewat Dompet Wali lalu dipindahkan.
+- **Batas belanja kartu harian (bawaan)**: untuk santri yang batasnya belum diatur wali. Belanja sampai batas ini cukup tempel kartu; di atasnya santri mengetik PIN belanja yang dipasang walinya.
+
+Tekan **Simpan**; perubahannya tercatat di jejak audit. Pemegang hak Dompet & Tabungan Santri bisa melihat nilainya, tetapi mengubahnya butuh hak terpisah **Pengaturan Dompet Santri (Ubah)**. Kedua isian ini dulu ada di Pengaturan Perusahaan.
 ## Bagaimana memindahkan saldo antar dompet (wali, santri, tabungan)?
 kata kunci: pindah saldo, transfer dompet, uang saku, kirim ke santri, ke tabungan, pindah dompet, distribusi saldo
 
@@ -614,7 +698,7 @@ Pengajuan wali dari portal muncul di **KEPENDIDIKAN › Transaksi › Dompet & T
 ## Apa itu auto-debet dan kapan dijalankan?
 kata kunci: auto debet, autodebet, potong otomatis, bayar otomatis, dompet wali otomatis, lunasi otomatis
 
-Tombol **Jalankan Auto-Debet** di **KEPENDIDIKAN › Transaksi › Dompet & Tabungan** memotong saldo Dompet Wali untuk melunasi tagihan, **hanya** bagi keluarga yang mengizinkannya, dimulai dari tunggakan tertua. Konfirmasi muncul sebelum dijalankan. Selain lewat tombol ini, auto-debet juga berjalan otomatis setiap kali SPP diterbitkan — juga hanya untuk keluarga yang mengizinkannya; tagihan yang terpotong begitu tidak muncul di Daftar Outstanding SPP. Butuh hak Dompet & Tabungan Santri (Ubah).
+Tombol **Jalankan Auto-Debet** di **KEPENDIDIKAN › Transaksi › Dompet & Tabungan** memotong saldo Dompet Wali untuk melunasi tagihan, **hanya** bagi keluarga yang mengizinkannya, dimulai dari tunggakan tertua. Yang dipotong hanya **tagihan rutin bulanan**: SPP dan jenis biaya yang ditandai berulang/bulanan (mis. laundry, ekskul berbayar) — itu pun hanya bila saldo cukup melunasinya. Uang pangkal, perlengkapan, daftar ulang, registrasi, dan tagihan lain-lain sekali jalan tidak pernah dipotong otomatis. Konfirmasi muncul sebelum dijalankan. Selain lewat tombol ini, auto-debet juga berjalan otomatis setiap kali SPP diterbitkan — juga hanya untuk keluarga yang mengizinkannya; tagihan yang terpotong begitu tidak muncul di Daftar Outstanding SPP. Butuh hak Dompet & Tabungan Santri (Ubah).
 
 ## Bagaimana mencocokkan saldo dompet dengan buku besar?
 kata kunci: saldo dompet, daftar saldo, cek saldo titipan, selisih dompet, rekonsiliasi dompet, total titipan
@@ -624,12 +708,12 @@ Buka **KEPENDIDIKAN › Kontrol › Daftar Saldo Dompet**. Layar ini menampilkan
 ## Bagaimana memasang, mengganti, atau memblokir kartu santri (RFID)?
 kata kunci: kartu santri, rfid, pasang kartu, ganti kartu, kartu hilang, blokir kartu, buka blokir, kartu belanja
 
-1. Buka **DATA SISWA/SANTRI › Kartu Santri (RFID)**, cari santri (centang **Hanya yang belum berkartu** bila perlu).
+1. Buka **DATA SISWA/SANTRI › Kartu Santri (RFID)**, cari santri (saring **Belum berkartu** bila perlu).
 2. Tekan **Pasang kartu** atau **Ganti kartu**, tempelkan kartu ke pembaca, lalu **Simpan**.
 3. Kartu hilang: tekan **Blokir**. Bila ditemukan, buka blokir dari daftar kartu terblokir.
 4. **Hapus pendaftaran** melepas kartu agar bisa dipasang ke santri lain; riwayat transaksinya tetap atas nama santri lama.
 
-Banyak kartu sekaligus lewat **Impor Data Awal → Kartu Santri (RFID)**. Batas harian dan PIN belanja diatur wali dari portal. Butuh hak Kartu Santri (Buat untuk pasang/ganti, Ubah untuk blokir/buka, Hapus untuk hapus pendaftaran).
+Kartu bisa juga ditangguhkan sementara lewat tombol **Tangguhkan**. Banyak kartu sekaligus lewat **Impor Data Awal → Kartu Santri (RFID)**. Batas harian dan PIN belanja diatur wali dari portal. Butuh hak Kartu Santri (Buat untuk pasang/ganti, Ubah untuk blokir/buka, Hapus untuk hapus pendaftaran).
 
 ## Bagaimana mengatur belanja kartu santri di kantin mitra?
 kata kunci: belanja kantin, kantin mitra, batas kantin, gabung pisah, batas jajan, kantin basah, saklar wali kantin
@@ -640,7 +724,7 @@ Buka **DATA SISWA/SANTRI › Belanja Kartu di Kantin**.
 2. Saklar pilihan wali: bila nyala, wali bisa mematikan belanja kantin per anak dari portal; bila mati, semua santri boleh belanja di kantin dan pilihan wali tetap tersimpan.
 3. Tekan **Simpan**.
 
-Uangnya tetap dari Dompet Santri, dengan PIN belanja anak bila melewati batas harian. Batas bawaan Wafi Mart diubah di Pengaturan Perusahaan. Butuh hak Belanja Kartu di Kantin (Ubah).
+Uangnya tetap dari Dompet Santri, dengan PIN belanja anak bila melewati batas harian. Batas belanja kartu harian bawaan diubah di **KEPENDIDIKAN › Transaksi › Dompet & Tabungan › Pengaturan**. Butuh hak Belanja Kartu di Kantin (Ubah).
 
 ## Bagaimana keuangan menjalankan sesi Penarikan Tunai Kegiatan (outbound, rihlah)?
 kata kunci: tarik tunai kegiatan, uang saku kegiatan, outbound, rihlah, sesi tarik tunai, distribusi uang saku, ambil dana bank
@@ -681,17 +765,17 @@ Berat pemeriksaan inilah yang menjadi berat final, dipakai kuota, dan dilihat wa
 ## Bagaimana memajukan proses cucian di papan laundry?
 kata kunci: papan laundry, proses cucian, cucian selesai, status laundry, diproses, ikhwan, akhwat, majukan status
 
-Buka **LAUNDRY › Papan Laundry**, lalu pilih **Ikhwan** atau **Akhwat** di atas papan (pilihan hanya muncul bila Anda berhak atas keduanya). Kolomnya: Diterima → (meja Pemeriksaan) → Diperiksa → Diproses → Selesai. Centang kantong di sebuah kolom, lalu tekan tombol **... kantong → Diproses** (atau **→ Selesai**). Kantong yang Selesai diambil lewat menu Serahkan Cucian. Membuka papan butuh hak Laundry Ikhwan/Akhwat (Lihat); memajukan butuh (Ubah). Petugas hanya melihat cucian bagiannya.
+Buka **LAUNDRY › Papan Laundry**, lalu pilih **Ikhwan** atau **Akhwat** di atas papan (pilihan hanya muncul bila Anda berhak atas keduanya). Kolomnya: Diterima → (meja Pemeriksaan) → Diperiksa → Diproses → Selesai → Siap Diambil. Centang kantong di sebuah kolom, lalu tekan tombol **... kantong → Diproses** (atau **→ Selesai**). Selesai → Siap Diambil hanya bisa dilakukan tim penyerahan; hanya kantong Siap Diambil yang bisa diserahkan lewat Serahkan Cucian. Membuka papan butuh hak Laundry Ikhwan/Akhwat (Lihat); memajukan butuh (Ubah). Petugas hanya melihat cucian bagiannya.
 
 ## Bagaimana menyerahkan cucian bersih ke santri?
 kata kunci: serahkan cucian, ambil laundry, cucian bersih, cocokkan kantong, pakaian kurang, tap kartu serahkan
 
 1. Buka **LAUNDRY › Serahkan Cucian (tap kartu)**. Santri menempelkan kartu (atau cari manual).
-2. Muncul kantong santri yang berstatus Selesai. Bila ingin mencocokkan, ketik nomor di label lalu Enter atau tekan **Cocok** — tidak wajib.
+2. Muncul kantong santri yang berstatus **Siap Diambil**. Bila ingin mencocokkan, ketik nomor di label lalu Enter atau tekan **Cocok** — tidak wajib.
 3. Periksa jumlah pakaian. Bila ada yang kurang, isi catatan (dicari dulu / diganti / sudah dikonfirmasi santri).
 4. Tekan **Serahkan**.
 
-Peringatan "... BUKAN kantong santri ini — jangan diserahkan" muncul bila nomor yang diketik milik santri lain. Butuh hak Laundry Ikhwan atau Laundry Akhwat (Ubah).
+Peringatan "... BUKAN kantong santri ini — jangan diserahkan" muncul bila nomor yang diketik milik santri lain. Kantong yang masih Selesai belum bisa diserahkan — majukan dulu ke Siap Diambil dari Papan Laundry. Butuh hak Laundry Ikhwan atau Laundry Akhwat (Ubah) dan Laundry · Tahap Penyerahan (Lihat).
 
 ## Kenapa cucian santri "TERTAHAN" dan bagaimana memberi izin mendesak?
 kata kunci: cucian tertahan, laundry ditahan, tunggakan laundry, izin mendesak, tidak bisa ambil cucian, tahan cucian
@@ -725,12 +809,23 @@ Buka **LAUNDRY › Pengaturan Laundry (tarif & kuota)**:
 
 Kuota dihitung per bulan kalender dari tanggal cucian diterima; sisa kuota tidak terbawa. Jurnal tagihan yang terbit otomatis dicatat atas nama orang yang terakhir menyimpan pengaturan. Butuh hak Laundry — Jenis Pakaian & Pengaturan (Ubah).
 
+## Bagaimana memberi santri kuota laundry tanpa batas atau kuota khusus?
+kata kunci: kuota tanpa batas, unlimited laundry, kuota khusus santri, bebas kelebihan laundry, tidak ditagih laundry, kuota laundry santri tertentu, cabut kuota khusus
+
+Buka **LAUNDRY › Pengaturan Laundry (tarif & kuota)**, gulir ke **Kuota khusus per santri**:
+
+1. Ketik nama, kelas, atau NIS di kolom **Santri aktif**, lalu pilih santrinya.
+2. Pilih **Tanpa batas**, atau **Kuota sendiri** lalu isi kg-nya.
+3. Isi **Alasan** (wajib), misalnya anak pengurus atau beasiswa, lalu tekan **Simpan kuota khusus**. Menyimpan lagi untuk santri yang sama mengganti kuota khususnya.
+
+Kuota khusus menggantikan matriks jenjang untuk santri itu. Santri **Tanpa batas** tidak pernah masuk draf tagihan kelebihan, tidak memicu kabar "over kuota" ke wali, tidak terhitung di Monitor sebagai melebihi kuota, dan di layar petugas serta portal wali tertulis **tanpa batas**; berat cuciannya tetap tercatat. Tekan **Cabut** di daftarnya untuk mengembalikan santri ke kuota jenjangnya. Tagihan yang sudah terbit tidak berubah; draf bulan yang belum terbit ikut menyesuaikan saat disusun ulang. Setiap perubahan tercatat di jejak audit. Butuh hak Laundry — Jenis Pakaian & Pengaturan (Ubah).
+
 ## Bagaimana memantau pemakaian dan tunggakan laundry?
 kata kunci: monitor laundry, dashboard laundry, pemakaian laundry, tunggakan laundry, grafik laundry, kelebihan kuota
 
 - **LAUNDRY › Monitor Kelebihan Laundry**: pemakaian dibanding kuota, tagihan kelebihan yang sudah terbit, dan daftar tunggakan yang lewat jatuh tempo. Butuh hak Laundry — Monitor Kelebihan (Lihat).
 - **LAUNDRY › Dashboard Laundry**: grafik dan angka 12 bulan (pemakaian, penyerahan per santri, lama proses, jenis pakaian terbanyak, nilai tagihan). Tanda ≈ berarti perkiraan karena tagihan bulan itu belum disusun. Butuh hak Laundry — Dashboard (Lihat).
-- **LAUNDRY › Riwayat Laundry**: riwayat kantong; centang **hanya yang kurang** untuk penyerahan dengan pakaian kurang.
+- **LAUNDRY › Riwayat Laundry**: riwayat kantong; centang **hanya yang kurang** untuk penyerahan dengan pakaian kurang; saringan **Diubah** menampilkan kantong yang datanya pernah dikoreksi.
 
 ## Bagaimana menambah jenis pakaian laundry?
 kata kunci: jenis pakaian, tambah pakaian, daftar pakaian, master pakaian, nonaktifkan pakaian
@@ -802,28 +897,146 @@ kata kunci: absensi asrama, kehadiran asrama, ise, absen asrama, data absen, san
 Buka **KEPENDIDIKAN › Absensi dan Perizinan › Absensi Asrama (ISE)**. Isinya catatan absen asrama yang dikirim aplikasi ISE ke ERP, yang juga tampil di portal wali. Ada daftar santri dari kiriman ISE yang tidak cocok dengan santri ERP — betulkan NIS-nya di ISE atau ERP, dan kiriman berikutnya otomatis tercocok — serta log kiriman. Bila tertulis pintu penerima ISE belum aktif, hubungi admin aplikasi. Butuh hak Absensi Asrama dari ISE (Lihat).
 
 ## Bagaimana mencatat kunjungan santri ke klinik?
-kata kunci: klinik, catat kunjungan, santri sakit, berobat, uks, tap kartu klinik, keluhan, rujuk rumah sakit
+kata kunci: klinik, catat kunjungan, santri sakit, berobat, uks, tap kartu klinik, keluhan, rujuk rumah sakit, observasi uks, beri obat, obat dari stok
 
 1. Buka **KLINIK › Catat Kunjungan (tap kartu)**. Santri menempelkan kartu, atau cari manual.
-2. Isi keluhan, pemeriksaan (suhu, tensi, nadi, berat), tindakan, obat (tekan **+ obat** untuk menambah baris), dan tindak lanjut: Kembali ke kelas, Istirahat di asrama, Dirawat di klinik, Dirujuk ke rumah sakit (sebutkan fasilitasnya), atau Dijemput wali.
-3. Tekan **Simpan kunjungan**.
+2. Isi keluhan, pemeriksaan (suhu, tensi, nadi, berat), dan **Therapi** (penanganan yang diberikan).
+3. Obat: di tiap baris tekan kotak obat, ketik sebagian nama obat untuk mencarinya, lalu pilih dari daftar persediaan yang tampil dengan sisa stoknya (Enter memilih hasil pertama yang masih ada stoknya; obat yang stoknya habis tidak bisa dipilih). Isi dosis dan jumlah (angka bulat, satuannya mengikuti daftar). Untuk obat di luar persediaan, misalnya obat bawaan santri, pilih **Obat lain / bawaan santri** dan ketik namanya. Tekan **+ obat** untuk menambah baris.
+4. Pilih tindak lanjut: Kembali ke kelas, Istirahat di asrama, Observasi di UKS, Dirujuk ke rumah sakit (sebutkan fasilitasnya), atau Dijemput wali.
+5. Tekan **Simpan kunjungan**.
 
-Wali langsung dikabari lewat notifikasi. Daftar hari ini ada di **KLINIK › Klinik Hari Ini**, ringkasan di **KLINIK › Rekap Klinik**. Butuh hak Klinik (Buat).
+Obat dari persediaan langsung mengurangi stok klinik santri itu: santri putra dari Klinik Ikhwan, santri putri dari Klinik Akhwat. Bila stoknya tidak cukup, kunjungan ditolak dengan pesan sisa stok; catat stok masuk dulu atau kurangi jumlahnya. Wali langsung dikabari lewat notifikasi. Daftar hari ini ada di **KLINIK › Klinik Hari Ini**, ringkasan di **KLINIK › Rekap Klinik** dan **KLINIK › Dashboard Klinik**. Butuh hak Klinik Ikhwan (Buat) untuk santri putra atau Klinik Akhwat (Buat) untuk santri putri.
 
-## Bagaimana menyelesaikan rawat klinik dan menerbitkan tagihan klinik?
-kata kunci: selesai rawat, pulang ke asrama, tagihan klinik, biaya klinik, biaya obat, tagih wali klinik
+## Bagaimana menyelesaikan observasi di UKS dan menerbitkan tagihan klinik?
+kata kunci: selesai observasi, selesai rawat, observasi uks, pulang ke asrama, tagihan klinik, biaya klinik, biaya obat, tagih wali klinik
 
-Buka kunjungannya dari **KLINIK › Klinik Hari Ini**.
-- **Selesai**: isi catatan kondisi, tekan **Selesai / pulang ke asrama**. Butuh hak Klinik (Ubah).
-- **Tagihan**: pilih jenis biaya, isi nominal, tekan **Terbitkan tagihan**. Butuh hak Klinik (Buat) dan juga Tagihan Lain-lain (Buat).
+Santri yang sedang observasi di UKS tampil di kotak **Sedang observasi di UKS** pada **KLINIK › Klinik Hari Ini**. Buka kunjungannya:
+- **Selesai**: isi catatan kondisi, tekan **Selesai / pulang ke asrama**. Wali dikabari. Butuh hak Klinik Ikhwan/Akhwat (Ubah) sesuai santrinya.
+- **Tagihan**: pilih jenis biaya, isi nominal, tekan **Terbitkan tagihan**. Butuh hak Klinik Ikhwan/Akhwat (Buat) sesuai santrinya dan juga Tagihan Lain-lain (Buat).
 
 Jenis biaya harus bertipe Lain-lain dan aktif (misalnya "Biaya Klinik"); bila belum ada, layar memberi tahu agar dibuat di master Jenis Biaya. Satu kunjungan hanya bisa punya satu tagihan.
 
+## Bagaimana pembagian Klinik Ikhwan dan Klinik Akhwat serta hak aksesnya?
+kata kunci: klinik ikhwan, klinik akhwat, hak klinik, petugas klinik putra, petugas klinik putri, catatan kesehatan terpisah, hak akses klinik
+
+Klinik dibagi dua: **Klinik Ikhwan** melayani santri putra dan **Klinik Akhwat** melayani santri putri, berdasarkan jenis kelamin di data santri. Hak aksesnya juga dua, diatur di layar Hak Akses pengguna:
+- **Klinik Ikhwan**: kunjungan, catatan kesehatan, dan stok obat santri putra.
+- **Klinik Akhwat**: kunjungan, catatan kesehatan, dan stok obat santri putri.
+
+Lihat = Klinik Hari Ini, Dashboard, riwayat, rekap, stok, dan kartu stok. Buat = mencatat kunjungan, stok masuk, keluar karyawan, penyesuaian, dan pindah stok. Ubah = menyelesaikan observasi di UKS, mengatur stok minimal, dan mengelola daftar obat. Petugas hanya melihat santri dan stok kliniknya; kunjungan santri klinik lain ditolak. Petugas yang melayani kedua klinik diberi kedua hak. Pemegang hak Klinik lama otomatis mendapat kedua hak saat fitur ini dipasang, jadi admin perlu mencabut klinik yang bukan bagiannya. Daftar obat (nama dan satuan) dipakai bersama oleh kedua klinik.
+
+## Bagaimana mencatat stok obat klinik (stok masuk, karyawan, penyesuaian, pindah)?
+kata kunci: persediaan obat, stok obat, obat masuk, beli obat, obat karyawan, karyawan minta obat, penyesuaian stok, obat rusak, obat kedaluwarsa, pindah stok klinik, kartu stok obat, tambah obat, stok minimal
+
+Buka **KLINIK › Persediaan Obat**, pilih tab **Klinik Ikhwan** atau **Klinik Akhwat** (hanya klinik yang menjadi hak Anda).
+- **Obat baru**: isi nama, satuan (tablet, strip, botol, dan sebagainya), dan keterangan, lalu tekan **Tambah obat**. Daftar ini dipakai kedua klinik; nama kembar ditolak.
+- **Stok masuk**: di kotak **Catat mutasi stok**, pilih **Stok masuk**, pilih obat, isi jumlah, tanggal, kedaluwarsa (opsional), dan keterangan (misalnya beli atau donasi), lalu **Simpan**.
+- **Keluar untuk karyawan**: pilih **Keluar untuk karyawan**, isi nama karyawan (nama yang pernah dicatat muncul sebagai saran), keluhan singkat, obat, dan jumlah. Yang dicatat hanya nama dan keluhan singkat, bukan rekam medis.
+- **Penyesuaian**: untuk obat rusak, kedaluwarsa, atau selisih hitung fisik. Pilih **Kurangi** atau **Tambah**, isi jumlah dan **Alasan** (wajib). Penyesuaian tercatat di jejak audit.
+- **Pindah ke klinik lain**: memindahkan stok, misalnya dari Klinik Ikhwan ke Klinik Akhwat. Butuh hak Buat di kedua klinik.
+
+Pemberian obat ke santri tidak dicatat di sini: stok berkurang sendiri saat obat dipilih di **Catat Kunjungan**. Stok tidak bisa minus; keluar melebihi sisa ditolak. Tekan **Kartu stok** pada sebuah obat untuk melihat semua mutasi klinik itu dengan saldo berjalan dan pencatatnya, dan untuk mengatur **Stok minimal** (peringatan) serta mengubah atau menonaktifkan obat. Obat yang stoknya di bawah minimal atau stok masuknya kedaluwarsa dalam 30 hari tampil sebagai peringatan di Persediaan Obat, Klinik Hari Ini, dan Dashboard Klinik. Stok hanya dalam satuan, tanpa nilai rupiah; pembelian obat tetap dicatat lewat Kas Keluar. Butuh hak Klinik Ikhwan/Akhwat sesuai kliniknya.
+
+## Apa isi Dashboard Klinik?
+kata kunci: dashboard klinik, statistik klinik, grafik kunjungan klinik, keluhan terbanyak, santri sering sakit, obat terbanyak, pemakaian obat karyawan
+
+Buka **KLINIK › Dashboard Klinik**, pilih tab **Klinik Ikhwan** atau **Klinik Akhwat** (hanya klinik yang menjadi hak Anda). Isinya: kunjungan hari ini, santri yang sedang observasi di UKS, yang dirujuk dan dijemput hari ini, kunjungan bulan ini, grafik kunjungan 30 hari terakhir, keluhan terbanyak dan tindak lanjut bulan ini, santri yang berkunjung dua kali atau lebih dalam 30 hari (klik nama untuk riwayatnya), stok menipis dan segera kedaluwarsa, obat paling banyak dipakai bulan ini, serta pemakaian obat karyawan bulan ini. Butuh hak Klinik Ikhwan atau Klinik Akhwat (Lihat).
+## Bagaimana melihat rekap kunjungan klinik per petugas atau per santri?
+kata kunci: rekap klinik, laporan klinik, petugas klinik, penanganan per petugas, daftar kunjungan klinik, filter tindak lanjut, kunjungan santri klinik
+
+Buka **KLINIK › Klinik Hari Ini**, lalu tekan **Rekap**. Pilih rentang tanggal, dan bila perlu saring per **petugas** (petugas yang mencatat dan menangani kunjungan), per **santri**, atau per **tindak lanjut**, lalu **Tampilkan**. Kartu **Penanganan per petugas** menunjukkan berapa kunjungan yang ditangani tiap petugas pada periode itu — tekan nama petugas untuk langsung menyaringnya. Di bawahnya ada **Daftar kunjungan** berisi waktu, santri dan kelasnya, keluhan, tindak lanjut, serta nama petugas; tekan waktunya untuk membuka detail kunjungan. **Hapus saringan** mengembalikan tampilan semua petugas dan santri. Hanya kunjungan klinik yang menjadi hak Anda (Ikhwan/Akhwat) yang tampil. Butuh hak Klinik Ikhwan atau Klinik Akhwat (Lihat).
 ## Bagaimana mengatur metode pembayaran di portal wali?
 kata kunci: metode pembayaran, cara bayar portal, matikan va, transfer bukti, pengumuman wali, va gangguan, midtrans mati
 
-Buka **SETTING AWAL › Setting Umum › Metode Pembayaran Portal**. Nyalakan atau matikan **Virtual Account** (lewat Midtrans) dan **Transfer + bukti**. **Dompet Wali selalu aktif**, dan minimal satu metode lain harus tetap nyala. Isi **Pengumuman untuk wali** bila perlu (mis. "VA sedang gangguan, silakan gunakan Transfer + bukti"), lalu **Simpan**. Mematikan metode hanya menahan pesanan baru: VA yang sudah terbit tetap bisa dibayar dan bukti transfer yang menunggu tetap diverifikasi. Butuh hak Metode Pembayaran Portal (Ubah).
+Buka **SETTING AWAL › Setting Umum › Metode Pembayaran Portal**. Nyalakan atau matikan **Online (VA DOKU)**, **VA BSI**, dan **Transfer + bukti**. Bila kedua Virtual Account nyala, wali memilih salah satunya dan melihat biaya masing-masing. **Dompet Wali selalu aktif**, dan minimal satu metode lain harus tetap nyala. Isi **Pengumuman untuk wali** bila perlu (mis. "VA sedang gangguan, silakan gunakan Transfer + bukti"), lalu **Simpan**. Mematikan metode hanya menahan pesanan baru: VA yang sudah terbit tetap bisa dibayar dan bukti transfer yang menunggu tetap diverifikasi. Butuh hak Metode Pembayaran Portal (Ubah).
 
+## Bagaimana mengubah biaya payment gateway (biaya Virtual Account DOKU)?
+kata kunci: biaya payment gateway, biaya va, biaya virtual account, tarif doku, biaya admin va, ubah biaya va, potongan doku, fee doku
+
+Buka **KEUANGAN › Pengaturan Payment Gateway › DOKU**, kotak **Biaya Virtual Account**:
+
+1. Isi **Biaya VA baru (termasuk PPN)**, yaitu biaya yang dipungut dari wali per VA.
+2. Isi **Berlaku mulai**: hari ini berarti langsung berlaku; tanggal nanti berarti terjadwal (bisa **Batalkan** selama belum berlaku).
+3. Isi **Catatan** (mis. dasar perubahan dari DOKU), lalu tekan **Simpan biaya VA**.
+
+Biaya ini boleh berbeda dari **potongan DOKU** (fee yang dipotong DOKU, diatur terpisah — lihat artikel "Bagaimana mengatur potongan DOKU supaya saldo ERP sama dengan DOKU?"); selisihnya masuk ke Akun Pendapatan Selisih Biaya Layanan. Bila potongan DOKU lebih besar dari biaya VA, layar DOKU memberi peringatan karena kekurangannya ditanggung pesantren. VA yang sudah terbit tidak berubah; biaya baru berlaku untuk VA yang terbit sesudahnya. Riwayat perubahan tampil di tabel di bawahnya dan tercatat di jejak audit. Butuh hak DOKU (Ubah).
+
+## Bagaimana mengatur potongan DOKU supaya saldo ERP sama dengan DOKU?
+kata kunci: potongan doku, fee doku, tarif doku berubah, saldo doku beda, ready to settle, general ledger doku, rekening doku tidak sama, lupa update biaya admin doku, potongan berubah
+
+DOKU memotong fee-nya **seketika** saat VA lunas (terlihat di dashboard DOKU › General Ledger / Ready to Settle). Supaya saldo Rekening DOKU di ERP sama persis, isi tarif potongannya:
+
+1. Buka **KEUANGAN › Pengaturan Payment Gateway › DOKU**, kotak **Potongan DOKU per transaksi VA**.
+2. Isi **Potongan DOKU baru (termasuk PPN)**, mis. 4.440 (saat ini sama untuk semua bank), dan **Berlaku mulai** (hari ini = langsung; tanggal nanti = terjadwal, bisa **Batalkan** selama belum berlaku).
+3. Isi **Catatan** bila perlu, lalu tekan **Simpan potongan DOKU**.
+
+Sesudah itu setiap VA lunas dijurnal: Debet Rekening DOKU (nominal + biaya VA − potongan), Kredit akun tujuan (nominal), dan selisih biaya VA − potongan (mis. 5.500 − 4.440 = Rp 1.060) ke **Akun Pendapatan Selisih Biaya Layanan** (akun ini wajib dipilih di kotak Akun & batas bayar). VA yang lunas sebelum tarif diisi tetap tercatat penuh; potongannya dibukukan saat settlement diimpor.
+
+**Lupa memperbarui saat DOKU mengubah tarif?** Angkanya tetap benar pada akhirnya: saat laporan settlement diimpor, selisih antara fee di laporan dan potongan yang sudah dijurnal dikoreksi otomatis. Pratinjau settlement menampilkan peringatan **Potongan DOKU berubah?** dengan tautan **perbarui tarif potongan** (angka barunya sudah terisi), dan pemegang hak DOKU (Ubah) mendapat notifikasi lonceng. Tarif tidak bisa diberlakukan surut; jurnal lama dikoreksi oleh settlement. Butuh hak DOKU (Ubah).
+
+## Bagaimana mencatat settlement DOKU ke rekening bank?
+kata kunci: settlement doku, pencairan doku, dana doku masuk bsi, laporan settlement, impor settlement, fee doku, potongan aktual doku, selisih biaya layanan, pendapatan selisih, biaya va 5000, potongan 4440, rekening doku tidak nol, pindah buku doku
+
+Saat VA lunas, Rekening DOKU dicatat sebesar nominal + biaya VA dikurangi **potongan DOKU** (bila tarif potongan sudah diisi), sama dengan saldo Ready to Settle di dashboard DOKU. Saat DOKU mencairkan dana ke bank (settlement, biasanya H+1), catat dari laporan settlement:
+
+1. Di DOKU Dashboard › **Finance › Settlement**, unduh laporan settlement batch yang dananya sudah masuk ke bank (berkas **.xlsx**, mis. "Settlement BNK-….xlsx").
+2. Buka **KEUANGAN › Transaksi › Settlement DOKU**, pilih berkasnya di kotak **Impor laporan settlement**, tekan **Pratinjau**.
+3. Periksa pratinjau: jumlah transaksi, Total VA, Fee DOKU, Selisih, dan **Dana cair ke bank** harus sama dengan mutasi bank. Setiap baris harus berketerangan **Cocok**.
+4. Pilih **Rekening bank penerima dana** (mis. Bank BSI), tekan **Bukukan settlement**.
+
+Satu laporan berisi puluhan atau ratusan transaksi cukup diimpor sekali; terbit satu jurnal per batch bertanggal Pay Out Date: Debet rekening bank (dana cair), Kredit Rekening DOKU (sebesar yang tercatat di sana). Bila fee di laporan berbeda dari potongan yang sudah dijurnal, selisihnya ke **Akun Pendapatan Selisih Biaya Layanan** dan pratinjau menampilkan peringatan **Potongan DOKU berubah?**. Transaksi yang lunas sebelum tarif potongan diisi juga mendebet Titipan Biaya Admin VA, dengan selisih biaya − fee ke akun yang sama (sisi debet bila fee DOKU lebih besar). Akun itu dipilih lebih dulu di **KEUANGAN › Pengaturan Payment Gateway › DOKU**, kotak Akun & batas bayar.
+
+Laporan ditolak seluruhnya bila ada invoice yang tidak dikenal, belum lunas, nominalnya berbeda, sudah pernah di-settle, atau batch yang sama sudah diimpor. Transaksi refund belum didukung (catat dengan **Jurnal Umum**). Transaksi yang lunas sebelum layar Settlement DOKU dipasang dibukukan dengan cara lama dan ditolak impor; settlement-nya dicatat dengan **Pindah Buku**. Salah impor dibatalkan dengan **Void** di daftar settlement (jurnalnya dibalik dan laporan bisa diimpor ulang).
+
+Kotak **Belum di-settle** di layar yang sama menampilkan pembayaran VA yang dananya masih ditahan DOKU; totalnya mestinya sama dengan saldo di dashboard DOKU dan saldo Rekening DOKU di buku besar. Butuh hak Pindah Buku (Lihat untuk membuka, Buat untuk mengimpor, Hapus untuk void).
+
+## Bagaimana mengganti akun (COA) Rekening DOKU?
+kata kunci: rekening doku, akun doku, coa doku, ganti akun payment gateway, titipan biaya admin va, susun ulang coa bank, akun selisih biaya layanan
+
+Buka **KEUANGAN › Pengaturan Payment Gateway › DOKU**, kotak **Akun & batas bayar**. Pilih **Rekening DOKU (penampung uang VA)** dari rekening bank aktif, **Akun Titipan Biaya Admin VA** dari akun kewajiban, dan **Akun Pendapatan Selisih Biaya Layanan**, lalu **Simpan**. Butuh hak DOKU (Ubah). Pembayaran VA yang lunas sesudahnya dijurnal ke akun baru; jurnal lama tetap di akun lama, jadi pindahkan saldo akun lama dengan **Pindah Buku**. Bila rekening yang dipilih dinonaktifkan, pilihan bayar online hilang dari portal sampai rekeningnya diganti.
+
+## Di mana pengaturan payment gateway DOKU dan siapa yang boleh mengubahnya?
+kata kunci: pengaturan doku, pengaturan payment gateway, menu doku, hak doku, pg-doku, pengaturan va pindah, status doku, notification url doku, kunci doku
+
+Semua pengaturan DOKU ada di **KEUANGAN › Pengaturan Payment Gateway › DOKU** (sebelumnya di Pengaturan Perusahaan). Isinya:
+- **Status**: kunci DOKU terpasang atau belum (produksi/sandbox), akun dan rekening siap, bayar online sedang nyala atau mati, batas bayar VA, bank VA yang ditawarkan, dan Notification URL yang dipasang per bank di Back Office DOKU.
+- **Akun & batas bayar**: Rekening DOKU, Akun Titipan Biaya Admin VA, Akun Pendapatan Selisih Biaya Layanan, dan Batas bayar VA.
+- **Potongan DOKU per transaksi VA**: fee yang dipotong DOKU seketika, dijurnal saat VA lunas.
+- **Biaya Virtual Account**: biaya layanan yang dipungut dari wali, dengan tanggal berlaku dan riwayatnya.
+
+Butuh hak **DOKU** (grup KEUANGAN, sub Pengaturan Payment Gateway): Lihat untuk membuka, Ubah untuk menyimpan. Kunci rahasia DOKU tetap tersimpan di server dan tidak tampil di layar. Saklar menyalakan bayar online tetap di **SETTING AWAL › Setting Umum › Metode Pembayaran Portal**, dan pencairan dana dicatat di **KEUANGAN › Transaksi › Settlement DOKU**. VA BSI langsung punya menu dan hak sendiri di sub yang sama: lihat artikel "Bagaimana mengatur VA BSI (host-to-host)?".
+
+## Bagaimana mengatur VA BSI (host-to-host)?
+kata kunci: va bsi, virtual account bsi, host to host bsi, h2h bsi, maja, pg-bsi, pengaturan bsi, menyalakan va bsi, biaya va bsi, nomor va bsi, petunjuk bayar bsi
+
+VA BSI adalah Virtual Account langsung dari BSI lewat Maja, terpisah dari DOKU. Buka **KEUANGAN › Pengaturan Payment Gateway › BSI**:
+
+1. Periksa kotak **Status**. Bila ada yang belum lengkap, layar menyebut apa saja yang masih kurang. Kunci Maja dipasang di server oleh pengelola sistem dan tidak tampil di layar.
+2. **Akun & biaya**: pilih **Rekening penampung VA BSI** (rekening tersendiri untuk uang yang sudah dibayar tetapi belum cair, bukan Bank BSI dan bukan Rekening DOKU). Isi **Biaya layanan yang dipungut dari wali** (0 = gratis) dan **Batas bayar VA** (15 menit sampai 7 hari; kosong = 24 jam). Akun Titipan Biaya dan Akun Selisih boleh dikosongkan, artinya sama dengan DOKU.
+3. **Nomor VA**: isi awalan dan panjang nomor sesuai ketentuan Maja, kode di depan nomor bila ada, dan **Petunjuk bayar untuk wali**.
+4. Tekan **Simpan**.
+5. Nyalakan **VA BSI** di **SETTING AWAL › Setting Umum › Metode Pembayaran Portal**. Bawaannya mati.
+
+Setiap pesanan mendapat nomor VA baru dengan nominal pasti. Lunasnya selalu dipastikan ulang ke Maja sebelum dibukukan, lalu dijurnal: Debet Rekening penampung VA BSI (nominal + biaya), Kredit akun tujuan (nominal), Kredit Titipan Biaya Admin VA (biaya). VA yang lewat batas bayar dibatalkan otomatis. Butuh hak **BSI** (grup KEUANGAN, sub Pengaturan Payment Gateway): Lihat untuk membuka, Ubah untuk menyimpan.
+
+## Bagaimana mencatat pencairan VA BSI ke rekening bank?
+kata kunci: pencairan va bsi, settlement bsi, dana va bsi masuk, va bsi dalam proses, penampung va bsi, potongan va bsi, void pencairan
+
+1. Buka **KEUANGAN › Transaksi › Pencairan VA BSI**. Kotak **Belum cair** berisi VA BSI lunas yang dananya belum dicatat masuk ke bank.
+2. Centang transaksi yang dananya sudah cair (kotak di judul tabel memilih semuanya).
+3. Isi **Dana masuk ke bank** sesuai mutasi bank, **Tanggal cair**, dan **Rekening bank penerima**.
+4. Tekan **Bukukan pencairan**.
+
+Potongan dihitung sendiri: total VA yang dipilih dikurangi dana masuk. Terbit satu jurnal: Debet rekening bank (dana masuk), Debet Titipan Biaya Admin VA (biaya yang dipungut dari wali), Kredit Rekening penampung VA BSI (total VA), dan selisih biaya dengan potongan ke Akun Pendapatan Selisih Biaya Layanan. Satu transaksi hanya bisa dicairkan sekali. Salah catat dibatalkan dengan **Void** di daftar bawah; jurnalnya dibalik dan transaksinya kembali ke Belum cair. Butuh hak Pindah Buku (Lihat untuk membuka, Buat untuk membukukan, Hapus untuk void).
+
+## Bagaimana mengatur batas waktu bayar (kedaluwarsa) VA DOKU?
+kata kunci: batas bayar va, kedaluwarsa va, expired va, va kadaluarsa, lama va berlaku, batas waktu pembayaran, 30 menit, payment due date
+
+1. Buka **KEUANGAN › Pengaturan Payment Gateway › DOKU**, kotak **Akun & batas bayar**.
+2. Isi **Batas bayar VA (menit)**, atau tekan pilihan cepat 30 menit, 1 jam, 3 jam, atau 24 jam. Rentangnya 15 menit sampai 7 hari (10.080 menit). Kosongkan untuk kembali ke pengaturan server (24 jam).
+3. Tekan **Simpan**.
+
+Batas ini dihitung sejak wali membuat pesanan dan dikirim ke DOKU bersama setiap pesanan, jadi isian "Batas Waktu" di Back Office DOKU tidak dipakai. Lewat dari batasnya, VA kedaluwarsa tanpa memotong dana dan wali membuat pembayaran baru. Perubahan hanya berlaku untuk VA yang terbit sesudahnya. Batas yang terlalu pendek menyulitkan wali yang membayar lewat ATM atau teller. Butuh hak DOKU (Ubah).
 ## Bagaimana mengatur Asisten Bantuan dan artikel panduannya?
 kata kunci: asisten bantuan, artikel panduan, ai portal, bantuan wali, bantuan staf, riwayat pertanyaan, uji ai
 
@@ -834,4 +1047,124 @@ Buka **SETTING AWAL › Setting Umum › Asisten Bantuan Portal**:
 3. Kelola artikel panduan untuk wali dan staf: tambah, ubah, nonaktifkan, atau hapus. Judul ditulis sebagai pertanyaan, isi berupa langkah bernomor, ditambah kata kunci.
 4. Pakai **Uji** untuk mencoba pertanyaan, dan **Riwayat pertanyaan** untuk melihat pertanyaan yang belum punya artikel cocok.
 
+Artikel wali yang kata kuncinya **diawali** kata `faq` (mis. "faq, kartu hilang, blokir kartu") ikut tampil di bagian **Pertanyaan yang sering diajukan** pada halaman Bantuan portal wali. Hapus kata itu untuk mengeluarkannya dari FAQ; artikelnya tetap ada di Semua panduan.
+
+Artikel bawaan aplikasi diperbarui otomatis setiap ada pembaruan aplikasi. Artikel bawaan yang diubah lewat layar akan kembali ke isi bawaan pada pembaruan berikutnya; untuk catatan khusus pesantren, buat artikel baru dengan judul sendiri.
+
 AI hanya menjawab dari artikel dan tidak melihat data. Jangan memuat tarif, nomor rekening, kata sandi, atau nama orang di artikel. Bila AI tidak bisa dipakai, penanya tetap mendapat hasil pencarian artikel. Butuh hak Asisten Bantuan Portal (Lihat; Buat/Ubah/Hapus untuk artikel; Ubah untuk pengaturan).
+
+## Bagaimana menandai cucian "Siap Diambil" sebelum diserahkan ke santri?
+kata kunci: siap diambil, cucian siap, majukan siap, meja penyerahan, tidak bisa serahkan, kantong selesai, tim penyerahan
+
+1. Setelah cucian bersih sampai di meja penyerahan, buka **LAUNDRY › Papan Laundry**, kolom **Selesai**.
+2. Centang kantongnya, lalu tekan **... kantong → Siap Diambil**.
+3. Serahkan lewat **LAUNDRY › Serahkan Cucian (tap kartu)**.
+
+Hanya kantong **Siap Diambil** yang bisa diserahkan; kantong yang masih Selesai tampil di layar Serahkan dengan keterangan "belum sampai di bagian penyerahan". Wali menerima kabar "siap diambil" saat kantong dimajukan ke Siap Diambil. Tombolnya hanya muncul bagi tim penyerahan. Butuh hak Laundry Ikhwan/Akhwat (Ubah) dan Laundry · Tahap Penyerahan (Lihat).
+
+## Bagaimana memindahkan kantong laundry ke santri lain (salah pilih santri)?
+kata kunci: pindah santri laundry, salah santri, salah nama laundry, kantong salah orang, pindahkan kantong, salah pilih santri
+
+1. Buka kantongnya dari Papan Laundry atau **LAUNDRY › Riwayat Laundry**.
+2. Tekan **Salah santri? Pindahkan ke santri lain**.
+3. Ketik nama atau NIS di **Nama / NIS santri yang benar**, lalu tekan **Cari**.
+4. Pilih santrinya, isi **Alasan pemindahan**, lalu tekan **Pindahkan**.
+
+Hanya kantong yang masih berjalan (belum diserahkan atau dibatalkan). Santri tujuan harus aktif, di bagian laundry yang sama (ikhwan/akhwat), dan jenjangnya memakai laundry. Ditolak bila kelebihan bulan itu sudah ditagih, pada santri lama maupun baru. Berat, pakaian, dan riwayat status tetap; label perlu dicetak ulang karena status cetaknya kembali "belum". Pemindahan tercatat di riwayat ubah kantong. Butuh hak Laundry Ikhwan/Akhwat (Ubah).
+
+## Bagaimana mencetak label laundry, satu per satu atau banyak sekaligus?
+kata kunci: cetak label, label laundry, cetak massal, label belum dicetak, cetak ulang label, label kantong, printer label
+
+- **Satu kantong:** tekan **Cetak label** sesudah **Simpan & terima**, atau **Cetak label kantong** di detail kantong.
+- **Banyak kantong:** di **LAUNDRY › Papan Laundry**, tekan **Pilih untuk cetak label**, centang kartunya (atau **Pilih yang belum dicetak** / **Pilih semua**), lalu tekan **Cetak label (n)**. Paling banyak 50 label sekali cetak.
+
+Sesudah dialog cetak ditutup, jawab **Ya, sudah** atau **Belum**; hanya "Ya" yang dicatat sebagai sudah dicetak. Tiap kartu dan detail kantong menunjukkan **Label belum dicetak**, **Label perlu dicetak ulang (sesudah diperiksa)**, atau **Label ✓ n×**. Cetak ulang sesudah pemeriksaan agar daftar cucian ikut tercetak. Butuh hak Laundry Ikhwan/Akhwat (Lihat).
+
+## Bagaimana mencetak label laundry langsung ke printer USB?
+kata kunci: printer usb, cetak langsung, printer thermal, otg, tablet printer, sambungkan printer, label usb
+
+1. Buka halaman label, lalu buka **Pengaturan printer USB**.
+2. Tekan **Sambungkan printer USB** dan pilih printernya.
+3. Atur **Lebar** (512 titik untuk printer 80 mm umum, 384 titik untuk 58 mm), **Cara**, dan **Potong kertas** bila perlu.
+4. Tekan **Cetak langsung (USB)**; untuk banyak kantong tombolnya **Cetak n label langsung (USB)**.
+
+Centang **Pakai printer USB di tablet ini**: bila printer terputus, muncul **Sambungkan ulang & cetak (USB)**, bukan dialog cetak biasa. Tombol USB hanya tampil di Chrome atau aplikasi ERP terpasang yang mendukung. Setelan tersimpan per perangkat. Butuh hak Laundry Ikhwan/Akhwat (Lihat).
+
+## Bagaimana mengatur jenjang yang memakai fasilitas laundry?
+kata kunci: laundry per jenjang, jenjang tanpa laundry, santri tidak muncul laundry, matikan laundry jenjang, centang jenjang laundry
+
+Buka **LAUNDRY › Pengaturan Laundry (tarif & kuota)**. Di **Matriks kuota per bulan (kg)**, centang jenjang yang memakai laundry, lalu tekan **Simpan pengaturan**.
+
+Santri dari jenjang yang tidak dicentang tidak muncul dan ditolak di **Terima Cucian** dengan pesan "... di jenjang ..., yang tidak memakai fasilitas laundry", dan tidak bisa menjadi tujuan pemindahan kantong. Kantong yang sudah berjalan tetap bisa diproses dan diserahkan. Butuh hak Laundry — Jenis Pakaian & Pengaturan (Ubah).
+
+## Bagaimana mencari kantong laundry yang datanya pernah diubah?
+kata kunci: laundry diubah, riwayat ubah laundry, berat diubah, dipindah santri, timbang ulang beda, audit laundry, saringan diubah
+
+Buka **LAUNDRY › Riwayat Laundry**, pilih saringan **Diubah** (**Semua yang diubah**, **Berat diubah**, **Jenis / jumlah pakaian diubah**, **Dipindah ke santri lain**, **Catatan diubah**, atau **Berat beda saat pemeriksaan**), lalu tekan **Tampilkan**. Baris yang pernah diubah diberi tanda "diubah: ..."; rincian dan alasannya ada di detail kantong. Butuh hak Laundry Ikhwan/Akhwat (Lihat).
+
+## Bagaimana menyaring daftar Kartu Santri dan mengirim kartu ke ISE?
+kata kunci: saring kartu santri, belum berkartu, pin belum, urut kartu, kirim ke ise, kartu ise gagal, kirim ulang ise
+
+Buka **DATA SISWA/SANTRI › Kartu Santri (RFID)**, tab **Santri aktif**. Dropdown langsung menyaring: jenjang dan kelas (termasuk **Belum ada kelas**); **Sudah berkartu** / **Belum berkartu** / **Sedang ditangguhkan**; **PIN terpasang** / **PIN belum**; **ISE: gagal dikirim** / **ISE: menunggu**; serta urutan nama, NIS, atau jenjang & kelas. **Hapus saringan** mengembalikan semua.
+
+Saat kartu dipasang, diganti, atau dibuka blokirnya, nomornya diantrekan ke ISE bila kiriman menyala (keadaannya tertulis "Kirim kartu ke ISE: ..."). Bila gagal, tekan **Kirim ke ISE** / **Kirim ulang ke ISE** pada baris santri; tombol itu hanya muncul untuk santri berkartu yang masuk cakupan kiriman. Butuh hak Kartu Santri (Lihat; Ubah untuk mengirim ke ISE).
+
+## Bagaimana menangguhkan kartu santri sementara (misalnya karena spam tap)?
+kata kunci: tangguhkan kartu, penangguhan kartu, hukuman kartu, spam tap, kartu ditangguhkan, cabut penangguhan, blokir sementara
+
+1. Di **DATA SISWA/SANTRI › Kartu Santri (RFID)**, tab **Santri aktif**, tekan **Tangguhkan** pada baris santri.
+2. Pilih lamanya (4 jam, 24 jam, 3 hari, 7 hari, atau **Atur sendiri…**), isi **Alasan…**, lalu tekan **Tangguhkan**.
+3. Tab **Penangguhan** berisi yang **Sedang berlaku** dan riwayatnya, dengan tombol **Ubah lama** dan **Cabut** (keduanya dengan alasan).
+
+Di **Pengaturan penangguhan**, centang pemakaian yang ditolak (bawaan: kasir Wafi Mart, kantin/toko mitra, penarikan tunai kegiatan) dan **Lama bawaan**, lalu **Simpan pengaturan**. Pemakaian yang tidak dicentang tetap dilayani dengan keterangan kuning. Penangguhan melekat pada santri (ganti kartu tidak menghapusnya) dan berakhir otomatis; laporan spam dari ISE juga masuk ke sini. Wali melihat keterangan penangguhan di portal. Butuh hak Kartu Santri (Ubah).
+
+## Bagaimana menyaring verifikasi data wali menurut tanggal selesai, dibuka, atau dikirim?
+kata kunci: filter tanggal verifikasi, saring tanggal, tanggal selesai verifikasi, tanggal dibuka, tanggal dikirim, verifikasi hari ini, siapa yang selesai minggu ini, rentang tanggal
+
+1. Buka **DATA SISWA/SANTRI › Wali / Keluarga**, tekan **Verifikasi Data Wali**.
+2. Di baris saringan di atas tabel, pilih jenis tanggalnya: **Tanggal selesai**, **Tanggal pertama dibuka**, **Tanggal terakhir dibuka**, **Tanggal dikirim**, **Tanggal link dibuat**, **Tanggal mulai berlaku**, atau **Tanggal terakhir berlaku**.
+3. Isi **dari** dan **s.d.**, lalu tekan **Terapkan**. Boleh diisi salah satu saja; untuk satu hari, isi keduanya dengan tanggal yang sama.
+
+Saringan ini bisa digabung dengan jenjang, kelas, pencarian, dan tombol status. Contoh: status **Sudah dibuka** dengan **Tanggal terakhir dibuka** sampai minggu lalu menampilkan keluarga yang membuka link tetapi belum menyelesaikannya. Angka di tombol status mengikuti tanggal yang dipilih, sedangkan persen selesai tetap dihitung dari seluruh keluarga. **Tanggal dikirim** dicatat saat tombol **Kirim WA** pertama kali ditekan, jadi link yang dibagikan lewat **Salin pesan** atau kartu QR tidak punya tanggal kirim. Keluarga yang sedang verifikasi ulang tetap ditemukan lewat tanggal selesai sebelumnya. **Hapus tanggal** melepas saringan. Butuh hak Wali / Keluarga Santri (Lihat).
+
+## Bagaimana memantau verifikasi data wali per jenjang atau per kelas?
+kata kunci: verifikasi per kelas, verifikasi per jenjang, saring jenjang, rekap kelas verifikasi, saring kelas, kelas tertinggal, persen selesai verifikasi
+
+Buka **DATA SISWA/SANTRI › Wali / Keluarga**, tekan **Verifikasi Data Wali**.
+- **Saring jenjang**: pilih jenjang di dropdown pertama (**Semua jenjang**). Hanya keluarga dengan anak di jenjang itu yang muncul, termasuk calon santri yang belum punya kelas. Daftar kelas, rekap per kelas, dan angka di tombol status ikut jenjang itu; kakak/adik di jenjang lain tidak ikut direkap. Mengganti jenjang mengosongkan saringan kelas.
+- **Saring kelas**: pilih kelas di dropdown. Hanya keluarga dengan anak di kelas itu yang muncul, dan angka di tiap tombol status ikut kelas itu.
+- **Rekap per kelas** tertutup secara bawaan; ketuk untuk membuka. Isinya per kelas: Santri, Selesai, Dibuka belum selesai, Belum dibuka, dan % selesai (dihitung per santri), dengan kelas paling tertinggal di atas. Tekan nama kelas untuk menyaring.
+
+Nama kelas tampil di samping tiap santri. **semua kelas** melepas saringan. Butuh hak Wali / Keluarga Santri (Lihat).
+
+## Kenapa calon tidak bisa ditandai Siap di Aktifkan dengan pesan "Berkas ... belum lengkap"?
+kata kunci: berkas belum lengkap, tidak bisa aktivasi, siap aktivasi ditolak, berkas belum diterima, ktp wali, aktivasi gagal
+
+Tombol **Siap di Aktifkan** dan aktivasinya (termasuk aktivasi otomatis dan massal) ditahan sampai semua berkas wajib **diterima** staf; sekadar diunggah wali belum cukup. Pesannya menyebut berkas yang kurang beserta keadaannya: belum diunggah, belum diperiksa, atau perlu diganti.
+
+Buka **📎 Berkas Santri** di detail calon, lalu tekan **Terima** atau **Terima (fisik)**. Berkas mana yang wajib diatur di **PPSB › Setting Awal › Berkas Pendaftaran** (berbeda untuk santri baru dan pindahan). Bila saklar hard copy surat pernyataan dinyalakan, pesan "Hard copy surat pernyataan … belum diterima" juga menahan; centang **Hard copy diterima** di halaman Berkas. **KTP Wali** hanya wajib bila keluarga punya wali tersendiri (kontak utamanya Wali atau nama wali diisi). Pemeriksaan diulang saat aktivasi menyala, jadi berkas yang diminta ganti di antara keduanya akan menahan aktivasi lagi. Butuh hak Berkas Santri (Buat) untuk menerima berkas.
+
+## Bagaimana mengisi Kalender Libur?
+kata kunci: kalender libur, hari libur, libur semester, libur nasional, kepulangan, absensi libur, tambah libur
+
+1. Buka **KEPENDIDIKAN › Absensi dan Perizinan › Kalender Libur**.
+2. Isi **Nama libur**, **Mulai**, **Selesai**, **Jenjang** (kosong = **Semua jenjang**), dan **Berlaku untuk**: **Sekolah saja** (santri tetap di asrama, mis. libur nasional), atau **Asrama saja** / **Sekolah & asrama** (santri pulang; absen asrama juga libur).
+3. Isi **Keterangan** bila perlu, lalu tekan **Tambah**.
+
+Sabtu dan Ahad sudah otomatis libur sekolah. Di menu Absensi portal wali, tanggal libur tampil sebagai "Hari Libur" beserta namanya. Daftar per tahun bisa digeser dengan tombol tahun; **Ubah** dan **Hapus** ada per baris. Butuh hak Kalender Libur (Buat/Ubah/Hapus).
+
+## Apa itu "Akun uji portal" pada data wali?
+kata kunci: akun uji, akun uji portal, jadikan akun uji, portal demo, mode terbatas, wali uji coba, versi demo
+
+Selama masa uji coba, portal wali berjalan dalam mode terbatas: semua menu bisa dibuka, tetapi wali biasa hanya bisa memperbarui data keluarga/santri, mengunggah berkas, mengatur akun, mendaftarkan santri baru, dan membayar tagihan PPSB calon santri. Tindakan lain (bayar tagihan santri aktif, dompet, kartu, perizinan, dan sebagainya) ditolak dengan pesan versi demo.
+
+Keluarga bertanda akun uji bisa memakai semua fungsi. Buka **DATA SISWA/SANTRI › Wali / Keluarga**, tekan **Ubah** pada keluarganya, lalu di kotak **Akun uji portal** tekan **Jadikan akun uji** (atau **Lepas tanda akun uji**). Keluarga ini berlabel "AKUN UJI" di daftar. Hanya admin, dengan hak Wali / Keluarga Santri (Ubah).
+
+## Santri datang ke klinik tanpa kartu, bagaimana mencatatnya?
+kata kunci: klinik tanpa kartu, kartu tertinggal klinik, cari santri klinik, alasan tanpa kartu, catat manual klinik
+
+1. Di **KLINIK › Catat Kunjungan (tap kartu)**, ketik nama atau NIS di kotak **Tidak bawa kartu? Cari nama / NIS**, lalu tekan **Cari**.
+2. Pilih santrinya; pastikan orangnya benar (tanya nama dan kamar).
+3. Isi **Tanpa kartu — alasan** (wajib), lengkapi kunjungan seperti biasa, lalu tekan **Simpan kunjungan**.
+
+Kunjungan ditandai "tanpa kartu" di **Klinik Hari Ini** dan di detail kunjungan; keterangan ini tidak tampil di portal wali. Untuk tindak lanjut **Observasi di UKS**, portal wali menampilkan lama observasi sampai kunjungan ditandai selesai. Pencarian hanya menampilkan santri klinik yang menjadi hak Anda. Butuh hak Klinik Ikhwan/Akhwat (Buat) sesuai santrinya.

@@ -28,6 +28,6 @@ class KodeMasukWali extends Notification
             ->line("**{$this->kode}**")
             ->line(__('Berlaku :menit menit. Jangan berikan kode ini kepada siapa pun, termasuk yang mengaku petugas.', ['menit' => $this->menit]))
             ->line(__('Bila Anda tidak meminta kode ini, abaikan email ini.'))
-            ->salutation('Al Wafi Islamic Boarding School');
+            ->salutation('Al Wafi International Islamic Boarding School');
     }
 }

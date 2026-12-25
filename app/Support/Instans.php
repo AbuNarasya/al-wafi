@@ -44,6 +44,27 @@ final class Instans
         return $jalur && file_exists(public_path($jalur)) ? $jalur : null;
     }
 
+    /**
+     * Palet warna instans (kunci brand, brand-dark, brand-soft, accent, accent-dark, accent-soft). Kosong = palet
+     * bawaan app.css (biru-emas Al Wafi).
+     *
+     * @return array<string,string>
+     */
+    public static function warna(): array
+    {
+        return array_filter((array) (self::data()['warna'] ?? []), fn ($v, $k) => is_string($k) && preg_match('/^#[0-9a-f]{6}$/i', (string) $v), ARRAY_FILTER_USE_BOTH);
+    }
+
+    public static function ikonApple(): string
+    {
+        return (string) (self::data()['ikon_apple'] ?? '/ikon/apple-touch-icon.png?v=6');
+    }
+
+    public static function favicon(): ?string
+    {
+        return self::data()['favicon'] ?? null;
+    }
+
     public static function manifest(): string
     {
         return (string) (self::data()['manifest'] ?? '/manifest.json');

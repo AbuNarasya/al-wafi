@@ -31,10 +31,15 @@
                     <div>
                         <div class="font-medium text-gray-900">{{ $label }}</div>
                         <div class="text-xs text-gray-500">
-                            @if ($kode === 'midtrans')
-                                Virtual Account lewat payment gateway Midtrans.
-                                @unless ($midtransSiap)
+                            @if ($kode === 'online')
+                                Virtual Account lewat payment gateway DOKU.
+                                @unless ($onlineSiap)
                                     <span class="font-semibold text-amber-700">Belum terpasang (kunci / rekening) — walau nyala, tidak tampil ke wali.</span>
+                                @endunless
+                            @elseif ($kode === 'bsi')
+                                Virtual Account BSI langsung lewat Maja (diatur di KEUANGAN › Pengaturan Payment Gateway › BSI).
+                                @unless ($bsiSiap)
+                                    <span class="font-semibold text-amber-700">Belum lengkap — walau nyala, tidak tampil ke wali.</span>
                                 @endunless
                             @else
                                 Wali transfer ke rekening pesantren lalu mengunggah bukti; masuk setelah diverifikasi keuangan. Cadangan saat VA bermasalah.

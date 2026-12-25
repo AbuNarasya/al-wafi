@@ -14,7 +14,8 @@ use Illuminate\Support\Facades\DB;
 /**
  * AUTO-DEBET — memotong saldo Dompet Wali untuk melunasi tagihan santri bagi
  * keluarga yang opt-in (Wali.auto_debet). Tunggakan tertua dulu, tak pernah
- * minus, hanya Dompet Wali.
+ * minus, hanya Dompet Wali. Sejak 21 Des 2026 HANYA tagihan rutin bulanan (SPP &
+ * jenis biaya `berulang`) — lihat penyaring di jalankan().
  *
  * REGISTRASI dikecualikan sama sekali: itu biaya tahap pendaftaran yang disetor
  * di meja PPSB, dan pelunasannya yang memajukan tahap calon. Membayarnya lewat
@@ -56,7 +57,7 @@ class AutoDebetService
      * Jalankan auto-debet untuk seluruh keluarga yang mengizinkan (atau subset).
      * @param  array<int>|null  $hanyaWali
      * @param  array{id:int,peran:string}|null  $wali  pencatat bila tak ada staf yang memicu —
-     *         mis. sesudah top-up Midtrans yang lunas sendiri (lihat PembayaranMidtrans)
+     *         mis. sesudah top-up online (DOKU) yang lunas sendiri (lihat PembayaranOnline)
      */
     public function jalankan(?int $idPengguna, ?string $tanggal = null, ?array $hanyaWali = null, ?array $wali = null): array
     {
@@ -88,6 +89,11 @@ class AutoDebetService
                 // dompet memotongnya diam-diam memindahkan keputusan itu ke
                 // proses latar yang tak dilihat petugas PPSB.
                 ->where('perilaku', '!=', 'registrasi')
+                // HANYA TAGIHAN RUTIN BULANAN (keputusan user 21 Des 2026): SPP & jenis biaya bertanda `berulang`
+                // (laundry, ekskul berbayar, …). Uang pangkal, perlengkapan, daftar ulang & tagihan lain-lain
+                // sekali jalan TIDAK pernah dipotong otomatis — wali membayarnya sendiri dari halaman Tagihan.
+                ->where(fn ($q) => $q->where('perilaku', 'spp')
+                    ->orWhere(fn ($w) => $w->where('perilaku', 'lain')->whereHas('jenis', fn ($j) => $j->where('berulang', true))))
                 ->with(['jenis', 'santri'])
                 ->orderBy('jatuh_tempo')->orderBy('periode')->orderBy('id')->get();
 

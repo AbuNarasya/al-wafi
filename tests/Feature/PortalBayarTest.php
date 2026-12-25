@@ -199,6 +199,10 @@ class PortalBayarTest extends TestCase
         $this->saldo(100000);
         $du = $this->tagihan($this->aktif, 'DU', 'daftar_ulang', 600000);
 
+        // Batas tagihan & batas saldo disebut terpisah — dulu tampil "Maksimal Rp 100.000" seolah batas tagihannya.
+        $this->sebagaiIbu()->get(route('portal.bayar', $du->id))->assertOk()
+            ->assertSee('paling banyak sisa tagihan: Rp 600.000', false)->assertSee('Saldo dompet Anda baru Rp 100.000', false);
+
         $this->sebagaiIbu()->post(route('portal.bayar.dompet', $du->id), ['nominal' => 200000, 'pin' => self::PIN])->assertSessionHas('error');
 
         $this->assertSame(0, PembayaranSantri::count());
@@ -220,6 +224,91 @@ class PortalBayarTest extends TestCase
     }
 
     // ---- C. Calon lewat transfer ----
+
+    /** Termin yang disepakati PPSB tampil sebagai tagihan terpisah & wajib dibayar berurutan (21 Des 2026). */
+    public function test_termin_uang_pangkal_tampil_terpisah_dan_dibayar_berurutan(): void
+    {
+        TipeBiaya::firstOrCreate(['kode' => 'uang_pangkal'], ['nama' => 'Uang Pangkal', 'perilaku' => 'uang_pangkal', 'urutan' => 4, 'bawaan' => true, 'status' => 'aktif']);
+        JenisBiaya::create(['kode' => 'UP', 'nama' => 'Uang Pangkal', 'tipe' => 'uang_pangkal', 'kode_coa_pendapatan' => '4.ZZPB.1',
+            'kode_coa_piutang' => '1.ZZPB.2', 'kode_unit' => 'ZZPBU', 'status' => 'aktif']);
+        $calon = $this->santri('Calon', 'lolos_kesehatan');
+        $up = $this->tagihan($calon, 'UP', 'uang_pangkal', 3000000);
+        $rencana = \App\Models\RencanaAngsuranUangPangkal::create(['id_tagihan' => $up->id, 'versi' => 1, 'status' => 'aktif',
+            'disepakati_pada' => now()->toDateString(), 'disepakati_oleh' => $this->keuangan->id_pengguna]);
+        foreach ([1 => '2026-08-01', 2 => '2026-09-01', 3 => '2026-10-01'] as $ke => $tgl) {
+            \App\Models\TerminUangPangkal::create(['id_rencana' => $rencana->id, 'urutan' => $ke, 'nominal' => 1000000, 'jatuh_tempo' => $tgl]);
+        }
+
+        $this->sebagaiIbu()->get(route('portal.tagihan', ['anak' => $calon->id]))->assertOk()
+            ->assertSee('Termin 1 dari 3')->assertSee('Termin 3 dari 3')->assertSee('Bayar Termin 1 lebih dulu.')
+            ->assertSee('01/09/2026');
+        $this->sebagaiIbu()->get(route('portal.bayar', $up->id))->assertOk()->assertSee('Termin 1 dari 3')->assertSee('1.000.000')->assertSee('Sisa seluruh tagihan')
+            // Nominal awal = sisa termin, bukan seluruh sisa tagihan (pernah terisi 3 jt → ditolak server).
+            ->assertDontSee('name="nominal" value="3000000"', false);
+
+        // Melompat ke termin berikutnya (atau melunasi semuanya) ditolak.
+        $kirim = fn (int $n) => $this->sebagaiIbu()->post(route('portal.bayar.transfer', $up->id), [
+            'kode_rekening' => self::BANK, 'nominal' => $n, 'tanggal' => now()->toDateString(), 'bukti' => $this->bukti()]);
+        $kirim(3000000)->assertSessionHas('error', fn ($m) => str_contains($m, 'Termin 1'));
+        $this->assertSame(0, PembayaranSantri::count());
+
+        // Jalan A (21 Des 2026): termin boleh dicicil; setoran yang menunggu verifikasi mengurangi ruang termin.
+        $kirim(400000)->assertSessionHas('status');
+        $kirim(700000)->assertSessionHas('error', fn ($m) => str_contains($m, 'paling banyak Rp 600.000'));
+        $this->assertSame(1, PembayaranSantri::count());
+        PembayaranSantri::query()->delete();
+
+        // Termin 1 terbayar → termin 2 yang berjalan.
+        $up->update(['sisa' => 2000000]);
+        $kirim(1000000)->assertSessionHas('status');
+        $this->assertSame(1, PembayaranSantri::count());
+        $this->sebagaiIbu()->get(route('portal.tagihan', ['anak' => $calon->id]))->assertSee('Bayar Termin 2 lebih dulu.');
+    }
+
+    /** Uang pangkal didahulukan (21 Des 2026): perlengkapan terkunci sampai uang pangkal lunas — portal & loket. */
+    public function test_perlengkapan_terkunci_sampai_uang_pangkal_lunas(): void
+    {
+        TipeBiaya::firstOrCreate(['kode' => 'uang_pangkal'], ['nama' => 'Uang Pangkal', 'perilaku' => 'uang_pangkal', 'urutan' => 4, 'bawaan' => true, 'status' => 'aktif']);
+        TipeBiaya::firstOrCreate(['kode' => 'perlengkapan'], ['nama' => 'Perlengkapan', 'perilaku' => 'perlengkapan', 'urutan' => 5, 'bawaan' => true, 'status' => 'aktif']);
+        JenisBiaya::create(['kode' => 'UP', 'nama' => 'Uang Pangkal', 'tipe' => 'uang_pangkal', 'kode_coa_pendapatan' => '4.ZZPB.1',
+            'kode_coa_piutang' => '1.ZZPB.2', 'kode_unit' => 'ZZPBU', 'status' => 'aktif']);
+        JenisBiaya::create(['kode' => 'PRL', 'nama' => 'Perlengkapan', 'tipe' => 'perlengkapan', 'kode_coa_pendapatan' => '4.ZZPB.1',
+            'kode_coa_piutang' => '1.ZZPB.2', 'kode_unit' => 'ZZPBU', 'status' => 'aktif']);
+        $calon = $this->santri('Calon', 'lolos_kesehatan');
+        $up = $this->tagihan($calon, 'UP', 'uang_pangkal', 3000000);
+        $prl = $this->tagihan($calon, 'PRL', 'perlengkapan', 1000000);
+
+        $this->sebagaiIbu()->get(route('portal.tagihan', ['anak' => $calon->id]))->assertOk()
+            ->assertSee('Lunasi Uang Pangkal lebih dulu.')->assertDontSee(route('portal.bayar', $prl->id));
+        $this->sebagaiIbu()->get(route('portal.bayar', $prl->id))->assertRedirect()
+            ->assertSessionHas('error', fn ($m) => str_contains($m, 'setelah Uang Pangkal lunas'));
+        $kirim = fn (int $id, int $n) => $this->sebagaiIbu()->post(route('portal.bayar.transfer', $id), [
+            'kode_rekening' => self::BANK, 'nominal' => $n, 'tanggal' => now()->toDateString(), 'bukti' => $this->bukti()]);
+        $kirim($prl->id, 1000000)->assertSessionHas('error', fn ($m) => str_contains($m, 'setelah Uang Pangkal lunas'));
+        $this->assertSame(0, PembayaranSantri::count());
+
+        // Bayar Banyak: perlengkapan boleh ikut bila uang pangkal LUNAS di keranjang yang sama.
+        $portal = \App\Services\PortalWali\PembayaranPortal::dari($this->wali, 'ibu');
+        try {
+            $portal->keranjang([$up->id => '1000000', $prl->id => '1000000']);
+            $this->fail('Perlengkapan lolos padahal uang pangkal belum lunas di keranjang.');
+        } catch (\App\Exceptions\AppException $e) {
+            $this->assertStringContainsString('setelah Uang Pangkal lunas', $e->getMessage());
+        }
+        $this->assertCount(2, $portal->keranjang([$up->id => '3000000', $prl->id => '1000000'])['tagihan']);
+
+        // Loket staf: ditolak, kecuali setoran uang pangkal yang menunggu verifikasi sudah menutup sisanya.
+        $loket = fn () => $this->actingAs($this->keuangan)->post(route('pembayaran_ppsb.store'), [
+            'id_santri' => $calon->id, 'id_tagihan' => $prl->id, 'tanggal' => now()->toDateString(),
+            'nominal' => 1000000, 'kode_rekening' => self::BANK]);
+        $loket()->assertSessionHas('error', fn ($m) => str_contains($m, 'Uang Pangkal lunas'));
+        $kirim($up->id, 3000000)->assertSessionHas('status');
+        $loket()->assertSessionMissing('error');
+
+        // Uang pangkal lunas → perlengkapan terbuka di portal.
+        $up->update(['sisa' => 0, 'status' => 'lunas']);
+        $this->sebagaiIbu()->get(route('portal.tagihan', ['anak' => $calon->id]))->assertDontSee('Lunasi Uang Pangkal lebih dulu.');
+    }
 
     public function test_calon_bayar_registrasi_lewat_transfer_lalu_penolakan_sampai_ke_wali(): void
     {

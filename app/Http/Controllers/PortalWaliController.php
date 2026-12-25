@@ -8,7 +8,9 @@ use App\Models\SumberInformasi;
 use App\Models\Wali;
 use App\Services\PortalWali\KataSandiWali;
 use App\Services\PortalWali\MasukWali;
+use App\Support\AturanPenanggungJawab;
 use App\Services\PortalWali\PendaftaranPortal;
+use App\Services\PortalWali\SaklarPendaftaran;
 use App\Services\PortalWali\SesiWali;
 use App\Services\Ppsb\Tahap;
 use Illuminate\Http\RedirectResponse;
@@ -65,6 +67,9 @@ class PortalWaliController extends Controller
     /** Pendaftaran baru: email → kode → formulir pendaftaran (alur kirimKode yang sama). */
     public function formDaftarBaru(Request $request): View|RedirectResponse
     {
+        if (! SaklarPendaftaran::buka()) {
+            return $this->pendaftaranTutup();
+        }
         if (SesiWali::wali() && SesiWali::peran($request)) {
             return redirect()->route('portal.daftar');
         }
@@ -89,7 +94,8 @@ class PortalWaliController extends Controller
     {
         $data = $request->validate(['email' => ['required', 'email', 'max:255'], 'lupa' => ['nullable', 'boolean']]);
         // Pintu wali terdaftar & lupa password menolak email tak terdaftar; pintu daftar baru (PSB) tidak.
-        $wajibTerdaftar = $request->boolean('lewat_kode') || $request->boolean('lupa');
+        // Selama pendaftaran portal ditutup, pintu mana pun menolak email tak terdaftar — tak ada keluarga baru.
+        $wajibTerdaftar = $request->boolean('lewat_kode') || $request->boolean('lupa') || ! SaklarPendaftaran::buka();
 
         try {
             $kodeUji = $this->masuk->mintaKode($data['email'], 'masuk', $request->ip(), $wajibTerdaftar);
@@ -171,7 +177,7 @@ class PortalWaliController extends Controller
 
         return match ($keluarga['status']) {
             'satu' => $this->masukKeluarga($keluarga['wali'], $keluarga['peran'], $request, $request->boolean('ingat')),
-            'baru' => $this->mulaiPendaftaran($email, $request),
+            'baru' => SaklarPendaftaran::buka() ? $this->mulaiPendaftaran($email, $request) : $this->pendaftaranTutup(),
             'kembar' => view('portal.ditolak', ['pesan' => __('Email ini tercatat di lebih dari satu keluarga, jadi kami tak bisa '
                 .'menentukan keluarga yang mana. Silakan hubungi panitia untuk membetulkan data email Anda.')]),
             'tutup' => view('portal.ditolak', ['pesan' => \App\Services\PortalWali\AksesPortal::pesan($keluarga['wali'])]),
@@ -202,6 +208,22 @@ class PortalWaliController extends Controller
         }
 
         return redirect()->route('portal.beranda');
+    }
+
+    private function pendaftaranTutup(): View
+    {
+        return view('portal.ditolak', ['pesan' => __(SaklarPendaftaran::PESAN), 'judul' => __('Pendaftaran belum dibuka')]);
+    }
+
+    /** Formulir pendaftaran saat saklar MATI: wali lama kembali ke beranda, pendaftar tanpa keluarga ditolak. */
+    private function tolakDaftar(): View|RedirectResponse
+    {
+        if (SesiWali::wali()) {
+            return redirect()->route('portal.beranda')->with('error', __(SaklarPendaftaran::PESAN));
+        }
+        session()->forget([SesiWali::PENDAFTAR, SesiWali::MENUNGGU]);
+
+        return $this->pendaftaranTutup();
     }
 
     private function mulaiPendaftaran(string $email, Request $request): RedirectResponse
@@ -262,7 +284,7 @@ class PortalWaliController extends Controller
                     'final' => Tahap::isFinal((string) $s->status),
                     // Pengingat berkas PSB (bukan penghalang) — hanya untuk yang masih dalam proses pendaftaran.
                     'berkas_kurang' => $tahap !== false && $s->status !== 'aktif'
-                        ? collect((new \App\Services\Modules\DokumenSantriService)->statusBerkas($s))->where('kelompok', 'registrasi')
+                        ? collect((new \App\Services\Modules\DokumenSantriService)->statusBerkas($s))->where('wajib', true)
                             ->whereIn('status', ['belum', 'perlu_diganti'])->count()
                         : 0,
                     'laundry_over' => $aktif && (float) $kuotaLaundry->ringkas($s, hanyaDiperiksa: true)['lebih'] > 0,
@@ -283,13 +305,18 @@ class PortalWaliController extends Controller
             // Ikon menu utama pilihan wali (paling banyak 7) — sisanya di "Menu Lengkap".
             'menuUtama' => \App\Services\PortalWali\MenuPortal::pilihan($wali, (string) $peran),
             'peringatan' => \App\Services\PortalWali\MenuPortal::peringatan($wali),
+            'lonceng' => \App\Services\PortalWali\MenuPortal::lonceng($wali),
         ]);
     }
 
     // ---- Pendaftaran ----
 
-    public function formDaftar(Request $request, PendaftaranPortal $pendaftaran): View
+    public function formDaftar(Request $request, PendaftaranPortal $pendaftaran): View|RedirectResponse
     {
+        if (! SaklarPendaftaran::buka()) {
+            return $this->tolakDaftar();
+        }
+
         return view('portal.daftar', $pendaftaran->pilihan() + [
             'pendaftarBaru' => ! SesiWali::wali(),
             'emailPendaftar' => SesiWali::emailPendaftar($request),
@@ -299,23 +326,26 @@ class PortalWaliController extends Controller
 
     /**
      * Data keluarga baru — kolomnya mengikuti modul Wali/Keluarga (keputusan user 13 Okt 2026).
-     * Wajib: nama ayah & ibu, plus nama & HP peran pendaftar. Email pendaftar TIDAK
-     * diterima dari form: ia email yang terbukti lewat OTP (lihat PendaftaranPortal).
+     * Kewajiban isian mengikuti PENANGGUNG JAWAB pilihan wali (AturanPenanggungJawab, 23 Des 2026):
+     * nama ayah & ibu selalu, penanggung jawab lengkap (nama, HP, email). Email pendaftar TIDAK
+     * diterima dari form: ia email yang terbukti lewat OTP (lihat PendaftaranPortal) — jadi bila
+     * pendaftar sendiri penanggung jawabnya, emailnya tak diminta lagi.
      *
      * @return array<string,mixed>
      */
-    private function aturanKeluargaBaru(string $peranPendaftar): array
+    private function aturanKeluargaBaru(string $peranPendaftar, string $penanggungJawab): array
     {
         $aturan = [
             'peran' => ['required', Rule::in(MasukWali::PERAN)],
+            // Tak dikirim (halaman lama yang masih terbuka) = pendaftar sendiri penanggung jawabnya.
+            'kontak_utama' => ['nullable', Rule::in(MasukWali::PERAN)],
             'nik' => ['nullable', 'string', 'max:32'],
             'alamat' => ['nullable', 'string', 'max:1000'],
         ];
         foreach (MasukWali::PERAN as $p) {
-            $milikPendaftar = $p === $peranPendaftar;
             $aturan += [
-                "nama_{$p}" => [$milikPendaftar || $p !== 'wali' ? 'required' : 'nullable', 'string', 'max:255'],
-                "telepon_{$p}" => [$milikPendaftar ? 'required' : 'nullable', 'string', 'regex:/^[0-9+\-\s()]{8,20}$/'],
+                "nama_{$p}" => ['nullable', 'string', 'max:255'],
+                "telepon_{$p}" => ['nullable', 'string', 'regex:/^[0-9+\-\s()]{8,20}$/'],
                 "email_{$p}" => ['nullable', 'email', 'max:255'],
                 "pekerjaan_{$p}" => ['nullable', Rule::in([...Wali::PEKERJAAN, Wali::PEKERJAAN_LAIN])],
                 "pekerjaan_lain_{$p}" => ['nullable', "required_if:pekerjaan_{$p},".Wali::PEKERJAAN_LAIN, 'string', 'max:100'],
@@ -323,11 +353,14 @@ class PortalWaliController extends Controller
             ];
         }
 
-        return $aturan;
+        return AturanPenanggungJawab::gabung($aturan, AturanPenanggungJawab::wajib($penanggungJawab, '', $penanggungJawab !== $peranPendaftar));
     }
 
-    public function simpanDaftar(Request $request, PendaftaranPortal $pendaftaran): RedirectResponse
+    public function simpanDaftar(Request $request, PendaftaranPortal $pendaftaran): View|RedirectResponse
     {
+        if (! SaklarPendaftaran::buka()) {
+            return $this->tolakDaftar();
+        }
         $wali = SesiWali::wali();
         $baru = $wali === null;
 
@@ -345,8 +378,9 @@ class PortalWaliController extends Controller
             'sumber_informasi' => ['nullable', Rule::exists('sumber_informasi', 'kode')->where('status', 'aktif')],
             'sumber_informasi_lain' => ['nullable', 'string', 'max:255'],
             'versi_surat' => ['required', 'integer'],
+            'sidik_surat' => ['nullable', 'string', 'size:64'],
             'setuju' => ['accepted'],
-        ] + ($baru ? $this->aturanKeluargaBaru((string) $request->input('peran')) : []), [
+        ] + ($baru ? $this->aturanKeluargaBaru((string) $request->input('peran'), (string) ($request->input('kontak_utama') ?: $request->input('peran'))) : []), [
             'setuju.accepted' => __('Surat pernyataan wajib dibaca dan disetujui.'),
             'required' => __(':Attribute wajib diisi.'),
             'required_if' => __('Sebutkan pekerjaannya.'),
@@ -355,7 +389,7 @@ class PortalWaliController extends Controller
         ], collect(MasukWali::PERAN)->flatMap(fn ($p) => [
             // Kunci terjemahan utuh per peran (nama ayah, nomor HP ibu, …) — lihat lang/*.json.
             "nama_{$p}" => __("nama {$p}"), "telepon_{$p}" => __("nomor HP {$p}"), "email_{$p}" => __("email {$p}"),
-        ])->all());
+        ])->all() + ['kontak_utama' => __('penanggung jawab')]);
 
         $peran = $baru ? $data['peran'] : SesiWali::peran($request);
         $email = $baru ? SesiWali::emailPendaftar($request) : MasukWali::normalEmail((string) $wali->{"email_{$peran}"});

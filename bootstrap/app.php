@@ -38,10 +38,13 @@ return Application::configure(basePath: dirname(__DIR__))
         // Paling depan — pengalihan tak perlu membuka sesi.
         $middleware->web(prepend: [\App\Http\Middleware\DomainPortal::class]);
 
-        // Notifikasi Midtrans datang dari server Midtrans, tanpa sesi & token CSRF.
+        // Notifikasi DOKU datang dari server DOKU, tanpa sesi & token CSRF.
         // Pengamannya tanda tangan SHA-512 + status yang ditanyakan ulang ke API.
         // Penghubung dompet toko: pengamannya tanda tangan HMAC (TandaTanganToko).
-        $middleware->validateCsrfTokens(except: ['midtrans/notifikasi', 'api/dompet-toko/*', 'api/ise/*']);
+        // wawancara/* (audit PPSB 22 Des 2026): form pewawancara dilindungi kode rahasia 40 karakter di alamat + cookie
+        // perangkat; token sesi (120 menit) hanya membuat isian wawancara panjang hilang dengan galat 419.
+        // POST /wawancara (tukar kode masuk) TIDAK termasuk pola ini — tetap berjaga CSRF.
+        $middleware->validateCsrfTokens(except: ['doku/notifikasi', 'bsi/notifikasi', 'api/dompet-toko/*', 'api/ise/*', 'wawancara/*']);
 
         // Rute web belum ditemukan / tamu diarahkan ke halaman login.
         $middleware->redirectGuestsTo(fn () => route('login'));

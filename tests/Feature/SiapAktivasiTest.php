@@ -256,7 +256,9 @@ class SiapAktivasiTest extends TestCase
         Carbon::setTestNow('2027-07-01');
         $hasil = (new JadwalPerubahanService)->terapkanYangJatuhTempo();
         $this->assertSame(0, $hasil['diterapkan']);
-        $this->assertNotEmpty($hasil['gagal'], 'ditolak dengan sebab, bukan diam-diam dilewati');
+        // Sejak 22 Des 2026 jadwal aktivasinya DITARIK saat calon mundur — tak lagi gagal berulang tiap jadwal dijalankan.
+        $this->assertSame([], $hasil['gagal']);
+        $this->assertSame('dibatalkan', \App\Models\JadwalPerubahanSantri::where('id_santri', $santri->id)->value('status'));
         $this->assertSame('mengundurkan_diri', $santri->refresh()->status);
     }
 
@@ -361,6 +363,107 @@ class SiapAktivasiTest extends TestCase
         $this->terimaSemuaBerkas($santri->id);
         (new SantriService)->siapkanAktivasi($santri->id, $this->admin->id_pengguna);
         $this->assertSame('siap_aktivasi', $santri->refresh()->status);
+    }
+
+    /** PPSB › Setting Awal › Berkas Pendaftaran (21 Des 2026): wajib/opsional/tidak, beda santri baru & pindahan. */
+    public function test_aturan_berkas_diatur_petugas_dan_beda_untuk_pindahan(): void
+    {
+        $santri = $this->calonSiap(berkasLengkap: false);
+        $this->actingAs($this->admin)->get(route('berkas_pendaftaran.index'))->assertOk()
+            ->assertSee('Santri pindahan')->assertSee('name="aturan[baru][foto]"', false);
+
+        // Semua berkas registrasi santri baru dijadikan opsional kecuali Akta; Med Check & Surat Ket. Sekolah tak diminta.
+        $isian = \App\Services\Ppsb\DokumenPolicy::aturan();
+        foreach (['ktp_ayah', 'ktp_ibu', 'ktp_wali', 'kartu_keluarga', 'foto'] as $j) {
+            $isian['baru'][$j] = 'opsional';
+        }
+        $isian['baru']['hasil_medcheck'] = 'tidak';
+        $isian['baru']['surat_keterangan_sekolah'] = 'tidak';
+        $isian['pindahan']['rapot_terakhir'] = 'wajib';
+        $this->actingAs($this->admin)->put(route('berkas_pendaftaran.update'), ['aturan' => $isian])->assertSessionHas('status');
+        $this->assertDatabaseHas('activity_log', ['aksi' => 'ubah_aturan_berkas_pendaftaran']);
+
+        $pesan = $this->tolakan(fn () => (new SantriService)->siapkanAktivasi($santri->id, $this->admin->id_pengguna));
+        $this->assertStringContainsString('Akta Kelahiran', $pesan);
+        $this->assertStringNotContainsString('Foto', $pesan);
+        $this->assertStringNotContainsString('Med Check', $pesan);
+        $this->assertStringNotContainsString('Rapot', $pesan, 'santri baru tak dituntut berkas pindahan');
+
+        // Jalur bertanda pindahan → kolom Santri pindahan (masih bawaan: registrasi wajib) + rapot wajib.
+        JalurPendaftaran::create(['kode' => 'pindah', 'nama' => 'Pindahan', 'pindahan' => true]);
+        $santri->update(['jalur' => 'pindah']);
+        $pesan = $this->tolakan(fn () => (new SantriService)->siapkanAktivasi($santri->id, $this->admin->id_pengguna));
+        $this->assertStringContainsString('Rapot Terakhir', $pesan);
+        $this->assertStringContainsString('Foto', $pesan);
+
+        $santri->update(['jalur' => 'reguler']);
+        \App\Models\StatusBerkasSantri::create(['id_santri' => $santri->id, 'jenis' => 'akta_kelahiran', 'status' => 'diterima']);
+        (new SantriService)->siapkanAktivasi($santri->id, $this->admin->id_pengguna);
+        $this->assertSame('siap_aktivasi', $santri->refresh()->status);
+    }
+
+    public function test_hard_copy_surat_pernyataan_bisa_dijadikan_syarat(): void
+    {
+        $santri = $this->calonSiap();
+        \App\Services\PortalWali\SaklarPendaftaran::aturPernyataanCetak(true, $this->admin->id_pengguna);
+        $this->assertStringContainsString('Hard copy surat pernyataan', $this->tolakan(fn () => (new SantriService)->siapkanAktivasi($santri->id, $this->admin->id_pengguna)));
+
+        $this->actingAs($this->admin)->get(route('dokumen_santri.index', $santri->id))->assertOk()->assertSee('Hard copy diterima');
+        $this->actingAs($this->admin)->put(route('dokumen_santri.pernyataan_cetak', $santri->id), ['diterima' => 1])->assertSessionHas('status');
+        $this->assertNotNull($santri->refresh()->pernyataan_cetak_diterima_pada);
+        (new SantriService)->siapkanAktivasi($santri->id, $this->admin->id_pengguna);
+        $this->assertSame('siap_aktivasi', $santri->refresh()->status);
+
+        // Saklar mati (bawaan) = tidak menghalangi.
+        $this->actingAs($this->admin)->put(route('surat_pernyataan.saklar_cetak'), ['wajib' => 0])->assertRedirect(route('surat_pernyataan.index'));
+        $this->assertFalse(\App\Services\PortalWali\SaklarPendaftaran::pernyataanCetakWajib());
+    }
+
+    /** Indent (21 Des 2026): calon T.A depan memakai tarif T.A kini, dipilih per jenis biaya oleh petugas. */
+    public function test_tarif_indent_per_jenis_biaya(): void
+    {
+        $this->pasangTarif(self::TA_KINI, 'SD', null, 'registrasi', 400000);
+        $this->pasangTarif(self::TA_KINI, 'SD', null, 'uang_pangkal', 4000000);
+        $wali = (new WaliService)->create(['kontak_utama' => 'ayah', 'nama_ayah' => 'Budi', 'telepon_ayah' => '0812345678']);
+        $santri = (new SantriService)->create(['id_wali' => $wali->id, 'nama' => 'Indent', 'jenis_kelamin' => 'L',
+            'tahun_ajaran' => self::TA_DEPAN, 'jalur' => 'reguler', 'kode_jenjang' => 'SD', 'tingkat' => 1, 'gelombang' => 1]);
+        $reg = TagihanSantri::where('id_santri', $santri->id)->where('perilaku', 'registrasi')->sole();
+        $this->assertEqualsWithDelta(500000, (float) $reg->nominal, 0.01, 'terbit dengan tarif T.A masuk');
+
+        // Petugas memilih tarif T.A kini untuk registrasi & uang pangkal: registrasi yang belum dibayar ikut dihitung ulang.
+        $this->actingAs($this->admin)->put(route('santri.tarif_indent', $santri->id), ['tarif' => [
+            'registrasi' => self::TA_KINI, 'uang_pangkal' => self::TA_KINI, 'perlengkapan' => '', 'spp' => '',
+        ]])->assertSessionHas('status', fn ($m) => str_contains($m, 'registrasi disesuaikan'));
+        $this->assertEqualsWithDelta(400000, (float) $reg->refresh()->nominal, 0.01);
+        $this->assertSame(['registrasi' => self::TA_KINI, 'uang_pangkal' => self::TA_KINI], \App\Services\Ppsb\TarifIndent::untuk($santri->id));
+        $this->assertDatabaseHas('activity_log', ['aksi' => 'ubah_tarif_indent']);
+
+        // Usulan nominal uang pangkal di layar mengikuti T.A kini; T.A tagihannya tetap T.A masuk.
+        $santri->update(['status' => 'lolos_kesehatan']);
+        $this->actingAs($this->admin)->get(route('santri.show', $santri->id))->assertOk()->assertSee('Tarif Indent')
+            ->assertSee('value="4.000.000"', false);
+        $this->assertSame(self::TA_KINI, \App\Services\Ppsb\TarifIndent::ta($santri, 'uang_pangkal', self::TA_DEPAN));
+        $this->assertSame('2028/2029', \App\Services\Ppsb\TarifIndent::ta($santri, 'uang_pangkal', '2028/2029'), 'kenaikan/tahun lain = tarif berlaku');
+        $this->assertSame(self::TA_DEPAN, \App\Services\Ppsb\TarifIndent::ta($santri, 'perlengkapan', self::TA_DEPAN), 'tarif normal');
+
+        // T.A sama dengan/ sesudah T.A masuk = tarif normal (dihapus).
+        \App\Services\Ppsb\TarifIndent::simpan($santri, ['uang_pangkal' => self::TA_DEPAN], $this->admin->id_pengguna);
+        $this->assertArrayNotHasKey('uang_pangkal', \App\Services\Ppsb\TarifIndent::untuk($santri->id));
+    }
+
+    /** Audit PPSB 22 Des 2026: tarif indent registrasi Bebas tak lagi berlalu diam-diam. */
+    public function test_tarif_indent_registrasi_bebas_disebut(): void
+    {
+        $this->pasangTarif(self::TA_KINI, 'SD', null, 'registrasi', null, bebas: true);
+        $wali = (new WaliService)->create(['kontak_utama' => 'ayah', 'nama_ayah' => 'Budi', 'telepon_ayah' => '0812345679']);
+        $santri = (new SantriService)->create(['id_wali' => $wali->id, 'nama' => 'Indent Bebas', 'jenis_kelamin' => 'L',
+            'tahun_ajaran' => self::TA_DEPAN, 'jalur' => 'reguler', 'kode_jenjang' => 'SD', 'tingkat' => 1, 'gelombang' => 1]);
+        $reg = TagihanSantri::where('id_santri', $santri->id)->where('perilaku', 'registrasi')->sole();
+
+        $catatan = \App\Services\Ppsb\TarifIndent::simpan($santri, ['registrasi' => self::TA_KINI], $this->admin->id_pengguna);
+
+        $this->assertStringContainsString('Bebas', implode(' ', $catatan));
+        $this->assertEqualsWithDelta(500000, (float) $reg->refresh()->nominal, 0.01, 'tidak dikoreksi otomatis');
     }
 
     public function test_ktp_wali_wajib_bila_keluarga_punya_wali_tersendiri(): void

@@ -112,6 +112,7 @@ class Santri extends Model
         return [
             'tanggal_lahir' => 'date',
             'tanggal_lulus' => 'date',
+            'pernyataan_cetak_diterima_pada' => 'datetime',
             'tanggal_ujian' => 'date',
             'tingkat' => 'integer',
             'nominal_spp' => 'decimal:2',
@@ -185,6 +186,12 @@ class Santri extends Model
     public function kelas(): BelongsTo
     {
         return $this->belongsTo(Kelas::class, 'id_kelas', 'id');
+    }
+
+    /** Sesi wawancara PPSB (21 Des 2026) — hasilnya rahasia; jangan dimuat untuk portal wali. */
+    public function sesiWawancara(): HasMany
+    {
+        return $this->hasMany(SesiWawancara::class, 'id_santri');
     }
 
     protected static function booted(): void

@@ -78,7 +78,9 @@ class UjianSeleksi
         if (! self::bolehKartu($s)) {
             throw new AppException(422, "{$s->nama} tidak sedang dalam tahap ujian seleksi (status: ".Tahap::labelStatus((string) $s->status).').');
         }
-        $k = KehadiranUjian::firstOrCreate(['id_santri' => $s->id, 'tahun_ajaran' => $s->tahun_ajaran],
+        // createOrFirst: dua HP panitia memindai kartu yang sama pada detik yang sama dulu menabrak indeks unik → 500.
+        // Kini sisipan yang kalah membaca baris pemenangnya (audit PPSB 22 Des 2026).
+        $k = KehadiranUjian::createOrFirst(['id_santri' => $s->id, 'tahun_ajaran' => $s->tahun_ajaran],
             ['hadir_pada' => now(), 'dicatat_oleh' => $idPengguna]);
 
         return [$k, $k->wasRecentlyCreated];

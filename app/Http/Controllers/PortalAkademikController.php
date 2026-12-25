@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Santri;
 use App\Services\Modules\AbsensiAsramaService;
+use App\Services\PortalWali\AnakBerasrama;
 use App\Services\PortalWali\HistoriIse;
 use App\Services\PortalWali\HistoriIseGagal;
 use App\Services\PortalWali\SesiWali;
@@ -135,13 +136,22 @@ class PortalAkademikController extends Controller
         abort_unless(HistoriIse::aktifUntuk($wali), 404);
 
         [$judul, $ikon, $warna, $tabs] = self::MENU[$menu];
-        $tab = array_key_exists((string) $r->query('tab'), $tabs) ? (string) $r->query('tab') : array_key_first($tabs);
-        [, $area, $saringan, $per] = $tabs[$tab];
-        $kelompok = $tabs[$tab][4] ?? null;
 
         // Penjaga kepemilikan: hanya anak AKTIF keluarga ini; id dari alamat hanya memilih di antara mereka.
         $anak = Santri::where('id_wali', $wali->id)->where('status', 'aktif')->orderBy('nama')->get(['id', 'nama', 'nis', 'id_wali', 'status', 'kode_jenjang']);
+        // Menu asrama (Kegiatan, Penilaian Asrama) hanya untuk anak di jenjang berasrama — bukan SDTQ (user 17 Des 2026).
+        if (in_array($menu, AnakBerasrama::MENU, true)) {
+            $anak = AnakBerasrama::saring($anak, $menu);
+        }
         $pilih = $anak->firstWhere('id', (int) $r->query('anak')) ?? $anak->first();
+        // Absensi tetap untuk semua anak, tetapi tab Asrama hanya bila anak yang dipilih berasrama.
+        if ($menu === 'absensi' && $pilih && ! AnakBerasrama::boleh($pilih, 'kehadiran')) {
+            unset($tabs['asrama']);
+        }
+
+        $tab = array_key_exists((string) $r->query('tab'), $tabs) ? (string) $r->query('tab') : array_key_first($tabs);
+        [, $area, $saringan, $per] = $tabs[$tab];
+        $kelompok = $tabs[$tab][4] ?? null;
         $halaman = max(1, (int) $r->query('hal', 1));
 
         $hasil = null;

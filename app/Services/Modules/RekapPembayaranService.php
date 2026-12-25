@@ -37,7 +37,7 @@ class RekapPembayaranService
     /**
      * @return array{
      *   santri:Santri,
-     *   ringkasan:array{tagihan:string,terbayar:string,sisa:string,menunggu:string,jumlah_pembayaran:int},
+     *   ringkasan:array{tagihan:string,terbayar:string,sisa:string,potongan:string,menunggu:string,jumlah_pembayaran:int},
      *   tagihan:list<array<string,mixed>>,
      *   pembayaran:Collection
      * }
@@ -65,12 +65,16 @@ class RekapPembayaranService
 
         $totalTagihan = '0';
         $totalTerbayar = '0';
+        $totalSisa = '0';
         $rincian = [];
         foreach ($tagihan as $t) {
             $dibayar = $terbayarPerTagihan[$t->id] ?? '0';
-            if ($t->status !== 'batal') {
+            // Tagihan batal & dihapus (mis. koreksi ke nol) tak dihitung. Sisa diambil dari tagihan itu sendiri: dulu
+            // = total − terbayar, sehingga potongan/koreksi terbaca sebagai utang dan bisa negatif (audit 22 Des 2026).
+            if (! in_array($t->status, TagihanSantri::TIDAK_BERLAKU, true)) {
                 $totalTagihan = Money::add($totalTagihan, $t->nominal);
                 $totalTerbayar = Money::add($totalTerbayar, $dibayar);
+                $totalSisa = Money::add($totalSisa, Money::gt($t->sisa, '0') ? $t->sisa : '0');
             }
             $rincian[] = [
                 'id' => $t->id,
@@ -96,7 +100,9 @@ class RekapPembayaranService
             'ringkasan' => [
                 'tagihan' => $totalTagihan,
                 'terbayar' => $totalTerbayar,
-                'sisa' => Money::sub($totalTagihan, $totalTerbayar),
+                'sisa' => $totalSisa,
+                // Selisih yang bukan pembayaran: potongan gelombang, koreksi nominal, dsb.
+                'potongan' => Money::gt($selisih = Money::sub(Money::sub($totalTagihan, $totalTerbayar), $totalSisa), '0') ? $selisih : '0',
                 'menunggu' => $menunggu,
                 'jumlah_pembayaran' => $pembayaran->where('status', self::DIAKUI)->count(),
             ],

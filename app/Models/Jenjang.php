@@ -15,11 +15,22 @@ class Jenjang extends Model
 
     protected $keyType = 'string';
 
-    protected $fillable = ['kode', 'nama', 'jumlah_tingkat', 'tingkat_mulai', 'kode_jenjang_lanjutan', 'urutan', 'status', 'keterangan', 'id_kepala_sekolah'];
+    protected $fillable = ['kode', 'nama', 'jumlah_tingkat', 'tingkat_mulai', 'kode_jenjang_lanjutan', 'urutan', 'status', 'keterangan', 'id_kepala_sekolah', 'berasrama'];
 
     protected function casts(): array
     {
-        return ['urutan' => 'integer', 'jumlah_tingkat' => 'integer', 'tingkat_mulai' => 'integer'];
+        return ['urutan' => 'integer', 'jumlah_tingkat' => 'integer', 'tingkat_mulai' => 'integer', 'berasrama' => 'boolean'];
+    }
+
+    /**
+     * Kode jenjang yang TIDAK berasrama (mis. SDTQ). Anak di jenjang ini tidak ditawari menu asrama di portal
+     * wali (lihat App\Services\PortalWali\AnakBerasrama).
+     *
+     * @return list<string>
+     */
+    public static function kodeTanpaAsrama(): array
+    {
+        return static::where('berasrama', false)->pluck('kode')->all();
     }
 
     /**

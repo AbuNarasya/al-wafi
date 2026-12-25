@@ -23,10 +23,16 @@ final class SumberModul
         'RekonsiliasiBank',
         'PinjamanBank',
         'PindahBuku',
+        // Settlement DOKU dari laporan XLSX (17 Des 2026): D Bank, D Titipan Biaya Admin, K Rekening DOKU, K/D Selisih.
+        'SettlementDoku',
+        // Pencairan VA BSI (24 Des 2026): D Bank, D Titipan Biaya Admin, K penampung VA BSI, K/D Selisih.
+        'PencairanVaBsi',
         'PengakuanPendapatan',
         'PengajuanPembayaran',
         'PembayaranSantri',
         'MutasiDompet',
+        // Program Donasi (18 Des 2026): donasi wali dari Dompet Wali & VA DOKU.
+        'Donasi',
         'TagihanSpp',
         // Akrual tagihan lain-lain. Dulu menumpang 'TagihanSpp', sehingga jurnal
         // laundry & kegiatan tak bisa dibedakan dari jurnal SPP saat ditelusuri

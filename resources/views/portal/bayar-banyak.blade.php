@@ -8,11 +8,14 @@
     $penuh = \App\Services\PortalWali\PembayaranPortal::PENUH;
     $label = ['dompet' => __('Dompet Wali'), 'online' => __('Online (VA)'), 'transfer' => __('Transfer + bukti')];
     $caraAwal = old('kode_rekening') && in_array('transfer', $cara, true) ? 'transfer' : $cara[0];
+    $pilihanVa = in_array('online', $cara, true) ? \App\Services\PembayaranOnline\PembayaranOnline::pilihan() : [];
     $awal = collect($nominal)->map(fn ($n) => (int) $n)->all();
 @endphp
 
 @section('content')
-  <div x-data="{ cara: @js($caraAwal), nominal: @js($awal), biaya: @js((int) $biaya), saldo: @js((float) $saldo),
+  <div x-data="{ cara: @js($caraAwal), nominal: @js($awal), saldo: @js((float) $saldo), daftarVa: @js($pilihanVa),
+                penyedia: @js(old('penyedia', $pilihanVa[0]['kode'] ?? '')),
+                get biaya() { return this.daftarVa.find((v) => v.kode === this.penyedia)?.biaya ?? 0 },
                 get total() { return Object.values(this.nominal).reduce((a, b) => a + (Number(b) || 0), 0) },
                 rp(n) { return 'Rp ' + (Number(n) || 0).toLocaleString('id-ID') } }">
     @include('portal._pengumuman-bayar')
@@ -21,11 +24,11 @@
         <p class="text-xs font-semibold uppercase tracking-widest text-slate-500">{{ __('Bayar :jumlah tagihan sekaligus', ['jumlah' => $tagihan->count()]) }}</p>
         <div class="mt-3 divide-y divide-slate-100">
             @foreach ($tagihan as $t)
-                @php $wajibPenuh = in_array($t->perilaku, $penuh, true); @endphp
+                @php $termin = \App\Services\PortalWali\PembayaranPortal::termin($t); $wajibPenuh = in_array($t->perilaku, $penuh, true); @endphp
                 <div class="py-3">
                     <div class="flex items-start justify-between gap-2">
                         <div class="min-w-0">
-                            <p class="font-semibold text-slate-900">{{ \App\Http\Controllers\PortalKeluargaController::namaTagihan($t) }}</p>
+                            <p class="font-semibold text-slate-900">{{ \App\Http\Controllers\PortalKeluargaController::namaTagihan($t) }}@if ($termin) — {{ __('Termin :ke dari :jumlah', ['ke' => $termin['aktif']['urutan'], 'jumlah' => $termin['jumlah']]) }}@endif</p>
                             @if ($ket = \App\Http\Controllers\PortalKeluargaController::keteranganTagihan($t))
                                 <p class="text-xs text-slate-600">{{ $ket }}</p>
                             @endif
@@ -90,6 +93,7 @@
               x-show="cara === 'online'" @if ($caraAwal !== 'online') x-cloak @endif>
             @csrf
             {!! $tersembunyi !!}
+            @include('portal._pilih-va')
             <div class="rounded-3xl bg-white p-4 text-sm shadow-sm ring-1 ring-slate-200">
                 <div class="flex justify-between text-slate-600"><span>{{ __('Total tagihan') }}</span><span class="tabular-nums" x-text="rp(total)"></span></div>
                 <div class="mt-1 flex justify-between text-slate-600"><span>{{ __('Biaya layanan Virtual Account (sekali)') }}</span><span class="tabular-nums" x-text="rp(biaya)"></span></div>

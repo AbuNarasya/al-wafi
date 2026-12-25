@@ -18,8 +18,9 @@ class PortalLaundryController extends Controller
 {
     public function index(Request $request, TagihanLaundryService $svc): View
     {
-        $anak = Santri::with('kelas:id,nama')->where('id_wali', SesiWali::wali()->id)->where('status', 'aktif')
-            ->orderBy('nama')->get(['id', 'nama', 'nis', 'kode_jenjang', 'jenis_kelamin', 'id_kelas', 'id_wali', 'status']);
+        // Hanya anak di jenjang berasrama yang memakai laundry (bukan SDTQ) — keputusan user 17 Des 2026.
+        $anak = \App\Services\PortalWali\AnakBerasrama::saring(Santri::with('kelas:id,nama')->where('id_wali', SesiWali::wali()->id)->where('status', 'aktif')
+            ->orderBy('nama')->get(['id', 'nama', 'nis', 'kode_jenjang', 'jenis_kelamin', 'id_kelas', 'id_wali', 'status']), 'laundry');
         $pilih = $anak->firstWhere('id', (int) $request->query('anak')) ?? $anak->first();
 
         return view('portal.laundry', [

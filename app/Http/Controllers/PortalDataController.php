@@ -10,6 +10,7 @@ use App\Services\PortalWali\MasukWali;
 use App\Services\PortalWali\SesiWali;
 use App\Services\PortalWali\UbahDataWali;
 use App\Services\Ppsb\Tahap;
+use App\Support\AturanPenanggungJawab;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -154,19 +155,22 @@ class PortalDataController extends Controller
      *                                                                                                 [aturan, pesan, label] tambahan (email di langkah verifikasi)
      * @return array<string,mixed>
      */
-    public static function validasiKeluarga(Request $request, Wali $wali, array $tambahan = []): array
+    public static function validasiKeluarga(Request $request, Wali $wali, array $tambahan = [], bool $emailDiForm = false): array
     {
+        // Penanggung jawab boleh diganti siapa pun yang masuk ke akun keluarga (keputusan user 23 Des 2026);
+        // kewajiban isian mengikutinya (AturanPenanggungJawab).
+        $pj = in_array($request->input('kontak_utama'), MasukWali::PERAN, true) ? (string) $request->input('kontak_utama') : (string) $wali->kontak_utama;
         $aturan = [
+            // Tak dikirim (halaman lama yang masih terbuka) = penanggung jawab tetap.
+            'kontak_utama' => ['nullable', Rule::in(MasukWali::PERAN)],
             'nik' => ['nullable', 'string', 'regex:/^[0-9]{16}$/'],
             'alamat' => ['nullable', 'string', 'max:1000'],
         ];
-        $label = array_map(fn (string $l) => __($l), UbahDataWali::KOLOM_KELUARGA);
+        $label = array_map(fn (string $l) => __($l), UbahDataWali::KOLOM_KELUARGA) + ['kontak_utama' => __('penanggung jawab')];
         foreach (MasukWali::PERAN as $p) {
-            // Kontak utama wajib bernama & ber-HP: nama & telepon keluarga disalin darinya.
-            $utama = $p === $wali->kontak_utama;
             $aturan += [
-                "nama_{$p}" => [$utama ? 'required' : 'nullable', 'string', 'max:255'],
-                "telepon_{$p}" => [$utama ? 'required' : 'nullable', 'string', 'regex:/^[0-9+\-\s()]{8,20}$/'],
+                "nama_{$p}" => ['nullable', 'string', 'max:255'],
+                "telepon_{$p}" => ['nullable', 'string', 'regex:/^[0-9+\-\s()]{8,20}$/'],
                 "pekerjaan_{$p}" => ['nullable', 'string', 'max:255'],
                 "pekerjaan_lain_{$p}" => ['nullable', "required_if:pekerjaan_{$p},".Wali::PEKERJAAN_LAIN, 'string', 'max:100'],
                 "pendapatan_{$p}" => ['nullable', Rule::in(array_keys(Wali::PENDAPATAN))],
@@ -180,12 +184,25 @@ class PortalDataController extends Controller
             }
         }
         [$aturanTambah, $pesanTambah, $labelTambah] = $tambahan + [[], [], []];
-        $data = $request->validate($aturan + $aturanTambah, $pesanTambah + [
-            'required' => __(':Attribute wajib diisi (kontak utama keluarga).'),
+        $aturan = AturanPenanggungJawab::gabung($aturan + $aturanTambah, AturanPenanggungJawab::wajib($pj, '', false));
+        // Formulir Data Wali tak memuat email (diganti lewat kode) — penanggung jawab baru harus sudah beremail.
+        $validator = \Illuminate\Support\Facades\Validator::make($request->all(), $aturan, $pesanTambah + [
+            'required' => __(':Attribute wajib diisi.'),
             'required_if' => __('Sebutkan pekerjaannya.'),
             'nik.regex' => __('NIK berisi 16 angka.'),
             'regex' => __(':Attribute tidak sah.'),
         ], $labelTambah + $label);
+        $validator->after(function ($v) use ($emailDiForm, $wali, $pj) {
+            if (! $emailDiForm && $pj !== $wali->kontak_utama && ! filled($wali->{"email_{$pj}"})) {
+                $v->errors()->add('kontak_utama', __('Email :peran belum diisi. Isi dulu lewat tautan "isi email" pada Data :peran, lalu pilih :peran sebagai penanggung jawab.',
+                    ['peran' => __(Wali::PERAN[$pj])]));
+            }
+        });
+        $data = $validator->validate();
+
+        if (blank($data['kontak_utama'] ?? null)) {
+            unset($data['kontak_utama']);
+        }
 
         // "Lainnya…" menyimpan apa yang diketik wali — sama dengan form pendaftaran.
         foreach (MasukWali::PERAN as $p) {

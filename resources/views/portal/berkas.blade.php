@@ -10,7 +10,7 @@
         'belum' => 'bg-slate-100 text-slate-600', 'menunggu' => 'bg-amber-100 text-amber-800',
         'diterima' => 'bg-emerald-100 text-emerald-800', 'perlu_diganti' => 'bg-red-100 text-red-700',
     ];
-    $registrasi = collect($daftar)->where('kelompok', 'registrasi');
+    $registrasi = collect($daftar)->where('wajib', true);
     $kurang = $registrasi->whereIn('status', ['belum', 'perlu_diganti'])->count();
 @endphp
 
@@ -24,10 +24,10 @@
     {{-- Pengingat, bukan penghalang: proses PSB tetap berjalan walau berkas belum lengkap. --}}
     @if ($kurang > 0)
         <div class="mb-4 rounded-3xl bg-amber-50 p-4 text-sm text-amber-900 ring-1 ring-amber-200">
-            {!! __('<b>:kurang dari :total berkas registrasi</b> belum diterima pesantren. Mohon dilengkapi.', ['kurang' => e($kurang), 'total' => e($registrasi->count())]) !!}
+            {!! __('<b>:kurang dari :total berkas wajib</b> belum diterima pesantren. Mohon dilengkapi.', ['kurang' => e($kurang), 'total' => e($registrasi->count())]) !!}
         </div>
     @elseif ($registrasi->isNotEmpty())
-        <div class="mb-4 rounded-3xl bg-emerald-50 p-4 text-sm text-emerald-800 ring-1 ring-emerald-200">{{ __('Berkas registrasi sudah lengkap diterima. Jazakumullah khairan.') }}</div>
+        <div class="mb-4 rounded-3xl bg-emerald-50 p-4 text-sm text-emerald-800 ring-1 ring-emerald-200">{{ __('Berkas wajib sudah lengkap diterima. Jazakumullah khairan.') }}</div>
     @endif
 
     @foreach (['registrasi', 'pindahan', 'pasca_lulus'] as $kelompok)
@@ -35,14 +35,12 @@
         @continue ($isi->isEmpty())
         <section class="mb-5">
             <h2 class="mb-1 flex items-center gap-2 text-sm font-bold text-slate-800"><span class="h-4 w-1 rounded-full bg-brand"></span>{{ __(\App\Services\Ppsb\DokumenPolicy::LABEL_KELOMPOK[$kelompok]) }}</h2>
-            @if ($kelompok === 'pindahan')
-                <p class="mb-2 text-xs text-slate-500">{{ __('Hanya untuk santri pindahan dari sekolah lain.') }}</p>
-            @endif
+
             <div class="divide-y divide-slate-100 rounded-3xl bg-white shadow-sm ring-1 ring-slate-200">
                 @foreach ($isi as $b)
                     <div class="p-4">
                         <div class="flex items-start justify-between gap-2">
-                            <p class="font-semibold text-slate-900">{{ __($b['label']) }}</p>
+                            <p class="font-semibold text-slate-900">{{ __($b['label']) }}@unless ($b['wajib'])<span class="ml-1.5 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-500">{{ __('opsional') }}</span>@endunless</p>
                             <span class="shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $warna[$b['status']] }}">{{ __(\App\Services\Modules\DokumenSantriService::STATUS[$b['status']]) }}</span>
                         </div>
                         @if ($b['status'] === 'perlu_diganti' && $b['catatan'])

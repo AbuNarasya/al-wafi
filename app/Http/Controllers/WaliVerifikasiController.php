@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Jenjang;
 use App\Models\VerifikasiWali;
 use App\Models\Wali;
 use App\Services\PortalWali\LinkVerifikasi;
@@ -42,16 +43,40 @@ class WaliVerifikasiController extends Controller
         ]);
         // Saringan & rekap per KELAS (8 Des 2026). Keluarga dengan anak di beberapa kelas ikut muncul di tiap kelas
         // anaknya; rekap dihitung PER SANTRI supaya cocok dengan jumlah murid yang dipegang wali kelas.
-        $rekapKelas = self::rekapKelas($baris);
+        // Saringan JENJANG (18 Des 2026) — dari jenjang santri, jadi calon santri tanpa kelas ikut tersaring.
+        $daftarJenjang = Jenjang::whereIn('kode', $baris->flatMap(fn ($b) => $b['wali']->santri->pluck('kode_jenjang'))->filter()->unique())
+            ->orderBy('urutan')->orderBy('kode')->pluck('nama', 'kode');
+        $jenjang = (string) $request->query('jenjang', '');
+        $jenjang = $daftarJenjang->has($jenjang) ? $jenjang : '';
+        if ($jenjang !== '') {
+            $baris = $baris->filter(fn ($b) => $b['wali']->santri->contains('kode_jenjang', $jenjang))->values();
+        }
+        $rekapKelas = self::rekapKelas($baris, $jenjang);
         $kelas = (string) $request->query('kelas', '');
         $kelas = $kelas === self::TANPA_KELAS || ctype_digit($kelas) ? $kelas : '';
         $barisKelas = $kelas === '' ? $baris : $baris->filter(fn ($b) => $b['wali']->santri->contains(
             fn ($s) => $kelas === self::TANPA_KELAS ? $s->id_kelas === null : (int) $s->id_kelas === (int) $kelas))->values();
         $hitung = $barisKelas->countBy('status');
 
+        // Saringan TANGGAL (25 Des 2026): satu jenis tanggal + rentang, inklusif di kedua ujung. Hanya mempersempit
+        // daftar & angka di tombol status; persen selesai & tombol Akhiri tetap memakai $hitung yang utuh.
+        $jenisTanggal = (string) $request->query('tanggal', '');
+        $jenisTanggal = isset(self::JENIS_TANGGAL[$jenisTanggal]) ? $jenisTanggal : 'selesai';
+        $dari = self::tanggal($request->query('dari'));
+        $sampai = self::tanggal($request->query('sampai'));
+        if ($dari !== null && $sampai !== null && $dari > $sampai) {
+            [$dari, $sampai] = [$sampai, $dari];
+        }
+        $barisTanggal = ($dari === null && $sampai === null) ? $barisKelas
+            : $barisKelas->filter(function ($b) use ($jenisTanggal, $dari, $sampai) {
+                $t = self::tanggalBaris($b, $jenisTanggal)?->format('Y-m-d');
+
+                return $t !== null && ($dari === null || $t >= $dari) && ($sampai === null || $t <= $sampai);
+            })->values();
+
         $status = (string) $request->query('status', '');
         $q = mb_strtolower(trim((string) $request->query('q', '')));
-        $tersaring = $barisKelas
+        $tersaring = $barisTanggal
             ->when($status !== '', fn ($c) => $c->where('status', $status))
             // Dicari di nama keluarga, nama ayah, ibu, wali, nama santri, dan NIS (4 Nov 2026).
             ->when($q !== '', fn ($c) => $c->filter(fn ($b) => str_contains(mb_strtolower(implode(' ', [
@@ -67,10 +92,47 @@ class WaliVerifikasiController extends Controller
             'rows' => new LengthAwarePaginator($tersaring->forPage($halaman, $per)->values(), $tersaring->count(), $per, $halaman,
                 ['path' => $request->url(), 'query' => $request->query()]),
             'total' => $barisKelas->count(), 'hitung' => $hitung, 'status' => $status, 'q' => $q,
-            'kelas' => $kelas, 'rekapKelas' => $rekapKelas,
+            'kelas' => $kelas, 'rekapKelas' => $rekapKelas, 'jenjang' => $jenjang, 'daftarJenjang' => $daftarJenjang,
             'aktif' => LinkVerifikasi::aktif(),
             'saklar' => LinkVerifikasi::pengaturan(),
+            'jenisTanggal' => $jenisTanggal, 'dari' => $dari, 'sampai' => $sampai,
+            'hitungTanggal' => $barisTanggal->countBy('status'), 'totalTanggal' => $barisTanggal->count(),
         ]);
+    }
+
+    /** Pilihan saringan tanggal di layar. */
+    public const JENIS_TANGGAL = [
+        'selesai' => 'Tanggal selesai', 'dibuka_pertama' => 'Tanggal pertama dibuka', 'dibuka_terakhir' => 'Tanggal terakhir dibuka',
+        'dikirim' => 'Tanggal dikirim', 'dibuat' => 'Tanggal link dibuat', 'mulai' => 'Tanggal mulai berlaku', 'berakhir' => 'Tanggal terakhir berlaku',
+    ];
+
+    /**
+     * Tanggal satu baris menurut jenisnya; null = peristiwanya belum terjadi (atau belum ada link).
+     * "Selesai" memakai riwayat bila keluarga sedang verifikasi ulang — sama dengan "pernah selesai" di layar.
+     *
+     * @param  array{link:?VerifikasiWali, pernah_selesai:?Carbon}  $b
+     */
+    public static function tanggalBaris(array $b, string $jenis): ?\Carbon\CarbonInterface
+    {
+        $v = $b['link'];
+
+        return match ($jenis) {
+            'selesai' => $v?->selesai_pada ?? $b['pernah_selesai'],
+            'dibuka_pertama' => $v?->dibuka_pertama,
+            'dibuka_terakhir' => $v?->dibuka_terakhir,
+            'dikirim' => $v?->dikirim_pada,
+            'dibuat' => $v?->created_at,
+            'mulai' => $v?->berlaku_mulai,
+            // berlaku_sampai = batas eksklusif; hari terakhir link bisa dibuka adalah sehari sebelumnya.
+            'berakhir' => $v?->berlaku_sampai->copy()->subDay(),
+        };
+    }
+
+    /** Isian tanggal dari alamat; yang tak sah diabaikan, bukan galat. */
+    private static function tanggal(mixed $nilai): ?string
+    {
+        return is_string($nilai) && preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $nilai, $m) && checkdate((int) $m[2], (int) $m[3], (int) $m[1])
+            ? $nilai : null;
     }
 
     /** Nilai saringan untuk santri yang belum ditempatkan di kelas (calon santri, atau belum diatur). */
@@ -82,11 +144,15 @@ class WaliVerifikasiController extends Controller
      *
      * @return \Illuminate\Support\Collection<int, array{kunci:string, nama:string, jenjang:string, urut:array, santri:int, selesai:int, dibuka:int, belum:int, persen:int}>
      */
-    private static function rekapKelas(\Illuminate\Support\Collection $baris): \Illuminate\Support\Collection
+    private static function rekapKelas(\Illuminate\Support\Collection $baris, string $jenjang = ''): \Illuminate\Support\Collection
     {
         $rekap = [];
         foreach ($baris as $b) {
             foreach ($b['wali']->santri as $s) {
+                // Saringan jenjang: kakak/adik di jenjang lain tak ikut direkap.
+                if ($jenjang !== '' && $s->kode_jenjang !== $jenjang) {
+                    continue;
+                }
                 $kunci = $s->id_kelas !== null ? (string) $s->id_kelas : self::TANPA_KELAS;
                 $rekap[$kunci] ??= [
                     'kunci' => $kunci,
@@ -169,6 +235,54 @@ class WaliVerifikasiController extends Controller
         $this->link->tandaiDikirim($v);
 
         return redirect()->away('https://wa.me/'.$nomor.'?text='.rawurlencode(LinkVerifikasi::pesanWa($v)));
+    }
+
+    /**
+     * Kartu QR link verifikasi (21 Des 2026, permintaan user): satu keluarga (`id`) atau massal mengikuti saringan
+     * jenjang/kelas layar ini. Hanya link yang masih bisa dipakai (belum selesai, belum kedaluwarsa, tak dicabut).
+     * QR = kunci mode verifikasi keluarga itu, jadi tiap cetak tercatat di Log Aktivitas.
+     */
+    public function qr(Request $request, ?int $id = null): View|RedirectResponse
+    {
+        if (! LinkVerifikasi::aktif()) {
+            return back()->with('error', self::MATI);
+        }
+        $q = VerifikasiWali::whereNull('dicabut_pada')->whereNull('selesai_pada')->where('berlaku_sampai', '>', now())
+            ->with(['wali' => fn ($w) => $w->where('status', 'aktif')->with(['santri' => fn ($s) => $s->whereNotIn('status', Tahap::STATUS_FINAL)
+                ->orderBy('nama')->select('id', 'id_wali', 'nama', 'kode_jenjang', 'id_kelas'), 'santri.kelas:id,nama'])]);
+        if ($id !== null) {
+            $q->whereKey($id);
+        }
+        $jenjang = (string) $request->query('jenjang', '');
+        $kelas = (string) $request->query('kelas', '');
+        $link = $q->get()->filter(fn (VerifikasiWali $v) => $v->wali !== null)
+            ->filter(fn (VerifikasiWali $v) => $jenjang === '' || $v->wali->santri->contains('kode_jenjang', $jenjang))
+            ->filter(fn (VerifikasiWali $v) => $kelas === '' || $v->wali->santri->contains(fn ($s) => $kelas === self::TANPA_KELAS
+                ? $s->id_kelas === null : (string) $s->id_kelas === $kelas))
+            ->sortBy(fn (VerifikasiWali $v) => [$v->wali->santri->first()?->kelas?->nama ?? 'zzz', $v->wali->nama])->values();
+        if ($link->isEmpty()) {
+            return back()->with('error', $id !== null ? 'Link ini sudah selesai, kedaluwarsa, atau dicabut — QR tidak dibuat.'
+                : 'Tidak ada link verifikasi yang masih berlaku untuk saringan ini. Buat link-nya dulu.');
+        }
+
+        // Satu keluarga: bawaannya QR besar di layar (22 Des 2026, permintaan user); kartu cetak lewat ?cetak=1.
+        $layar = $id !== null && ! $request->boolean('cetak');
+
+        \App\Support\Audit\Jejak::catat('cetak_qr_verifikasi_wali', [
+            'modul' => 'wali', 'id_pengguna' => Auth::id(),
+            'ref_jenis' => $id !== null ? 'VerifikasiWali' : null, 'ref_id' => $id,
+            'detail' => $id !== null ? ($layar ? 'Tampilkan' : 'Cetak').' QR verifikasi keluarga '.$link->first()->wali->nama.'.'
+                : 'Cetak '.$link->count().' kartu QR verifikasi'.($jenjang !== '' ? " (jenjang {$jenjang})" : '').($kelas !== '' ? " (kelas {$kelas})" : '').'.',
+        ]);
+
+        return view($layar ? 'wali.verifikasi-qr-layar' : 'wali.verifikasi-qr', [
+            'id' => $id,
+            'kartu' => $link->map(fn (VerifikasiWali $v) => [
+                'wali' => $v->wali, 'url' => $url = LinkVerifikasi::url($v), 'qr' => \App\Services\Modules\BeritaAcaraClearance::qrPng($url, $layar ? 12 : 6),
+                'sampai' => $v->berlaku_sampai->copy()->subDay(),
+            ]),
+            'lembaga' => \Illuminate\Support\Facades\DB::table('company_settings')->value('nama_perusahaan') ?: 'Al Wafi International Islamic Boarding School',
+        ]);
     }
 
     public function cabut(int $id): RedirectResponse

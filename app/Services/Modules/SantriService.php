@@ -99,6 +99,9 @@ class SantriService
             if ($waliBaru !== null) {
                 $data['id_wali'] = (new WaliService)->create($waliBaru)->id;
             }
+            // Nomor pendaftaran = MAX+1: dua pendaftaran serentak (hari pembukaan PSB) dulu berebut nomor yang sama →
+            // galat 500 & isian wali hilang. Kunci sampai transaksi pendaftaran selesai (audit PPSB 22 Des 2026).
+            DB::statement('SELECT pg_advisory_xact_lock(?)', [crc32('nomor-pendaftaran')]);
             $base = DocNumber::docBase('PSB', $now);
             $last = Santri::where('no_pendaftaran', 'like', $base.'%')->orderByDesc('no_pendaftaran')->value('no_pendaftaran');
 
@@ -167,6 +170,20 @@ class SantriService
         if (array_key_exists('tingkat', $data) && $data['tingkat'] !== null && $data['tingkat'] !== '') {
             $this->pastikanTingkatSah((string) ($data['kode_jenjang'] ?? $lama->kode_jenjang), $data['tingkat']);
         }
+        // Jalur & gelombang dulu hanya diperiksa saat mendaftar; lewat Ubah bisa diganti ke jalur yang ditutup untuk
+        // jenjangnya atau gelombang yang tak ada (audit PPSB 22 Des 2026). Diperiksa hanya bila BERUBAH, supaya data
+        // lama yang jalurnya kini nonaktif tetap bisa disunting.
+        $ta = (string) ($data['tahun_ajaran'] ?? $lama->tahun_ajaran);
+        $jalur = (string) ($data['jalur'] ?? $lama->jalur);
+        $jenjang = ($data['kode_jenjang'] ?? $lama->kode_jenjang) ?: null;
+        if ($lama->status !== 'aktif' && $jalur !== '' && ($jalur !== (string) $lama->jalur || $jenjang !== $lama->kode_jenjang || $ta !== (string) $lama->tahun_ajaran)) {
+            $this->pastikanJalurSah($jalur, $ta, $jenjang);
+        }
+        $gel = array_key_exists('gelombang', $data) ? (string) $data['gelombang'] : (string) $lama->gelombang;
+        if ($gel !== '' && ($gel !== (string) $lama->gelombang || $ta !== (string) $lama->tahun_ajaran)
+            && ! \App\Models\Gelombang::where('tahun_ajaran', $ta)->where('kode', $gel)->exists()) {
+            throw new AppException(422, "Gelombang {$gel} tidak ada di tahun ajaran {$ta}.");
+        }
         $lama->update($data);
 
         return $lama;
@@ -199,15 +216,48 @@ class SantriService
     }
 
     /** Tahap 6 — med check. Tidak lolos MEMBATALKAN penerimaan. */
-    public function medcheck(int $id, array $data): Santri
+    public function medcheck(int $id, array $data, ?int $idPengguna = null): Santri
     {
         $lolos = ! empty($data['lolos']);
-
-        return $this->pindahTahap($id, $lolos ? 'lolos_kesehatan' : 'gagal_medcheck', [
+        $isi = [
             'medcheck_ok' => $lolos,
             'dokumen_lengkap' => $data['dokumen_lengkap'] ?? false,
             'catatan' => $data['catatan'] ?? null,
-        ]);
+        ];
+        if ($lolos) {
+            return $this->pindahTahap($id, 'lolos_kesehatan', $isi);
+        }
+
+        // GAGAL = final. Tagihan PSB yang masih terbuka (uang pangkal & perlengkapan bisa sudah terbit sejak
+        // "Diterima") ditutup persis seperti pengunduran diri calon — dulu ia tetap terbuka & bisa dibayar di
+        // portal, dan tak bisa ditutup lewat undur diri karena statusnya sudah final (audit PPSB 22 Des 2026).
+        $santri = Santri::find($id);
+        if (! $santri) {
+            throw new AppException(404, 'Santri tidak ditemukan.');
+        }
+        Tahap::assertTransisi($santri->status, 'gagal_medcheck');
+        $tutup = $this->siapkanPenutupanTagihan($santri);
+        $alasan = trim((string) ($data['catatan'] ?? '')) ?: 'tidak lolos pemeriksaan kesehatan';
+
+        return DB::transaction(function () use ($santri, $id, $isi, $tutup, $alasan, $idPengguna) {
+            $ditutup = [];
+            foreach ($tutup as $t) {
+                $ditutup[] = $this->tutupTagihanMundur($t, $santri, $alasan, $idPengguna, 'gagal med check');
+            }
+            $hasil = $this->pindahTahap($id, 'gagal_medcheck', $isi);
+            if ($ditutup !== []) {
+                ActivityLog::create([
+                    'id_pengguna' => $idPengguna,
+                    'aksi' => 'calon_gagal_medcheck_tagihan_ditutup',
+                    'detail' => json_encode([
+                        'id_santri' => $santri->id, 'no_pendaftaran' => $santri->no_pendaftaran,
+                        'nama' => $santri->nama, 'alasan' => $alasan, 'tagihan' => $ditutup,
+                    ], JSON_UNESCAPED_UNICODE),
+                ]);
+            }
+
+            return $hasil;
+        });
     }
 
     /**
@@ -276,7 +326,8 @@ class SantriService
         $jenis = null;
         $bebas = true; // "tak menerbitkan uang pangkal" — jalannya sama dengan bebas
         if ($mintaUp) {
-            ['jenis' => $jenis, 'tarif' => $tarif] = $this->komponen('uang_pangkal', $taTagihan, $jenjangTagihan, $jalurTagihan);
+            // Tarif indent (21 Des 2026) hanya untuk tagihan T.A masuk santri — lihat TarifIndent::ta().
+            ['jenis' => $jenis, 'tarif' => $tarif] = $this->komponen('uang_pangkal', \App\Services\Ppsb\TarifIndent::ta($santri, 'uang_pangkal', $taTagihan), $jenjangTagihan, $jalurTagihan);
             $bebas = $tarif['status'] === 'bebas';
             if (! $bebas && $tarif['status'] !== 'ada') {
                 throw new AppException(422, $tarif['label'].' Isi selnya di menu Setting Awal → Tarif, '
@@ -311,7 +362,7 @@ class SantriService
             if ($this->tagihanBerperilaku($id, 'perlengkapan', $jenjangTagihan, $taTagihan)) {
                 throw new AppException(409, "Biaya perlengkapan {$jenjangTagihan} T.A {$taTagihan} untuk santri ini sudah pernah ditagihkan. Sunting tagihannya, jangan terbitkan yang kedua.");
             }
-            $komponenPerlengkapan = $this->komponen('perlengkapan', $taTagihan, $jenjangTagihan, $jalurTagihan);
+            $komponenPerlengkapan = $this->komponen('perlengkapan', \App\Services\Ppsb\TarifIndent::ta($santri, 'perlengkapan', $taTagihan), $jenjangTagihan, $jalurTagihan);
             if ($komponenPerlengkapan['tarif']['status'] === 'bebas') {
                 throw new AppException(422, 'Tarif perlengkapan untuk jalur ini bertanda BEBAS, jadi tagihannya memang tidak diterbitkan. '
                     .'Kosongkan isian nominal perlengkapan, atau ubah tandanya di menu Setting Awal → Tarif.');
@@ -400,15 +451,25 @@ class SantriService
         $tagihan = TagihanSantri::where('id_santri', $idSantri)
             ->where('perilaku', 'registrasi')
             ->orderByDesc('id')->first();
-        if (! $tagihan || ! Money::isZero($tagihan->sisa)) {
+        // Tak ada tagihan registrasi sama sekali = tarifnya Bebas/0 (tak pernah terbit) → diperlakukan seperti
+        // dibebaskan: tanggal daftar (audit 22 Des 2026; dulu potongan gelombangnya tak pernah terbit).
+        if (! $tagihan) {
+            return Pendaftaran::where('id_santri', $idSantri)->orderBy('id')->value('tanggal') ?? $santri?->created_at?->toDateString();
+        }
+        if (! Money::isZero($tagihan->sisa)) {
             return null;
         }
 
-        // Tanggal setoran TERAKHIR — itulah saat kewajibannya benar-benar tuntas.
-        $pelunas = PembayaranSantri::where('id_tagihan', $tagihan->id)
+        // Tanggal setoran TERVERIFIKASI terakhir — itulah saat kewajibannya benar-benar tuntas. Dulu setoran yang
+        // DITOLAK ikut terbaca, sehingga tanggal lunas bisa jatuh sesudah gelombang berakhir (audit 22 Des 2026).
+        $pelunas = PembayaranSantri::where('id_tagihan', $tagihan->id)->where('status', 'terverifikasi')
             ->orderByDesc('tanggal')->orderByDesc('id')->first();
+        if ($pelunas) {
+            return $pelunas->tanggal?->toDateString();
+        }
 
-        return $pelunas?->tanggal?->toDateString();
+        // Tanpa setoran: registrasi dinolkan lewat Koreksi (status `dihapus`) → tanggal koreksinya.
+        return $tagihan->status === 'dihapus' ? $tagihan->updated_at?->toDateString() : null;
     }
 
     /** Santri ini sudah punya tagihan berperilaku tertentu untuk (jenjang, T.A) itu? */
@@ -675,6 +736,11 @@ class SantriService
             throw new AppException(422, "Berkas {$santri->nama} belum lengkap — belum diterima: ".implode(', ', $kurang).'. '
                 .'Periksa & terima berkasnya dulu di halaman calon santri.');
         }
+        // Hard copy surat pernyataan bermaterai (21 Des 2026) — hanya bila saklarnya dinyalakan petugas.
+        if (\App\Services\PortalWali\SaklarPendaftaran::pernyataanCetakWajib() && ! $santri->pernyataan_cetak_diterima_pada) {
+            throw new AppException(422, "Hard copy surat pernyataan {$santri->nama} (bermaterai) belum diterima. "
+                .'Centang "Hard copy diterima" di halaman Berkas calon santri setelah wali menyerahkannya.');
+        }
 
         // Cari lewat TIPE tagihannya (lihat catatan di koreksiNominalUangPangkal).
         $tagihan = $this->tagihanPerilaku($santri->id, 'uang_pangkal');
@@ -683,7 +749,7 @@ class SantriService
             // tagihan itu — menuntutnya akan mengunci mereka selamanya di
             // "lolos kesehatan". Sel yang BELUM DIISI tetap dianggap kurang
             // lengkap, bukan bebas: itu beda keadaan.
-            $tarif = (new TarifService)->cari('uang_pangkal', $santri->tahun_ajaran, $santri->kode_jenjang, $santri->jalur);
+            $tarif = (new TarifService)->cari('uang_pangkal', \App\Services\Ppsb\TarifIndent::ta($santri, 'uang_pangkal', $santri->tahun_ajaran), $santri->kode_jenjang, $santri->jalur);
             if ($tarif['status'] !== 'bebas') {
                 throw new AppException(422, 'Uang pangkal belum ditagihkan. Terbitkan tagihannya lebih dulu.');
             }
@@ -907,6 +973,10 @@ class SantriService
 
             $santri->update(['status' => 'mengundurkan_diri']);
             Pendaftaran::where('id_santri', $id)->update(['catatan' => "Mengundurkan diri: {$alasan}"]);
+            // Calon yang mundur di tahap Siap Diaktifkan dulu meninggalkan jadwal aktivasi 'siap' yang gagal setiap kali
+            // jadwal dijalankan (audit PPSB 22 Des 2026). Jadwal hidupnya ditarik.
+            \App\Models\JadwalPerubahanSantri::where('id_santri', $id)->whereIn('status', \App\Models\JadwalPerubahanSantri::HIDUP)
+                ->update(['status' => 'dibatalkan', 'catatan' => mb_substr("Ditarik: calon mengundurkan diri — {$alasan}", 0, 500)]);
 
             if ($ditutup !== []) {
                 ActivityLog::create([
@@ -971,7 +1041,8 @@ class SantriService
      *
      * @return array{id:int, komponen:string, sisa_dihapus:string, sudah_dibayar:string, akrual_dibalik:bool}
      */
-    private function tutupTagihanMundur(TagihanSantri $t, Santri $santri, string $alasan, ?int $idPengguna): array
+    /** @param  string  $peristiwa  sebab penutupan untuk jurnal & jejak: 'mengundurkan diri' atau 'gagal med check' */
+    private function tutupTagihanMundur(TagihanSantri $t, Santri $santri, string $alasan, ?int $idPengguna, string $peristiwa = 'mengundurkan diri'): array
     {
         $sisa = Money::of($t->sisa);
         $dibayar = Money::sub($t->nominal, $sisa);
@@ -987,7 +1058,7 @@ class SantriService
                 'sumber_modul' => 'PembayaranSantri',
                 'id_sumber' => (string) $t->id,
                 'id_pengguna' => $idPengguna,
-                'keterangan' => 'Pembatalan sisa '.$this->labelKomponen($t)." — pengunduran diri {$santri->nama}",
+                'keterangan' => 'Pembatalan sisa '.$this->labelKomponen($t).' — '.($peristiwa === 'mengundurkan diri' ? 'pengunduran diri' : $peristiwa)." {$santri->nama}",
                 'lines' => [
                     ['kode_coa' => $jenis->kode_coa_pendapatan, 'debet' => $sisa, 'kredit' => '0'],
                     ['kode_coa' => $jenis->kode_coa_piutang, 'debet' => '0', 'kredit' => $sisa],
@@ -996,8 +1067,8 @@ class SantriService
         }
 
         $jejak = $adaPembayaran
-            ? 'Hangus — mengundurkan diri: '.$alasan.' (sudah dibayar '.$dibayar.', tidak dikembalikan)'
-            : 'Dibatalkan — mengundurkan diri: '.$alasan;
+            ? "Hangus — {$peristiwa}: ".$alasan.' (sudah dibayar '.$dibayar.', tidak dikembalikan)'
+            : "Dibatalkan — {$peristiwa}: ".$alasan;
 
         $t->update([
             'sisa' => '0',
@@ -1007,7 +1078,7 @@ class SantriService
         PotonganUangPangkal::batalkanUntuk($t->id);
 
         RencanaAngsuranUangPangkal::where('id_tagihan', $t->id)->where('status', 'aktif')
-            ->update(['status' => 'digantikan', 'alasan' => "Santri mengundurkan diri: {$alasan}"]);
+            ->update(['status' => 'digantikan', 'alasan' => 'Santri '.$peristiwa.": {$alasan}"]);
 
         return ['id' => $t->id, 'komponen' => $this->labelKomponen($t), 'sisa_dihapus' => $sisa,
             'sudah_dibayar' => $dibayar, 'akrual_dibalik' => $balik];
@@ -1082,6 +1153,10 @@ class SantriService
         Tahap::assertTransisi($santri->status, $ke);
 
         return DB::transaction(function () use ($id, $ke, $pendaftaran, $santri) {
+            // Kunci baris lalu periksa ulang: dua petugas menekan tombol tahap bersamaan dulu sama-sama lolos
+            // pemeriksaan di luar transaksi (audit PPSB 22 Des 2026).
+            $santri = Santri::whereKey($id)->lockForUpdate()->first();
+            Tahap::assertTransisi($santri->status, $ke);
             // Hanya siklus TERBARU yang bergerak — siklus lama (kenaikan jenjang
             // yang sudah selesai) tak boleh ikut tersunting.
             $terbaru = Pendaftaran::where('id_santri', $id)->orderByDesc('id')->first();
@@ -1182,6 +1257,12 @@ class SantriService
         if ($tarif['status'] !== 'ada') {
             throw new AppException(422, $tarif['label'].' Isi selnya di menu Setting Awal → Tarif, '
                 .'atau tandai Bebas bila jalur ini memang tidak dipungut biaya registrasi.');
+        }
+
+        // Tarif NOL (21 Des 2026) = tak ada yang dibayar → diperlakukan seperti Bebas: tagihan tak terbit dan
+        // tahap registrasi dilewati. Dulu terbit tagihan Rp 0 yang tak bisa dibayar, calonnya tertahan di "Calon".
+        if (Money::isZero($tarif['nominal'])) {
+            return null;
         }
 
         return ['jenis' => $jenis, 'nominal' => $tarif['nominal']];

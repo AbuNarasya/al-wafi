@@ -69,6 +69,7 @@ class VerifikasiWaliTest extends TestCase
 
     public function test_buat_massal_hanya_keluarga_yang_perlu_dan_belum_punya_link(): void
     {
+        $this->travelTo('2026-11-01 08:00:00'); // link 1 Nov–1 Des harus masih berlaku saat tombol ditekan lagi
         $alumni = Wali::create(['kontak_utama' => 'ayah', 'nama_ayah' => 'Alumni', 'telepon_ayah' => '0822', 'nama' => 'Alumni', 'telepon' => '0822', 'status' => 'aktif']);
         Santri::create(['no_pendaftaran' => 'ZZVW-2', 'nama' => 'Lulus', 'jenis_kelamin' => 'L', 'kode_jenjang' => 'SMP',
             'jalur' => 'reguler', 'status' => 'alumni', 'id_wali' => $alumni->id]);
@@ -136,6 +137,64 @@ class VerifikasiWaliTest extends TestCase
         $lihat(['kelas' => 'x;drop'])->assertSee('Keluarga Tiga')->assertSee('Keluarga Dua');
     }
 
+    public function test_saring_per_jenjang(): void
+    {
+        \App\Models\Jenjang::firstOrCreate(['kode' => 'SMA'], ['nama' => 'SMA', 'jumlah_tingkat' => 3]);
+        $dua = Wali::create(['kontak_utama' => 'ayah', 'nama_ayah' => 'Bapak Umar', 'nama' => 'Keluarga SMA', 'telepon' => '0855', 'status' => 'aktif']);
+        Santri::create(['no_pendaftaran' => 'ZZVW-7', 'nama' => 'Santri SMA', 'jenis_kelamin' => 'L', 'kode_jenjang' => 'SMA',
+            'jalur' => 'reguler', 'status' => 'aktif', 'id_wali' => $dua->id]);
+        $lihat = fn (array $p = []) => $this->actingAs($this->admin)->get(route('wali.verifikasi', $p))->assertOk();
+
+        $lihat()->assertSee('<option value="SMA" >SMA</option>', false)->assertSee('Keluarga SMA')->assertSee('Ibu Aminah');
+        $lihat(['jenjang' => 'SMA'])->assertSee('Keluarga SMA')->assertDontSee('Ibu Aminah');
+        $lihat(['jenjang' => 'SMP'])->assertSee('Ibu Aminah')->assertDontSee('Keluarga SMA');
+        // Jenjang tak dikenal diabaikan.
+        $lihat(['jenjang' => 'ZZZ'])->assertSee('Keluarga SMA')->assertSee('Ibu Aminah');
+    }
+
+    public function test_saring_per_tanggal(): void
+    {
+        $dua = Wali::create(['kontak_utama' => 'ayah', 'nama_ayah' => 'Bapak Umar', 'telepon_ayah' => '0833', 'nama' => 'Bapak Umar', 'telepon' => '0833', 'status' => 'aktif']);
+        Santri::create(['no_pendaftaran' => 'ZZVW-T', 'nama' => 'Bilal', 'jenis_kelamin' => 'L', 'kode_jenjang' => 'SMP',
+            'jalur' => 'reguler', 'status' => 'aktif', 'id_wali' => $dua->id]);
+
+        $this->travelTo('2026-12-01 08:00:00');
+        $a = $this->link();
+        $b = (new LinkVerifikasi)->buat($dua->id, now(), $this->admin->id_pengguna);
+        $a->update(['dikirim_pada' => '2026-12-02 09:00', 'dibuka_pertama' => '2026-12-03 09:00', 'dibuka_terakhir' => '2026-12-05 09:00',
+            'selesai_pada' => '2026-12-05 23:30', 'selesai_peran' => 'ibu', 'selesai_email' => 'aminah@contoh.id']);
+        $b->update(['dikirim_pada' => '2026-12-04 09:00', 'dibuka_pertama' => '2026-12-06 09:00', 'dibuka_terakhir' => '2026-12-08 09:00']);
+        $this->travelTo('2026-12-10 08:00:00');
+
+        $nama = fn (array $p) => $this->actingAs($this->admin)->get(route('wali.verifikasi', $p))->assertOk()
+            ->viewData('rows')->map(fn ($r) => $r['wali']->nama)->all();
+
+        // Ujung rentang ikut terhitung, termasuk jam malam di hari terakhir.
+        $this->assertSame(['Ibu Aminah'], $nama(['tanggal' => 'selesai', 'dari' => '2026-12-05', 'sampai' => '2026-12-05']));
+        $this->assertSame([], $nama(['tanggal' => 'selesai', 'dari' => '2026-12-06']), 'yang belum selesai tak ikut');
+        $this->assertSame(['Bapak Umar'], $nama(['tanggal' => 'dikirim', 'dari' => '2026-12-03']));
+        $this->assertSame(['Ibu Aminah'], $nama(['tanggal' => 'dibuka_pertama', 'sampai' => '2026-12-05']));
+        $this->assertSame(['Bapak Umar'], $nama(['tanggal' => 'dibuka_terakhir', 'dari' => '2026-12-06', 'sampai' => '2026-12-08']));
+        $this->assertCount(2, $nama(['tanggal' => 'dibuat', 'dari' => '2026-12-01', 'sampai' => '2026-12-01']));
+        $this->assertCount(2, $nama(['tanggal' => 'mulai', 'dari' => '2026-12-01', 'sampai' => '2026-12-01']));
+        $this->assertCount(2, $nama(['tanggal' => 'berakhir', 'dari' => '2026-12-30', 'sampai' => '2026-12-30']), 'hari terakhir link bisa dibuka');
+
+        // Digabung dengan status; rentang terbalik ditukar; isian tak sah diabaikan.
+        $this->assertSame([], $nama(['tanggal' => 'dikirim', 'dari' => '2026-12-03', 'status' => 'selesai']));
+        $this->assertSame(['Bapak Umar'], $nama(['tanggal' => 'dikirim', 'dari' => '2026-12-04', 'sampai' => '2026-12-03']));
+        $this->assertCount(2, $nama(['tanggal' => 'ngawur', 'dari' => '2026-13-45']));
+
+        // Angka tombol status ikut tanggal, persen selesai tidak; tautan status membawa tanggalnya.
+        $r = $this->get(route('wali.verifikasi', ['tanggal' => 'dikirim', 'dari' => '2026-12-03']))
+            ->assertSee('Semua · 1')->assertSee('dari 2 keluarga (50%)')->assertSee('Tanggal dikirim: 4 Des 2026')
+            ->assertSee(route('wali.verifikasi', ['status' => 'dibuka', 'tanggal' => 'dikirim', 'dari' => '2026-12-03']));
+        $this->assertSame(1, $r->viewData('hitung')['selesai']);
+
+        // Verifikasi ulang: tanggal selesai sebelumnya tetap ditemukan.
+        $this->link();
+        $this->assertSame(['Ibu Aminah'], $nama(['tanggal' => 'selesai', 'sampai' => '2026-12-05']));
+    }
+
     public function test_daftar_wali_menampilkan_anak_bertaut_ke_detail_santri(): void
     {
         $this->actingAs($this->admin)->get(route('wali.index'))->assertOk()
@@ -150,7 +209,41 @@ class VerifikasiWaliTest extends TestCase
 
         $this->assertStringStartsWith('https://wa.me/6281234567890?text=', $res->headers->get('Location'));
         $this->assertStringContainsString(rawurlencode(LinkVerifikasi::url($v)), $res->headers->get('Location'));
+        $this->assertStringContainsString(rawurlencode('SANAD Wali, Portal Wali Al Wafi International Islamic Boarding School'), $res->headers->get('Location'));
         $this->assertNotNull($v->fresh()->dikirim_pada);
+    }
+
+    /** Kartu QR link verifikasi (21 Des 2026): per keluarga & massal per jenjang/kelas, tercatat di Log Aktivitas. */
+    public function test_kartu_qr_per_keluarga_dan_massal(): void
+    {
+        \App\Models\Jenjang::firstOrCreate(['kode' => 'SMA'], ['nama' => 'SMA', 'jumlah_tingkat' => 3]);
+        $dua = Wali::create(['kontak_utama' => 'ayah', 'nama_ayah' => 'Bapak Umar', 'nama' => 'Keluarga SMA', 'telepon' => '0855', 'status' => 'aktif']);
+        Santri::create(['no_pendaftaran' => 'ZZVW-8', 'nama' => 'Santri SMA', 'jenis_kelamin' => 'L', 'kode_jenjang' => 'SMA',
+            'jalur' => 'reguler', 'status' => 'aktif', 'id_wali' => $dua->id]);
+        $v = $this->link();
+        $v2 = (new LinkVerifikasi)->buat($dua->id, now(), $this->admin->id_pengguna);
+
+        $this->actingAs($this->admin)->get(route('wali.verifikasi'))->assertOk()
+            ->assertSee(route('wali.verifikasi.qr', $v->id))->assertSee('Cetak kartu QR');
+        $this->actingAs($this->admin)->get(route('wali.verifikasi.qr', $v->id))->assertOk()
+            ->assertSee('Keluarga Ibu Aminah')->assertSee('data:image/png;base64,', false)->assertSee(LinkVerifikasi::url($v))
+            ->assertDontSee('Keluarga SMA')
+            // 22 Des 2026: bawaannya QR besar di layar, kartu cetak lewat tombol Cetak (?cetak=1).
+            ->assertSee(route('wali.verifikasi.qr', ['id' => $v->id, 'cetak' => 1]), false)->assertDontSee('potong di garis putus-putus');
+        $this->actingAs($this->admin)->get(route('wali.verifikasi.qr', ['id' => $v->id, 'cetak' => 1]))->assertOk()
+            ->assertSee('potong di garis putus-putus')->assertSee('Keluarga Ibu Aminah');
+        $this->assertDatabaseHas('activity_log', ['aksi' => 'cetak_qr_verifikasi_wali']);
+
+        $this->actingAs($this->admin)->get(route('wali.verifikasi.cetak_qr'))->assertOk()->assertSee('Keluarga Ibu Aminah')->assertSee('Keluarga SMA');
+        $this->actingAs($this->admin)->get(route('wali.verifikasi.cetak_qr', ['jenjang' => 'SMA']))->assertOk()
+            ->assertSee('Keluarga SMA')->assertDontSee('Keluarga Ibu Aminah');
+
+        // Link selesai / dicabut tidak dicetak.
+        (new LinkVerifikasi)->cabut($v2);
+        $this->actingAs($this->admin)->get(route('wali.verifikasi.cetak_qr', ['jenjang' => 'SMA']))->assertSessionHas('error');
+        // Saklar mati = tak ada QR.
+        (new LinkVerifikasi)->aturAktif(false, null);
+        $this->actingAs($this->admin)->get(route('wali.verifikasi.qr', $v->id))->assertSessionHas('error');
     }
 
     public function test_link_baru_mencabut_yang_lama(): void

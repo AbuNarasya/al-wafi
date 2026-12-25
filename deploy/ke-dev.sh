@@ -107,6 +107,9 @@ fi
 
 git checkout -q -B "$cabang" "$commit"
 php artisan migrate --force --no-interaction
+# Asisten Bantuan membaca artikel dari DATABASE — samakan dengan docs/bantuan-* tiap kirim (aturan 16 Des 2026).
+php artisan bantuan:sinkron --no-interaction >/dev/null 2>&1 && echo "Asisten Bantuan: artikel disamakan." \
+    || echo "PERINGATAN: sinkron artikel Asisten Bantuan gagal — periksa: php artisan bantuan:sinkron --uji"
 php artisan route:clear >/dev/null
 php artisan config:cache >/dev/null
 php artisan view:cache >/dev/null

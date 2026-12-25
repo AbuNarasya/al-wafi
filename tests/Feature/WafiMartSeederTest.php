@@ -38,7 +38,7 @@ class WafiMartSeederTest extends TestCase
 
         $this->assertSame(0, TahunAjaran::count());
         $this->assertFalse(CoaDetail::where('nama_coa', 'like', '%Titipan%')->orWhere('nama_coa', 'like', '%SPP%')->exists());
-        $this->assertFalse(BankAccount::where('nama_rekening', 'like', '%Midtrans%')->exists());
+        $this->assertFalse(BankAccount::where('nama_rekening', 'like', '%DOKU%')->exists());
         $this->assertSame(1, User::where('username', 'admin')->count());
 
         foreach (['1.1.04.001' => 'Persediaan Barang Dagang', '2.1.01.001' => 'Hutang Usaha (Vendor)', '3.1.01.001' => 'Modal Disetor',

@@ -1,4 +1,4 @@
-Panduan ini menjawab pertanyaan yang sering diajukan Bapak/Ibu wali santri tentang aplikasi SANAD Wali (Portal Wali Santri AL Wafi Islamic Boarding School): cara masuk, melihat dan membayar tagihan, Dompet Wali, kartu belanja anak, perizinan, laundry, sampai pengaturan akun. Nama menu ditulis persis seperti yang tampil di layar. Bila jawaban yang Bapak/Ibu cari tidak ada di sini, silakan hubungi admin pesantren.
+Panduan ini menjawab pertanyaan yang sering diajukan Bapak/Ibu wali santri tentang aplikasi SANAD Wali (Portal Wali Santri Al Wafi International Islamic Boarding School): cara masuk, melihat dan membayar tagihan, Dompet Wali, kartu belanja anak, perizinan, laundry, sampai pengaturan akun. Nama menu ditulis persis seperti yang tampil di layar. Bila jawaban yang Bapak/Ibu cari tidak ada di sini, silakan hubungi admin pesantren.
 
 ## Bagaimana cara masuk ke SANAD Wali?
 kata kunci: masuk, login, log in, cara masuk, buka aplikasi, sign in, masuk portal, email dan password, pasword, tidak bisa masuk
@@ -150,7 +150,7 @@ Beranda menampilkan:
 Di bagian bawah layar ada menu cepat: **Beranda**, **Tagihan**, **Dompet** (bila ada), **Data Wali & Santri**, dan **Akun**.
 
 ## Apa itu Menu Lengkap?
-kata kunci: menu lengkap, semua menu, menu lain, cari menu, menu tidak ada, daftar menu, menu hilang
+kata kunci: menu lengkap, semua menu, menu lain, cari menu, menu tidak ada, daftar menu, menu hilang, menu asrama tidak ada, sdtq, perizinan tidak ada, laundry tidak ada
 
 **Menu Lengkap** (ikon terakhir di Menu utama Beranda) berisi seluruh menu, dikelompokkan menjadi:
 - **Keuangan**: Tagihan, Riwayat tagihan, Dompet, Isi saldo, Mutasi dompet anak, Pindah saldo, Tabungan, Penarikan tunai.
@@ -159,6 +159,8 @@ kata kunci: menu lengkap, semua menu, menu lain, cari menu, menu tidak ada, daft
 - **Lainnya**: Riwayat klinik, Laundry, Kabar, Akun.
 
 Menu dompet (Dompet, Isi saldo, Mutasi dompet anak, Pindah saldo, Tabungan, Penarikan tunai) hanya muncul bila keluarga Anda punya anak berstatus santri aktif.
+
+Menu asrama (Kehadiran asrama, Penilaian Asrama, Perizinan Insidental, Perizinan Rutin, Kegiatan, Laundry) hanya muncul bila Anda punya anak aktif di jenjang yang berasrama, misalnya SMP atau SMA. Bila anak Anda hanya di SDTQ, menu itu tidak ada, dan di menu Absensi hanya ada absensi sekolah (tanpa tab Asrama). Bila Anda punya anak di SDTQ dan juga di SMP/SMA, menu itu tetap ada, tetapi pilihan anak di dalamnya hanya anak SMP/SMA.
 
 ## Bagaimana cara memilih dan mengurutkan ikon di Beranda?
 kata kunci: atur menu, ubah ikon, pilih ikon beranda, ganti menu utama, susun menu, urutkan menu, tambah ikon, menu favorit
@@ -210,7 +212,7 @@ kata kunci: bayar SPP, cara bayar tagihan, membayar tagihan, lunasi tagihan, bay
 3. Pilih cara bayar yang tersedia: **Dompet Wali**, **Online (VA)**, atau **Transfer + bukti**.
 4. Ikuti langkah di layar sesuai cara yang dipilih (lihat panduan masing-masing cara bayar).
 
-SPP dan tagihan lain-lain harus dilunasi sekaligus, tidak bisa dicicil. Beberapa tagihan lain boleh dicicil; bila boleh, layar akan menuliskan "Boleh dicicil" beserta nominal maksimalnya. Bila sebuah tagihan tidak bisa dibayar dari aplikasi, layar akan memberi tahu dan Anda diminta menghubungi bagian keuangan.
+SPP dan tagihan lain-lain harus dilunasi sekaligus, tidak bisa dicicil. Uang pangkal atau perlengkapan yang dibayar dengan termin (sesuai kesepakatan dengan panitia) tampil per termin, mis. "Uang Pangkal — Termin 1 dari 3": bayar **berurutan**. Satu termin boleh dicicil beberapa kali, asalkan tidak melebihi sisa termin itu; termin berikutnya terkunci ("Bayar Termin 1 lebih dulu") sampai termin sebelumnya lunas. Tagihan **perlengkapan** baru bisa dibayar setelah **uang pangkal lunas** ("Lunasi Uang Pangkal lebih dulu"), karena setiap pembayaran diakui untuk uang pangkal lebih dulu. Lewat **Bayar sekaligus**, perlengkapan boleh ikut dicentang asalkan seluruh sisa uang pangkal ikut dibayar bersamanya. Beberapa tagihan lain boleh dicicil; bila boleh, layar akan menuliskan "Boleh dicicil" beserta nominal maksimalnya. Bila sebuah tagihan tidak bisa dibayar dari aplikasi, layar akan memberi tahu dan Anda diminta menghubungi bagian keuangan.
 
 ## Bagaimana cara membayar dari Dompet Wali?
 kata kunci: bayar pakai dompet, bayar dari saldo, potong saldo, dompet wali, bayar saldo, pakai saldo
@@ -223,15 +225,15 @@ kata kunci: bayar pakai dompet, bayar dari saldo, potong saldo, dompet wali, bay
 Saldo langsung terpotong setelah PIN benar. Bila saldo belum cukup, isi Dompet Wali dulu lewat **Isi saldo**. Anda perlu sudah membuat PIN transaksi (lihat panduan PIN).
 
 ## Bagaimana cara membayar lewat Virtual Account (bayar online)?
-kata kunci: virtual account, VA, bayar online, nomor VA, bayar lewat bank, m-banking, mobile banking, ATM, bayar via bank, midtrans
+kata kunci: virtual account, VA, bayar online, nomor VA, bayar lewat bank, m-banking, mobile banking, ATM, bayar via bank, doku
 
 Bila cara ini tersedia:
 1. Buka **Tagihan**, ketuk **Bayar**, lalu pilih **Online (VA)**.
 2. Periksa nominal, biaya layanan Virtual Account (bila ada), dan total yang harus dibayar, lalu ketuk **Lanjut ke pembayaran**.
-3. Ketuk **Pilih bank & bayar**, pilih bank Anda, lalu salin nomor Virtual Account dengan tombol **Salin**.
+3. Ketuk **Pilih bank & bayar**. Anda dibawa ke halaman pembayaran DOKU; pilih bank Anda, lalu catat atau salin nomor Virtual Account yang muncul. Bila di layar ada kotak **Pilih Virtual Account** dan Anda memilih **VA BSI**, langkah ini tidak ada: nomor Virtual Account dan cara bayarnya langsung tampil, tinggal ketuk **Salin**. Biaya tiap pilihan tertulis di sampingnya.
 4. Bayar dari m-banking, internet banking, atau ATM sebelum batas waktu yang tertera ("Bayar sebelum ... WIB").
 
-Pembayaran dicatat otomatis begitu diterima, tanpa kirim bukti. Setelah membayar, Anda bisa menunggu di halaman itu atau ketuk **Saya sudah bayar — cek status**. Bila muncul "Pembayaran sedang diproses", halaman boleh ditutup; tagihan akan diperbarui otomatis.
+Pembayaran dicatat otomatis begitu diterima, tanpa kirim bukti. Setelah membayar, ketuk tombol kembali ke merchant di halaman DOKU (atau buka lagi portal). Anda bisa menunggu di halaman itu atau ketuk **Saya sudah bayar — cek status**. Bila muncul "Pembayaran sedang diproses", halaman boleh ditutup; tagihan akan diperbarui otomatis. Bank yang bisa dipilih adalah yang tampil di halaman DOKU; bila bank Anda tidak ada, pilih bank lain yang bisa Anda bayar, atau gunakan Transfer + bukti.
 
 ## Saya ingin membatalkan Virtual Account atau mengganti cara bayar, bagaimana?
 kata kunci: batal VA, ganti metode, batalkan pesanan, salah pilih bank, VA kedaluwarsa, ganti cara bayar, tidak jadi bayar VA
@@ -270,12 +272,12 @@ kata kunci: bayar sekaligus, bayar banyak, bayar semua, gabung tagihan, bayar be
    - **Online (VA)**: satu nomor Virtual Account untuk semua tagihan yang dipilih.
    - **Transfer + bukti**: transfer tepat sebesar total dalam satu kali transfer, lalu kirim satu bukti.
 
-Paling banyak 24 tagihan dalam sekali bayar. Tagihan santri aktif dan tagihan pendaftaran calon santri tidak bisa dibayar bersamaan, kecuali dari Dompet Wali.
+Paling banyak 24 tagihan dalam sekali bayar. Tagihan perlengkapan hanya bisa ikut bila seluruh sisa uang pangkal anak itu juga dicentang. Tagihan santri aktif dan tagihan pendaftaran calon santri tidak bisa dibayar bersamaan, kecuali dari Dompet Wali.
 
 ## Apa itu Dompet Wali?
 kata kunci: dompet wali, saldo, dompet, e-wallet, deposit, saldo wali, uang di aplikasi, dompet orang tua
 
-Dompet Wali adalah saldo milik keluarga di aplikasi. Saldo ini dipakai untuk membayar tagihan santri dan untuk mengisi uang saku atau tabungan anak. Dompet Wali hanya tersedia bila keluarga Anda punya anak berstatus santri aktif.
+Dompet Wali adalah saldo milik keluarga di aplikasi. Saldo ini dipakai untuk membayar tagihan santri dan untuk mengisi uang saku atau tabungan anak. Dompet Wali hanya tersedia bila keluarga Anda punya anak berstatus santri aktif. Bila Anda masih calon dan ternyata ada kelebihan bayar (misalnya tagihan dikoreksi lebih kecil sesudah Anda membayar), kelebihannya dititipkan dan tampil sebagai pemberitahuan di halaman **Tagihan**; saldonya bisa dipakai setelah anak aktif, atau hubungi bagian keuangan bila ingin dikembalikan.
 
 Buka lewat **Dompet** di menu bawah layar atau **Menu Lengkap › Keuangan › Dompet**. Di sana tampil saldo Dompet Wali, uang saku dan tabungan setiap anak, serta riwayat mutasi Dompet Wali.
 
@@ -284,7 +286,7 @@ kata kunci: isi saldo, top up, topup, isi dompet, tambah saldo, deposit, setor s
 
 1. Buka **Menu Lengkap › Keuangan › Isi saldo** (atau tombol **Isi saldo** di halaman Dompet).
 2. Pilih cara yang tersedia:
-   - **Bayar online (VA)**: isi nominal, lanjutkan, lalu bayar nomor Virtual Account-nya. Saldo bertambah otomatis begitu pembayaran diterima.
+   - **Bayar online (VA)**: ketik nominal yang ingin diisi (kolomnya kosong, isi sendiri), ketuk **Lanjutkan**, periksa biaya layanan lalu **Lanjut ke pembayaran**, ketuk **Pilih bank & bayar**, pilih bank di halaman DOKU, lalu bayar nomor Virtual Account-nya sebelum batas waktunya habis (tertera di halaman DOKU). Saldo bertambah otomatis begitu pembayaran diterima.
    - **Transfer + bukti**: transfer ke rekening pesantren yang tertera, lalu kirim bukti transfer.
 3. Ikuti langkah di layar.
 
@@ -293,7 +295,7 @@ Isi saldo lewat transfer diperiksa bagian keuangan lebih dulu; saldo bertambah s
 ## Apa itu auto-debet tagihan dan bagaimana menyalakannya?
 kata kunci: auto debet, autodebet, bayar otomatis, potong otomatis, debet otomatis, tagihan otomatis
 
-Auto-debet membuat tagihan santri aktif dibayar otomatis dari Dompet Wali bila saldonya cukup, mulai dari tagihan terlama. SPP dan tagihan lain-lain hanya dipotong bila saldo cukup untuk melunasinya sekaligus.
+Auto-debet membuat **tagihan rutin bulanan** santri aktif — SPP dan biaya bulanan lain seperti laundry atau ekskul berbayar — dibayar otomatis dari Dompet Wali bila saldonya cukup, mulai dari tagihan terlama. Tagihan hanya dipotong bila saldo cukup untuk melunasinya sekaligus. Uang pangkal, perlengkapan, daftar ulang, dan tagihan sekali bayar lainnya **tidak** dipotong otomatis; bayar sendiri dari halaman **Tagihan**.
 
 Untuk menyalakan, buka **Dompet**, lalu ketuk **Aktifkan auto-debet tagihan**. Untuk mematikannya, ketuk tombol yang sama di halaman Dompet dan konfirmasi; setelah itu tagihan dibayar manual dari halaman Tagihan.
 
@@ -363,7 +365,7 @@ kata kunci: kartu belanja, kartu santri, wafi mart, batas belanja, limit jajan, 
    - **Pasang PIN** / **Ganti PIN**: buat PIN belanja 6 angka untuk anak, lalu beri tahu anak Anda.
    - **Blokir kartu**: kartu langsung tidak bisa dipakai belanja.
 
-Belanja sampai batas harian cukup dengan menempelkan kartu; di atas batas, anak harus mengetik PIN belanjanya. Bila PIN anak belum dipasang, belanja di atas batas akan ditolak. Membuka blokir atau membuat kartu baru hanya bisa di kantor pesantren.
+Belanja sampai batas harian cukup dengan menempelkan kartu; di atas batas, anak harus mengetik PIN belanjanya. Bila PIN anak belum dipasang, belanja di atas batas akan ditolak. Membuka blokir atau membuat kartu baru hanya bisa di kantor pesantren. Bila kartu anak sedang ditangguhkan pesantren, bagian ini menampilkan "Kartu sedang ditangguhkan sampai ...", alasannya, dan pemakaian yang ditolak; kartu aktif kembali otomatis setelah waktunya habis.
 
 ## Bagaimana mengatur belanja anak di kantin?
 kata kunci: kantin, belanja kantin, batas kantin, jajan kantin, matikan kantin, kantin mitra, limit kantin
@@ -392,14 +394,25 @@ kata kunci: ganti email, ubah email, email baru, email lama, perbarui email, ema
 3. Ketik email baru, lalu ketuk **Kirim kode ke email baru**.
 4. Buka email baru itu dan masukkan kode 6 angka yang dikirim.
 
-Email ini dipakai untuk masuk portal. Setelah diganti, email lama tidak bisa dipakai lagi dan pemiliknya diberi tahu, dan perangkat lain keluarga ini harus masuk ulang. Bila nama orang tua tersebut belum tercatat, isi dulu namanya lewat **Perbaharui Data Wali**. Kontak utama keluarga diatur oleh bagian kesantrian.
+Email ini dipakai untuk masuk portal. Setelah diganti, email lama tidak bisa dipakai lagi dan pemiliknya diberi tahu, dan perangkat lain keluarga ini harus masuk ulang. Bila nama orang tua tersebut belum tercatat, isi dulu namanya lewat **Perbaharui Data Wali**.
+
+## Bagaimana memilih atau mengganti penanggung jawab santri?
+kata kunci: penanggung jawab, kontak utama, ganti penanggung jawab, ayah meninggal, ibu meninggal, yatim, piatu, data wajib, wali penanggung jawab, orang tua sudah meninggal
+
+Penanggung jawab adalah orang yang dihubungi pesantren dan namanya tercantum di kuitansi: ayah, ibu, atau wali.
+1. Saat mendaftar, pilih di bagian **Penanggung jawab santri** pada formulir pendaftaran. Bila sudah terdaftar, buka **Data Wali & Santri** › tab **Data Wali** › **Perbaharui Data Wali**.
+2. Ketuk **Ayah**, **Ibu**, atau **Wali**.
+3. Lengkapi data penanggung jawab: nama lengkap, nomor HP, dan email.
+4. Ketuk **Simpan perubahan** (atau **Kirim pendaftaran** di formulir pendaftaran).
+
+Yang wajib diisi hanya data penanggung jawab, ditambah **nama ayah dan nama ibu**. Nama orang tua tetap ditulis walaupun sudah meninggal dunia, sedangkan nomor HP dan emailnya boleh dikosongkan. Data wali hanya perlu diisi bila wali yang menjadi penanggung jawab. Penanggung jawab boleh diganti oleh siapa pun yang masuk ke akun keluarga; bagian kesantrian dan anggota keluarga lainnya diberi tahu. Di menu Data Wali, email penanggung jawab baru harus sudah terisi; bila belum, isi dulu lewat tautan **isi email** pada data orang tersebut.
 
 ## Saya menerima link verifikasi data lewat WhatsApp, bagaimana cara mengisinya?
 kata kunci: link verifikasi, verifikasi data, link WhatsApp, link WA, pembaharuan data, verifikasi keluarga, cek data, konfirmasi data, NIS
 
 1. Buka link dari pesantren. Pilih Anda membuka sebagai siapa (ayah, ibu, atau wali).
 2. Ketik **NIS** salah satu anak Anda (tertera di rapor atau kartu santri), lalu ketuk **Lanjut periksa data**.
-3. **Langkah 1 — Data Wali:** periksa dan betulkan data orang tua/wali. Email Anda wajib diisi karena dipakai untuk masuk portal, dan setiap orang tua memakai email sendiri. Ketuk **Simpan & lanjut**.
+3. **Langkah 1 — Data Wali:** periksa dan betulkan data orang tua/wali, lalu pilih **Penanggung jawab santri**. Email Anda wajib diisi karena dipakai untuk masuk portal, dan setiap orang tua memakai email sendiri. Data penanggung jawab (nama, nomor HP, email) wajib lengkap; orang tua lainnya cukup namanya. Ketuk **Simpan & lanjut**.
 4. **Langkah 2 — Data Santri:** periksa data setiap anak, betulkan bila perlu, lalu **Simpan & lanjut**.
 5. **Langkah 3 — Selesai:** centang pernyataan bahwa data sudah benar dan sesuai Kartu Keluarga, lalu ketuk **Selesai — data sudah benar**.
 
@@ -429,16 +442,22 @@ kata kunci: pendaftaran, daftar santri baru, PSB, PPDB, daftar pondok, calon san
 Bagi keluarga yang belum punya anak di pesantren:
 1. Di halaman depan SANAD Wali, ketuk **Buat Akun & Daftarkan Calon Santri**.
 2. Ketik email aktif Anda, lalu ketuk **Kirim kode ke email**, dan masukkan kode 6 angka yang dikirim.
-3. Isi formulir **Pendaftaran santri baru**: gelombang pendaftaran, data keluarga, data anak, jenjang, jalur pendaftaran, dan sumber informasi.
-4. Baca surat pernyataan (bisa diunduh sebagai PDF), centang persetujuan, lalu ketuk **Kirim pendaftaran**.
+3. Isi formulir **Pendaftaran santri baru**: gelombang pendaftaran, data keluarga, data anak, jenjang, jalur pendaftaran, dan sumber informasi. Di data keluarga, pilih **Anda sebagai** (siapa yang mengisi) dan **Penanggung jawab santri**. Data penanggung jawab wajib lengkap (nama, nomor HP, email); nama ayah dan nama ibu wajib diisi walau sudah meninggal dunia, sedangkan nomor HP dan email orang tua lainnya boleh kosong.
+4. Baca surat pernyataan (bisa diunduh sebagai PDF), centang persetujuan, lalu ketuk **Kirim pendaftaran**. Surat yang tampil menyesuaikan jenjang dan tahun ajaran yang Anda pilih (SDTQ atau SMP/SMA, dan versi indent bila mendaftar untuk tahun ajaran berikutnya), jadi pilih gelombang dan jenjang lebih dulu. Bila muncul "Surat pernyataan untuk jenjang dan tahun ajaran ini belum tersedia", pendaftaran belum bisa dikirim; hubungi panitia PSB.
 5. Setelah terkirim, Anda mendapat nomor pendaftaran dan diminta membuat password untuk masuk berikutnya.
 
-Bila pendaftaran lewat portal sedang ditutup, layar akan memberi tahu; pantau pengumuman pesantren atau hubungi panitia PSB.
+Cukup ketuk **Kirim pendaftaran** satu kali. Bila sinyal lambat dan Anda mengirim ulang, anak dengan nama yang sama di tahun ajaran yang sama tidak akan terdaftar dua kali — layar akan memberi tahu bahwa anak itu sudah didaftarkan; lihat statusnya di menu **Pendaftaran**.
+
+Bila pendaftaran lewat portal belum dibuka, tombol **Buat Akun & Daftarkan Calon Santri** tidak tampil dan layar menampilkan "Pendaftaran belum dibuka". Pantau pengumuman pesantren atau hubungi panitia PSB untuk mendaftar.
+
+Bila anak Anda yang lain sudah menjadi santri di sini, jangan membuat akun baru. Masuklah dengan email yang tercatat di data keluarga (lihat **Wali terdaftar, baru pertama kali masuk?** di halaman masuk). Bila email Anda belum tercatat, hubungi bagian kesantrian agar dicatatkan.
 
 ## Bagaimana cara mendaftarkan adik atau anak berikutnya?
 kata kunci: daftar adik, anak kedua, daftarkan anak lain, tambah anak, saudara kandung, adik santri, anak lain
 
 Masuk dulu ke SANAD Wali dengan akun Anda, lalu ketuk **Daftarkan anak lain** di bagian bawah Beranda atau di halaman **Akun** (bisa juga lewat **Menu Lengkap › Administrasi › Pendaftaran**). Dengan cara ini adiknya tetap tercatat dalam satu keluarga. Jangan membuat akun baru dengan email lain untuk adiknya.
+
+Bila tombol **Daftarkan anak lain** tidak tampil, pendaftaran lewat portal sedang belum dibuka. Hubungi panitia PSB untuk mendaftarkan adiknya.
 
 ## Bagaimana memantau tahap pendaftaran calon santri?
 kata kunci: status pendaftaran, tahap pendaftaran, hasil seleksi, pengumuman, diterima, progres PSB, cek pendaftaran, lulus
@@ -454,7 +473,7 @@ kata kunci: upload berkas, unggah berkas, berkas pendaftaran, dokumen, kirim dok
 2. Pada berkas yang diminta, ketuk **Unggah berkas**, lalu pilih foto atau PDF.
 3. Tunggu sampai berkas terkirim; pesantren akan memeriksanya.
 
-Berkas bisa berupa foto (JPG/PNG/WEBP) atau PDF dengan ukuran maksimal yang tertera di layar; foto dikecilkan otomatis. Bila panitia meminta berkas diganti, akan tampil catatan panitia dan tombol **Unggah berkas pengganti**. Berkas juga boleh diserahkan langsung ke panitia. Setelah proses pendaftaran berakhir, berkas tidak bisa ditambah lagi.
+Berkas bisa berupa foto (JPG/PNG/WEBP) atau PDF dengan ukuran maksimal yang tertera di layar; foto dikecilkan otomatis. Berkas yang tidak wajib bertanda **opsional**; hitungan "x dari y berkas wajib" hanya menghitung berkas wajib. Bila panitia meminta berkas diganti, akan tampil catatan panitia dan tombol **Unggah berkas pengganti**. Berkas juga boleh diserahkan langsung ke panitia. Setelah proses pendaftaran berakhir, berkas tidak bisa ditambah lagi.
 
 ## Di mana saya bisa mencetak Kartu Peserta Ujian?
 kata kunci: kartu ujian, kartu peserta, cetak kartu ujian, kartu tes, ujian seleksi, nomor peserta
@@ -465,6 +484,19 @@ Ketuk nama calon santri di Beranda, lalu cari **Kartu Peserta Ujian** dan ketuk 
 kata kunci: surat pernyataan, unduh surat, PDF surat pernyataan, perjanjian, surat persetujuan, download surat
 
 Ketuk nama anak di Beranda. Pada halaman rincian anak terdapat bagian **Surat pernyataan yang Anda setujui** dengan tombol **Unduh PDF**. Saat mengisi formulir pendaftaran, surat pernyataan juga bisa diunduh lewat **Unduh surat pernyataan (PDF)**.
+
+Surat pernyataan wajib **dicetak, ditandatangani di atas materai, lalu diserahkan ke panitia PPSB**; surat ini tidak perlu diunggah. Setelah panitia menerimanya, halaman rincian anak menampilkan "Hard copy surat pernyataan sudah diterima panitia".
+
+## Kenapa saya diminta menyetujui ulang surat pernyataan?
+kata kunci: setujui ulang, surat pernyataan perlu disetujui ulang, surat pernyataan baru, ganti jenjang, pindah tahun ajaran, indent, persetujuan ulang
+
+Bila panitia mengubah jenjang atau tahun ajaran masuk anak Anda, surat pernyataan yang berlaku bisa berganti (misalnya dari surat indent menjadi surat biasa, atau dari SDTQ menjadi SMP/SMA). Halaman rincian anak lalu menampilkan kotak **Surat pernyataan perlu disetujui ulang**.
+
+1. Ketuk nama anak di Beranda.
+2. Pada kotak **Surat pernyataan perlu disetujui ulang**, baca suratnya (bisa diunduh sebagai PDF bila tersedia).
+3. Centang **Saya telah membaca dan menyetujui surat pernyataan di atas**, lalu ketuk **Setujui surat pernyataan**.
+
+Setelah disetujui, cetak surat yang baru, tanda tangani di atas materai, lalu serahkan ke panitia PPSB; hard copy surat lama tidak berlaku lagi. Bila kotak itu bertuliskan surat belum disiapkan panitia, hubungi panitia PSB.
 
 ## Bagaimana cara mengajukan izin pulang atau izin keluar untuk anak (Perizinan Insidental)?
 kata kunci: izin, perizinan, izin pulang, izin sakit, izin keluar, izin umroh, izin keluarga, minta izin, jemput anak, perizinan insidental
@@ -511,18 +543,18 @@ Bila anak sedang dalam izin yang disetujui, hal itu ikut ditandai. Bila ada cata
 ## Bagaimana cara melihat riwayat anak berobat di klinik?
 kata kunci: klinik, sakit, berobat, kesehatan, riwayat sakit, obat, periksa, UKS, poskestren
 
-Buka **Menu Lengkap › Lainnya › Riwayat klinik**. Pilih **Semua anak** atau salah satu anak. Di sana tampil kunjungan anak ke klinik pesantren, misalnya keluhan, suhu, tensi, obat yang diberikan, dan keterangan bila anak masih dirawat. Untuk pertanyaan tentang kondisi kesehatan anak, hubungi pihak klinik atau kesantrian pesantren.
+Buka **Menu Lengkap › Lainnya › Riwayat klinik**. Pilih **Semua anak** atau salah satu anak. Di sana tampil kunjungan anak ke klinik pesantren, misalnya keluhan, suhu, tensi, obat yang diberikan, dan keterangan bila anak masih observasi di UKS. Untuk pertanyaan tentang kondisi kesehatan anak, hubungi pihak klinik atau kesantrian pesantren.
 
 ## Bagaimana cara melihat laundry dan kuota cucian anak?
 kata kunci: laundry, cucian, kuota laundry, sisa kuota, berat cucian, kg, laundry anak, status cucian, cucian selesai
 
 Buka **Menu Lengkap › Lainnya › Laundry**. Bila punya lebih dari satu anak aktif, pilih anaknya. Di sana tampil:
 - **Kuota** bulan ini dan sisanya (dalam kg). Kuota berlaku per bulan dan tidak terbawa ke bulan berikutnya.
-- **Sedang di laundry**: cucian yang sedang diproses, beratnya, jumlah potong, dan daftar pakaian. Status "Siap diambil" berarti cucian sudah selesai.
+- **Sedang di laundry**: cucian yang sedang diproses, beratnya, jumlah potong, dan daftar pakaian. Tahapannya: Cucian diterima → Sudah diperiksa → Sedang dicuci → Selesai dicuci → Siap diambil → Sudah diambil. "Selesai dicuci" berarti cucian sudah bersih tetapi belum sampai di meja penyerahan; anak baru bisa mengambilnya setelah berstatus **Siap diambil**, dan saat itulah Anda menerima kabar.
 - **Tagihan kelebihan kuota**, bila ada.
 - **Riwayat** cucian, termasuk catatan petugas bila ada pakaian yang kurang.
 
-Berat yang tampil adalah berat hasil pemeriksaan petugas laundry. Besar kuota diatur oleh pesantren.
+Berat yang tampil adalah berat hasil pemeriksaan petugas laundry. Besar kuota diatur oleh pesantren. Bila kuota anak tertulis **Tanpa batas**, pesantren memberinya kuota khusus: tidak ada tagihan kelebihan laundry untuk anak itu.
 
 ## Apa yang terjadi bila laundry anak melebihi kuota (over kuota)?
 kata kunci: over kuota, lebih kuota, kelebihan kuota, kuota habis, tagihan laundry, bayar laundry, melebihi kuota
@@ -559,4 +591,43 @@ Menu **Akun** (di bawah layar atau lingkaran inisial di pojok kanan atas) berisi
 - **Tampilan** terang/gelap.
 - **Notifikasi** di HP dan pilihan jenis kabar.
 - **Perangkat saya** untuk melihat dan mencabut perangkat yang masih masuk.
-- **Daftarkan anak lain** dan tombol **Keluar**.
+- **Daftarkan anak lain** (hanya saat pendaftaran lewat portal dibuka) dan tombol **Keluar**.
+
+## Apa saja keterangan kunjungan klinik yang bisa saya lihat?
+kata kunci: keterangan klinik, dicatat oleh, lama di klinik, istirahat di klinik, tindak lanjut klinik, petugas klinik, dirawat, observasi uks, riwayat klinik
+
+Di **Menu Lengkap › Lainnya › Riwayat klinik**, tiap kunjungan menampilkan:
+- waktu datang, keluhan, tanda vital (suhu, tensi, nadi, berat), pemeriksaan, tindakan, dan obat;
+- **Tindak lanjut**, misalnya kembali ke kelas, istirahat di asrama, observasi di UKS, dirujuk, atau dijemput wali;
+- waktu selesai dan catatan selesai;
+- **Dicatat oleh**: nama petugas klinik.
+
+Bila anak sedang observasi di UKS, muncul "Masih observasi di UKS — sudah ..." selama ia belum pulang ke asrama, dan **Lama observasi di UKS** setelah selesai. Keterangan yang kosong tidak ditampilkan.
+
+## Apa arti "Fitur ini belum bisa digunakan — aplikasi masih versi demo"?
+kata kunci: versi demo, belum bisa digunakan, fitur dikunci, tidak bisa bayar, tombol ditolak, masa uji coba
+
+Selama masa uji coba, semua menu portal bisa dibuka untuk dilihat, tetapi sebagian tindakan belum bisa dijalankan. Yang sudah bisa: memperbarui data keluarga dan santri, mengunggah berkas santri, mengatur akun (kata sandi, PIN, notifikasi, bahasa, menu), mendaftarkan santri baru, dan membayar tagihan pendaftaran calon santri. Tindakan lain akan menampilkan pesan ini. Pesantren akan memberi tahu bila semua fitur sudah dibuka.
+
+## Bagaimana cara berdonasi lewat portal?
+kata kunci: donasi, infaq, sedekah, sumbangan, donasi masjid, bencana, berdonasi, cara donasi
+
+Buka menu **Donasi** (di Menu Lengkap › Keuangan, atau di menu utama bila sudah dipilih). Pilih programnya:
+- **Infaq & Sedekah Umum** selalu terbuka.
+- Program khusus (mis. bangun masjid) menampilkan target, jumlah terkumpul, dana yang sudah digunakan, dan laporan penggunaannya.
+
+Di bagian **Berdonasi**, pilih cara bayar:
+1. **Bayar online (VA)**: isi nominal (minimal Rp 10.000), periksa total termasuk biaya layanan Virtual Account, tekan **Lanjut ke pembayaran**, lalu bayar lewat bank pilihan. Donasi tercatat otomatis begitu pembayaran diterima.
+2. **Dompet Wali**: isi nominal, tekan **Donasi dari Dompet Wali**, lalu masukkan PIN. Saldo Dompet Wali langsung berkurang. Pilihan ini hanya ada bila keluarga memiliki Dompet Wali.
+
+Donasi tidak bisa dibayar dari dompet uang saku anak. Program berstatus selesai tetap bisa dilihat laporannya, tetapi tidak menerima donasi lagi.
+
+## Apa arti tanda lonceng di menu Donasi?
+kata kunci: lonceng donasi, tanda lonceng, program donasi baru, notifikasi donasi
+
+Tanda lonceng kuning di ikon **Donasi** berarti ada program donasi khusus baru yang belum Anda lihat. Bila menu Donasi tidak ada di menu utama, lonceng muncul di ikon **Menu Lengkap**. Lonceng hilang setelah Anda membuka menu Donasi; program baru juga diberi label **Baru** di daftar.
+
+## Di mana melihat riwayat donasi saya?
+kata kunci: riwayat donasi, histori donasi, bukti donasi, donasi saya, total donasi
+
+Buka menu **Donasi**, lalu tekan **Riwayat donasi saya** di kanan atas. Tampil semua donasi keluarga Anda lewat portal: nama program, tanggal, cara bayar (Virtual Account atau Dompet Wali), nomor donasi, nominal, beserta totalnya. Donasi dari Dompet Wali juga tercatat sebagai "Donasi" di mutasi Dompet Wali. Nama donatur tidak pernah ditampilkan kepada wali lain; di halaman program hanya terlihat angka total.

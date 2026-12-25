@@ -27,9 +27,6 @@
                             <h4 class="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-500">
                                 {{ \App\Services\Ppsb\DokumenPolicy::LABEL_KELOMPOK[$kelompok] }}
                             </h4>
-                            @if ($kelompok === 'pindahan')
-                                <p class="mb-1 text-[11px] text-gray-400">Hanya untuk calon pindahan — boleh dikosongkan bila mendaftar dari jenjang awal.</p>
-                            @endif
                             {{-- Status per jenis (15 Okt 2026): "Diterima" boleh TANPA unggahan — berkas
                                  bisa diserahkan fisik; "Perlu diganti" wajib beralasan & dikabarkan ke wali. --}}
                             <ul class="space-y-2 text-sm">
@@ -38,9 +35,9 @@
                                         <div class="flex flex-wrap items-center gap-1.5">
                                             <span class="text-gray-800">{{ $k['label'] }}</span>
                                             <span class="whitespace-nowrap rounded-full px-1.5 py-0.5 text-[10px] font-semibold {{ $warnaStatus[$k['status']] }}">{{ \App\Services\Modules\DokumenSantriService::STATUS[$k['status']] }}</span>
-                                            @if ($kelompok === 'pindahan')
+                                            @unless ($k['wajib'])
                                                 <span class="rounded bg-amber-50 px-1 text-[10px] text-amber-600">opsional</span>
-                                            @endif
+                                            @endunless
                                         </div>
                                         @if ($k['catatan'])
                                             <p class="text-[11px] text-red-600">{{ $k['catatan'] }}</p>
@@ -74,6 +71,46 @@
                             </ul>
                         </div>
                     @endforeach
+                </div>
+                {{-- Surat pernyataan dicetak & bermaterai, diserahkan fisik ke PPSB (21 Des 2026) — tidak diunggah. --}}
+                @php $cetakWajib = \App\Services\PortalWali\SaklarPendaftaran::pernyataanCetakWajib(); @endphp
+                <div class="mt-4 border-t border-gray-100 pt-3">
+                    <h4 class="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-500">Surat Pernyataan (hard copy)</h4>
+                    <div class="flex flex-wrap items-center gap-1.5 text-sm">
+                        <span class="text-gray-800">Bermaterai, diserahkan wali</span>
+                        @if ($santri->pernyataan_cetak_diterima_pada)
+                            <span class="rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">Diterima</span>
+                        @else
+                            <span class="rounded-full bg-gray-100 px-1.5 py-0.5 text-[10px] font-semibold text-gray-500">Belum diterima</span>
+                        @endif
+                        @unless ($cetakWajib)
+                            <span class="rounded bg-amber-50 px-1 text-[10px] text-amber-600">opsional</span>
+                        @endunless
+                    </div>
+                    @php
+                        $setujuBerlaku = \App\Services\Modules\SuratPernyataanService::persetujuanBerlaku($santri);
+                        $jenisUlang = \App\Services\Modules\SuratPernyataanService::perluSetujuUlang($santri);
+                    @endphp
+                    @if ($setujuBerlaku?->jenis_surat)
+                        <p class="text-[11px] text-gray-500">Disetujui di portal: {{ \App\Services\Modules\SuratPernyataanService::JENIS[$setujuBerlaku->jenis_surat] ?? $setujuBerlaku->jenis_surat }}
+                            versi {{ $setujuBerlaku->template?->versi }}</p>
+                    @endif
+                    @if ($jenisUlang)
+                        <p class="mt-1 rounded bg-amber-50 px-2 py-1 text-[11px] text-amber-800" data-perlu-setuju-ulang>Jenjang / T.A calon berubah: wali perlu menyetujui ulang surat
+                            <b>{{ \App\Services\Modules\SuratPernyataanService::JENIS[$jenisUlang] }}</b> di portal (tampil di halaman anak).</p>
+                    @endif
+                    @if ($santri->pernyataan_cetak_diterima_pada)
+                        <p class="text-[11px] text-gray-500">{{ $santri->pernyataan_cetak_diterima_pada->translatedFormat('d M Y H:i') }}
+                            &middot; {{ \App\Models\User::where('id_pengguna', $santri->pernyataan_cetak_diterima_oleh)->value('nama') ?? '—' }}</p>
+                    @endif
+                    @if ($bolehPutus)
+                        <form method="POST" action="{{ route('dokumen_santri.pernyataan_cetak', $santri->id) }}" class="mt-0.5 text-[11px]" data-no-confirm>
+                            @csrf @method('PUT')
+                            <input type="hidden" name="diterima" value="{{ $santri->pernyataan_cetak_diterima_pada ? 0 : 1 }}">
+                            <button @class(['font-semibold hover:underline', 'text-emerald-700' => ! $santri->pernyataan_cetak_diterima_pada, 'text-gray-500' => $santri->pernyataan_cetak_diterima_pada])>
+                                {{ $santri->pernyataan_cetak_diterima_pada ? 'Batalkan' : 'Hard copy diterima' }}</button>
+                        </form>
+                    @endif
                 </div>
             </div>
 

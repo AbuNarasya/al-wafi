@@ -62,6 +62,13 @@ class PortalBerkasController extends Controller
             'berkas.mimes' => __('Berkas harus foto (JPG/PNG/WEBP) atau PDF.'),
         ]);
         $data['id_santri'] = $santri->id;
+        // Berkas "Tidak diminta" disembunyikan dari daftar, tetapi dulu tetap diterima bila jenisnya dikirim langsung
+        // (audit PPSB 22 Des 2026). Yang sudah telanjur ada/diputus tetap boleh diganti.
+        if (DokumenPolicy::aturanUntuk($santri, $data['jenis']) === 'tidak'
+            && ! \App\Models\DokumenSantri::where('id_santri', $santri->id)->where('jenis', $data['jenis'])->exists()
+            && ! \App\Models\StatusBerkasSantri::where('id_santri', $santri->id)->where('jenis', $data['jenis'])->exists()) {
+            return back()->with('error', __('Berkas ini tidak diminta untuk pendaftaran anak Anda.'));
+        }
         $peran = (string) SesiWali::peran($request);
 
         try {

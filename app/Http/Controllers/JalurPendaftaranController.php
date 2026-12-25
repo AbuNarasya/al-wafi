@@ -7,7 +7,9 @@ use App\Http\Requests\JalurPendaftaranRequest;
 use App\Models\JalurPendaftaran;
 use App\Http\Controllers\Concerns\MengaturUrutanTampil;
 use App\Services\Modules\JalurPendaftaranService;
+use App\Services\PortalWali\SaklarPendaftaran;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
@@ -27,7 +29,18 @@ class JalurPendaftaranController extends Controller
 
     public function index(): View
     {
-        return view('jalur-pendaftaran.index', ['rows' => $this->service->list()]);
+        return view('jalur-pendaftaran.index', ['rows' => $this->service->list(), 'saklar' => SaklarPendaftaran::status()]);
+    }
+
+    /** Saklar "Pendaftaran baru lewat portal" — selama MATI tak ada akun keluarga / calon santri baru dari portal. */
+    public function saklarPendaftaran(Request $request): RedirectResponse
+    {
+        $buka = $request->validate(['buka' => ['required', 'boolean']])['buka'];
+        SaklarPendaftaran::atur((bool) $buka, (int) $request->user()->id_pengguna);
+
+        return redirect()->route('jalur_pendaftaran.index')->with('status', $buka
+            ? 'Pendaftaran baru lewat portal DIBUKA. Wali bisa membuat akun & mendaftarkan calon santri.'
+            : 'Pendaftaran baru lewat portal DITUTUP. Portal tak bisa membuat akun baru maupun calon santri baru.');
     }
 
     public function create(): View

@@ -21,9 +21,12 @@ class PortalBantuanController extends Controller
     {
         abort_unless(AsistenWali::aktif(), 404);
         $wali = SesiWali::wali();
+        $artikel = DB::table('artikel_bantuan')->where('aktif', true)->where('audiens', 'wali')->orderBy('urutan')->orderBy('id')->get(['id', 'judul', 'isi', 'kata_kunci']);
 
         return view('portal.bantuan', [
-            'artikel' => DB::table('artikel_bantuan')->where('aktif', true)->where('audiens', 'wali')->orderBy('urutan')->orderBy('id')->get(['id', 'judul', 'isi', 'kata_kunci']),
+            'artikel' => $artikel,
+            // FAQ = artikel yang kata kuncinya DIAWALI "faq" (25 Des 2026) — staf bisa menambah lewat layar artikel.
+            'faq' => $artikel->filter(fn ($a) => preg_match('/^\s*faq\s*(,|$)/i', (string) $a->kata_kunci) === 1)->values(),
             // Percakapan hari ini tetap tampil saat halaman dibuka ulang.
             'percakapan' => DB::table('percakapan_asisten')->where('id_wali', $wali->id)->where('audiens', 'wali')
                 ->where('created_at', '>=', now('Asia/Jakarta')->startOfDay()->utc())

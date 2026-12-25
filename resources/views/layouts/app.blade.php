@@ -57,7 +57,7 @@
                             <a href="{{ url($item['href']) }}"
                                class="mb-1 flex items-center justify-between gap-2 rounded px-2 py-2 text-[12px] font-medium {{ $item['aktif'] ? 'bg-accent text-brand-dark font-semibold' : 'text-slate-200 hover:bg-white/10 hover:text-white' }}">
                                 <span class="min-w-0 truncate">{{ $item['label'] }}</span>
-                                <x-badge-tugas :url="$item['url']" />
+                                <x-badge-tugas :url="$item['url']" :lonceng="$item['lonceng'] ?? false" />
                             </a>
                         @endforeach
                     @endforeach
@@ -98,7 +98,7 @@
                                                 <a href="{{ url($item['href']) }}"
                                                    class="ml-4 flex items-center justify-between gap-2 rounded border-l border-white/15 py-1.5 pl-4 pr-3 text-[12px] {{ $item['aktif'] ? 'border-accent bg-accent text-brand-dark font-semibold' : 'text-slate-300 hover:bg-white/10 hover:text-white' }}">
                                                     <span class="min-w-0 truncate">{{ $item['label'] }}</span>
-                                                    <x-badge-tugas :url="$item['url']" />
+                                                    <x-badge-tugas :url="$item['url']" :lonceng="$item['lonceng'] ?? false" />
                                                 </a>
                                             @endforeach
                                         </div>
@@ -109,7 +109,7 @@
                                         <a href="{{ url($item['href']) }}"
                                            class="flex items-center justify-between gap-2 rounded py-1.5 pl-4 pr-3 text-[12px] {{ $item['aktif'] ? 'bg-accent text-brand-dark font-semibold' : 'text-slate-300 hover:bg-white/10 hover:text-white' }}">
                                             <span class="min-w-0 truncate">{{ $item['label'] }}</span>
-                                            <x-badge-tugas :url="$item['url']" />
+                                            <x-badge-tugas :url="$item['url']" :lonceng="$item['lonceng'] ?? false" />
                                         </a>
                                     @endforeach
                                 @endif

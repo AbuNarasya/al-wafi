@@ -49,6 +49,18 @@ class JournalLine extends Model
         return $this->belongsTo(CoaDetail::class, 'kode_coa', 'kode_coa');
     }
 
+    /**
+     * Nama akun untuk tampilan: salinan saat posting (`nama_coa`) bila ada,
+     * kalau kosong diambil dari daftar akun. Banyak jurnal otomatis (DOKU,
+     * dompet, dll.) dulu diposting tanpa salinan nama. Muat `lines.coa`.
+     */
+    public function namaAkun(): ?string
+    {
+        $nama = trim((string) $this->nama_coa);
+
+        return $nama !== '' ? $nama : $this->coa?->nama_coa;
+    }
+
     public function unit(): BelongsTo
     {
         return $this->belongsTo(BusinessUnit::class, 'kode_unit', 'kode_unit');

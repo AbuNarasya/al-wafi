@@ -11,6 +11,7 @@ use App\Models\DompetWali;
 use App\Models\JenisBiaya;
 use App\Models\Jenjang;
 use App\Models\JournalEntry;
+use App\Models\JournalLine;
 use App\Models\Level;
 use App\Models\MutasiDompet;
 use App\Models\Notification;
@@ -20,9 +21,10 @@ use App\Models\Santri;
 use App\Models\TagihanSantri;
 use App\Models\TahunAjaran;
 use App\Models\TipeBiaya;
-use App\Models\TransaksiMidtrans;
+use App\Models\TransaksiGateway;
 use App\Models\User;
 use App\Models\Wali;
+use App\Services\PembayaranOnline\PembayaranOnline;
 use App\Services\PortalWali\PinTransaksi;
 use App\Services\Ppsb\DompetPolicy;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -51,7 +53,7 @@ class BayarBanyakTest extends TestCase
 
     private const PIN = '482915';
 
-    private const KUNCI = 'SB-Mid-server-UJI';
+    private const KUNCI = 'SK-UJI-rahasia';
 
     private User $keuangan;
 
@@ -66,8 +68,8 @@ class BayarBanyakTest extends TestCase
         parent::setUp();
         Storage::fake('local');
         TipeBiaya::lupakan();
-        config(['services.midtrans.server_key' => self::KUNCI, 'services.midtrans.client_key' => 'SB-Mid-client-UJI',
-            'services.midtrans.biaya_va' => 4440]);
+        config(['services.doku.client_id' => 'BRN-UJI', 'services.doku.secret_key' => self::KUNCI,
+            'services.doku.biaya_va' => 4440]);
 
         Level::create(['kode_level' => 'L1', 'nama_level' => 'L1', 'max_transaksi' => null]);
         $this->keuangan = User::create(['username' => 'zzbb_keu', 'nama' => 'Petugas Keuangan', 'password_hash' => 'x',
@@ -77,14 +79,14 @@ class BayarBanyakTest extends TestCase
         BusinessUnit::create(['kode_unit' => 'ZZBBU', 'nama_unit' => 'Unit']);
         CoaGroup::create(['kode_grup' => self::GRP, 'nama_grup' => 'Bayar Banyak']);
         foreach ([['4.ZZBB.1', 'Pendapatan', 'kredit'], ['1.ZZBB.2', 'Piutang', 'debet'], [self::BANK, 'Bank', 'debet'],
-            ['1.1.01.003', 'Rekening Midtrans', 'debet'], ['2.1.01.010', 'Titipan Biaya Admin PG', 'kredit'],
+            ['1.1.01.003', 'Rekening DOKU', 'debet'], ['2.1.01.010', 'Titipan Biaya Admin PG', 'kredit'],
             [DompetPolicy::COA_TITIPAN['wali'], 'Titipan Wali', 'kredit'], [DompetPolicy::COA_TITIPAN['santri'], 'Titipan Santri', 'kredit']] as [$k, $n, $s]) {
             CoaDetail::create(['kode_coa' => $k, 'nama_coa' => $n, 'kode_grup' => self::GRP, 'jenis_saldo' => $s]);
         }
         BankAccount::create(['kode_coa' => self::BANK, 'nama_rekening' => 'BSI Penerimaan', 'jenis_rekening' => 'bank',
             'nama_bank' => 'BSI', 'no_rekening' => '7123456789', 'status' => 'aktif', 'tampil_di_portal' => true]);
-        BankAccount::create(['kode_coa' => '1.1.01.003', 'nama_rekening' => 'Rekening Midtrans', 'jenis_rekening' => 'bank',
-            'nama_bank' => 'Midtrans', 'status' => 'aktif']);
+        BankAccount::create(['kode_coa' => '1.1.01.003', 'nama_rekening' => 'Rekening DOKU', 'jenis_rekening' => 'bank',
+            'nama_bank' => 'DOKU', 'status' => 'aktif']);
 
         foreach (['spp' => 'SPP', 'lain' => 'Ekskul', 'uang_pangkal' => 'Uang Pangkal', 'perlengkapan' => 'Perlengkapan', 'registrasi' => 'Registrasi'] as $p => $nama) {
             TipeBiaya::firstOrCreate(['kode' => $p], ['nama' => $nama, 'perilaku' => $p, 'urutan' => 1, 'bawaan' => true, 'status' => 'aktif']);
@@ -253,15 +255,21 @@ class BayarBanyakTest extends TestCase
      * verifikasi" dan menyodorkan formulir nominal Rp 0 tanpa jalan kembali; kini VA-nya tampil di layar bayar &
      * daftar tagihan, dan "Ganti metode" membatalkannya lalu kembali ke layar bayar tagihan itu.
      */
+    /** DOKU membuat halaman bayar, tapi belum mengenal invoice-nya (bank belum dipilih / VA belum dibayar). */
+    private function dokuBelumDipilih(): void
+    {
+        Http::fake(fn (PermintaanHttp $r) => str_ends_with($r->url(), '/checkout/v1/payment')
+            ? Http::response(['response' => ['payment' => ['token_id' => 'TOK', 'url' => 'https://sandbox.doku.com/x']]])
+            : Http::response([], 404));
+    }
+
     public function test_va_gabungan_yang_ditinggal_bisa_dilanjutkan_atau_diganti(): void
     {
         $up = $this->tagihan($this->calon, 'uang_pangkal', 5000000);
         $plk = $this->tagihan($this->calon, 'perlengkapan', 1300000);
-        Http::fake(fn (PermintaanHttp $r) => str_ends_with($r->url(), '/snap/v1/transactions')
-            ? Http::response(['token' => 'TOK', 'redirect_url' => 'https://app.sandbox.midtrans.com/x'], 201)
-            : Http::response(['status_code' => '404'], 404)); // bank belum dipilih
+        $this->dokuBelumDipilih(); // bank belum dipilih
         $this->sebagaiIbu()->post(route('portal.bayar_banyak.online'), $this->isian([$up, $plk]));
-        $t = TransaksiMidtrans::sole();
+        $t = TransaksiGateway::sole();
 
         $this->sebagaiIbu()->get(route('portal.bayar', $up->id))->assertOk()
             ->assertSee('Pembayaran online menunggu dibayar')->assertSee('Rp 5.000.000 menunggu dibayar lewat Virtual Account.')
@@ -287,11 +295,9 @@ class BayarBanyakTest extends TestCase
     {
         $up = $this->tagihan($this->calon, 'uang_pangkal', 5000000);
         $plk = $this->tagihan($this->calon, 'perlengkapan', 1300000);
-        Http::fake(fn (PermintaanHttp $r) => str_ends_with($r->url(), '/snap/v1/transactions')
-            ? Http::response(['token' => 'TOK', 'redirect_url' => 'https://app.sandbox.midtrans.com/x'], 201)
-            : Http::response(['status_code' => '404'], 404)); // VA belum dibayar
+        $this->dokuBelumDipilih(); // VA belum dibayar
         $this->sebagaiIbu()->post(route('portal.bayar_banyak.online'), $this->isian([$up, $plk]));
-        $va = TransaksiMidtrans::sole();
+        $va = TransaksiGateway::sole();
         $this->actingAs($this->keuangan)->get(route('pembayaran_ppsb.create'))->assertOk();
 
         // Setoran tunai di loket sebesar sisa Uang Pangkal — tetap diterima walau ada VA.
@@ -313,12 +319,10 @@ class BayarBanyakTest extends TestCase
         $up = $this->tagihan($this->calon, 'uang_pangkal', 5000000);
         $plk = $this->tagihan($this->calon, 'perlengkapan', 1300000);
         $lain = $this->tagihan($this->calon, 'registrasi', 250000);
-        Http::fake(fn (PermintaanHttp $r) => str_ends_with($r->url(), '/snap/v1/transactions')
-            ? Http::response(['token' => 'TOK', 'redirect_url' => 'https://app.sandbox.midtrans.com/x'], 201)
-            : Http::response(['status_code' => '404'], 404));
+        $this->dokuBelumDipilih();
         $this->sebagaiIbu()->post(route('portal.bayar_banyak.online'), $this->isian([$up, $plk]));
 
-        $this->sebagaiIbu()->post(route('portal.online.batal', TransaksiMidtrans::value('order_id')), ['ganti' => 1, 'tagihan' => $lain->id])
+        $this->sebagaiIbu()->post(route('portal.online.batal', TransaksiGateway::value('order_id')), ['ganti' => 1, 'tagihan' => $lain->id])
             ->assertRedirect(route('portal.tagihan'));
     }
 
@@ -328,37 +332,39 @@ class BayarBanyakTest extends TestCase
         $plk = $this->tagihan($this->calon, 'perlengkapan', 1300000);
         $status = [];
         Http::fake(function (PermintaanHttp $r) use (&$status) {
-            if (str_ends_with($r->url(), '/snap/v1/transactions')) {
-                return Http::response(['token' => 'TOK', 'redirect_url' => 'https://app.sandbox.midtrans.com/x'], 201);
+            if (str_ends_with($r->url(), '/checkout/v1/payment')) {
+                return Http::response(['response' => ['payment' => ['token_id' => 'TOK', 'url' => 'https://sandbox.doku.com/x']]]);
             }
-            if (preg_match('#/v2/([^/]+)/status$#', $r->url(), $m)) {
-                return Http::response($status[urldecode($m[1])] ?? ['status_code' => '404']);
+            if (preg_match('#/orders/v1/status/([^/]+)$#', $r->url(), $m)) {
+                return isset($status[urldecode($m[1])]) ? Http::response($status[urldecode($m[1])]) : Http::response([], 404);
             }
 
-            return Http::response(['status_code' => '200']);
+            return Http::response(['message' => ['SUCCESS']]);
         });
 
         $this->sebagaiIbu()->post(route('portal.bayar_banyak.online'), $this->isian([$up, $plk]));
-        $t = TransaksiMidtrans::sole();
+        $t = TransaksiGateway::sole();
         $this->assertSame(['bayar_kelompok', '6300000.00', '4440.00', '6304440.00', 2],
             [$t->jenis, (string) $t->nominal, (string) $t->biaya, (string) $t->total, $t->rincian()->count()]);
-        Http::assertSent(fn (PermintaanHttp $r) => str_ends_with($r->url(), '/snap/v1/transactions')
-            && collect($r['item_details'])->sum('price') === 6304440 && count($r['item_details']) === 3);
+        Http::assertSent(fn (PermintaanHttp $r) => str_ends_with($r->url(), '/checkout/v1/payment')
+            && collect($r['order']['line_items'])->sum('price') === 6304440 && count($r['order']['line_items']) === 3);
 
-        $status[$t->order_id] = ['status_code' => '200', 'order_id' => $t->order_id, 'transaction_id' => 'TRX9',
-            'transaction_status' => 'settlement', 'gross_amount' => '6304440.00',
-            'va_numbers' => [['bank' => 'bni', 'va_number' => '9881']], 'settlement_time' => '2026-10-13 14:00:00'];
-        $gross = '6304440.00';
-        $this->postJson(route('midtrans.notifikasi'), ['order_id' => $t->order_id, 'status_code' => '200', 'gross_amount' => $gross,
-            'transaction_status' => 'settlement', 'signature_key' => hash('sha512', $t->order_id.'200'.$gross.self::KUNCI)])->assertOk();
+        $status[$t->order_id] = ['order' => ['invoice_number' => $t->order_id, 'amount' => 6304440],
+            'transaction' => ['status' => 'SUCCESS', 'date' => '2026-10-13T07:00:00Z', 'original_request_id' => 'TRX9'],
+            'channel' => ['id' => 'VIRTUAL_ACCOUNT_BNI'], 'virtual_account_info' => ['virtual_account_number' => '9881']];
+        $body = json_encode(['order' => ['invoice_number' => $t->order_id], 'transaction' => ['status' => 'SUCCESS']]);
+        $this->call('POST', route('doku.notifikasi'), [], [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json',
+            'HTTP_CLIENT_ID' => 'BRN-UJI', 'HTTP_REQUEST_ID' => 'N1', 'HTTP_REQUEST_TIMESTAMP' => 'T',
+            'HTTP_SIGNATURE' => \App\Services\PembayaranOnline\KlienDoku::tandaTangan('BRN-UJI', 'N1', 'T', '/doku/notifikasi', $body)], $body)->assertOk();
 
         $this->assertSame('lunas', $t->refresh()->status);
         $p = PembayaranSantri::orderBy('id')->get();
         $this->assertCount(2, $p);
         $this->assertSame([$t->order_id], $p->pluck('kelompok_bayar')->unique()->values()->all());
         $this->assertSame(['lunas', 'lunas'], [$up->refresh()->status, $plk->refresh()->status]);
-        // 2 jurnal penerimaan + SATU jurnal potongan admin.
-        $this->assertSame(3, JournalEntry::count());
+        // 2 jurnal penerimaan; biaya VA hanya di salah satunya (potongan DOKU dijurnal saat settlement).
+        $this->assertSame(2, JournalEntry::count());
+        $this->assertSame('4440.00', (string) JournalLine::where('kode_coa', PembayaranOnline::akunBiaya())->sum('kredit'));
         $this->assertSame(0, MutasiDompet::count());
     }
 

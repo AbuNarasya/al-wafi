@@ -76,13 +76,16 @@
                 @php [$rute, $label, $ikon, $warna] = \App\Services\PortalWali\MenuPortal::KATALOG[$kunci]; @endphp
                 <a href="{{ route($rute) }}" class="flex flex-col items-center gap-1.5 text-center">
                     <span class="relative flex h-14 w-14 items-center justify-center rounded-2xl text-white shadow-sm" style="background: {{ $warna }}"><x-portal.ikon :nama="$ikon" />
-                        @isset($peringatan[$kunci])<span class="absolute -end-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-red-600 text-xs font-black leading-none text-white ring-2 ring-white" title="{{ $peringatan[$kunci] }}" aria-label="{{ $peringatan[$kunci] }}">!</span>@endisset</span>
+                        @isset($peringatan[$kunci])<span class="absolute -end-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-red-600 text-xs font-black leading-none text-white ring-2 ring-white" title="{{ $peringatan[$kunci] }}" aria-label="{{ $peringatan[$kunci] }}">!</span>@endisset
+                        @isset($lonceng[$kunci])<span class="absolute -end-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-amber-500 text-white ring-2 ring-white" title="{{ $lonceng[$kunci] }}" aria-label="{{ $lonceng[$kunci] }}"><x-portal.ikon nama="lonceng" kelas="h-3 w-3" /></span>@endisset</span>
                     <span class="text-[11px] leading-tight text-slate-700">{{ __($label) }}</span>
                 </a>
             @endforeach
             {{-- Selalu ada: seluruh menu dikelompokkan + atur menu utama. --}}
             <a href="{{ route('portal.menu') }}" class="flex flex-col items-center gap-1.5 text-center">
-                <span class="flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-brand shadow-sm ring-1 ring-slate-200"><x-portal.ikon nama="menu" /></span>
+                <span class="relative flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-brand shadow-sm ring-1 ring-slate-200"><x-portal.ikon nama="menu" />
+                    {{-- Lonceng menu yang tak ada di menu utama ikut tampil di sini, supaya tetap terlihat. --}}
+                    @if (array_diff_key($lonceng, array_flip($menuUtama)) !== [])<span class="absolute -end-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-amber-500 text-white ring-2 ring-white" title="{{ __('Ada program donasi baru') }}" aria-label="{{ __('Ada program donasi baru') }}"><x-portal.ikon nama="lonceng" kelas="h-3 w-3" /></span>@endif</span>
                 <span class="text-[11px] leading-tight text-slate-700">{{ __('Menu Lengkap') }}</span>
             </a>
         </div>
@@ -131,7 +134,7 @@
                         @endif
                         @if ($a['berkas_kurang'] > 0)
                             <a href="{{ route('portal.berkas', $a['id']) }}" class="mt-2 flex items-center justify-between rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900">
-                                <span>{!! __(':jumlah berkas registrasi belum lengkap', ['jumlah' => '<b>'.e($a['berkas_kurang']).'</b>']) !!}</span>
+                                <span>{!! __(':jumlah berkas wajib belum lengkap', ['jumlah' => '<b>'.e($a['berkas_kurang']).'</b>']) !!}</span>
                                 <span class="font-semibold">{{ __('Unggah') }} <span class="inline-block rtl:-scale-x-100">&rarr;</span></span>
                             </a>
                         @endif
@@ -154,9 +157,11 @@
                 <div class="rounded-3xl bg-white p-6 text-center text-sm text-slate-500 shadow-sm ring-1 ring-slate-200">{{ __('Belum ada anak yang terdaftar.') }}</div>
             @endforelse
 
+            @if (\App\Services\PortalWali\SaklarPendaftaran::buka())
             <a href="{{ route('portal.daftar') }}" class="flex items-center justify-center gap-2 rounded-3xl border-2 border-dashed border-slate-300 p-4 text-sm font-semibold text-brand">
                 <x-portal.ikon nama="isi" kelas="h-5 w-5" /> {{ __('Daftarkan anak lain') }}
             </a>
+            @endif
         </div>
     </section>
 @endsection

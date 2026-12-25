@@ -102,15 +102,24 @@ final class Navigation
         ['url' => '/perintah-pembayaran', 'label' => 'Perintah Pembayaran', 'group' => 'KEUANGAN', 'sub' => 'Transaksi', 'modul' => 'perintah-pembayaran'],
         ['url' => '/cash-in', 'label' => 'Kas Masuk', 'group' => 'KEUANGAN', 'sub' => 'Transaksi', 'modul' => 'cash-in'],
         ['url' => '/cash-out', 'label' => 'Kas Keluar', 'group' => 'KEUANGAN', 'sub' => 'Transaksi', 'modul' => 'cash-out'],
-        ['url' => '/invoices', 'label' => 'Invoice Vendor', 'group' => 'KEUANGAN', 'sub' => 'Transaksi', 'modul' => 'invoices'],
         ['url' => '/operational-advance', 'label' => 'Uang Muka Operasional', 'group' => 'KEUANGAN', 'sub' => 'Transaksi', 'modul' => 'operational-advance'],
         ['url' => '/advance-settlement', 'label' => 'Penyelesaian Uang Muka', 'group' => 'KEUANGAN', 'sub' => 'Transaksi', 'modul' => 'advance-settlement'],
         ['url' => '/accrue', 'label' => 'Accrue & Prepaid', 'group' => 'KEUANGAN', 'sub' => 'Transaksi', 'modul' => 'accrue'],
         ['url' => '/book-transfer', 'label' => 'Pindah Buku', 'group' => 'KEUANGAN', 'sub' => 'Transaksi', 'modul' => 'book-transfer'],
-        ['url' => '/bank-loans', 'label' => 'Pembiayaan', 'group' => 'KEUANGAN', 'sub' => 'Transaksi', 'modul' => 'bank-loans'],
+        // Settlement DOKU (17 Des 2026): impor laporan settlement → jurnal fee aktual. Hak ikut Pindah Buku.
+        ['url' => '/settlement-doku', 'label' => 'Settlement DOKU', 'group' => 'KEUANGAN', 'sub' => 'Transaksi', 'modul' => 'book-transfer'],
+        ['url' => '/pencairan-va-bsi', 'label' => 'Pencairan VA BSI', 'group' => 'KEUANGAN', 'sub' => 'Transaksi', 'modul' => 'book-transfer'],
         ['url' => '/pinjaman-karyawan', 'label' => 'Pinjaman Karyawan', 'group' => 'KEUANGAN', 'sub' => 'Transaksi', 'modul' => 'pinjaman-karyawan'],
         ['url' => '/bank-reconciliation', 'label' => 'Rekonsiliasi Bank', 'group' => 'KEUANGAN', 'sub' => 'Transaksi', 'modul' => 'bank-reconciliation'],
         ['url' => '/journal', 'label' => 'Jurnal Umum', 'group' => 'KEUANGAN', 'sub' => 'Transaksi', 'modul' => 'journal'],
+
+        // Sub Kewajiban (16 Des 2026): register hutang berangsur + pengingat cicilannya, hutang vendor,
+        // dan dua laporan kontrolnya — DIPINDAH (bukan disalin) dari Transaksi & Kontrol.
+        ['url' => '/bank-loans', 'label' => 'Register Kewajiban', 'group' => 'KEUANGAN', 'sub' => 'Kewajiban', 'modul' => 'bank-loans'],
+        ['url' => '/cicilan-bulanan', 'label' => 'Pengingat Cicilan Bulanan', 'group' => 'KEUANGAN', 'sub' => 'Kewajiban', 'modul' => 'bank-loans', 'lonceng' => true],
+        ['url' => '/invoices', 'label' => 'Invoice Vendor', 'group' => 'KEUANGAN', 'sub' => 'Kewajiban', 'modul' => 'invoices'],
+        ['url' => '/kontrol/aging-ap', 'label' => 'Aging AP', 'group' => 'KEUANGAN', 'sub' => 'Kewajiban', 'modul' => 'outstanding'],
+        ['url' => '/kontrol/rekap-pembiayaan', 'label' => 'Rekap Kewajiban', 'group' => 'KEUANGAN', 'sub' => 'Kewajiban', 'modul' => 'outstanding'],
 
         ['url' => '/reports/neraca', 'label' => 'Laporan Posisi Keuangan', 'group' => 'KEUANGAN', 'sub' => 'Laporan', 'modul' => 'reports'],
         ['url' => '/reports/laba-rugi', 'label' => 'Penghasilan Komprehensif', 'group' => 'KEUANGAN', 'sub' => 'Laporan', 'modul' => 'reports'],
@@ -136,11 +145,9 @@ final class Navigation
         // per satu, dan layar sepenting ini tak boleh lahir tak terlihat.
         ['url' => '/kontrol/rekonsiliasi', 'label' => 'Rekonsiliasi Buku Pembantu', 'group' => 'KEUANGAN', 'sub' => 'Kontrol', 'modul' => 'outstanding'],
         ['url' => '/kontrol/ringkasan', 'label' => 'Ringkasan Outstanding', 'group' => 'KEUANGAN', 'sub' => 'Kontrol', 'modul' => 'outstanding'],
-        ['url' => '/kontrol/aging-ap', 'label' => 'Aging AP', 'group' => 'KEUANGAN', 'sub' => 'Kontrol', 'modul' => 'outstanding'],
         ['url' => '/kontrol/uang-muka-customer', 'label' => 'Uang Muka Customer', 'group' => 'KEUANGAN', 'sub' => 'Kontrol', 'modul' => 'outstanding'],
-        ['url' => '/kontrol/uang-muka-operasional', 'label' => 'Uang Muka Operasional', 'group' => 'KEUANGAN', 'sub' => 'Kontrol', 'modul' => 'outstanding'],
-        ['url' => '/kontrol/accrue-prepaid', 'label' => 'Accrue & Prepaid', 'group' => 'KEUANGAN', 'sub' => 'Kontrol', 'modul' => 'outstanding'],
-        ['url' => '/kontrol/rekap-pembiayaan', 'label' => 'Rekap Pembiayaan', 'group' => 'KEUANGAN', 'sub' => 'Kontrol', 'modul' => 'outstanding'],
+        ['url' => '/kontrol/uang-muka-operasional', 'label' => 'Outstanding Uang Muka Operasional', 'group' => 'KEUANGAN', 'sub' => 'Kontrol', 'modul' => 'outstanding'],
+        ['url' => '/kontrol/accrue-prepaid', 'label' => 'Outstanding Accrue & Prepaid', 'group' => 'KEUANGAN', 'sub' => 'Kontrol', 'modul' => 'outstanding'],
         ['url' => '/coa', 'label' => 'Chart of Account', 'group' => 'KEUANGAN', 'sub' => 'Kontrol', 'modul' => 'coa-detail'],
         ['url' => '/business-units', 'label' => 'Unit Bisnis', 'group' => 'KEUANGAN', 'sub' => 'Kontrol', 'modul' => 'business-units'],
         ['url' => '/unit-default', 'label' => 'Default Unit Bisnis', 'group' => 'KEUANGAN', 'sub' => 'Kontrol', 'modul' => 'unit-default'],
@@ -150,6 +157,9 @@ final class Navigation
         // Master dulu, laporannya menyusul — urutan pengisiannya memang begitu.
         ['url' => '/dana', 'label' => 'Dana Terikat', 'group' => 'KEUANGAN', 'sub' => 'Kontrol', 'modul' => 'dana'],
         ['url' => '/dana/laporan', 'label' => 'Laporan Pertanggungjawaban Dana', 'group' => 'KEUANGAN', 'sub' => 'Kontrol', 'modul' => 'dana'],
+        // Sub Pengaturan Payment Gateway (17 Des 2026): satu modul per penyedia (DOKU; PG lain kelak menyusul di sini).
+        ['url' => '/payment-gateway/doku', 'label' => 'DOKU', 'group' => 'KEUANGAN', 'sub' => 'Pengaturan Payment Gateway', 'modul' => 'pg-doku'],
+        ['url' => '/payment-gateway/bsi', 'label' => 'BSI', 'group' => 'KEUANGAN', 'sub' => 'Pengaturan Payment Gateway', 'modul' => 'pg-bsi'],
         ['url' => '/period-close', 'label' => 'Tutup Buku Periode', 'group' => 'KEUANGAN', 'sub' => 'Kontrol', 'modul' => 'period-close'],
         ['url' => '/export', 'label' => 'Export Data', 'group' => 'KEUANGAN', 'sub' => 'Kontrol', 'modul' => 'reports'],
 
@@ -254,6 +264,7 @@ final class Navigation
         // Jalur mendahului Jenis Biaya: tarif dibedakan per jalur, jadi jalurnya
         // harus sudah ada sebelum jenis biaya diisi.
         ['url' => '/ppsb/jalur-pendaftaran', 'label' => 'Jalur Pendaftaran', 'group' => 'PPSB', 'sub' => 'Setting Awal', 'modul' => 'jalur-pendaftaran'],
+        ['url' => '/ppsb/berkas-pendaftaran', 'label' => 'Berkas Pendaftaran', 'group' => 'PPSB', 'sub' => 'Setting Awal', 'modul' => 'berkas-pendaftaran'],
         ['url' => '/ppsb/sumber-informasi', 'label' => 'Sumber Informasi', 'group' => 'PPSB', 'sub' => 'Setting Awal', 'modul' => 'sumber-informasi'],
         ['url' => '/ppsb/surat-pernyataan', 'label' => 'Surat Pernyataan Wali', 'group' => 'PPSB', 'sub' => 'Setting Awal', 'modul' => 'surat-pernyataan'],
         ['url' => '/ppsb/gelombang', 'label' => 'Gelombang', 'group' => 'PPSB', 'sub' => 'Setting Awal', 'modul' => 'potongan-gelombang'],
@@ -261,6 +272,8 @@ final class Navigation
         ['url' => '/ppsb/target-santri', 'label' => 'Target Santri', 'group' => 'PPSB', 'sub' => 'Setting Awal', 'modul' => 'target-santri'],
         ['url' => '/ppsb/termin-filter', 'label' => 'Setting Filter Termin Jatuh Tempo', 'group' => 'PPSB', 'sub' => 'Setting Awal', 'modul' => 'termin-filter'],
         ['url' => '/ppsb/jadwal-ujian', 'label' => 'Jadwal Ujian & Kartu Peserta', 'group' => 'PPSB', 'sub' => 'Setting Awal', 'modul' => 'jadwal-ujian'],
+        ['url' => '/ppsb/template-wawancara', 'label' => 'Template Wawancara', 'group' => 'PPSB', 'sub' => 'Setting Awal', 'modul' => 'template-wawancara'],
+        ['url' => '/ppsb/wawancara', 'label' => 'Wawancara', 'group' => 'PPSB', 'sub' => 'Proses Seleksi', 'modul' => 'wawancara-ppsb'],
         ['url' => '/ppsb/daftar-hadir-ujian', 'label' => 'Daftar Hadir Ujian', 'group' => 'PPSB', 'sub' => 'Transaksi', 'modul' => 'absensi-ujian'],
         // Sub "Data Master" grup ini sudah kosong: daftar orangnya (wali, calon,
         // siap aktivasi, mundur) pindah ke grup DATA SISWA/SANTRI, dan Angsuran
@@ -327,9 +340,12 @@ final class Navigation
         ['url' => '/kesantrian/tagihan-lain', 'label' => 'Daftar & Terbitkan', 'group' => 'TAGIHAN LAIN-LAIN', 'sub' => 'Transaksi', 'modul' => 'tagihan-lain'],
 
         // ---- Klinik (grup sendiri, permintaan user 21 Okt 2026). Catat kunjungan = santri TAP KARTU RFID. ----
-        ['url' => '/klinik', 'label' => 'Klinik Hari Ini', 'group' => 'KLINIK', 'modul' => 'klinik'],
-        ['url' => '/klinik/catat', 'label' => 'Catat Kunjungan (tap kartu)', 'group' => 'KLINIK', 'modul' => 'klinik'],
-        ['url' => '/klinik/rekap', 'label' => 'Rekap Klinik', 'group' => 'KLINIK', 'modul' => 'klinik'],
+        // Klinik dipecah ikhwan/akhwat (17 Des 2026): menu tampil bila berhak atas salah satu klinik.
+        ['url' => '/klinik/dashboard', 'label' => 'Dashboard Klinik', 'group' => 'KLINIK', 'modulAny' => ['klinik-ikhwan', 'klinik-akhwat']],
+        ['url' => '/klinik', 'label' => 'Klinik Hari Ini', 'group' => 'KLINIK', 'modulAny' => ['klinik-ikhwan', 'klinik-akhwat']],
+        ['url' => '/klinik/catat', 'label' => 'Catat Kunjungan (tap kartu)', 'group' => 'KLINIK', 'modulAny' => ['klinik-ikhwan', 'klinik-akhwat']],
+        ['url' => '/klinik/rekap', 'label' => 'Rekap Klinik', 'group' => 'KLINIK', 'modulAny' => ['klinik-ikhwan', 'klinik-akhwat']],
+        ['url' => '/klinik/obat', 'label' => 'Persediaan Obat', 'group' => 'KLINIK', 'modulAny' => ['klinik-ikhwan', 'klinik-akhwat']],
 
         // ---- Laundry (grup sendiri, permintaan user 26 Okt 2026). Terima & serahkan = santri TAP KARTU RFID. ----
         // Ikhwan / akhwat dipisah (3 Nov 2026): dua papan berhak sendiri; terima/serahkan/riwayat satu menu
@@ -347,6 +363,9 @@ final class Navigation
         ['url' => '/laundry/jenis-pakaian', 'label' => 'Jenis Pakaian', 'group' => 'LAUNDRY', 'modul' => 'laundry-master'],
         ['url' => '/laundry/pengaturan', 'label' => 'Pengaturan Laundry (tarif & kuota)', 'group' => 'LAUNDRY', 'modul' => 'laundry-master'],
 
+        // ---- Lain-lain (18 Des 2026): modul di luar grup yang sudah ada ----
+        ['url' => '/program-donasi', 'label' => 'Program Donasi', 'group' => 'LAIN-LAIN', 'modul' => 'program-donasi'],
+
         // ---- 8. Sistem ----
         ['url' => '/approvals', 'label' => 'Persetujuan Saya', 'group' => 'SISTEM'],
         // "Outstanding Approval" (/void-approvals) dibuang 2026-07-28 — tak ada
@@ -355,17 +374,17 @@ final class Navigation
 
     // DATA SISWA/SANTRI mendahului PPSB & KEPENDIDIKAN: isinya orang yang jadi
     // rujukan kedua grup itu, dan itu pula yang paling sering dibuka.
-    public const GROUP_ORDER = ['', 'SETTING AWAL', 'ANGGARAN', 'PENGAJUAN PEMBAYARAN', 'KEUANGAN', 'WAFI MART', 'HRD', 'DATA SISWA/SANTRI', 'PPSB', 'KEPENDIDIKAN', 'KLINIK', 'LAUNDRY', 'TAGIHAN LAIN-LAIN', 'SISTEM'];
+    public const GROUP_ORDER = ['', 'SETTING AWAL', 'ANGGARAN', 'PENGAJUAN PEMBAYARAN', 'KEUANGAN', 'WAFI MART', 'HRD', 'DATA SISWA/SANTRI', 'PPSB', 'KEPENDIDIKAN', 'KLINIK', 'LAUNDRY', 'TAGIHAN LAIN-LAIN', 'LAIN-LAIN', 'SISTEM'];
 
     public const SUB_ORDER = [
         'SETTING AWAL' => ['Setting Umum', 'Setting Biaya'],
         'PENGAJUAN PEMBAYARAN' => ['Buat Pengajuan', 'Pengajuan'],
-        'KEUANGAN' => ['Vendor & Customer', 'Aset & Persediaan', 'Transaksi', 'Laporan', 'Kontrol'],
+        'KEUANGAN' => ['Vendor & Customer', 'Aset & Persediaan', 'Transaksi', 'Kewajiban', 'Laporan', 'Pengaturan Payment Gateway', 'Kontrol'],
         'WAFI MART' => ['Setting Awal', 'Persediaan', 'Transaksi', 'Laporan'],
         // DATA SISWA/SANTRI sengaja TANPA sub: tujuh menunya satu deret menurut
         // perjalanan santri, dan memecahnya jadi sub cuma menambah satu ketukan
         // untuk daftar yang justru paling sering dibuka.
-        'PPSB' => ['Setting Awal', 'Transaksi'],
+        'PPSB' => ['Setting Awal', 'Proses Seleksi', 'Transaksi'],
         'KEPENDIDIKAN' => ['Administrasi', 'Transaksi', 'Absensi dan Perizinan', 'Kontrol'],
         // "Setting Tagihan Lain Lain" belum punya item: layar jenis & cara tagih
         // serta matriks tarifnya baru lahir di langkah 4 rancangan v2. Sub tanpa
@@ -602,6 +621,8 @@ final class Navigation
 
         return array_map(fn ($n) => [
             'url' => $n['url'], 'label' => $n['label'], 'href' => self::href($n),
+            // Ikon lonceng di samping angka tugas (Pengingat Cicilan Bulanan).
+            'lonceng' => ! empty($n['lonceng']),
             // Disorot hanya di grup yang terbuka — URL yang sama di dua grup tak menyala dua kali.
             'aktif' => $aktif !== null && $n['url'] === $aktif['url'] && $n['group'] === $aktif['group'],
         ], $items);

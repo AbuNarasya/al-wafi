@@ -14,7 +14,7 @@
 <div x-data="dashboard(@js($data))" class="space-y-5">
     <div>
         <h2 class="text-xl font-semibold text-gray-900">Selamat datang, {{ auth()->user()->nama }} 👋</h2>
-        <p class="mt-1 text-sm text-gray-500">Ringkasan posisi keuangan · {{ $perusahaan?->nama_perusahaan ?? 'AL Wafi' }}</p>
+        <p class="mt-1 text-sm text-gray-500">Ringkasan posisi keuangan · {{ $perusahaan?->nama_perusahaan ?? 'Al Wafi International Islamic Boarding School' }}</p>
     </div>
 
     {{-- ===== Kartu headline ===== --}}

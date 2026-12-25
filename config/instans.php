@@ -30,11 +30,11 @@ return [
     'daftar' => [
         'alwafi' => [
             'nama' => 'Al Wafi ERP',
-            'subjudul' => 'AL Wafi Islamic Boarding School',
+            'subjudul' => 'Al Wafi International Islamic Boarding School',
             'logo' => 'ikon/logo.png',
             // ?v= dinaikkan tiap manifest diubah (10 Des 2026: orientation any) — Chrome menyimpan manifest lama berhari-hari
             // (tanpa Cache-Control) sehingga aplikasi yang dipasang ulang pun masih memakai versi lama.
-            'manifest' => '/manifest.json?v=2',
+            'manifest' => '/manifest.json?v=3',
             'portal_wali' => true,
             'grup_mati' => [],
             // Rekonsiliasi kartu berjalan di sisi kasir (instans Wafi Mart) — di sini pemilik dompet, tak dipakai.
@@ -54,13 +54,21 @@ return [
         'wafimart' => [
             'nama' => 'Wafi Mart ERP',
             'subjudul' => 'Wafi Mart',
-            // Belum ada: komponen <x-logo> menampilkan huruf awal nama sampai berkasnya dipasang.
+            // Logo & ikon sendiri (21 Des 2026): simbol keranjang W dari logo Wafi Mart (sumber: docs/logo-wafimart-asli.jpg).
             'logo' => 'ikon-wafimart/logo.png',
-            'manifest' => '/manifest-wafimart.json?v=2',   // ?v= : lihat instans alwafi
-            // Portal wali, Midtrans, & santri hanya ada di ERP Al Wafi (penerbit dompet santri).
+            'manifest' => '/manifest-wafimart.json?v=3',   // ?v= : lihat instans alwafi
+            'ikon_apple' => '/ikon-wafimart/apple-touch-icon.png?v=1',
+            'favicon' => '/ikon-wafimart/favicon.png?v=1',
+            // Palet hijau-emas dari logo (21 Des 2026, permintaan user) — menimpa variabel @theme di app.css,
+            // jadi semua kelas bg-brand / text-accent / dst. di instans ini ikut berubah tanpa menyentuh Blade.
+            'warna' => [
+                'brand' => '#1c633d', 'brand-dark' => '#12442a', 'brand-soft' => '#e6f1ea',
+                'accent' => '#d4a843', 'accent-dark' => '#b48a2c', 'accent-soft' => '#fbf3de',
+            ],
+            // Portal wali, pembayaran online (DOKU), & santri hanya ada di ERP Al Wafi (penerbit dompet santri).
             'portal_wali' => false,
             // HRD hanya di ERP Al Wafi (keputusan 14 Des 2026).
-            'grup_mati' => ['DATA SISWA/SANTRI', 'PPSB', 'KEPENDIDIKAN', 'TAGIHAN LAIN-LAIN', 'LAUNDRY', 'KLINIK', 'HRD'],
+            'grup_mati' => ['DATA SISWA/SANTRI', 'PPSB', 'KEPENDIDIKAN', 'TAGIHAN LAIN-LAIN', 'LAUNDRY', 'KLINIK', 'LAIN-LAIN', 'HRD'],
             'modul_mati' => [
                 'dashboard-ppsb', 'dashboard-kesantrian',
                 'jenjang', 'tipe-biaya', 'jenis-biaya', 'tarif', 'reminder-tagihan',
@@ -69,9 +77,13 @@ return [
                 'kartu-santri', 'belanja-kantin', 'sesi-tarik-tunai', 'pencairan-toko',
                 // Dana terikat & pertanggungjawabannya khas yayasan nirlaba, bukan minimarket.
                 'dana',
+                // Payment gateway hanya untuk portal wali (pembayaran tagihan & dompet santri).
+                'pg-doku',
+                // Program donasi tampil di portal wali, yang tak ada di Wafi Mart.
+                'program-donasi',
             ],
             // Rute yang tak dijaga modul tersendiri: awalan alamat (tanpa "/" depan) → 404 & hilang dari menu.
-            'alamat_mati' => ['wali', 'midtrans', 'santri-manual', 'rekening-portal', 'reports/perubahan-aset-neto'],
+            'alamat_mati' => ['wali', 'doku', 'bsi', 'settlement-doku', 'pencairan-va-bsi', 'payment-gateway', 'program-donasi', 'santri-manual', 'rekening-portal', 'reports/perubahan-aset-neto'],
             // Layar persediaan sudah ada di grup WAFI MART — di instans ini tak perlu kembar di KEUANGAN.
             'menu_sembunyi' => [
                 'KEUANGAN|/inventory', 'KEUANGAN|/transfer-persediaan', 'KEUANGAN|/opname-persediaan',

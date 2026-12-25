@@ -115,12 +115,14 @@ final class ModulRegistry
         ['kode' => 'perintah-pembayaran', 'nama' => 'Perintah Pembayaran', 'grup' => 'KEUANGAN', 'sub' => 'Transaksi'],
         ['kode' => 'cash-in', 'nama' => 'Kas Masuk', 'grup' => 'KEUANGAN', 'sub' => 'Transaksi'],
         ['kode' => 'cash-out', 'nama' => 'Kas Keluar', 'grup' => 'KEUANGAN', 'sub' => 'Transaksi'],
-        ['kode' => 'invoices', 'nama' => 'Invoice Vendor', 'grup' => 'KEUANGAN', 'sub' => 'Transaksi'],
+        ['kode' => 'invoices', 'nama' => 'Invoice Vendor', 'grup' => 'KEUANGAN', 'sub' => 'Kewajiban'],
         ['kode' => 'operational-advance', 'nama' => 'Uang Muka Operasional', 'grup' => 'KEUANGAN', 'sub' => 'Transaksi'],
         ['kode' => 'advance-settlement', 'nama' => 'Penyelesaian Uang Muka', 'grup' => 'KEUANGAN', 'sub' => 'Transaksi'],
         ['kode' => 'accrue', 'nama' => 'Accrue & Prepaid', 'grup' => 'KEUANGAN', 'sub' => 'Transaksi'],
         ['kode' => 'book-transfer', 'nama' => 'Pindah Buku', 'grup' => 'KEUANGAN', 'sub' => 'Transaksi'],
-        ['kode' => 'bank-loans', 'nama' => 'Pembiayaan Bank', 'grup' => 'KEUANGAN', 'sub' => 'Transaksi'],
+        // Lihat = Register Kewajiban & Pengingat Cicilan Bulanan; ubah = atur jadwal cicilan; buat = kewajiban baru
+        // & membayar cicilan (membuat Kas Keluar); hapus = void.
+        ['kode' => 'bank-loans', 'nama' => 'Register Kewajiban & Pengingat Cicilan Bulanan', 'grup' => 'KEUANGAN', 'sub' => 'Kewajiban'],
         ['kode' => 'pinjaman-karyawan', 'nama' => 'Pinjaman Karyawan', 'grup' => 'KEUANGAN', 'sub' => 'Transaksi'],
         ['kode' => 'bank-reconciliation', 'nama' => 'Rekonsiliasi Bank', 'grup' => 'KEUANGAN', 'sub' => 'Transaksi'],
         ['kode' => 'journal', 'nama' => 'Jurnal Umum', 'grup' => 'KEUANGAN', 'sub' => 'Transaksi'],
@@ -137,6 +139,9 @@ final class ModulRegistry
         ['kode' => 'bank-accounts', 'nama' => 'Kas & Rekening', 'grup' => 'KEUANGAN', 'sub' => 'Kontrol'],
         ['kode' => 'opening-balance', 'nama' => 'Saldo Awal', 'grup' => 'KEUANGAN', 'sub' => 'Kontrol'],
         ['kode' => 'dana', 'nama' => 'Dana Terikat (wakaf, donasi, beasiswa, bantuan)', 'grup' => 'KEUANGAN', 'sub' => 'Kontrol'],
+        // Pengaturan Payment Gateway (17 Des 2026): satu modul per penyedia; kode `pg-<nama>`.
+        ['kode' => 'pg-doku', 'nama' => 'DOKU', 'grup' => 'KEUANGAN', 'sub' => 'Pengaturan Payment Gateway'],
+        ['kode' => 'pg-bsi', 'nama' => 'BSI', 'grup' => 'KEUANGAN', 'sub' => 'Pengaturan Payment Gateway'],
         ['kode' => 'period-close', 'nama' => 'Tutup Buku Periode', 'grup' => 'KEUANGAN', 'sub' => 'Kontrol'],
         // Dua tangan membuka kembali periode yang sudah ditutup:
         //   `buat` = mengajukan  → admin keuangan
@@ -170,12 +175,17 @@ final class ModulRegistry
         // TANPA MENU sendiri: dibuka dari halaman santri. Ikut ke grup ini karena
         // isinya berkas orang yang sama, bukan urusan pendaftaran.
         ['kode' => 'dokumen-santri', 'nama' => 'Berkas Santri (KTP, akta, KK, med check)', 'grup' => 'DATA SISWA/SANTRI'],
-        // Klinik: lihat = daftar/riwayat/rekap, buat = mencatat kunjungan (+ menerbitkan tagihan bila juga berhak
-        // Tagihan Lain-lain), ubah = menyelesaikan rawat di klinik.
-        ['kode' => 'klinik', 'nama' => 'Klinik (kunjungan santri)', 'grup' => 'KLINIK'],
+        // Klinik dipecah IKHWAN / AKHWAT (17 Des 2026, App\Support\BagianKlinik) — petugas hanya menyentuh kunjungan,
+        // catatan kesehatan, & stok obat klinik bagiannya. lihat = dashboard, daftar, riwayat, rekap, stok & kartu stok;
+        // buat = mencatat kunjungan (+ tagihan bila juga berhak Tagihan Lain-lain) & mutasi stok; ubah = menyelesaikan
+        // observasi di UKS & mengelola daftar obat (bersama).
+        ['kode' => 'klinik-ikhwan', 'nama' => 'Klinik Ikhwan (kunjungan & stok obat — santri putra)', 'grup' => 'KLINIK'],
+        ['kode' => 'klinik-akhwat', 'nama' => 'Klinik Akhwat (kunjungan & stok obat — santri putri)', 'grup' => 'KLINIK'],
         // Laundry dipecah per bagian (3 Nov 2026) — petugas hanya menyentuh cucian santri bagiannya
         // (App\Support\BagianLaundry). lihat = papan & riwayat, buat = menerima cucian, ubah = memajukan
         // proses & menyerahkan, hapus = membatalkan kantong yang masih Diterima.
+        // Grup LAIN-LAIN (18 Des 2026): modul di luar grup yang sudah ada.
+        ['kode' => 'program-donasi', 'nama' => 'Program Donasi (donasi umum & spesifik di portal wali)', 'grup' => 'LAIN-LAIN'],
         ['kode' => 'laundry-ikhwan', 'nama' => 'Laundry Ikhwan (terima, proses, serahkan — santri putra)', 'grup' => 'LAUNDRY'],
         ['kode' => 'laundry-akhwat', 'nama' => 'Laundry Akhwat (terima, proses, serahkan — santri putri)', 'grup' => 'LAUNDRY'],
         // Hak per TAHAP (1 Des 2026, App\Support\TahapLaundry): menyertai hak bagian di atas; centang Lihat.
@@ -216,6 +226,8 @@ final class ModulRegistry
         // Urutan mengikuti sidebar: jalur dulu, baru jenis biaya yang tarifnya
         // dibedakan per jalur.
         ['kode' => 'jalur-pendaftaran', 'nama' => 'Jalur Pendaftaran', 'grup' => 'PPSB', 'sub' => 'Setting Awal'],
+        // Berkas wajib/opsional santri baru & pindahan (21 Des 2026).
+        ['kode' => 'berkas-pendaftaran', 'nama' => 'Berkas Pendaftaran', 'grup' => 'PPSB', 'sub' => 'Setting Awal'],
         ['kode' => 'sumber-informasi', 'nama' => 'Sumber Informasi PPSB', 'grup' => 'PPSB', 'sub' => 'Setting Awal'],
         // Modul sendiri, bukan menumpang PPSB: isinya mengikat wali seperti
         // perjanjian, jadi penulisnya perlu bisa dibatasi ke orang tertentu.
@@ -228,6 +240,9 @@ final class ModulRegistry
         ['kode' => 'termin-filter', 'nama' => 'Setting Filter Termin Jatuh Tempo', 'grup' => 'PPSB', 'sub' => 'Setting Awal'],
         // Ujian seleksi (21 Okt 2026): jadwal & isi kartu peserta; absensi = memindai QR kartu + daftar hadir.
         ['kode' => 'jadwal-ujian', 'nama' => 'Jadwal Ujian Seleksi & Kartu Peserta', 'grup' => 'PPSB', 'sub' => 'Setting Awal'],
+        // Wawancara & observasi PPSB (21 Des 2026): template di Setting Awal, sesinya di sub baru Proses Seleksi.
+        ['kode' => 'template-wawancara', 'nama' => 'Template Wawancara & Observasi', 'grup' => 'PPSB', 'sub' => 'Setting Awal'],
+        ['kode' => 'wawancara-ppsb', 'nama' => 'Wawancara & Observasi Calon (hasil rahasia)', 'grup' => 'PPSB', 'sub' => 'Proses Seleksi'],
         ['kode' => 'absensi-ujian', 'nama' => 'Absensi Ujian Seleksi (pindai QR kartu)', 'grup' => 'PPSB', 'sub' => 'Transaksi'],
         // Turun ke Transaksi bersama menunya: ia mengatur uang, bukan master.
         ['kode' => 'angsuran-uang-pangkal', 'nama' => 'Angsuran Uang Pangkal (Termin & Reminder)', 'grup' => 'PPSB', 'sub' => 'Transaksi'],
@@ -250,6 +265,9 @@ final class ModulRegistry
 
         ['kode' => 'pembayaran-kesantrian', 'nama' => 'Pembayaran SPP & Tagihan Lain', 'grup' => 'KEPENDIDIKAN', 'sub' => 'Transaksi'],
         ['kode' => 'dompet', 'nama' => 'Dompet & Tabungan Santri', 'grup' => 'KEPENDIDIKAN', 'sub' => 'Transaksi'],
+        // TANPA MENU sendiri (18 Des 2026): tombol Pengaturan di halaman Dompet & Tabungan. Hak terpisah dari `dompet`
+        // supaya mengubah aturan setor tunai & batas belanja seluruh santri tak ikut ke setiap petugas dompet.
+        ['kode' => 'pengaturan-dompet', 'nama' => 'Pengaturan Dompet Santri', 'grup' => 'KEPENDIDIKAN', 'sub' => 'Transaksi'],
         // Kesantrian: ubah = menyetujui (boleh nominal lebih kecil) / menolak pengajuan tarik tunai kegiatan.
         ['kode' => 'penarikan-tunai', 'nama' => 'Persetujuan Penarikan Tunai Kegiatan', 'grup' => 'KEPENDIDIKAN', 'sub' => 'Transaksi'],
         // Grupnya sendiri sejak rancangan v2 — dua watak yang cara kerjanya
@@ -325,6 +343,7 @@ final class ModulRegistry
         'KLINIK',
         'LAUNDRY',
         'TAGIHAN LAIN-LAIN',
+        'LAIN-LAIN',
         'SISTEM',
         'TANPA MENU',
     ];
@@ -336,8 +355,8 @@ final class ModulRegistry
     public const SUB_ORDER = [
         'SETTING AWAL' => ['Setting Umum', 'Setting Biaya'],
         'PENGAJUAN PEMBAYARAN' => ['Pengajuan'],
-        'KEUANGAN' => ['Vendor & Customer', 'Aset & Persediaan', 'Transaksi', 'Laporan', 'Kontrol'],
-        'PPSB' => ['Setting Awal', 'Transaksi'],
+        'KEUANGAN' => ['Vendor & Customer', 'Aset & Persediaan', 'Transaksi', 'Kewajiban', 'Laporan', 'Pengaturan Payment Gateway', 'Kontrol'],
+        'PPSB' => ['Setting Awal', 'Proses Seleksi', 'Transaksi'],
         'KEPENDIDIKAN' => ['Administrasi', 'Transaksi', 'Absensi dan Perizinan', 'Kontrol'],
         'TAGIHAN LAIN-LAIN' => ['Setting Tagihan Lain Lain', 'Transaksi'],
     ];

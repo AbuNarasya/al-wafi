@@ -470,13 +470,13 @@ class SantriController extends Controller
      * kunci galat — dan nama bersarang membuat ketiganya tak lagi cocok, sehingga
      * isian yang gagal tervalidasi kembali kosong tanpa pesan.
      *
-     * Kelengkapan kontak utama (nama & telepon peran terpilih) TIDAK diperiksa di
-     * sini melainkan oleh WaliService — aturannya bergantung pada peran yang
-     * dipilih, dan menyalinnya ke dua tempat berarti suatu saat keduanya berbeda.
+     * Kewajiban isian mengikuti penanggung jawab (kontak utama) lewat AturanPenanggungJawab —
+     * satu sumber dengan portal wali & master Wali/Keluarga (23 Des 2026): nama ayah & ibu
+     * selalu, penanggung jawab lengkap (nama, HP, email).
      *
      * @return array<string,array<int,mixed>>
      */
-    private function aturanWaliBaru(): array
+    private function aturanWaliBaru(?string $penanggungJawab = null): array
     {
         $aturan = [
             'wali_kontak_utama' => ['required', Rule::in(array_keys(Wali::PERAN))],
@@ -492,7 +492,21 @@ class SantriController extends Controller
             $aturan["wali_pendapatan_{$peran}"] = ['nullable', Rule::in(array_keys(Wali::PENDAPATAN))];
         }
 
-        return $aturan;
+        return $penanggungJawab === null ? $aturan
+            : \App\Support\AturanPenanggungJawab::gabung($aturan, \App\Support\AturanPenanggungJawab::wajib($penanggungJawab, 'wali_'));
+    }
+
+    /** Label galat isian wali baru: "Nama ibu wajib diisi", bukan "wali nama ibu". */
+    private function labelWaliBaru(): array
+    {
+        $label = ['wali_kontak_utama' => 'kontak utama (penanggung jawab)'];
+        foreach (Wali::PERAN as $peran => $nama) {
+            foreach (['nama' => 'nama', 'telepon' => 'no. HP', 'email' => 'email'] as $kolom => $teks) {
+                $label["wali_{$kolom}_{$peran}"] = $teks.' '.strtolower($nama);
+            }
+        }
+
+        return $label;
     }
 
     /**
@@ -580,7 +594,7 @@ class SantriController extends Controller
             // setahun kemudian.
             'gratis_registrasi' => ['nullable', 'boolean'],
             'alasan_gratis_registrasi' => ['nullable', 'required_with:gratis_registrasi', 'string', 'max:1000'],
-        ] + ($waliBaru ? $this->aturanWaliBaru() : []));
+        ] + ($waliBaru ? $this->aturanWaliBaru((string) $request->input('wali_kontak_utama')) : []), [], $waliBaru ? $this->labelWaliBaru() : []);
 
         // "Tanpa Gelombang" disimpan sebagai NULL, bukan kode sentinel — supaya
         // pencarian potongan berhenti sejak awal, bukan mencari kode yang tak
@@ -792,7 +806,9 @@ class SantriController extends Controller
     private function tarifKomponen(Santri $santri, string $perilaku): array
     {
         try {
-            $tarif = $this->service->komponen($perilaku, $santri->tahun_ajaran, $santri->kode_jenjang, $santri->jalur)['tarif'];
+            // Tarif indent (21 Des 2026): petugas boleh memilih T.A tarif lain per jenis biaya.
+            $taTarif = \App\Services\Ppsb\TarifIndent::ta($santri, $perilaku, $santri->tahun_ajaran);
+            $tarif = $this->service->komponen($perilaku, $taTarif, $santri->kode_jenjang, $santri->jalur)['tarif'];
         } catch (AppException $e) {
             return ['nominal' => null, 'bebas' => false, 'label' => $e->getMessage(), 'bagian' => null];
         }
@@ -1063,14 +1079,35 @@ class SantriController extends Controller
     }
 
     /** Aksi lifecycle terpusat. */
+    /** Tarif indent per jenis biaya (21 Des 2026) — dipilih petugas PPSB. */
+    public function tarifIndent(Request $request, int $id): RedirectResponse
+    {
+        $santri = Santri::findOrFail($id);
+        $data = $request->validate(['tarif' => ['array'], 'tarif.*' => ['nullable', 'string', 'max:20']]);
+        try {
+            $catatan = \App\Services\Ppsb\TarifIndent::simpan($santri, $data['tarif'] ?? [], (int) $request->user()->id_pengguna);
+        } catch (AppException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('status', trim('Tarif indent disimpan. '.implode(' ', $catatan)));
+    }
+
     public function aksi(Request $request, int $id, string $aksi): RedirectResponse
     {
         try {
+            // Saklar "wawancara wajib" (22 Des 2026, keputusan user) — ditegakkan di controller, bukan service, supaya
+            // impor/jalur lain tak ikut tertolak.
+            if ($aksi === 'seleksi' && \App\Services\PortalWali\SaklarPendaftaran::wawancaraWajib()
+                && ! \App\Models\SesiWawancara::where('id_santri', $id)->where('status', 'selesai')->exists()) {
+                throw new AppException(422, 'Wawancara wajib sebelum Selesai Seleksi: calon ini belum punya sesi wawancara yang selesai. '
+                    .'Jadwalkan dan selesaikan wawancaranya di kotak Wawancara & Observasi, atau matikan saklarnya di PPSB › Setting Awal › Template Wawancara.');
+            }
             match ($aksi) {
                 'verifikasi' => $this->service->verifikasiBerkas($id),
                 'seleksi' => $this->service->seleksi($id, $request->only(['nilai_baca', 'nilai_akademik', 'wawancara_wali', 'wawancara_santri', 'catatan'])),
                 'pengumuman' => $this->service->pengumuman($id, ['lulus' => $request->boolean('lulus'), 'catatan' => $request->input('catatan')]),
-                'medcheck' => $this->service->medcheck($id, ['lolos' => $request->boolean('lolos'), 'dokumen_lengkap' => $request->boolean('dokumen_lengkap'), 'catatan' => $request->input('catatan')]),
+                'medcheck' => $this->service->medcheck($id, ['lolos' => $request->boolean('lolos'), 'dokumen_lengkap' => $request->boolean('dokumen_lengkap'), 'catatan' => $request->input('catatan')], (int) $request->user()->id_pengguna),
                 // Satu form menerbitkan dua tagihan: uang pangkal (dipotong
                 // potongan gelombang) & biaya perlengkapan (utuh, boleh kosong).
                 // SPP-nya ikut di form yang sama tetapi TIDAK menerbitkan apa pun.

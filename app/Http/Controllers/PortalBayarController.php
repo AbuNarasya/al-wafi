@@ -5,8 +5,8 @@ namespace App\Http\Controllers;
 use App\Exceptions\AppException;
 use App\Models\BankAccount;
 use App\Models\DompetWali;
-use App\Models\TransaksiMidtrans;
-use App\Services\Midtrans\PembayaranMidtrans;
+use App\Models\TransaksiGateway;
+use App\Services\PembayaranOnline\PembayaranOnline;
 use App\Services\PortalWali\PembayaranPortal;
 use App\Services\PortalWali\SesiWali;
 use App\Support\MetodeBayar;
@@ -33,7 +33,7 @@ class PortalBayarController extends Controller
 
     private function rekening(): array
     {
-        $lembaga = DB::table('company_settings')->value('nama_perusahaan') ?: 'AL Wafi Islamic Boarding School';
+        $lembaga = DB::table('company_settings')->value('nama_perusahaan') ?: 'Al Wafi International Islamic Boarding School';
 
         return BankAccount::untukPortal()->map(fn (BankAccount $r) => [
             'kode' => $r->kode_coa, 'bank' => $r->nama_bank, 'nomor' => $r->no_rekening,
@@ -58,16 +58,24 @@ class PortalBayarController extends Controller
                 ->with($t->status === 'lunas' ? 'status' : 'error', $t->status === 'lunas' ? __('Tagihan ini sudah lunas.') : $alasan);
         }
 
+        try {
+            PembayaranPortal::assertUangPangkalDulu($t);
+        } catch (AppException $e) {
+            return redirect()->route('portal.tagihan', ['anak' => $t->id_santri])->with('error', $e->getMessage());
+        }
+        // Tagihan bertermin (21 Des 2026): yang dibayar = termin berjalan, tepat sebesar sisanya.
+        $termin = PembayaranPortal::termin($t);
+
         return view('portal.bayar', [
-            'tagihan' => $t, 'alur' => $alur, 'ruang' => PembayaranPortal::ruang($t),
+            'tagihan' => $t, 'alur' => $alur, 'ruang' => PembayaranPortal::ruangTermin($t, $termin), 'termin' => $termin,
+            // Termin boleh dicicil sampai sisa termin berjalan (jalan A, 21 Des 2026); yang wajib lunas sekaligus hanya SPP & lain-lain.
             'penuh' => in_array($t->perilaku, PembayaranPortal::PENUH, true), // berlaku di dompet, VA & transfer
             'saldo' => DompetWali::where('id_wali', SesiWali::wali()->id)->value('saldo') ?? '0',
             // Transfer + bukti & VA masing-masing bisa dimatikan admin (MetodeBayar) — Dompet Wali selalu ada.
             'transfer' => PembayaranPortal::bisaTransfer($alur) && MetodeBayar::aktif('transfer'),
             'rekening' => PembayaranPortal::bisaTransfer($alur) && MetodeBayar::aktif('transfer') ? $this->rekening() : [],
             // Bayar online ikut alur transfer (calon santri) — tagihan santri aktif tetap dari dompet.
-            'online' => PembayaranPortal::bisaTransfer($alur) && PembayaranMidtrans::tersedia(),
-            'biaya' => PembayaranMidtrans::biaya(),
+            'online' => PembayaranPortal::bisaTransfer($alur) && PembayaranOnline::tersedia(),
             // VA yang belum dibayar — satuan MAUPUN gabungan — dan bukti transfer yang menunggu diperiksa:
             // keduanya mengurangi ruang, jadi keduanya disebut terpisah di layar.
             'va' => PembayaranPortal::vaMenunggu(SesiWali::wali()->id, [$t->id]),
@@ -117,8 +125,8 @@ class PortalBayarController extends Controller
         return view('portal.isi-dompet', [
             'transfer' => MetodeBayar::aktif('transfer'),
             'rekening' => MetodeBayar::aktif('transfer') ? $this->rekening() : [],
-            'online' => PembayaranMidtrans::tersedia(), 'biaya' => PembayaranMidtrans::biaya(),
-            'pesanan' => TransaksiMidtrans::where('id_wali', SesiWali::wali()->id)->where('jenis', 'isi_dompet')
+            'online' => PembayaranOnline::tersedia(),
+            'pesanan' => TransaksiGateway::where('id_wali', SesiWali::wali()->id)->where('jenis', 'isi_dompet')
                 ->where('status', 'menunggu')->latest('id')->get(),
         ]);
     }

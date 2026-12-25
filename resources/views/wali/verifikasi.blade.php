@@ -16,8 +16,11 @@
         $selesai = $hitung['selesai'] ?? 0;
         $persen = $total > 0 ? round($selesai / $total * 100) : 0;
         $tgl = fn ($d) => $d?->locale('id')->translatedFormat('j M Y');
-        // Saringan kelas ikut terbawa di setiap tautan status (kosong = tak dikirim).
-        $denganKelas = fn (array $p = []) => array_filter($p + ['kelas' => $kelas], fn ($v) => $v !== '' && $v !== null);
+        // Saringan kelas & tanggal ikut terbawa di setiap tautan status (kosong = tak dikirim).
+        $adaTanggal = $dari !== null || $sampai !== null;
+        $namaTanggal = \App\Http\Controllers\WaliVerifikasiController::JENIS_TANGGAL;
+        $paramTanggal = $adaTanggal ? ['tanggal' => $jenisTanggal, 'dari' => $dari, 'sampai' => $sampai] : [];
+        $denganKelas = fn (array $p = []) => array_filter($p + ['kelas' => $kelas, 'jenjang' => $jenjang] + $paramTanggal, fn ($v) => $v !== '' && $v !== null);
         $kelasDipilih = $kelas !== '' ? $rekapKelas->firstWhere('kunci', $kelas) : null;
         $urutKelas = $rekapKelas->sortBy([['urut', 'asc']])->groupBy(fn ($r) => $r['jenjang'] !== '' ? $r['jenjang'] : 'Lainnya');
     @endphp
@@ -71,7 +74,7 @@
                 @if ($kelasDipilih)
                     <div class="mt-0.5 text-xs text-gray-500">
                         Keluarga dengan anak di <b class="text-gray-700">{{ $kelasDipilih['nama'] }}</b>@if ($kelasDipilih['jenjang'] !== '') · {{ $kelasDipilih['jenjang'] }}@endif
-                        <a href="{{ route('wali.verifikasi', array_filter(['status' => $status])) }}" class="ml-1 text-brand hover:underline">semua kelas</a>
+                        <a href="{{ route('wali.verifikasi', $denganKelas(['status' => $status, 'kelas' => ''])) }}" class="ml-1 text-brand hover:underline">semua kelas</a>
                     </div>
                 @endif
             </div>
@@ -79,14 +82,17 @@
         <div class="mt-3 h-2 overflow-hidden rounded-full bg-gray-100"><div class="h-full rounded-full bg-emerald-500" style="width: {{ $persen }}%"></div></div>
         <div class="mt-3 flex flex-wrap gap-2 text-xs">
             {{-- inline-flex items-center: di layar sentuh tautan dipaksa ≥44px (app.css) — tulisannya tetap di tengah. --}}
-            <a href="{{ route('wali.verifikasi', $denganKelas()) }}" @class(['inline-flex items-center rounded-full px-2.5 py-1', 'bg-gray-800 text-white' => $status === '', 'bg-gray-100 text-gray-700 hover:bg-gray-200' => $status !== ''])>Semua · {{ $total }}</a>
+            <a href="{{ route('wali.verifikasi', $denganKelas()) }}" @class(['inline-flex items-center rounded-full px-2.5 py-1', 'bg-gray-800 text-white' => $status === '', 'bg-gray-100 text-gray-700 hover:bg-gray-200' => $status !== ''])>Semua · {{ $totalTanggal }}</a>
             @foreach ($label as $kode => $teks)
-                @if (($hitung[$kode] ?? 0) > 0)
+                @if (($hitungTanggal[$kode] ?? 0) > 0)
                     <a href="{{ route('wali.verifikasi', $denganKelas(['status' => $kode])) }}"
-                       @class(['inline-flex items-center rounded-full px-2.5 py-1', 'ring-2 ring-gray-800' => $status === $kode, $warna[$kode]])>{{ $teks }} · {{ $hitung[$kode] }}</a>
+                       @class(['inline-flex items-center rounded-full px-2.5 py-1', 'ring-2 ring-gray-800' => $status === $kode, $warna[$kode]])>{{ $teks }} · {{ $hitungTanggal[$kode] }}</a>
                 @endif
             @endforeach
         </div>
+        @if ($adaTanggal)
+            <p class="mt-2 text-xs text-gray-500">Angka di tombol status mengikuti saringan tanggal; persen selesai di atas tetap dari seluruh keluarga.</p>
+        @endif
     </div>
 
     {{-- Rekap per kelas (8 Des 2026) — dihitung per SANTRI, urut dari persen selesai terendah. --}}
@@ -113,7 +119,7 @@
                         @foreach ($rekapKelas as $r)
                             <tr @class(['bg-blue-50' => $kelas === $r['kunci'], 'hover:bg-gray-50' => $kelas !== $r['kunci']])>
                                 <td class="px-4 py-2">
-                                    <a href="{{ route('wali.verifikasi', ['kelas' => $r['kunci']]) }}" class="font-medium text-brand hover:underline">{{ $r['nama'] }}</a>
+                                    <a href="{{ route('wali.verifikasi', array_filter(['kelas' => $r['kunci'], 'jenjang' => $jenjang])) }}" class="font-medium text-brand hover:underline">{{ $r['nama'] }}</a>
                                     @if ($r['jenjang'] !== '')<span class="text-xs text-gray-400"> · {{ $r['jenjang'] }}</span>@endif
                                 </td>
                                 <td class="px-3 py-2 text-right tabular-nums">{{ $r['santri'] }}</td>
@@ -155,6 +161,16 @@
         </form>
     @endif
 
+    {{-- Kartu QR massal (21 Des 2026) — mengikuti saringan jenjang & kelas yang sedang dipilih. --}}
+    @if ($bolehKirim)
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gray-200 bg-white p-4 text-sm shadow-sm">
+            <p class="text-gray-600">Cetak kartu QR link verifikasi untuk keluarga yang link-nya masih berlaku
+                {{ $kelas !== '' || $jenjang !== '' ? '(sesuai saringan jenjang/kelas yang dipilih)' : '(semua jenjang & kelas)' }} — bagikan lewat wali kelas, dalam amplop, hanya kepada wali yang bersangkutan.</p>
+            <a href="{{ route('wali.verifikasi.cetak_qr', array_filter(['jenjang' => $jenjang, 'kelas' => $kelas])) }}" target="_blank" rel="noopener"
+               class="rounded-lg border border-brand px-3 py-1.5 text-sm font-semibold text-brand hover:bg-blue-50">Cetak kartu QR</a>
+        </div>
+    @endif
+
     {{-- Akhiri kampanye — tetap tersedia saat saklar mati: justru saat itu link yang tersebar perlu dipastikan mati. --}}
     @if ($bolehUbah && (($hitung['dibuat'] ?? 0) + ($hitung['terkirim'] ?? 0) + ($hitung['dibuka'] ?? 0) + ($hitung['belum_mulai'] ?? 0)) > 0)
         <form method="POST" action="{{ route('wali.verifikasi.akhiri') }}" class="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-100 bg-white p-4 shadow-sm"
@@ -168,10 +184,17 @@
     {{-- Saringan --}}
     <form method="GET" class="mb-3 flex flex-wrap gap-2">
         @if ($status !== '')<input type="hidden" name="status" value="{{ $status }}">@endif
+        {{-- Ganti jenjang = saringan kelas dikosongkan (kelasnya belum tentu ada di jenjang baru). --}}
+        <select name="jenjang" onchange="this.form.kelas.value = ''; this.form.submit()" class="rounded-lg border-gray-300 text-sm" aria-label="Saring jenjang">
+            <option value="">Semua jenjang</option>
+            @foreach ($daftarJenjang as $kode => $nama)
+                <option value="{{ $kode }}" @selected($jenjang === (string) $kode)>{{ $nama }}</option>
+            @endforeach
+        </select>
         <select name="kelas" onchange="this.form.submit()" class="rounded-lg border-gray-300 text-sm" aria-label="Saring kelas">
             <option value="">Semua kelas</option>
-            @foreach ($urutKelas as $jenjang => $daftar)
-                <optgroup label="{{ $jenjang }}">
+            @foreach ($urutKelas as $namaJenjang => $daftar)
+                <optgroup label="{{ $namaJenjang }}">
                     @foreach ($daftar as $r)
                         <option value="{{ $r['kunci'] }}" @selected($kelas === $r['kunci'])>{{ $r['nama'] }} ({{ $r['selesai'] }}/{{ $r['santri'] }})</option>
                     @endforeach
@@ -180,6 +203,22 @@
         </select>
         <input type="search" name="q" value="{{ $q }}" placeholder="Cari nama santri, ayah, ibu, wali, atau NIS…" class="w-full max-w-sm rounded-lg border-gray-300 text-sm">
         <button class="rounded-lg border border-gray-300 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50">Cari</button>
+        {{-- Saringan tanggal (25 Des 2026): satu jenis tanggal, rentangnya boleh diisi salah satu ujung saja. --}}
+        <div class="flex w-full flex-wrap items-center gap-2 text-sm text-gray-600">
+            <select name="tanggal" class="rounded-lg border-gray-300 text-sm" aria-label="Jenis tanggal">
+                @foreach ($namaTanggal as $kode => $teks)
+                    <option value="{{ $kode }}" @selected($jenisTanggal === $kode)>{{ $teks }}</option>
+                @endforeach
+            </select>
+            <label class="flex items-center gap-2">dari <input type="date" name="dari" value="{{ $dari }}" class="rounded-lg border-gray-300 text-sm"></label>
+            <label class="flex items-center gap-2">s.d. <input type="date" name="sampai" value="{{ $sampai }}" class="rounded-lg border-gray-300 text-sm"></label>
+            <button class="rounded-lg border border-gray-300 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50">Terapkan</button>
+            @if ($adaTanggal)
+                <a href="{{ route('wali.verifikasi', array_filter(['status' => $status, 'kelas' => $kelas, 'jenjang' => $jenjang, 'q' => $q], fn ($v) => $v !== '')) }}"
+                   class="inline-flex items-center text-brand hover:underline">Hapus tanggal</a>
+            @endif
+            <span class="text-xs text-gray-500">{{ number_format($rows->total(), 0, ',', '.') }} keluarga</span>
+        </div>
     </form>
 
     <div class="rounded-xl border border-gray-200 bg-white shadow-sm">
@@ -215,6 +254,10 @@
                                     @endif
                                 </div>
                             @endif
+                            {{-- Tanggal yang sedang disaring ditampilkan; "selesai" sudah punya barisnya sendiri. --}}
+                            @if ($adaTanggal && $jenisTanggal !== 'selesai')
+                                <div class="mt-0.5 text-[11px] font-medium text-gray-700">{{ $namaTanggal[$jenisTanggal] }}: {{ $tgl(\App\Http\Controllers\WaliVerifikasiController::tanggalBaris($r, $jenisTanggal)) }}</div>
+                            @endif
                             @if ($r['pernah_selesai'] && $r['status'] !== 'selesai')
                                 <div class="mt-0.5 text-[11px] text-emerald-700">pernah selesai {{ $tgl($r['pernah_selesai']) }}</div>
                             @endif
@@ -237,6 +280,10 @@
                                             <button type="button" x-data="{ ok: false }" title="Salin pesan WhatsApp beserta link-nya"
                                                     @click="navigator.clipboard.writeText(@js(\App\Services\PortalWali\LinkVerifikasi::pesanWa($v))); ok = true; setTimeout(() => ok = false, 1500)"
                                                     class="rounded-lg border border-gray-300 px-2.5 py-1 text-xs text-gray-700 hover:bg-gray-50" x-text="ok ? 'Tersalin' : 'Salin pesan'">Salin pesan</button>
+                                        @endif
+                                        @if ($aktif)
+                                            <a href="{{ route('wali.verifikasi.qr', $v->id) }}" target="_blank" rel="noopener" title="Tampilkan QR link verifikasi keluarga ini (bisa dicetak)"
+                                               class="rounded-lg border border-gray-300 px-2.5 py-1 text-xs text-gray-700 hover:bg-gray-50">QR</a>
                                         @endif
                                         <form method="POST" action="{{ route('wali.verifikasi.cabut', $v->id) }}" class="inline"
                                               data-confirm="Cabut link verifikasi keluarga {{ $w->nama }}? Link yang sudah terkirim tak bisa dibuka lagi.">

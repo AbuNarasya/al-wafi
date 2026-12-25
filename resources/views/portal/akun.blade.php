@@ -124,9 +124,11 @@
     </section>
 
     <div class="mt-5 space-y-2">
+        @if (\App\Services\PortalWali\SaklarPendaftaran::buka())
         <a href="{{ route('portal.daftar') }}" class="flex items-center justify-center gap-2 rounded-3xl border-2 border-dashed border-slate-300 p-4 text-sm font-semibold text-brand">
             <x-portal.ikon nama="isi" kelas="h-5 w-5" /> {{ __('Daftarkan anak lain') }}
         </a>
+        @endif
         <form method="POST" action="{{ route('portal.keluar') }}" data-no-confirm>
             @csrf
             <button class="flex w-full items-center justify-center gap-2 rounded-3xl bg-white p-4 text-sm font-semibold text-red-700 shadow-sm ring-1 ring-slate-200">

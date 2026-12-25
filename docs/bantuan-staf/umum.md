@@ -57,6 +57,19 @@ Dashboard ada di menu paling atas sidebar (**Dashboard**) atau tombol **Buka Das
 
 Anda hanya melihat tab yang menjadi hak Anda, jadi wajar bila tampilannya berbeda dengan rekan kerja. Bila muncul pesan "Anda belum diberi akses ke dashboard mana pun", minta admin mencentang (Lihat) salah satu tab Dashboard di hak akses Anda.
 
+## Apa yang dihitung sebagai kas masuk dan keluar di Resume Cash Flow?
+kata kunci: resume cash flow, resume cashflow, kas masuk dashboard, kas keluar dashboard, pindah buku kas masuk, void cash flow, saldo awal cash flow, arus kas bersih
+
+Buka **Dashboard**, tab **Keuangan**, kartu **Resume Cash Flow** dan **Resume Cash Flow per Unit Bisnis**. Masuk dan Keluar hanya memuat uang yang benar-benar diterima atau dibayar lembaga:
+
+- **Pindah Buku** antar rekening tidak dihitung, karena uangnya hanya berpindah tempat.
+- Transaksi yang di-**void** beserta jurnal pembaliknya tidak dihitung, juga di bulan aslinya.
+- **Saldo awal** kas tidak dihitung sebagai kas masuk, jadi angka Bersih tidak sama dengan saldo kas. Saldo kas lihat di kartu saldo kas dan rekening.
+- Pinjaman karyawan yang dicairkan tampil sebagai kas keluar, dan cicilan tunainya sebagai kas masuk. Cicilan potong gaji tidak tampil karena tidak ada uang yang diterima.
+- Bila satu jurnal menyentuh kas di sisi debet dan kredit sekaligus, yang tampil hanya selisihnya. Contohnya pencairan DOKU ke bank: yang tampil hanya biayanya, bila ada.
+
+Di tabel per unit bisnis, jurnal yang memindahkan kas dari satu unit ke unit lain tetap tampil: keluar di unit asal, masuk di unit tujuan. Butuh hak "Dashboard — tab Keuangan" (Lihat).
+
 ## Bagaimana cara memakai sidebar dan mencari menu?
 kata kunci: sidebar, menu samping, cari menu, mencari menu, menu hilang, garis tiga, hamburger, buka menu, grup menu
 
@@ -90,7 +103,16 @@ Aturannya: kata sandi baru minimal 6 karakter, harus berbeda dari yang lama, dan
 ## Saya lupa kata sandi, bagaimana?
 kata kunci: lupa password, lupa kata sandi, reset password, reset sandi, atur ulang sandi, tidak ingat password, forgot password
 
-Aplikasi staf belum menyediakan reset kata sandi lewat email. Hubungi admin aplikasi. Admin membuka **SETTING AWAL › Setting Umum › Pengguna**, menekan ubah pada akun Anda, lalu mengisi kolom **Kata Sandi Baru**. Sesudah berhasil masuk dengan kata sandi dari admin, segera ganti dengan kata sandi Anda sendiri lewat **Profil & Kata Sandi**.
+1. Di halaman masuk, tekan **Lupa kata sandi?**.
+2. Isi **Username atau email**, lalu tekan **Kirim tautan reset**. Tautan dikirim ke email yang tercatat di akun Anda.
+3. Buka tautan itu (berlaku 30 menit, sekali pakai), isi **Kata sandi baru** dan **Ulangi kata sandi baru** (minimal 6 karakter), lalu tekan **Simpan kata sandi baru**.
+
+Semua perangkat yang sedang masuk dengan akun itu akan dikeluarkan. Meminta tautan lagi menggugurkan tautan lama. Bila akun belum punya email, minta admin mengisi kata sandi baru lewat **SETTING AWAL › Setting Umum › Pengguna**; sesudah masuk, Anda wajib membuat kata sandi sendiri. Isi **Email untuk Lupa Kata Sandi** di **Profil & Kata Sandi** agar bisa memakai cara ini.
+
+## Kenapa saya hanya bisa membuka Profil dan diminta membuat kata sandi sendiri?
+kata kunci: wajib ganti sandi, kata sandi dari admin, harus ganti password, diarahkan ke profil, sandi sementara
+
+Kata sandi yang dibuat administrator (untuk akun baru atau lewat Ubah Pengguna) hanya sementara. Sampai Anda menggantinya, setiap halaman diarahkan ke **Profil & Kata Sandi** dengan pesan "Kata sandi Anda dibuat oleh administrator...". Isi kotak **Ganti Kata Sandi** (kata sandi lama = yang dari admin), lalu simpan; sesudah itu semua menu terbuka kembali. Isi juga **Email untuk Lupa Kata Sandi** agar kelak bisa mengatur ulang sandi sendiri.
 
 ## Bagaimana cara menyalakan notifikasi di HP atau komputer (push notification)?
 kata kunci: notifikasi hp, push, push notification, nyalakan notifikasi, pemberitahuan, bunyi notif, notif tidak muncul, aktifkan notifikasi
@@ -119,7 +141,7 @@ kata kunci: pasang aplikasi, install, instal, layar utama, home screen, ikon apl
 2. Tekan nama Anda di pojok kanan atas. Bila peramban menawarkannya, muncul pilihan **Pasang aplikasi** — tekan itu.
 3. Di iPhone, tekan tombol **Bagikan** di peramban, lalu **Tambahkan ke Layar Utama**.
 
-Sesudah terpasang, aplikasi bisa dibuka dari ikon di layar utama seperti aplikasi biasa.
+Sesudah terpasang, aplikasi bisa dibuka dari ikon di layar utama seperti aplikasi biasa. ERP Wafi Mart memakai ikon keranjang hijau Wafi Mart; bila ikon di HP masih logo lama, hapus ikonnya dari layar utama lalu pasang lagi.
 
 ## Apa fungsi ikon lonceng di pojok kanan atas?
 kata kunci: lonceng, notifikasi, kabar, pemberitahuan, tanda baca, sudah dibaca, bel, inbox notif

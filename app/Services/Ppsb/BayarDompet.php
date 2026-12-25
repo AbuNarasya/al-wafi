@@ -11,6 +11,7 @@ use App\Services\Ledger\DocNumber;
 use App\Services\Ledger\PostingService;
 use App\Support\Money;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /**
  * MELUNASI SATU TAGIHAN DARI DOMPET WALI — inti bersama (pembayaran manual &
@@ -62,6 +63,8 @@ final class BayarDompet
             $akunKredit = $jenis->kode_coa_piutang;
         }
 
+        // Selalu dipanggil di dalam transaksi pemanggil; kunci nomor BYR sampai transaksi itu selesai (audit 22 Des 2026).
+        DB::statement('SELECT pg_advisory_xact_lock(?)', [crc32('nomor-byr')]);
         $base = DocNumber::docBase('BYR', $opts['tanggal']);
         $last = PembayaranSantri::where('nomor', 'like', $base.'%')->orderByDesc('nomor')->value('nomor');
         $nomor = DocNumber::nextDocNumber($base, $last);

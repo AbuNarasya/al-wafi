@@ -11,6 +11,13 @@ Bahasa kode & antarmuka: **Indonesia** (nama kelas/method/variabel ikut bahasa I
   menyentuh banyak berkas, atau yang sulit dibalik): tambahkan pro & kontra berikut kelebihan
   & kekurangannya, dan tunggu persetujuan sebelum menulis kode.
 
+**Setiap perubahan sistem WAJIB ikut memperbarui artikel Asisten Bantuan** (aturan user 16 Des 2026):
+`docs/bantuan-staf/*.md` untuk layar staf, `docs/bantuan-wali/*.md` untuk portal wali — fitur baru ditulis,
+langkah/nama menu yang berubah dibetulkan, dalam commit yang SAMA dengan kodenya. Format artikel: `## Pertanyaan?`,
+baris `kata kunci: …`, lalu jawaban berjalur menu persis + hak yang dibutuhkan. Asisten membaca artikel dari
+DATABASE (`artikel_bantuan`); `ke-vps.sh` & `ke-dev.sh` menjalankan `php artisan bantuan:sinkron` sesudah migrasi
+(berkas dipilih per instans di `SinkronArtikelBantuan::daftarBerkas()` — berkas panduan BARU wajib didaftarkan di sana).
+
 Riwayat panjang & keputusan bisnis ada di memori sesi (`handoff-resume.md`). Berkas ini hanya
 rujukan cepat: perintah, konvensi, dan jebakan yang sudah pernah termakan.
 

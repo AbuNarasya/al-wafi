@@ -191,6 +191,7 @@ class NotificationService
             'PenarikanMitra' => '/mitra-kantin/penarikan',
             'PenarikanMitraHasil' => '/mitra/saldo',
             'PencairanAlWafi' => '/penerimaan-al-wafi',
+            'TarifPotonganDoku' => '/payment-gateway/doku#potongan-doku',
             PengajuanPembayaranService::SUMBER => $n->jenis === 'approval_menunggu'
                 ? '/approvals' : '/pengajuan-pembayaran/'.$n->ref_id,
             default => $n->jenis === 'approval_menunggu' ? '/approvals' : null,

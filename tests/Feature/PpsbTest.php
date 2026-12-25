@@ -136,6 +136,51 @@ class PpsbTest extends TestCase
         $this->assertSame('terverifikasi', (new SantriService)->verifikasiBerkas($santri->id)->status);
     }
 
+    /** Tarif registrasi NOL (bukan Bebas) — 21 Des 2026: dulu terbit tagihan Rp 0 tak terbayar, calon tertahan. */
+    public function test_tarif_registrasi_nol_diperlakukan_seperti_bebas(): void
+    {
+        $wali = $this->buatWali();
+        $this->buatJenisRegistrasi();
+        $this->pasangTarif(self::TA, $this->jenjangUji(), null, 'registrasi', 0);
+
+        $santri = (new SantriService)->create([
+            'id_wali' => $wali->id, 'nama' => 'Tarif Nol', 'jenis_kelamin' => 'L',
+            'tahun_ajaran' => self::TA, 'jalur' => 'reguler', 'kode_jenjang' => $this->jenjangUji(),
+        ]);
+
+        $this->assertSame('terbayar', $santri->refresh()->status);
+        $this->assertSame(0, TagihanSantri::where('id_santri', $santri->id)->count());
+    }
+
+    /** Registrasi dikoreksi ke nol (`dihapus`) — 21 Des 2026, kasus calon uji ALMEER di produksi. */
+    public function test_registrasi_dikoreksi_ke_nol_memajukan_calon(): void
+    {
+        $wali = $this->buatWali();
+        $this->buatJenisRegistrasi();
+        $this->pasangTarif(self::TA, $this->jenjangUji(), null, 'registrasi', 1000000);
+        $santri = (new SantriService)->create([
+            'id_wali' => $wali->id, 'nama' => 'Dikoreksi Nol', 'jenis_kelamin' => 'L',
+            'tahun_ajaran' => self::TA, 'jalur' => 'reguler', 'kode_jenjang' => $this->jenjangUji(),
+        ]);
+        $this->assertSame('calon', $santri->refresh()->status);
+        $tagihan = TagihanSantri::where('id_santri', $santri->id)->firstOrFail();
+        $admin = \App\Models\User::where('is_admin', true)->first() ?? $this->buatAdminKoreksi();
+
+        (new \App\Services\Modules\KoreksiTagihanService)->koreksi($tagihan->id, '0', 'tes', (int) $admin->id_pengguna);
+
+        $this->assertSame('dihapus', $tagihan->refresh()->status);
+        $this->assertSame('terbayar', $santri->refresh()->status);
+        $this->assertSame('terverifikasi', (new SantriService)->verifikasiBerkas($santri->id)->status);
+    }
+
+    private function buatAdminKoreksi(): \App\Models\User
+    {
+        \App\Models\Level::firstOrCreate(['kode_level' => 'LK'], ['nama_level' => 'LK', 'max_transaksi' => null]);
+
+        return \App\Models\User::create(['username' => 'zz_koreksi', 'nama' => 'Admin', 'password_hash' => 'x',
+            'kode_level' => 'LK', 'is_admin' => true, 'status' => 'aktif']);
+    }
+
     public function test_lifecycle_transisi_valid_dan_invalid(): void
     {
         $wali = $this->buatWali();

@@ -29,7 +29,9 @@
                     <tr data-row data-kode="{{ $r->kode }}" class="hover:bg-gray-50">
                         <x-urut-sel :boleh="$bolehUrut" />
                         <td class="px-4 py-3 font-medium text-gray-900">{{ $r->kode }}</td>
-                        <td class="px-4 py-3">{{ $r->nama }}</td>
+                        <td class="px-4 py-3">{{ $r->nama }}
+                            @unless ($r->berasrama)<span class="ml-1 rounded-full bg-amber-50 px-2 py-0.5 text-xs text-amber-700" title="Menu asrama di portal wali disembunyikan untuk anak jenjang ini">tanpa asrama</span>@endunless
+                        </td>
                         <td class="px-4 py-3 text-right tabular-nums">
                             @if ($r->jumlah_tingkat)
                                 {{-- Rentangnya disebut, bukan cuma jumlahnya: sejak penomoran

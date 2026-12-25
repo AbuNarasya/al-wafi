@@ -203,8 +203,9 @@ final class TugasPersetujuan
         if (Akses::boleh('laundry-tagihan', 'buat')) {
             $hasil[] = ['/laundry/tagihan', TagihanLaundry::where('status', 'draf')->count(), 'draf tagihan laundry menunggu diterbitkan', self::LAYANAN];
         }
-        if (Akses::boleh('klinik', 'ubah')) {
-            $hasil[] = ['/klinik', KunjunganKlinik::where('status', 'dirawat')->count(), 'santri sedang dirawat di klinik', self::LAYANAN];
+        if ($jkKlinik = \App\Support\BagianKlinik::jkBoleh('ubah')) {
+            $hasil[] = ['/klinik', KunjunganKlinik::where('status', 'dirawat')
+                ->whereHas('santri', fn ($s) => $s->whereIn('jenis_kelamin', $jkKlinik))->count(), 'santri sedang observasi di UKS', self::LAYANAN];
         }
 
         return $hasil;

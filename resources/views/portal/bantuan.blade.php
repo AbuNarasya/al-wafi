@@ -59,6 +59,21 @@
         </form>
     </div>
 
+    {{-- Pertanyaan yang sering diajukan (FAQ) --}}
+    @if ($faq->isNotEmpty())
+        <div id="faq" class="rounded-3xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
+            <h2 class="mb-2 flex items-center gap-2 text-sm font-bold text-slate-800"><span class="h-4 w-1 rounded-full bg-brand"></span>{{ __('Pertanyaan yang sering diajukan') }}</h2>
+            <div class="divide-y divide-slate-100">
+                @foreach ($faq as $a)
+                    <details class="py-2">
+                        <summary class="cursor-pointer text-sm font-medium text-slate-800">{{ $a->judul }}</summary>
+                        <p class="mt-1 whitespace-pre-line text-sm text-slate-600">{!! preg_replace('/\*\*(.+?)\*\*/u', '<b>$1</b>', e($a->isi)) !!}</p>
+                    </details>
+                @endforeach
+            </div>
+        </div>
+    @endif
+
     {{-- Semua panduan, bisa dicari tanpa AI --}}
     @if ($artikel->isNotEmpty())
         <div x-data="{ cari: '' }" class="rounded-3xl bg-white p-4 shadow-sm ring-1 ring-slate-200">

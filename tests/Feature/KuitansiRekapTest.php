@@ -133,6 +133,23 @@ class KuitansiRekapTest extends TestCase
         $this->assertCount(2, $rekap['pembayaran']);
     }
 
+    /** Audit 22 Des 2026: sisa dari tagihan itu sendiri — potongan/koreksi tak terbaca utang; tagihan dihapus tak dihitung. */
+    public function test_rekap_sisa_memperhitungkan_potongan_dan_mengabaikan_tagihan_dihapus(): void
+    {
+        $santri = $this->santriDenganTagihan();
+        $bayar = $this->bayar($santri, '200000');
+        (new PembayaranSantriService)->verifikasi($bayar->id, $this->admin);
+        $t = $santri->tagihan()->first();
+        $t->update(['sisa' => 100000]); // potongan 200rb di luar pembayaran
+        $hapus = $t->replicate();
+        $hapus->forceFill(['status' => 'dihapus', 'nominal' => 900000, 'sisa' => 0, 'tahun_ajaran' => '2099/2100'])->save();
+
+        $r = (new RekapPembayaranService)->rekap($santri->id)['ringkasan'];
+
+        $this->assertSame(['500000', '200000', '100000', '200000'],
+            array_map(fn ($k) => (string) (int) $r[$k], ['tagihan', 'terbayar', 'sisa', 'potongan']));
+    }
+
     public function test_halaman_rekap_dan_cetak_tampil(): void
     {
         $this->actingAs(User::find($this->admin));

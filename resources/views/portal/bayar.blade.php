@@ -15,8 +15,15 @@
         @if ($ket = \App\Http\Controllers\PortalKeluargaController::keteranganTagihan($tagihan))
             <p class="text-sm text-slate-600">{{ $ket }}</p>
         @endif
-        <p class="mt-2 text-xs font-semibold uppercase tracking-widest text-slate-500">{{ __('Sisa tagihan') }}</p>
-        <p class="text-3xl font-bold tabular-nums text-slate-900">{{ $rp($tagihan->sisa) }}</p>
+        @if ($termin ?? null)
+            {{-- Dibayar per termin, berurutan (21 Des 2026). --}}
+            <p class="mt-2 text-xs font-semibold uppercase tracking-widest text-slate-500">{{ __('Termin :ke dari :jumlah', ['ke' => $termin['aktif']['urutan'], 'jumlah' => $termin['jumlah']]) }}</p>
+            <p class="text-3xl font-bold tabular-nums text-slate-900">{{ $rp($termin['aktif']['sisa']) }}</p>
+            <p class="text-xs text-slate-500">{{ __('Sisa seluruh tagihan :nominal', ['nominal' => $rp($tagihan->sisa)]) }}</p>
+        @else
+            <p class="mt-2 text-xs font-semibold uppercase tracking-widest text-slate-500">{{ __('Sisa tagihan') }}</p>
+            <p class="text-3xl font-bold tabular-nums text-slate-900">{{ $rp($tagihan->sisa) }}</p>
+        @endif
         @php $diVa = $va->reduce(fn ($n, $p) => $n + (float) \App\Services\PortalWali\PembayaranPortal::bagianVa($p, $tagihan->id), 0.0); @endphp
         @if ((float) $menungguVerifikasi > 0)
             <p class="mt-1 text-sm font-medium text-amber-700">{{ __(':nominal sedang menunggu verifikasi keuangan.', ['nominal' => $rp($menungguVerifikasi)]) }}</p>
@@ -70,7 +77,7 @@
     @if ($online)
         <div class="mt-4" x-show="cara === 'online'" @if ($caraAwal !== 'online') x-cloak @endif>
             @include('portal._online', ['aksi' => route('portal.online.tagihan', $tagihan->id), 'nominalAwal' => (int) $ruang,
-                'min' => $penuh ? (int) $ruang : 1, 'maks' => (int) $ruang, 'biaya' => $biaya])
+                'min' => $penuh ? (int) $ruang : 1, 'maks' => (int) $ruang])
         </div>
     @endif
 
@@ -84,7 +91,7 @@
             <a href="{{ route('portal.dompet.isi') }}" class="shrink-0 self-center whitespace-nowrap rounded-full bg-accent px-3 py-1 text-xs font-bold leading-5 text-slate-900">{{ __('Isi saldo') }}</a>
         </div>
 
-        @if ((float) $saldo <= 0 || ($penuh && (float) $saldo < (float) $tagihan->sisa))
+        @if ((float) $saldo <= 0 || ($penuh && (float) $saldo < (float) $ruang))
             <div class="mt-4 rounded-3xl bg-amber-50 p-4 text-sm text-amber-900 ring-1 ring-amber-200">
                 {{ $penuh ? __('Saldo belum cukup untuk melunasi tagihan ini sekaligus.') : __('Saldo belum cukup.') }}
                 <a href="{{ route('portal.dompet.isi') }}" class="font-semibold underline">{{ __('Isi Dompet Wali dulu.') }}</a>
@@ -96,15 +103,23 @@
                 <div>
                     <label for="nominal" class="mb-1 block text-sm font-medium text-slate-700">{{ __('Nominal dibayar') }}</label>
                     @if ($penuh)
-                        <input type="hidden" name="nominal" value="{{ (float) $tagihan->sisa }}">
-                        <div class="rounded-2xl bg-slate-50 px-4 py-3 text-base font-semibold text-slate-900">{{ $rp($tagihan->sisa) }}</div>
-                        <p class="mt-1 text-xs text-slate-500">{{ __('Tagihan ini harus dilunasi sekaligus.') }}</p>
+                        {{-- Bertermin: tepat sisa termin berjalan, bukan seluruh sisa tagihan (assertTermin menolak selain itu). --}}
+                        <input type="hidden" name="nominal" value="{{ (float) $ruang }}">
+                        <div class="rounded-2xl bg-slate-50 px-4 py-3 text-base font-semibold text-slate-900">{{ $rp($ruang) }}</div>
+                        <p class="mt-1 text-xs text-slate-500">{{ ($termin ?? null) ? __('Dibayar tepat sebesar :nominal.', ['nominal' => $rp($ruang)]) : __('Tagihan ini harus dilunasi sekaligus.') }}</p>
                     @else
                         <input id="nominal" name="nominal" type="number" min="1" step="1" required
                                max="{{ (int) min((float) $ruang, (float) $saldo) }}"
                                value="{{ old('nominal', (int) min((float) $ruang, (float) $saldo)) }}"
                                class="w-full rounded-2xl border border-slate-300 bg-white px-4 py-3 text-base focus:border-brand focus:ring-brand">
-                        <p class="mt-1 text-xs text-slate-500">{{ __('Boleh dicicil. Maksimal :nominal.', ['nominal' => $rp(min((float) $ruang, (float) $saldo))]) }}</p>
+                        {{-- Dua batas yang berbeda: sisa tagihan/termin (aturan) dan saldo dompet (dana). Dulu hanya angka terkecil
+                             yang tampil sebagai "Maksimal", sehingga saldo Rp 10.000 terbaca seolah batas termin. --}}
+                        <p class="mt-1 text-xs text-slate-500">
+                            {{ ($termin ?? null) ? __('Boleh dicicil, paling banyak sisa Termin :ke: :nominal.', ['ke' => $termin['aktif']['urutan'], 'nominal' => $rp($ruang)]) : __('Boleh dicicil, paling banyak sisa tagihan: :nominal.', ['nominal' => $rp($ruang)]) }}
+                            @if ((float) $saldo < (float) $ruang)
+                                {{ __('Saldo dompet Anda baru :saldo, jadi dari dompet paling banyak :saldo.', ['saldo' => $rp($saldo)]) }}
+                            @endif
+                        </p>
                     @endif
                     @error('nominal')<p class="mt-1 text-xs text-red-700">{{ $message }}</p>@enderror
                 </div>
@@ -122,7 +137,8 @@
               x-show="cara === 'transfer'" @if ($caraAwal !== 'transfer') x-cloak @endif
               data-confirm="{{ __('Kirim bukti transfer ini? Keuangan akan memeriksanya sebelum pembayaran diakui.') }}">
             @csrf
-            @include('portal._transfer', ['nominalAwal' => (int) $ruang, 'kunciNominal' => $penuh])
+            @include('portal._transfer', ['nominalAwal' => (int) $ruang, 'kunciNominal' => $penuh,
+                'pesanKunci' => ($termin ?? null) ? __('Dibayar tepat sebesar :nominal.', ['nominal' => $rp($ruang)]) : null])
             @if ($rekening !== [])
                 <button class="mt-5 w-full rounded-2xl bg-brand py-3 text-sm font-bold text-white">{{ __('Kirim bukti transfer') }}</button>
             @endif

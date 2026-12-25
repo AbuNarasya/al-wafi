@@ -60,7 +60,8 @@ class SppService
 
         return $this->nominalDari(
             $santri,
-            fn () => (new SantriService)->komponen('spp', $ta, $jenjang, $santri->jalur),
+            // Tarif indent: SPP tahun pertama boleh memakai tarif T.A lain (TarifIndent, 21 Des 2026).
+            fn () => (new SantriService)->komponen('spp', \App\Services\Ppsb\TarifIndent::ta($santri, 'spp', $ta), $jenjang, $santri->jalur),
             (new KebijakanKhususService)->berlaku($santri->id, 'spp', $ta),
         );
     }
@@ -329,11 +330,13 @@ class SppService
         // diingat, supaya santri berikutnya di kombinasi yang sama menerima
         // pesan yang sama tanpa bertanya ulang ke database.
         $komponen = [];
-        $ambilKomponen = function (?string $jenjang, ?string $jalur) use (&$komponen, $taPeriode) {
-            $kunci = $jenjang.'|'.$jalur;
+        $indent = \App\Services\Ppsb\TarifIndent::massal($belum->pluck('id')->all(), 'spp');
+        $ambilKomponen = function (?string $jenjang, ?string $jalur, ?string $taTarif = null) use (&$komponen, $taPeriode) {
+            $taTarif ??= $taPeriode->kode;
+            $kunci = $jenjang.'|'.$jalur.'|'.$taTarif;
             if (! array_key_exists($kunci, $komponen)) {
                 try {
-                    $komponen[$kunci] = (new SantriService)->komponen('spp', $taPeriode->kode, $jenjang, $jalur);
+                    $komponen[$kunci] = (new SantriService)->komponen('spp', $taTarif, $jenjang, $jalur);
                 } catch (AppException $e) {
                     $komponen[$kunci] = $e;
                 }
@@ -374,7 +377,7 @@ class SppService
                 $jenjangTa = ($penempatan[$s->id]['kode_jenjang'] ?? null) ?: $s->kode_jenjang;
                 $n = $this->nominalDari(
                     $s,
-                    fn () => $ambilKomponen($jenjangTa, $s->jalur),
+                    fn () => $ambilKomponen($jenjangTa, $s->jalur, \App\Services\Ppsb\TarifIndent::ta($s, 'spp', $taPeriode->kode, $indent[$s->id] ?? '')),
                     $kebijakan[$s->id] ?? null,
                 );
                 $hasil[] = $identitas + ['nominal' => $n['nominal'], 'asal' => $n['asal'],

@@ -159,6 +159,14 @@ class DanaService
             }
         }
 
+        // Program donasi spesifik (18 Des 2026): penerimaannya masuk akun TITIPAN (liabilitas), bukan Pendapatan,
+        // dan penggunaannya mendebet titipan itu.
+        foreach (ProgramDonasiService::gerakTitipan(Dana::where('kode_dana', 'like', 'DON-%')->pluck('kode_dana')->all(), $from, $to) as $kode => $g) {
+            $per[$kode] ??= ['diterima' => '0', 'terpakai' => '0'];
+            $per[$kode]['diterima'] = Money::add($per[$kode]['diterima'], $g['masuk']);
+            $per[$kode]['terpakai'] = Money::add($per[$kode]['terpakai'], $g['pakai']);
+        }
+
         $baris = [];
         $total = ['diterima' => '0', 'terpakai' => '0', 'sisa' => '0'];
 

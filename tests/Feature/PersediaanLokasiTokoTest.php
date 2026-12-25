@@ -124,6 +124,40 @@ class PersediaanLokasiTokoTest extends TestCase
         $this->assertSame(['BRG0001' => ['L001' => '10.0000', 'L002' => '2.0000']], InventoryMovement::stokPerLokasi());
     }
 
+    public function test_daftar_barang_bertab_per_lokasi(): void
+    {
+        $this->barang();
+        $this->barang('BRG0002', 'Sabun Batang');   // tak pernah masuk ke mana pun
+        $this->masuk('L001', '10', '10000', '2026-07-01', 'G-1');
+        $this->masuk('L002', '5', '12000', '2026-07-05', 'T-1');
+        $this->actingAs($this->admin);
+
+        // Total: semua barang, stok & nilai gabungan.
+        $this->get(route('inventory.index'))->assertOk()
+            ->assertSee('Total Stok')->assertSee('Koperasi Banat')->assertSee('Sabun Batang')
+            ->assertViewHas('tab', null)->assertSee('22.000');
+
+        // Tab toko: hanya barangnya, nilai & rata-rata lokasi itu.
+        $this->get(route('inventory.index', ['lokasi' => 'L002']))->assertOk()
+            ->assertSee('Air Mineral')->assertDontSee('Sabun Batang')
+            ->assertSee('12.000')->assertSee('2.400')->assertDontSee('22.000')
+            ->assertSee('<option value="L002" selected>', false)
+            ->assertSee('<input type="hidden" name="lokasi" value="L002">', false);
+
+        // Habis di toko: tetap tampil dengan stok 0.
+        InventoryMovement::keluar(['kode_persediaan' => 'BRG0001', 'kode_lokasi' => 'L002', 'kuantiti' => '5', 'sumber_modul' => 'Persediaan']);
+        $this->get(route('inventory.index', ['lokasi' => 'L002']))->assertSee('Air Mineral')->assertDontSee('12.000');
+
+        // Lokasi tak dikenal → Total.
+        $this->get(route('inventory.index', ['lokasi' => 'NGAWUR']))->assertOk()->assertViewHas('tab', null);
+
+        // Mutasi dari tab kembali ke tab yang sama.
+        $this->post(route('inventory.mutasi', 'BRG0001'), [
+            'jenis' => 'pemakaian', 'kode_lokasi' => 'L001', 'tanggal' => '2026-07-10', 'jumlah' => '1',
+            'kode_bagian' => self::BAGIAN, 'tab' => 'L001',
+        ])->assertRedirect(route('inventory.index', ['lokasi' => 'L001']));
+    }
+
     public function test_stok_total_cukup_tidak_menutupi_stok_lokasi_yang_kurang(): void
     {
         $this->barang();

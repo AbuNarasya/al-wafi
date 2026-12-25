@@ -211,16 +211,18 @@ class PortalVerifikasiController extends Controller
 
         // Email orang yang sudah punya password tak diterima dari sini (UbahDataWali::isiEmailTanpaKode).
         $aturan = $pesan = $label = [];
+        $pj = in_array($request->input('kontak_utama'), MasukWali::PERAN, true) ? (string) $request->input('kontak_utama') : (string) $wali->kontak_utama;
         foreach (MasukWali::PERAN as $p) {
             if (KataSandiWali::punya($wali, $p)) {
                 continue;
             }
-            // Email WAJIB bagi orang yang sedang verifikasi (keputusan user): dipakai masuk portal.
-            $aturan["email_{$p}"] = [$p === $peran ? 'required' : 'nullable', 'email', 'max:255'];
+            // Email WAJIB bagi orang yang sedang verifikasi (keputusan user): dipakai masuk portal —
+            // dan bagi penanggung jawab (23 Des 2026).
+            $aturan["email_{$p}"] = [$p === $peran || $p === $pj ? 'required' : 'nullable', 'email', 'max:255'];
             $label["email_{$p}"] = mb_strtolower(__('Email :peran', ['peran' => __(Wali::PERAN[$p] ?? $p)]));
         }
         $pesan = ["email_{$peran}.required" => __('Email Anda wajib diisi — dipakai untuk masuk Portal Wali.'), 'email' => __('Alamat email tidak sah.')];
-        $data = PortalDataController::validasiKeluarga($request, $wali, [$aturan, $pesan, $label]);
+        $data = PortalDataController::validasiKeluarga($request, $wali, [$aturan, $pesan, $label], emailDiForm: true);
 
         $email = [];
         foreach (MasukWali::PERAN as $p) {

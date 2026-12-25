@@ -21,11 +21,18 @@ class JalurPendaftaran extends Model
 
     protected $keyType = 'string';
 
-    protected $fillable = ['kode', 'nama', 'kode_jalur_lanjutan', 'bebas_uang_pangkal', 'tampil_di_portal', 'keterangan', 'status', 'urutan'];
+    protected $fillable = ['kode', 'nama', 'kode_jalur_lanjutan', 'bebas_uang_pangkal', 'pindahan', 'tampil_di_portal', 'keterangan', 'status', 'urutan'];
+
+    /** Tanda `pindahan` dihafal per permintaan (DokumenPolicy::jalurPindahan) — lupakan saat jalur berubah. */
+    protected static function booted(): void
+    {
+        static::saved(fn () => \Illuminate\Support\Once::flush());
+        static::deleted(fn () => \Illuminate\Support\Once::flush());
+    }
 
     protected function casts(): array
     {
-        return ['bebas_uang_pangkal' => 'boolean', 'tampil_di_portal' => 'boolean', 'urutan' => 'integer'];
+        return ['bebas_uang_pangkal' => 'boolean', 'pindahan' => 'boolean', 'tampil_di_portal' => 'boolean', 'urutan' => 'integer'];
     }
 
     /** Jalur yang berlaku setelah santri naik jenjang; null = jalurnya tak berubah. */

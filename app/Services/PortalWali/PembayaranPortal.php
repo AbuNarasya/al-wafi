@@ -107,6 +107,72 @@ class PembayaranPortal
         }
     }
 
+    /**
+     * Rencana termin AKTIF sebuah tagihan, dipecah per termin (21 Des 2026, keputusan user): di portal tiap termin
+     * tampil sebagai tagihan sendiri dan HARUS dibayar berurutan. Yang sudah terbayar (terverifikasi = nominal − sisa)
+     * dialokasikan ke termin terawal. Di buku tetap satu tagihan; jurnal tak berubah.
+     *
+     * @return array{jumlah:int, daftar:list<array{urutan:int,nominal:string,jatuh_tempo:mixed,tertutup:string,sisa:string,status:string}>, aktif:?array}|null
+     */
+    public static function termin(TagihanSantri $t): ?array
+    {
+        $rencana = \App\Models\RencanaAngsuranUangPangkal::where('id_tagihan', $t->id)->where('status', 'aktif')
+            ->with(['termin' => fn ($q) => $q->orderBy('urutan')])->first();
+        if (! $rencana || $rencana->termin->isEmpty()) {
+            return null;
+        }
+        $sisaBagi = Money::sub($t->nominal, $t->sisa);
+        $daftar = [];
+        foreach ($rencana->termin as $tm) {
+            $nominal = Money::of($tm->nominal);
+            $tertutup = Money::lte($sisaBagi, '0') ? '0' : (Money::gte($sisaBagi, $nominal) ? $nominal : $sisaBagi);
+            $sisaBagi = Money::sub($sisaBagi, $tertutup);
+            $daftar[] = ['urutan' => (int) $tm->urutan, 'nominal' => $nominal, 'jatuh_tempo' => $tm->jatuh_tempo,
+                'tertutup' => Money::of($tertutup), 'sisa' => Money::sub($nominal, $tertutup),
+                'status' => Money::gte($tertutup, $nominal) ? 'lunas' : (Money::gtZero($tertutup) ? 'sebagian' : 'belum')];
+        }
+        $aktif = collect($daftar)->firstWhere('status', '!=', 'lunas');
+        // Sisa tagihan melebihi jumlah termin (mis. potongan gelombang hangus) → tanpa pembatasan termin.
+        if (! $aktif || Money::lte($t->sisa, '0')) {
+            return null;
+        }
+
+        return ['jumlah' => count($daftar), 'daftar' => $daftar, 'aktif' => $aktif];
+    }
+
+    /**
+     * Yang bisa dibayar sekarang = sisa termin aktif dikurangi yang sedang tertahan (setoran menunggu verifikasi /
+     * VA belum dibayar). Termin boleh dicicil (keputusan user 21 Des 2026, jalan A) tetapi tak boleh melewati
+     * termin aktif — termin berikutnya baru terbuka setelah termin ini lunas.
+     */
+    public static function ruangTermin(TagihanSantri $t, ?array $termin = null): string
+    {
+        $ruang = self::ruang($t);
+        $termin ??= self::termin($t);
+        if (! $termin) {
+            return $ruang;
+        }
+        $sisaTermin = Money::sub($termin['aktif']['sisa'], Money::sub($t->sisa, $ruang));
+
+        return Money::gtZero($sisaTermin) ? $sisaTermin : Money::of('0');
+    }
+
+    /** Tagihan bertermin: boleh dicicil, tetapi paling banyak sisa termin yang sedang berjalan (berurutan). */
+    public static function assertTermin(TagihanSantri $t, string $nominal, ?string $nama = null): void
+    {
+        $termin = self::termin($t);
+        if (! $termin) {
+            return;
+        }
+        $maks = self::ruangTermin($t, $termin);
+        if (Money::lte($nominal, '0') || Money::gt($nominal, $maks)) {
+            throw new AppException(422, __(':nama dibayar per termin, berurutan: untuk Termin :ke paling banyak :nominal. Termin berikutnya terbuka setelah Termin :ke lunas.', [
+                'nama' => $nama ?? __('Tagihan ini'), 'ke' => $termin['aktif']['urutan'],
+                'nominal' => 'Rp '.number_format((float) $maks, 0, ',', '.'),
+            ]));
+        }
+    }
+
     public static function keluargaBerdompet(int $idWali): bool
     {
         // Sengaja tanpa cache statis: ia hidup melewati batas test dalam satu proses.
@@ -125,7 +191,7 @@ class PembayaranPortal
 
     /**
      * Sisa yang belum tertutup setoran lain yang masih menunggu verifikasi — termasuk
-     * VA Midtrans yang sudah dipesan tapi belum dibayar.
+     * VA online (DOKU) yang sudah dipesan tapi belum dibayar.
      */
     public const PESAN_RUANG_HABIS = 'seluruh sisanya sedang menunggu — Virtual Account yang belum dibayar atau bukti transfer yang sedang diperiksa keuangan. Lihat kotak di halaman Tagihan untuk melanjutkan atau mengganti metode.';
 
@@ -142,8 +208,8 @@ class PembayaranPortal
     public static function ruangMentah(TagihanSantri $t): string
     {
         $menunggu = PembayaranSantri::where('id_tagihan', $t->id)->where('status', 'menunggu_verifikasi')->sum('nominal');
-        $online = \App\Models\TransaksiMidtrans::where('id_tagihan', $t->id)->where('status', 'menunggu')->sum('nominal');
-        $onlineKelompok = \App\Models\TransaksiMidtransTagihan::where('id_tagihan', $t->id)
+        $online = \App\Models\TransaksiGateway::where('id_tagihan', $t->id)->where('status', 'menunggu')->sum('nominal');
+        $onlineKelompok = \App\Models\TransaksiGatewayTagihan::where('id_tagihan', $t->id)
             ->whereHas('transaksi', fn ($q) => $q->where('status', 'menunggu'))->sum('nominal');
 
         return Money::sub(Money::sub(Money::sub($t->sisa, (string) $menunggu), (string) $online), (string) $onlineKelompok);
@@ -162,11 +228,11 @@ class PembayaranPortal
      * ruang() sampai VA kedaluwarsa.
      *
      * @param  int[]|null  $idTagihan  hanya pesanan yang memuat salah satu tagihan ini
-     * @return Collection<int, \App\Models\TransaksiMidtrans>
+     * @return Collection<int, \App\Models\TransaksiGateway>
      */
     public static function vaMenunggu(int $idWali, ?array $idTagihan = null): Collection
     {
-        return \App\Models\TransaksiMidtrans::with(['tagihan.santri', 'tagihan.jenis', 'rincian.tagihan.santri', 'rincian.tagihan.jenis'])
+        return \App\Models\TransaksiGateway::with(['tagihan.santri', 'tagihan.jenis', 'rincian.tagihan.santri', 'rincian.tagihan.jenis'])
             ->where('id_wali', $idWali)->where('status', 'menunggu')->whereIn('jenis', ['bayar_tagihan', 'bayar_kelompok'])
             ->when($idTagihan !== null, fn ($q) => $q->where(fn ($q) => $q->whereIn('id_tagihan', $idTagihan)
                 ->orWhereHas('rincian', fn ($r) => $r->whereIn('id_tagihan', $idTagihan))))
@@ -174,7 +240,7 @@ class PembayaranPortal
     }
 
     /** Bagian satu tagihan di dalam pesanan VA (pesanan gabungan memuat beberapa tagihan). */
-    public static function bagianVa(\App\Models\TransaksiMidtrans $p, int $idTagihan): string
+    public static function bagianVa(\App\Models\TransaksiGateway $p, int $idTagihan): string
     {
         if ($p->jenis !== 'bayar_kelompok') {
             return (int) $p->id_tagihan === $idTagihan ? Money::of($p->nominal) : '0';
@@ -195,6 +261,42 @@ class PembayaranPortal
      * @param  array<int|string,int|string>  $isian  [id_tagihan => nominal]
      * @return array{tagihan:\Illuminate\Support\Collection<int,TagihanSantri>, nominal:array<int,string>, total:string, cara:list<string>}
      */
+    /**
+     * UANG PANGKAL DIDAHULUKAN (21 Des 2026, kebijakan): pembayaran diakui untuk uang pangkal lebih dulu, jadi biaya
+     * perlengkapan baru bisa dibayar setelah uang pangkal anak itu lunas (terverifikasi). Sisa uang pangkal yang
+     * masih terbuka, atau null bila tak menghalangi. Dijaga juga di loket staf (PembayaranSantriService).
+     */
+    public static function sisaUangPangkalDulu(TagihanSantri $t): ?string
+    {
+        if ($t->perilaku !== 'perlengkapan') {
+            return null;
+        }
+        $sisa = TagihanSantri::where('id_santri', $t->id_santri)->where('perilaku', 'uang_pangkal')
+            ->whereIn('status', ['belum_bayar', 'sebagian'])->where('sisa', '>', 0)->sum('sisa');
+
+        return Money::gtZero((string) $sisa) ? Money::of((string) $sisa) : null;
+    }
+
+    /** `$dilunasiBersama` = nominal uang pangkal anak yang sama di keranjang yang sama (Bayar Banyak). */
+    public static function assertUangPangkalDulu(TagihanSantri $t, ?string $nama = null, string $dilunasiBersama = '0'): void
+    {
+        $sisa = self::sisaUangPangkalDulu($t);
+        if ($sisa !== null && Money::gt($sisa, $dilunasiBersama)) {
+            throw new AppException(422, __(':nama baru bisa dibayar setelah Uang Pangkal lunas (sisa :nominal). Sesuai kebijakan, pembayaran diakui untuk uang pangkal lebih dulu.', [
+                'nama' => $nama ?? __('Biaya perlengkapan'), 'nominal' => 'Rp '.number_format((float) $sisa, 0, ',', '.'),
+            ]));
+        }
+    }
+
+    /** Uang pangkal anak ini bisa dilunasi SELURUHNYA dalam satu pembayaran (tanpa termin, atau termin terakhir). */
+    public static function uangPangkalBisaDilunasiSekaligus(int $idSantri): bool
+    {
+        $up = TagihanSantri::where('id_santri', $idSantri)->where('perilaku', 'uang_pangkal')
+            ->whereIn('status', ['belum_bayar', 'sebagian'])->where('sisa', '>', 0)->get();
+
+        return $up->isNotEmpty() && $up->every(fn (TagihanSantri $t) => Money::eq(self::ruangTermin($t), $t->sisa));
+    }
+
     public function keranjang(array $isian): array
     {
         $isian = array_filter($isian, fn ($n) => $n !== null && $n !== '');
@@ -226,15 +328,22 @@ class PembayaranPortal
                 ]));
             }
             self::assertPenuh($t, $n, $nama);
+            self::assertTermin($t, $n, $nama);
             $semuaDompet = $semuaDompet && self::bisaDompet($alur);
             $semuaTransfer = $semuaTransfer && self::bisaTransfer($alur);
             $daftar->push($t);
             $nominal[$t->id] = $n;
         }
+        // Perlengkapan ikut keranjang hanya bila uang pangkal anak yang sama ikut LUNAS di keranjang ini.
+        foreach ($daftar->where('perilaku', 'perlengkapan') as $t) {
+            $up = $daftar->where('id_santri', $t->id_santri)->where('perilaku', 'uang_pangkal')
+                ->reduce(fn ($jml, TagihanSantri $u) => Money::add($jml, $nominal[$u->id]), '0');
+            self::assertUangPangkalDulu($t, \App\Http\Controllers\PortalKeluargaController::namaTagihan($t).' — '.$t->santri->nama, $up);
+        }
 
         $cara = array_values(array_filter([
             $semuaDompet ? 'dompet' : null,
-            $semuaTransfer && \App\Services\Midtrans\PembayaranMidtrans::tersedia() ? 'online' : null,
+            $semuaTransfer && \App\Services\PembayaranOnline\PembayaranOnline::tersedia() ? 'online' : null,
             $semuaTransfer && \App\Support\MetodeBayar::aktif('transfer') ? 'transfer' : null,
         ]));
         if ($cara === []) {
@@ -380,6 +489,8 @@ class PembayaranPortal
             if (Money::gt($nominal, $ruang)) {
                 throw new AppException(422, __('Nominal melebihi sisa tagihan (:nominal).', ['nominal' => 'Rp '.number_format((float) $ruang, 0, ',', '.')]));
             }
+            self::assertTermin($t, $nominal);
+            self::assertUangPangkalDulu($t);
             if (in_array($t->perilaku, self::PENUH, true) && ! Money::eq($nominal, $t->sisa)) {
                 throw new AppException(422, __(':nama harus dilunasi sekaligus sebesar :nominal.', [
                     'nama' => __('Tagihan ini'), 'nominal' => 'Rp '.number_format((float) $t->sisa, 0, ',', '.'),
@@ -426,6 +537,8 @@ class PembayaranPortal
             throw new AppException(422, $alasan ?? __('Tagihan ini tidak bisa dibayar lewat transfer.'));
         }
         self::assertPenuh($t, Money::of($data['nominal']));
+        self::assertTermin($t, Money::of($data['nominal']));
+        self::assertUangPangkalDulu($t);
         $this->pastikanRekeningPortal($data['kode_rekening']);
 
         return (new PembayaranSantriService)->catat([

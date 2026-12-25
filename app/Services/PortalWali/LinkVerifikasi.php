@@ -204,7 +204,7 @@ class LinkVerifikasi
         $anak = $wali->santri()->whereNotIn('status', Tahap::STATUS_FINAL)->orderBy('nama')->pluck('nama')->implode(', ');
 
         return "Assalamu'alaikum Bapak/Ibu {$nama}.\n\n"
-            ."Mohon periksa dan perbarui data keluarga serta data santri ({$anak}) di Portal Wali AL Wafi "
+            ."Mohon periksa dan perbarui data keluarga serta data santri ({$anak}) di SANAD Wali, Portal Wali Al Wafi International Islamic Boarding School, "
             ."melalui tautan berikut, berlaku sampai {$v->berlaku_sampai->copy()->subDay()->locale('id')->translatedFormat('j F Y')}:\n\n"
             .self::url($v)."\n\n"
             ."Tautan ini khusus untuk keluarga Bapak/Ibu — mohon tidak dibagikan. Jazakumullah khairan.";

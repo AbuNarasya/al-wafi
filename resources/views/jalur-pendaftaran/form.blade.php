@@ -38,6 +38,18 @@
             </label>
 
             <label class="flex items-start gap-2 text-sm text-gray-700">
+                <input type="hidden" name="pindahan" value="0">
+                <input type="checkbox" name="pindahan" value="1" @checked(old('pindahan', $row->pindahan))
+                       class="mt-0.5 rounded border-gray-300 text-brand focus:ring-brand">
+                <span>
+                    Jalur santri pindahan
+                    <span class="block text-xs text-gray-400">
+                        Calon di jalur ini mengikuti aturan berkas kolom <b>Santri pindahan</b> di PPSB › Setting Awal › Berkas Pendaftaran.
+                    </span>
+                </span>
+            </label>
+
+            <label class="flex items-start gap-2 text-sm text-gray-700">
                 <input type="hidden" name="tampil_di_portal" value="0">
                 <input type="checkbox" name="tampil_di_portal" value="1" @checked(old('tampil_di_portal', $row->tampil_di_portal))
                        class="mt-0.5 rounded border-gray-300 text-brand focus:ring-brand">

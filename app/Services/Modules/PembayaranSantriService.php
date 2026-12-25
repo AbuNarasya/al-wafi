@@ -110,6 +110,9 @@ class PembayaranSantriService
         $this->assertRekeningAda($data['kode_rekening']);
 
         $pembayaran = DB::transaction(function () use ($data, $idPengguna, $nominal, $wali) {
+            // Nomor BYR = MAX+1 → dua setoran serentak dulu berebut nomor yang sama (unik) → galat 500. Kunci per
+            // transaksi (audit PPSB 22 Des 2026).
+            DB::statement('SELECT pg_advisory_xact_lock(?)', [crc32('nomor-byr')]);
             $base = DocNumber::docBase('BYR', $data['tanggal']);
             $last = PembayaranSantri::where('nomor', 'like', $base.'%')->orderByDesc('nomor')->value('nomor');
 
@@ -237,6 +240,13 @@ class PembayaranSantriService
             if (! $tagihan->berlaku()) {
                 throw new AppException(422, 'Tagihan pembayaran ini sudah dibatalkan atau dihapus — tolak pembayarannya.');
             }
+            // Uang pangkal DULU juga saat verifikasi (audit PPSB 22 Des 2026): loket boleh mencatat perlengkapan bila
+            // setoran uang pangkal yang menunggu menutup sisanya — bila setoran itu lalu DITOLAK, perlengkapan dulu
+            // tetap bisa diverifikasi lunas. Kini perlengkapan baru bisa diverifikasi setelah uang pangkal lunas.
+            if ($sisaUp = \App\Services\PortalWali\PembayaranPortal::sisaUangPangkalDulu($tagihan)) {
+                throw new AppException(422, 'Verifikasi setoran Uang Pangkal anak ini lebih dulu (sisa Rp '.number_format((float) $sisaUp, 0, ',', '.')
+                    .'). Setoran perlengkapan baru bisa diverifikasi setelah Uang Pangkal lunas; bila setoran Uang Pangkal ditolak, tolak juga setoran perlengkapan ini.');
+            }
             $pembayaran->load('santri');
             $nominal = Money::of($pembayaran->nominal);
             $sisaBaru = Money::sub($tagihan->sisa, $nominal);
@@ -287,9 +297,9 @@ class PembayaranSantriService
     }
 
     /**
-     * Pembayaran lewat payment gateway (Midtrans) — LANGSUNG terverifikasi & berjurnal,
-     * tanpa tangan kedua: lunasnya sudah dipastikan ke API Midtrans. Dipanggil dari
-     * dalam transaksi PembayaranMidtrans, dengan tagihan yang SUDAH dikunci; nominal
+     * Pembayaran lewat payment gateway (DOKU) — LANGSUNG terverifikasi & berjurnal,
+     * tanpa tangan kedua: lunasnya sudah dipastikan ke API DOKU. Dipanggil dari
+     * dalam transaksi PembayaranOnline, dengan tagihan yang SUDAH dikunci; nominal
      * di sini tak pernah melebihi sisa (kelebihannya dialihkan ke Dompet Wali di sana).
      * Sesudah transaksinya selesai, pemanggil wajib memanggil sesudahBayarGateway().
      *
@@ -308,24 +318,28 @@ class PembayaranSantriService
 
         return DB::transaction(function () use ($tagihan, $d, $nominal, $sisaBaru) {
             $jenis = $tagihan->jenis;
+            // Nomor BYR = MAX+1 → dua setoran serentak dulu berebut nomor yang sama (unik) → galat 500. Kunci per
+            // transaksi (audit PPSB 22 Des 2026).
+            DB::statement('SELECT pg_advisory_xact_lock(?)', [crc32('nomor-byr')]);
             $base = DocNumber::docBase('BYR', $d['tanggal']);
             $last = PembayaranSantri::where('nomor', 'like', $base.'%')->orderByDesc('nomor')->value('nomor');
             $pembayaran = PembayaranSantri::create([
                 'nomor' => DocNumber::nextDocNumber($base, $last),
                 'id_santri' => $tagihan->id_santri, 'id_tagihan' => $tagihan->id,
                 'tanggal' => $d['tanggal'], 'nominal' => $nominal, 'kode_rekening' => $d['kode_rekening'],
-                'metode' => $d['metode'] ?? null, 'sumber' => 'midtrans',
+                'metode' => $d['metode'] ?? null, 'sumber' => $d['penyedia'] ?? 'doku',
                 'external_id' => $d['external_id'], 'provider_ref' => $d['provider_ref'] ?? null,
-                'catatan' => 'Dibayar online lewat Midtrans (Virtual Account).',
+                'catatan' => ($d['penyedia'] ?? 'doku') === 'bsi' ? 'Dibayar online lewat Virtual Account BSI.' : 'Dibayar online lewat DOKU (Virtual Account).',
                 'status' => 'terverifikasi', 'diverifikasi_pada' => Carbon::now(),
                 'kelompok_bayar' => $d['kelompok_bayar'] ?? null,
             ] + \App\Services\PortalWali\Pencatat::kolom(null, $d['pencatat']));
 
-            [$entry] = PostingService::postJournals(\App\Services\Midtrans\JurnalGateway::susun([
+            [$entry] = PostingService::postJournals(\App\Services\PembayaranOnline\JurnalGateway::susun([
                 'referensi' => $pembayaran->nomor, 'tanggal' => $d['tanggal'], 'kode_unit' => $jenis->kode_unit,
                 'sumber_modul' => 'PembayaranSantri', 'id_sumber' => (string) $pembayaran->id,
-                'keterangan' => "{$jenis->nama} (Midtrans) — {$tagihan->santri->nama} ({$tagihan->santri->no_pendaftaran})",
-            ], $d['kode_rekening'], $this->akunKredit($tagihan), $nominal, Money::of($d['biaya']), $d['akun_biaya']));
+                'keterangan' => "{$jenis->nama} (".\App\Services\PembayaranOnline\PembayaranOnline::label($d['penyedia'] ?? 'doku').") — {$tagihan->santri->nama} ({$tagihan->santri->no_pendaftaran})",
+            ], $d['kode_rekening'], $this->akunKredit($tagihan), $nominal, Money::of($d['biaya']), $d['akun_biaya'],
+                null, $d['potongan'] ?? null, $d['akun_selisih'] ?? null));
 
             $tagihan->update(['sisa' => $sisaBaru, 'status' => Money::isZero($sisaBaru) ? 'lunas' : 'sebagian']);
             $this->majukanTahapBilaRegistrasiLunas($tagihan->refresh(), $tagihan->santri);
@@ -450,8 +464,11 @@ class PembayaranSantriService
      *  • santri AKTIF = pendaftaran ke jenjang lanjutan. Yang maju tahapnya
      *    PENDAFTARAN-nya, bukan santrinya: ia masih bersekolah di jenjang lama
      *    sampai kenaikan dieksekusi.
+     *
+     * Juga dipanggil KoreksiTagihanService (21 Des 2026): registrasi yang dikoreksi ke nol (`dihapus`) tak bisa
+     * dibayar lagi, jadi tahapnya dimajukan seperti jalur Bebas — dulu calonnya tertahan selamanya di "Calon".
      */
-    private function majukanTahapBilaRegistrasiLunas(TagihanSantri $tagihan, Santri $santri): void
+    public function majukanTahapBilaRegistrasiLunas(TagihanSantri $tagihan, Santri $santri): void
     {
         if (TipeBiaya::perilakuDari($tagihan->jenis?->tipe) !== 'registrasi' || ! Money::isZero($tagihan->sisa)) {
             return;
@@ -520,14 +537,14 @@ class PembayaranSantriService
 
     /**
      * Pembayaran di sini tak memperhitungkan VA wali yang belum dibayar (uang tunai di loket tak boleh
-     * ditolak), jadi VA itu bisa jadi melebihi sisa → dibatalkan (PembayaranMidtrans::tutupVaBasi).
+     * ditolak), jadi VA itu bisa jadi melebihi sisa → dibatalkan (PembayaranOnline::tutupVaBasi).
      * Sesudah transaksi tersimpan & tak pernah menggagalkannya.
      */
     private function tutupVaBasiSesudahnya(int $idTagihan): void
     {
         DB::afterCommit(function () use ($idTagihan) {
             try {
-                (new \App\Services\Midtrans\PembayaranMidtrans)->tutupVaBasi($idTagihan);
+                (new \App\Services\PembayaranOnline\PembayaranOnline)->tutupVaBasi($idTagihan);
             } catch (\Throwable $e) {
                 report($e);
             }

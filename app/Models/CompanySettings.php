@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Audit\MencatatJejak;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -10,6 +11,11 @@ use Illuminate\Database\Eloquent\Model;
  */
 class CompanySettings extends Model
 {
+    // Perubahan pengaturan (akun DOKU, akun kasir, dll.) meninggalkan jejak lama → baru (16 Des 2026).
+    use MencatatJejak;
+
+    protected $jejakModul = 'company-settings';
+
     protected $table = 'company_settings';
 
     public $incrementing = false;
@@ -42,6 +48,14 @@ class CompanySettings extends Model
         'kode_coa_qris',
         'kode_coa_piutang_tempo',
         'kode_coa_saldo_pelanggan',
+        // Pembayaran online DOKU (16 Des 2026): kosong = pengaturan server.
+        'kode_coa_doku',
+        'kode_coa_titipan_biaya_va',
+        'kode_coa_selisih_biaya_va',
+        'menit_kedaluwarsa_va',
+        // Program Donasi (18 Des 2026): umum = Infaq dan Sedekah, spesifik = Titipan Donasi Spesifik.
+        'kode_coa_donasi_umum',
+        'kode_coa_donasi_spesifik',
         'batas_hari_pencairan_toko',
         'batas_jajan_harian',
         'kode_unit_wafimart',

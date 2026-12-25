@@ -44,7 +44,9 @@ final class MenuPortal
         'umpan_balik' => ['portal.umpan_balik', 'Umpan Balik Guru', 'umpan_balik', '#7c3aed', 'akademik', 'ise'],
         'kegiatan' => ['portal.kegiatan', 'Kegiatan', 'kegiatan', '#0e7490', 'akademik', 'ise'],
         'penilaian_asrama' => ['portal.penilaian_asrama', 'Penilaian Asrama', 'penilaian', '#be185d', 'akademik', 'ise'],
-        'pendaftaran' => ['portal.daftar', 'Pendaftaran', 'psb', '#9b7bb0', 'administrasi', null],
+        'pendaftaran' => ['portal.daftar', 'Pendaftaran', 'psb', '#9b7bb0', 'administrasi', 'pendaftaran'],
+        // Program Donasi (18 Des 2026) — lonceng bila ada program spesifik baru (MenuPortal::lonceng).
+        'donasi' => ['portal.donasi', 'Donasi', 'donasi', '#db2777', 'keuangan', 'donasi'],
         'klinik' => ['portal.klinik', 'Riwayat klinik', 'klinik', '#b91c1c', 'lainnya', null],
         'laundry' => ['portal.laundry', 'Laundry', 'laundry', '#0891b2', 'lainnya', null],
         'kabar' => ['portal.kabar', 'Kabar', 'lonceng', '#c98a5e', 'lainnya', null],
@@ -60,14 +62,19 @@ final class MenuPortal
     {
         $berdompet = \App\Services\PortalWali\PembayaranPortal::keluargaBerdompet((int) $wali->id);
         $ise = HistoriIse::aktifUntuk($wali);
-        $syarat = ['dompet' => $berdompet, 'bantuan' => AsistenWali::aktif(), 'ise' => $ise, 'kehadiran_lama' => ! $ise];
+        $syarat = ['dompet' => $berdompet, 'bantuan' => AsistenWali::aktif(), 'ise' => $ise, 'kehadiran_lama' => ! $ise,
+            'pendaftaran' => SaklarPendaftaran::buka(), 'donasi' => \App\Models\ProgramDonasi::where('status', 'aktif')->exists()];
+
+        // Menu asrama hanya bila ada anak aktif di jenjang berasrama (mis. bukan SDTQ) — AnakBerasrama.
+        $asrama = AnakBerasrama::menuUntuk($wali);
 
         // Label diterjemahkan di sini (bahasa portal wali) — semua layar pemakai menerima nama menu siap tampil.
         return array_map(function ($m) {
             $m[1] = __($m[1]);
 
             return $m;
-        }, array_filter(self::KATALOG, fn ($m) => $m[5] === null || ($syarat[$m[5]] ?? false)));
+        }, array_filter(self::KATALOG, fn ($m, $k) => ($m[5] === null || ($syarat[$m[5]] ?? false))
+            && (! in_array($k, AnakBerasrama::MENU, true) || in_array($k, $asrama, true)), ARRAY_FILTER_USE_BOTH));
     }
 
     /**
@@ -92,6 +99,17 @@ final class MenuPortal
         }
 
         return $hasil;
+    }
+
+    /**
+     * Ikon yang diberi TANDA LONCENG (permintaan user 18 Des 2026): Donasi bila ada program donasi spesifik yang terbit
+     * sesudah wali terakhir membuka menu Donasi.
+     *
+     * @return array<string,string> kunci menu => keterangan
+     */
+    public static function lonceng(Wali $wali): array
+    {
+        return \App\Services\Modules\ProgramDonasiService::adaBaru($wali) ? ['donasi' => __('Ada program donasi baru')] : [];
     }
 
     /** @return array<string,string> kode grup => nama grup dalam bahasa portal */

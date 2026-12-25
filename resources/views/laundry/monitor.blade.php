@@ -66,7 +66,7 @@
                             <td class="px-4 py-2">{{ $r->nama }} <span class="text-xs text-gray-400">{{ $r->kelas ?? $r->nis }} · {{ $r->jk === 'P' ? 'akhwat' : 'ikhwan' }}</span></td>
                             <td class="px-4 py-2 text-right tabular-nums">{{ $r->kantong }}</td>
                             <td class="whitespace-nowrap px-4 py-2 text-right tabular-nums">{{ $kg($r->kg) }} kg</td>
-                            <td class="whitespace-nowrap px-4 py-2 text-right tabular-nums text-gray-500">{{ $kg($r->kuota) }} kg</td>
+                            <td class="whitespace-nowrap px-4 py-2 text-right tabular-nums text-gray-500">{{ $r->kuota === null ? 'tanpa batas' : $kg($r->kuota).' kg' }}</td>
                             <td class="px-4 py-2"><div class="h-2 w-32 overflow-hidden rounded-full bg-gray-100">
                                 <div @class(['h-full rounded-full', 'bg-red-500' => $r->lebih > 0, 'bg-amber-500' => $r->lebih <= 0 && $r->persen >= 80, 'bg-cyan-600' => $r->persen < 80])
                                      style="width: {{ min(100, round($r->persen)) }}%"></div></div>

@@ -59,7 +59,7 @@
                         @endif
                     </div>
                 @endif
-                @if (\App\Support\Akses::boleh('klinik', 'lihat'))
+                @if (\App\Support\BagianKlinik::bolehBagian((string) \App\Support\BagianKlinik::dariJk($santri->jenis_kelamin), 'lihat'))
                     <a href="{{ route('klinik.riwayat', $santri->id) }}" class="mt-0.5 block text-xs text-brand hover:underline">Riwayat klinik</a>
                 @endif
                 @if ($santri->status === 'aktif')
@@ -173,16 +173,26 @@
                 </dl>
             </div>
             <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-                <h3 class="mb-2 text-sm font-bold text-gray-800">Hasil Tes &amp; Wawancara</h3>
+                <h3 class="mb-2 text-sm font-bold text-gray-800">Hasil Tes</h3>
                 <dl class="grid grid-cols-[9rem_1fr] gap-x-2 gap-y-1.5 text-sm">
                     <dt class="text-gray-600">Baca Qur'an</dt><dd class="text-gray-800">: {{ $p && $p->nilai_baca !== null ? $p->nilai_baca : '—' }}</dd>
                     <dt class="text-gray-600">Akademik</dt><dd class="text-gray-800">: {{ $p && $p->nilai_akademik !== null ? $p->nilai_akademik : '—' }}</dd>
-                    <dt class="text-gray-600">Wawancara Wali</dt><dd class="whitespace-pre-wrap break-words text-gray-800">: {{ $p?->wawancara_wali ?: '—' }}</dd>
-                    <dt class="text-gray-600">Wawancara Calon</dt><dd class="whitespace-pre-wrap break-words text-gray-800">: {{ $p?->wawancara_santri ?: '—' }}</dd>
+                    {{-- Catatan wawancara lama (sebelum wawancara digital) — hanya bila pernah terisi. --}}
+                    @if ($p?->wawancara_wali)
+                        <dt class="text-gray-600">Wawancara Wali</dt><dd class="whitespace-pre-wrap break-words text-gray-800">: {{ $p->wawancara_wali }}</dd>
+                    @endif
+                    @if ($p?->wawancara_santri)
+                        <dt class="text-gray-600">Wawancara Calon</dt><dd class="whitespace-pre-wrap break-words text-gray-800">: {{ $p->wawancara_santri }}</dd>
+                    @endif
                     <dt class="text-gray-600">Catatan Panitia</dt><dd class="whitespace-pre-wrap break-words text-gray-800">: {{ $p?->catatan ?: '—' }}</dd>
                 </dl>
             </div>
         </div>
+
+        {{-- Di dalam Proses Penerimaan bila kartu itu tampil; selain itu (santri final / tanpa hak ubah) berdiri sendiri. --}}
+        @unless (! $final && \App\Support\Akses::boleh('santri', 'ubah'))
+            @include('santri._wawancara', ['dalamProses' => false])
+        @endunless
 
         {{-- Tagihan --}}
         {{-- Koreksi nominal hanya untuk pemegang hak `koreksi-tagihan` (kepala
@@ -567,10 +577,44 @@
             </div>
         </div>
 
+        {{-- Tarif indent (21 Des 2026): calon yang mendaftar untuk T.A depan boleh dikenai tarif T.A lain, dipilih per
+             jenis biaya. Hanya untuk tagihan T.A masuk (SPP = tahun pertama). Daftar ulang selalu mengikuti tarif berlaku. --}}
+        @php
+            $indent = \App\Services\Ppsb\TarifIndent::untuk($santri->id);
+            $opsiTaIndent = \App\Models\TahunAjaran::where('kode', '<', (string) $santri->tahun_ajaran)->orderByDesc('kode')->pluck('kode')->all();
+        @endphp
+        @if (! $final && ($santri->status !== 'aktif' || $indent) && ($opsiTaIndent || $indent))
+            <div class="mb-4 rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+                <h3 class="mb-1 text-sm font-semibold text-gray-800">Tarif Indent</h3>
+                <p class="mb-3 text-xs text-gray-500">Calon T.A {{ $santri->tahun_ajaran }} boleh dikenai tarif T.A lain (mis. T.A saat ia mendaftar).
+                    Berlaku hanya untuk tagihan T.A {{ $santri->tahun_ajaran }}; SPP hanya tahun pertama. Daftar ulang selalu mengikuti tarif yang berlaku.</p>
+                <form method="POST" action="{{ route('santri.tarif_indent', $santri->id) }}" class="grid gap-3 sm:grid-cols-4">
+                    @csrf @method('PUT')
+                    @foreach (\App\Services\Ppsb\TarifIndent::PERILAKU as $p => $label)
+                        <label class="block text-xs text-gray-600">{{ $label }}
+                            <select name="tarif[{{ $p }}]" @disabled(! \App\Support\Akses::boleh('santri', 'ubah'))
+                                    class="mt-0.5 w-full rounded-lg border-gray-300 py-1 text-sm focus:border-brand focus:ring-brand">
+                                <option value="">Tarif normal (T.A {{ $santri->tahun_ajaran }})</option>
+                                @foreach ($opsiTaIndent as $ta)
+                                    <option value="{{ $ta }}" @selected(($indent[$p] ?? null) === $ta)>Tarif T.A {{ $ta }}</option>
+                                @endforeach
+                            </select>
+                        </label>
+                    @endforeach
+                    @if (\App\Support\Akses::boleh('santri', 'ubah'))
+                        <div class="sm:col-span-4 flex justify-end">
+                            <button class="rounded-lg bg-brand px-3 py-1.5 text-sm font-semibold text-white hover:bg-brand-dark">Simpan tarif indent</button>
+                        </div>
+                    @endif
+                </form>
+            </div>
+        @endif
+
         {{-- Aksi lifecycle --}}
         @if (! $final && \App\Support\Akses::boleh('santri', 'ubah'))
             <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
                 <h3 class="mb-3 text-sm font-semibold text-gray-800">Proses Penerimaan</h3>
+                @include('santri._wawancara', ['dalamProses' => true])
                 <div class="flex flex-wrap gap-2">
                     @if ($santri->status === 'terbayar')
                         <form method="POST" action="{{ $act('verifikasi') }}">@csrf<button class="rounded-lg bg-blue-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-blue-700">Verifikasi Berkas</button></form>
@@ -583,12 +627,6 @@
                                 </label>
                                 <label class="block text-xs text-gray-600">Nilai Akademik
                                     <input type="number" step="0.01" name="nilai_akademik" placeholder="0–100" class="mt-0.5 w-full rounded border-gray-300 text-sm">
-                                </label>
-                                <label class="block text-xs text-gray-600">Wawancara Wali
-                                    <textarea name="wawancara_wali" rows="2" class="mt-0.5 w-full rounded border-gray-300 text-sm"></textarea>
-                                </label>
-                                <label class="block text-xs text-gray-600">Wawancara Calon Santri
-                                    <textarea name="wawancara_santri" rows="2" class="mt-0.5 w-full rounded border-gray-300 text-sm"></textarea>
                                 </label>
                             </div>
                             <label class="block text-xs text-gray-600">Catatan Seleksi
@@ -609,7 +647,7 @@
                             <input type="hidden" name="lolos" value="1"><input type="hidden" name="dokumen_lengkap" value="1">
                             <button class="rounded-lg bg-brand px-3 py-1.5 text-sm font-semibold text-white hover:bg-brand-dark">Med Check: Lolos</button>
                         </form>
-                        <form method="POST" action="{{ $act('medcheck') }}">@csrf<input type="hidden" name="lolos" value="0"><button class="rounded-lg border border-red-300 bg-red-50 px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-100">Med Check: Gagal</button></form>
+                        <form method="POST" action="{{ $act('medcheck') }}" data-confirm="Med check gagal membatalkan penerimaan calon ini, dan tagihan registrasi/uang pangkal/perlengkapan yang belum lunas ikut ditutup (yang sudah dibayar tidak dikembalikan otomatis). Lanjutkan?">@csrf<input type="hidden" name="lolos" value="0"><button class="rounded-lg border border-red-300 bg-red-50 px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-100">Med Check: Gagal</button></form>
                     @endif
                     {{-- Formnya muncul hanya bila MASIH ADA yang bisa diterbitkan. Dulu
                          syaratnya "belum ada tagihan uang pangkal", sehingga calon berjalur
@@ -947,8 +985,6 @@
                                         <input type="number" step="0.01" name="nilai_baca" class="mt-0.5 w-full rounded border-gray-300 text-sm"></label>
                                     <label class="block text-xs text-gray-600">Nilai Akademik
                                         <input type="number" step="0.01" name="nilai_akademik" class="mt-0.5 w-full rounded border-gray-300 text-sm"></label>
-                                    <label class="block text-xs text-gray-600 sm:col-span-2">Catatan Wawancara
-                                        <input type="text" name="wawancara_santri" class="mt-0.5 w-full rounded border-gray-300 text-sm"></label>
                                 </div>
                                 <button class="rounded-lg bg-brand px-3 py-1.5 text-sm font-semibold text-white hover:bg-brand-dark">Simpan Seleksi</button>
                             </form>

@@ -997,7 +997,8 @@ return [
                     'judul' => 'Template Syarat & Ketentuan',
                     'fungsi' => 'Naskah syarat & ketentuan berversi. Naskah yang sudah dipakai tidak pernah disunting — perubahan melahirkan versi baru.',
                     'kolom' => [
-                        'versi' => 'Nomor versi naskah.',
+                        'jenis' => 'Jenis surat: sdtq, smp_sma, sdtq_indent, smp_sma_indent. Versi & versi aktif dihitung per jenis.',
+                        'versi' => 'Nomor versi naskah (per jenis).',
                         'isi' => 'Naskah lengkapnya.',
                         'berlaku_mulai' => 'Tanggal versi ini mulai berlaku.',
                     ],
@@ -1016,6 +1017,10 @@ return [
                         'otp_terverifikasi_pada' => 'Waktu OTP terverifikasi.',
                         'bukti_provider_ref' => 'Rujukan bukti dari penyedia layanan tanda tangan.',
                         'pdf_path' => 'Berkas PDF surat pernyataan.',
+                        'status' => 'disetujui = berlaku (paling banyak satu per santri); diganti = digantikan persetujuan ulang karena jenis suratnya berubah.',
+                        'jenis_surat' => 'Jenis surat yang disetujui (snapshot).',
+                        'kode_jenjang_saat_setuju' => 'Jenjang calon saat menyetujui — pembanding untuk mendeteksi perlu setuju ulang.',
+                        'tahun_ajaran_saat_setuju' => 'T.A masuk calon saat menyetujui — pembanding untuk mendeteksi perlu setuju ulang.',
                     ],
                 ],
                 'impor_batch' => [

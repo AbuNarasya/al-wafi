@@ -50,6 +50,7 @@ class JenjangService
             'status' => $data['status'] ?? 'aktif',
             'keterangan' => $data['keterangan'] ?? null,
             'id_kepala_sekolah' => $data['id_kepala_sekolah'] ?? null,
+            'berasrama' => (bool) ($data['berasrama'] ?? true),
         ]);
     }
 
@@ -66,6 +67,7 @@ class JenjangService
             'status' => $data['status'] ?? $row->status,
             'keterangan' => array_key_exists('keterangan', $data) ? $data['keterangan'] : $row->keterangan,
             'id_kepala_sekolah' => array_key_exists('id_kepala_sekolah', $data) ? ($data['id_kepala_sekolah'] ?: null) : $row->id_kepala_sekolah,
+            'berasrama' => array_key_exists('berasrama', $data) ? (bool) $data['berasrama'] : $row->berasrama,
         ]);
 
         return $row;

@@ -6,7 +6,7 @@
 @php
     $rp = fn ($n) => 'Rp '.number_format((float) $n, 0, ',', '.');
     // Label tombol bayar mengikuti metode yang sedang nyala (MetodeBayar) — Dompet Wali selalu ada.
-    $vaNyala = \App\Services\Midtrans\PembayaranMidtrans::tersedia();
+    $vaNyala = \App\Services\PembayaranOnline\PembayaranOnline::tersedia();
     $trfNyala = \App\Support\MetodeBayar::aktif('transfer');
     $labelBayar = [
         'dompet' => __('Bayar dari Dompet'),
@@ -65,6 +65,19 @@
 
         @include('portal._va-menunggu', ['daftar' => $va])
 
+        {{-- Kelebihan bayar keluarga calon (koreksi tagihan) masuk ke Dompet Wali, padahal menu Dompet baru ada setelah
+             anak aktif — dulu saldonya tak terlihat di mana pun (audit PPSB 22 Des 2026). --}}
+        @php
+            $idWaliTitipan = \App\Services\PortalWali\SesiWali::wali()?->id;
+            $titipan = $idWaliTitipan && ! \App\Services\PortalWali\PembayaranPortal::keluargaBerdompet((int) $idWaliTitipan)
+                ? (float) \App\Models\DompetWali::where('id_wali', $idWaliTitipan)->value('saldo') : 0;
+        @endphp
+        @if ($titipan > 0)
+            <div class="mt-4 rounded-2xl bg-sky-50 p-4 text-sm text-sky-900 ring-1 ring-sky-200">
+                {{ __('Ada kelebihan bayar :nominal yang dititipkan pesantren untuk keluarga Anda. Saldo ini bisa dipakai setelah anak menjadi santri aktif; hubungi bagian keuangan bila ingin dikembalikan.', ['nominal' => $rp($titipan)]) }}
+            </div>
+        @endif
+
         <div class="mt-4 grid grid-cols-2 gap-1 rounded-2xl bg-slate-200 p-1 text-center text-sm">
             <a href="{{ route('portal.tagihan', ['anak' => $dipilih->id]) }}" @class(['rounded-xl py-2', 'bg-white font-semibold text-slate-900 shadow-sm' => $tab === 'tagihan', 'text-slate-600' => $tab !== 'tagihan'])>{{ __('Tagihan') }}</a>
             <a href="{{ route('portal.tagihan', ['anak' => $dipilih->id, 'tab' => 'riwayat']) }}" @class(['rounded-xl py-2', 'bg-white font-semibold text-slate-900 shadow-sm' => $tab === 'riwayat', 'text-slate-600' => $tab !== 'riwayat'])>{{ __('Riwayat bayar') }}</a>
@@ -76,7 +89,7 @@
             @php
                 $belumLunas = collect($tagihan)->reject(fn ($t) => $t['status'] === 'lunas');
                 // Centang untuk bayar sekaligus — hanya bila ada ≥ 2 tagihan yang bisa dibayar.
-                $bisaDipilih = $belumLunas->where('bisa_bayar', true)->count() > 1;
+                $bisaDipilih = $belumLunas->filter(fn ($t) => $t['bisa_bayar'] || ($t['bisa_dicentang'] ?? false))->count() > 1;
             @endphp
             <div class="mt-4 space-y-2" x-data="{ pilih: [] }">
                 @if ($bisaDipilih)
@@ -86,7 +99,7 @@
                     @php $p = $periode($t['periode']); @endphp
                     <div class="rounded-3xl bg-white p-4 shadow-sm ring-1 ring-slate-200" :class="pilih.includes({{ $t['id'] }}) && 'ring-2 ring-brand'">
                         <div class="flex items-start justify-between gap-2">
-                            @if ($bisaDipilih && $t['bisa_bayar'])
+                            @if ($bisaDipilih && ($t['bisa_bayar'] || ($t['bisa_dicentang'] ?? false)))
                                 <input type="checkbox" value="{{ $t['id'] }}" x-model.number="pilih" aria-label="{{ __('Pilih :nama', ['nama' => $t['nama']]) }}"
                                        class="mt-1 h-5 w-5 shrink-0 rounded border-slate-300 text-brand focus:ring-brand">
                             @endif
@@ -122,6 +135,9 @@
                                 <p class="shrink-0 text-lg font-bold tabular-nums text-slate-900">{{ $rp($t['sisa']) }}</p>
                             @endif
                         </div>
+                        @if ($t['terkunci'] ?? null)
+                            <p class="mt-3 rounded-2xl bg-slate-50 py-2.5 text-center text-sm font-medium text-slate-500">&#128274; {{ $t['terkunci'] }}</p>
+                        @endif
                         @if ($t['bisa_bayar'])
                             <a href="{{ route('portal.bayar', $t['id']) }}" class="mt-3 block rounded-2xl bg-brand py-2.5 text-center text-sm font-semibold text-white">
                                 {{ $labelBayar[$t['alur']] ?? $labelBayar['transfer'] }}

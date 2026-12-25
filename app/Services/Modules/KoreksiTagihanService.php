@@ -133,6 +133,12 @@ class KoreksiTagihanService
 
             $jadwalDibatalkan = $this->batalkanJadwalAngsuran($tagihan, $lama, $baru);
 
+            // Registrasi yang sisanya habis karena koreksi (dihapus ke nol, atau diturunkan ke yang sudah dibayar)
+            // = gerbang tahap terbuka. Tanpa ini calon tertahan di "Calon" tanpa tagihan yang bisa dibayar.
+            if ($tagihan->santri) {
+                (new PembayaranSantriService)->majukanTahapBilaRegistrasiLunas($tagihan->refresh(), $tagihan->santri);
+            }
+
             $koreksi = KoreksiTagihan::create([
                 'id_tagihan' => $tagihan->id,
                 'nominal_lama' => $lama, 'nominal_baru' => $baru,

@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Exceptions\AppException;
-use App\Services\Midtrans\PembayaranMidtrans;
+use App\Services\PembayaranOnline\PembayaranOnline;
 use App\Support\MetodeBayar;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -27,7 +27,8 @@ class MetodePembayaranController extends Controller
                 'oleh' => DB::table('users')->where('id_pengguna', $b->diubah_oleh)->value('nama'),
                 'pada' => $b->updated_at,
             ] : null,
-            'midtransSiap' => PembayaranMidtrans::siap(),
+            'onlineSiap' => PembayaranOnline::siap(),
+            'bsiSiap' => PembayaranOnline::siap('bsi'),
         ]);
     }
 
