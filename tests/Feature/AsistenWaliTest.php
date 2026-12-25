@@ -194,6 +194,27 @@ class AsistenWaliTest extends TestCase
         $this->assertSame(2, AsistenWali::sisaHariIni($this->wali));
     }
 
+    /** Hari dihitung 00.00–23.59 WIB, bukan mulai 17.00 kemarin (batas UTC). */
+    public function test_batas_hari_mulai_tengah_malam_wib(): void
+    {
+        $this->atur(['aktif' => true, 'batas_harian' => 5]);
+        $staf = $this->pengguna([]);
+        $baris = fn (string $pada) => DB::table('percakapan_asisten')->insert(array_map(
+            fn ($milik) => $milik + ['pertanyaan' => 'Tanya '.$pada, 'jawaban' => 'Jawab', 'sumber' => 'artikel', 'created_at' => $pada],
+            [['audiens' => 'wali', 'id_wali' => $this->wali->id, 'id_pengguna' => null], ['audiens' => 'staf', 'id_wali' => null, 'id_pengguna' => $staf->id_pengguna]]));
+        foreach (['2026-12-23 23:59:59', '2026-12-24 00:00:00', '2026-12-24 16:59:00', '2026-12-24 17:01:00', '2026-12-24 23:59:00'] as $pada) {
+            $baris($pada);
+        }
+
+        foreach (['2026-12-24 23:59:30' => 4, '2026-12-25 00:30:00' => 0, '2026-12-25 16:59:00' => 0, '2026-12-25 17:01:00' => 0] as $kini => $dipakai) {
+            $this->travelTo($kini);
+            $this->assertSame(5 - $dipakai, AsistenWali::sisaHariIni($this->wali), "sisa pukul {$kini}");
+            $this->assertCount($dipakai, AsistenWali::percakapanHariIniStaf($staf), "percakapan staf pukul {$kini}");
+            $this->sebagaiWali()->get('/wali/bantuan')->assertOk()->assertViewHas('percakapan', fn ($p) => $p->count() === $dipakai);
+            $this->actingAs($staf)->get('/pengaturan/asisten-wali')->assertOk()->assertViewHas('hariIni', fn ($h) => (int) ($h['wali'] ?? 0) === $dipakai);
+        }
+    }
+
     public function test_layar_staf_hak_dan_uji_banding(): void
     {
         $lihat = $this->pengguna([]);

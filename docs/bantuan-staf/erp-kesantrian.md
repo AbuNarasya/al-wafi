@@ -894,7 +894,7 @@ Buka **KEPENDIDIKAN › Absensi dan Perizinan › Perizinan Rutin**, lalu tekan 
 ## Di mana melihat kehadiran asrama dari ISE?
 kata kunci: absensi asrama, kehadiran asrama, ise, absen asrama, data absen, santri tidak cocok
 
-Buka **KEPENDIDIKAN › Absensi dan Perizinan › Absensi Asrama (ISE)**. Isinya catatan absen asrama yang dikirim aplikasi ISE ke ERP, yang juga tampil di portal wali. Ada daftar santri dari kiriman ISE yang tidak cocok dengan santri ERP — betulkan NIS-nya di ISE atau ERP, dan kiriman berikutnya otomatis tercocok — serta log kiriman. Bila tertulis pintu penerima ISE belum aktif, hubungi admin aplikasi. Butuh hak Absensi Asrama dari ISE (Lihat).
+Buka **KEPENDIDIKAN › Absensi dan Perizinan › Absensi Asrama (ISE)**. Isinya catatan absen asrama yang dikirim aplikasi ISE ke ERP, yang juga tampil di portal wali. Satu tanggal memuat absen pukul 00.00 sampai 23.59 WIB, jadi absen Magrib dan Isya masuk hari itu juga. Ada daftar santri dari kiriman ISE yang tidak cocok dengan santri ERP — betulkan NIS-nya di ISE atau ERP, dan kiriman berikutnya otomatis tercocok — serta log kiriman. Bila tertulis pintu penerima ISE belum aktif, hubungi admin aplikasi. Butuh hak Absensi Asrama dari ISE (Lihat).
 
 ## Bagaimana mencatat kunjungan santri ke klinik?
 kata kunci: klinik, catat kunjungan, santri sakit, berobat, uks, tap kartu klinik, keluhan, rujuk rumah sakit, observasi uks, beri obat, obat dari stok
@@ -1043,7 +1043,7 @@ kata kunci: asisten bantuan, artikel panduan, ai portal, bantuan wali, bantuan s
 Buka **SETTING AWAL › Setting Umum › Asisten Bantuan Portal**:
 
 1. Nyalakan **Tampilkan menu Bantuan di portal wali** dan/atau **Tampilkan tombol bantuan untuk staf**.
-2. Pilih **Penyedia AI** dan isi batas harian (**Batas / keluarga / hari**, **Batas / staf / hari**), lalu **Simpan**.
+2. Pilih **Penyedia AI** dan isi batas harian (**Batas / keluarga / hari**, **Batas / staf / hari**), lalu **Simpan**. Hitungannya mulai lagi dari nol setiap pukul 00.00 WIB.
 3. Kelola artikel panduan untuk wali dan staf: tambah, ubah, nonaktifkan, atau hapus. Judul ditulis sebagai pertanyaan, isi berupa langkah bernomor, ditambah kata kunci.
 4. Pakai **Uji** untuk mencoba pertanyaan, dan **Riwayat pertanyaan** untuk melihat pertanyaan yang belum punya artikel cocok.
 

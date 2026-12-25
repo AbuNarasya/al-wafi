@@ -25,16 +25,17 @@ class PortalKehadiranController extends Controller
         $pilih = $anak->firstWhere('id', (int) $request->query('anak')) ?? $anak->first();
         $tanggal = rescue(fn () => Carbon::createFromFormat('Y-m-d', (string) $request->query('tanggal'), 'Asia/Jakarta'), null, false)
             ?? now('Asia/Jakarta');
-        $awal = $tanggal->copy()->startOfDay()->utc();
-        $akhir = $tanggal->copy()->endOfDay()->utc();
+        // Kolom waktu tersimpan dalam WIB (config app.timezone) — jangan diubah ke UTC, absen malam jatuh ke hari berikutnya.
+        $awal = $tanggal->copy()->startOfDay();
+        $akhir = $tanggal->copy()->endOfDay();
         $hariIni = now('Asia/Jakarta');
 
         return view('portal.kehadiran', [
             'anak' => $anak, 'pilih' => $pilih, 'tanggal' => $tanggal,
             'harian' => $pilih ? AbsensiAsrama::where('id_santri', $pilih->id)->whereBetween('waktu', [$awal, $akhir])->orderBy('waktu')->get() : collect(),
             'izin' => $pilih ? AbsensiAsramaService::izinDalam($pilih->id, $awal, $akhir) : collect(),
-            'ringkas7' => $pilih ? $svc->ringkasan($pilih, $hariIni->copy()->subDays(6)->startOfDay()->utc(), $hariIni->copy()->endOfDay()->utc()) : collect(),
-            'ringkas30' => $pilih ? $svc->ringkasan($pilih, $hariIni->copy()->subDays(29)->startOfDay()->utc(), $hariIni->copy()->endOfDay()->utc()) : collect(),
+            'ringkas7' => $pilih ? $svc->ringkasan($pilih, $hariIni->copy()->subDays(6)->startOfDay(), $hariIni->copy()->endOfDay()) : collect(),
+            'ringkas30' => $pilih ? $svc->ringkasan($pilih, $hariIni->copy()->subDays(29)->startOfDay(), $hariIni->copy()->endOfDay()) : collect(),
         ]);
     }
 }

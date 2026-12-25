@@ -81,7 +81,8 @@ class AbsensiAsramaService
             $sesi = trim((string) ($r['tipe'] ?? ''));
             $status = trim((string) ($r['status'] ?? ''));
             try {
-                $waktu = Carbon::parse((string) ($r['waktu'] ?? ''));
+                // Disamakan ke zona penyimpanan: ISE boleh mengirim +07:00 maupun UTC ("Z").
+                $waktu = Carbon::parse((string) ($r['waktu'] ?? ''))->timezone(config('app.timezone'));
             } catch (\Throwable) {
                 $waktu = null;
             }

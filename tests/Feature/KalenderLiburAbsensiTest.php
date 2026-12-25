@@ -105,6 +105,21 @@ class KalenderLiburAbsensiTest extends TestCase
         $this->assertSame('Tidak ada data absen & keterangan',$k['Selasa, 3 Nov 2026'], 'libur sekolah saja tak berlaku untuk asrama');
     }
 
+    /** Izin / rawat klinik yang baru mulai malam kemarin tetap menjelaskan hari kemarin (batas hari WIB, bukan UTC). */
+    public function test_izin_dan_klinik_mulai_malam_hari_terakhir_ikut_terbaca(): void
+    {
+        Http::fake(['*' => Http::response(['success' => true, 'data' => ['data' => []]])]);
+        $kemarin = fn () => $this->keterangan($this->sebagaiIbu()->get(route('portal.absensi', ['tab' => 'asrama']))->assertOk()->getContent())['Jumat, 13 Nov 2026'];
+
+        $klinik = KunjunganKlinik::create(['nomor' => 'KLN-2', 'id_santri' => $this->santri->id, 'datang_pada' => '2026-11-13 20:00:00', 'keluhan' => 'Demam',
+            'tindak_lanjut' => 'dirawat', 'status' => 'selesai', 'selesai_pada' => '2026-11-13 22:00:00']);
+        $this->assertSame('Sakit — Observasi di UKS', $kemarin());
+        $klinik->delete();
+        Perizinan::create(['nomor' => 'IZN-2', 'id_santri' => $this->santri->id, 'kode_tipe' => 'sakit', 'status' => 'keluar', 'id_wali' => $this->wali->id,
+            'rencana_keluar' => '2026-11-13 18:00:00', 'rencana_kembali' => '2026-11-16 10:00:00']);
+        $this->assertSame('Izin: Sakit (Izin Pulang)', $kemarin());
+    }
+
     public function test_kalender_libur_hanya_pemegang_hak(): void
     {
         Level::create(['kode_level' => 'L1', 'nama_level' => 'Staf', 'max_transaksi' => null]);

@@ -103,7 +103,7 @@ final class AsistenWali
     private static function sisa(array $penanya): int
     {
         $dipakai = DB::table('percakapan_asisten')->where($penanya['kolom'], $penanya['id'])
-            ->where('created_at', '>=', now('Asia/Jakarta')->startOfDay()->utc())->count();
+            ->where('created_at', '>=', now()->startOfDay())->count();
 
         return max(0, $penanya['batas'] - $dipakai);
     }
@@ -123,7 +123,7 @@ final class AsistenWali
     public static function percakapanHariIniStaf(User $user): Collection
     {
         return DB::table('percakapan_asisten')->where('id_pengguna', $user->id_pengguna)
-            ->where('created_at', '>=', now('Asia/Jakarta')->startOfDay()->utc())
+            ->where('created_at', '>=', now()->startOfDay())
             ->orderBy('id')->get(['pertanyaan', 'jawaban']);
     }
 
