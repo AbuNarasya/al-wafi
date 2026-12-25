@@ -73,7 +73,7 @@ Bila tetap tidak muncul, hubungi bagian kesantrian. Sebutkan nama lengkap dan NI
 ## Bagaimana jika anak sakit atau dalam kondisi darurat?
 kata kunci: faq, anak sakit, darurat, gawat, sakit parah, kecelakaan, rumah sakit, izin sakit, jemput sakit
 
-Aplikasi **bukan** sarana untuk keadaan darurat. Bila perlu kabar atau tindakan segera, langsung hubungi pesantren lewat telepon atau WhatsApp; jangan menunggu jawaban di aplikasi.
+Keselamatan dan kesehatan santri adalah perhatian utama kami. Dalam keadaan darurat, mohon langsung menghubungi pesantren lewat telepon atau WhatsApp yang selama ini Bapak/Ibu gunakan, misalnya kepada musyrif, wali kelas, atau klinik. Aplikasi **bukan** sarana untuk keadaan darurat, jadi mohon tidak menunggu jawaban di aplikasi.
 
 Yang bisa dilihat dan dilakukan lewat aplikasi:
 - Kunjungan anak ke klinik tampil di **Menu Lengkap › Lainnya › Riwayat klinik**: keluhan, pemeriksaan, obat, dan tindak lanjutnya. Catatan baru dikabarkan kepada wali bila pengiriman kabar sudah dibuka dan notifikasi Anda menyala.
@@ -94,9 +94,11 @@ kata kunci: faq, pengembalian dana, refund, uang kembali, salah transfer, salah 
 - **Salah memindah saldo ke uang saku anak**: kembalikan sendiri lewat **Menu Lengkap › Keuangan › Pindah saldo**, pilih **Uang saku → Dompet Wali**.
 - **Terlanjur masuk Tabungan anak**: ajukan **Tarik tabungan**. Bila disetujui, uangnya masuk ke Dompet Wali.
 - **Kelebihan bayar tagihan**: dititipkan ke Dompet Wali dan bisa dipakai untuk tagihan berikutnya.
-- **Ingin uang di Dompet Wali dikembalikan ke rekening, atau salah transfer**: tidak bisa dilakukan sendiri di aplikasi. Hubungi bagian keuangan dengan bukti transfer dan penjelasannya; mereka akan memeriksanya dan memutuskan pengembaliannya.
+- **Ingin uang di Dompet Wali dikembalikan ke rekening, atau salah transfer**: tidak bisa dilakukan sendiri di aplikasi. Silakan hubungi bagian keuangan.
 
 Tagihan yang sudah dibayar tidak bisa dibatalkan sendiri dari aplikasi.
+
+Setiap permohonan pengembalian dana kami terima dengan baik dan kami periksa satu per satu, supaya hak Bapak/Ibu dan amanah dana pesantren sama-sama terjaga. Mohon sertakan bukti transfer, tanggal, nominal, dan penjelasan singkatnya. Waktu proses, cara pengembalian, dan biaya transfer bila ada mengikuti hasil pemeriksaan serta ketentuan yang berlaku, dan akan disampaikan oleh bagian keuangan.
 
 ## Ke bagian mana saya harus bertanya atau melapor?
 kata kunci: faq, hubungi siapa, kontak, admin, menghubungi admin, nomor admin, lapor, pengaduan, keluhan, komplain, customer service
@@ -108,4 +110,13 @@ kata kunci: faq, hubungi siapa, kontak, admin, menghubungi admin, nomor admin, l
 - **Panitia PSB**: pendaftaran calon santri, berkas, ujian, dan surat pernyataan.
 - **Kantor pesantren**: kartu belanja yang hilang, membuka blokir, dan kartu baru.
 
+Untuk saat ini, silakan menghubungi setiap bagian lewat nomor atau grup resmi pesantren yang selama ini Bapak/Ibu gunakan. Bila ragu harus ke mana, sampaikan saja kepada wali kelas atau kantor pesantren; insyaallah akan diteruskan ke bagian yang tepat.
+
 Supaya cepat ditangani, sebutkan nama anak, NIS, waktu kejadian, dan tangkapan layar bila ada. Jangan pernah mengirim password, PIN, atau kode dari email kepada siapa pun, termasuk yang mengaku petugas.
+
+## Berapa lama pertanyaan atau pengaduan saya diselesaikan?
+kata kunci: faq, lama pengaduan, batas waktu, kapan dijawab, belum ditanggapi, waktu penyelesaian, respon lama, tindak lanjut keluhan
+
+Setiap pertanyaan dan pengaduan kami anggap penting dan kami usahakan ditangani secepatnya. Lamanya bisa berbeda karena tiap urusan perlu pemeriksaan yang berbeda. Pertanyaan cara memakai aplikasi biasanya bisa langsung dijawab, sedangkan urusan pembayaran perlu dicocokkan dulu dengan catatan bank.
+
+Laporan yang lengkap sangat membantu mempercepat prosesnya. Bila belum mendapat kabar, Bapak/Ibu dipersilakan menanyakan kembali kepada bagian yang menangani. Terima kasih atas kesabaran dan kepercayaannya.

@@ -319,7 +319,7 @@ class AsistenWaliTest extends TestCase
 
         $this->assertContains(['docs/bantuan-wali/faq-wali.md', 'wali'], \App\Console\Commands\SinkronArtikelBantuan::daftarBerkas());
         $faq = ImporArtikelBantuan::urai((string) file_get_contents(base_path('docs/bantuan-wali/faq-wali.md')));
-        $this->assertCount(11, $faq);
+        $this->assertCount(12, $faq);
         foreach ($faq as $a) {
             $this->assertStringStartsWith('faq,', (string) $a['kata_kunci'], $a['judul']);
         }
@@ -327,7 +327,7 @@ class AsistenWaliTest extends TestCase
         $this->artisan('bantuan:impor-artikel', ['berkas' => 'docs/bantuan-wali/faq-wali.md', '--audiens' => 'wali', '--jalankan' => true])->assertSuccessful();
         $html = $this->sebagaiWali()->get('/wali/bantuan')->assertOk()->assertSee('Pertanyaan yang sering diajukan')->getContent();
         $bagian = \Illuminate\Support\Str::between($html, 'id="faq"', 'Semua panduan');
-        $this->assertSame(11, substr_count($bagian, '<details'));
+        $this->assertSame(12, substr_count($bagian, '<details'));
         $this->assertStringContainsString('Kartu Wafi Mart anak hilang', $bagian);
         $this->assertStringNotContainsString('membayar tagihan SPP?', $bagian); // artikel biasa tak ikut
     }
