@@ -109,6 +109,25 @@ class JurnalGajiTest extends TestCase
         return $h;
     }
 
+    public function test_pengalihan_antarbagian_menjaga_jurnal_seimbang_tanpa_nama_orang(): void
+    {
+        Bagian::create(['kode_bagian' => 'ZZLAIN', 'nama_bagian' => 'Bagian Lain', 'level' => 3]);
+        Karyawan::create(['kode' => 'K002', 'nama' => 'Budi Pengganti', 'status' => 'aktif', 'status_ptkp' => 'TK/0', 'kode_bagian' => 'ZZLAIN', 'tanggal_masuk' => '2020-01-01']);
+        GajiService::tetapkan(Karyawan::find('K002'), '2026-01-01', ['GAPOK' => '8000000'], null, $this->ani);
+        $paket = Penggajian::buatPaket('2026-01', $this->ani);
+        $beban = fn () => collect(JurnalGaji::susun($paket->fresh(), $paket->slip()->get())['baris'])->where('kode_coa', '5.ZZ.2')
+            ->mapWithKeys(fn ($l) => [$l['kode_bagian'] => $l['debet'] - $l['kredit']])->all();
+        $this->petakan();
+        $this->assertSame(['ZZBAG' => 5000000], $beban());
+
+        \App\Services\Hrd\PengalihanGaji::simpan(['tanggal' => '2026-01-10', 'kode_komponen' => 'TJAB', 'dari' => 'K001', 'kepada' => 'K002',
+            'jumlah' => null, 'nominal' => '600000', 'alasan' => 'Uji'], $this->ani);
+        $this->assertEquals(['ZZBAG' => 4400000, 'ZZLAIN' => 600000], $beban());
+        $json = json_encode(JurnalGaji::ajukan($paket->fresh(), $this->ani)->ringkasan_jurnal);
+        $this->assertStringNotContainsString('Budi', $json);
+        $this->assertStringNotContainsString('Ahmad', $json);
+    }
+
     public function test_ajukan_butuh_akun_lengkap_lalu_ringkasan_terbuka_seimbang(): void
     {
         $paket = Penggajian::buatPaket('2026-01', $this->ani);

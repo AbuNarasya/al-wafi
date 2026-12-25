@@ -7,8 +7,10 @@ use App\Http\Controllers\Controller;
 use App\Models\Hrd\KomponenGaji;
 use App\Models\Hrd\PaketGaji;
 use App\Models\Hrd\Pph21Awal;
+use App\Models\Hrd\Rapel;
 use App\Models\Hrd\SlipGaji;
 use App\Services\Hrd\Penggajian;
+use App\Services\Hrd\RapelGaji;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -44,7 +46,8 @@ class PenggajianController extends Controller
         $paket = PaketGaji::findOrFail($id);
         $slip = $paket->slip()->with(['karyawan', 'bagian'])->get()->sortBy(fn ($s) => $s->karyawan?->nama)->values();
 
-        return view('hrd.penggajian.show', ['paket' => $paket, 'slip' => $slip, 'total' => Penggajian::total($slip)]);
+        return view('hrd.penggajian.show', ['paket' => $paket, 'slip' => $slip, 'total' => Penggajian::total($slip),
+            'usulanRapel' => Rapel::where('id_paket', $paket->id)->where('status', 'usulan')->count()]);
     }
 
     public function hitungUlang(int $id): RedirectResponse
@@ -90,7 +93,9 @@ class PenggajianController extends Controller
             's' => $s,
             'r' => $s->dataRincian(),
             'isian' => $s->dataIsian(),
-            'tidakTetap' => KomponenGaji::where('sifat', 'tidak_tetap')->where('aktif', true)->orderBy('jenis')->orderBy('urutan')->get(),
+            'bulanan' => KomponenGaji::where('cara_hitung', 'bulanan')->where('aktif', true)->orderBy('jenis')->orderBy('urutan')->get(),
+            'persatuan' => KomponenGaji::where('cara_hitung', 'satuan')->where('aktif', true)->orderBy('jenis')->orderBy('urutan')->get(),
+            'terhitung' => KomponenGaji::perOrangAktif(),
         ]);
     }
 
@@ -103,10 +108,19 @@ class PenggajianController extends Controller
             'gaji.tambahan.*' => ['nullable', 'regex:/^\d{1,12}$/'],
             'gaji.cicilan' => ['array'],
             'gaji.cicilan.*' => ['nullable', 'regex:/^\d{1,12}$/'],
-        ], ['regex' => 'Nominal harus angka rupiah utuh.']);
+            'gaji.timpa' => ['array'],
+            'gaji.timpa.*' => ['nullable', 'regex:/^\d{1,12}$/'],
+            'gaji.bpjs' => ['array'],
+            'gaji.bpjs.*' => ['array:yayasan,pegawai'],
+            'gaji.bpjs.*.*' => ['nullable', 'regex:/^\d{1,12}$/'],
+            'gaji.satuan' => ['array'],
+            'gaji.satuan.*' => ['nullable', 'regex:/^\d{1,5}([.,]\d{1,2})?$/'],
+            'alasan_bpjs' => ['nullable', 'string', 'max:300'],
+        ], ['gaji.satuan.*.regex' => 'Jumlah satuan diisi angka, paling banyak dua angka di belakang koma.', 'regex' => 'Nominal harus angka rupiah utuh.']);
 
         return $this->jalankan(function () use ($s, $data) {
-            Penggajian::simpanIsian($s, $data['gaji']['tambahan'] ?? [], $data['gaji']['cicilan'] ?? []);
+            Penggajian::simpanIsian($s, $data['gaji']['tambahan'] ?? [], $data['gaji']['cicilan'] ?? [], $data['gaji']['satuan'] ?? [],
+                $data['gaji']['timpa'] ?? [], ['alasan' => $data['alasan_bpjs'] ?? null, 'program' => $data['gaji']['bpjs'] ?? []]);
 
             return back()->with('status', 'Slip '.$s->karyawan->nama.' disimpan & dihitung ulang.');
         });
@@ -123,6 +137,112 @@ class PenggajianController extends Controller
             return redirect()->route('hrd.penggajian.show', $id)
                 ->with('status', "{$nama} dikeluarkan dari paket. \"Hitung ulang\" akan memasukkannya kembali bila masih layak digaji.");
         });
+    }
+
+    // ── Isian massal, rapel, periksa (tahap B) ──
+
+    public function isianMassal(Request $request, int $id): View
+    {
+        $paket = PaketGaji::findOrFail($id);
+        $komponen = KomponenGaji::whereIn('cara_hitung', ['bulanan', 'satuan'])->where('aktif', true)->orderBy('jenis')->orderBy('urutan')->get();
+        $c = $komponen->firstWhere('kode', $request->query('komponen')) ?? $komponen->first();
+
+        return view('hrd.penggajian.isian-massal', ['paket' => $paket, 'komponen' => $komponen, 'c' => $c,
+            'slip' => $paket->slip()->with(['karyawan', 'bagian'])->get()->sortBy(fn ($s) => $s->karyawan?->nama)->values()]);
+    }
+
+    public function simpanMassal(Request $request, int $id): RedirectResponse
+    {
+        $paket = PaketGaji::findOrFail($id);
+        $c = KomponenGaji::findOrFail($request->input('komponen'));
+        $satuan = $c->cara_hitung === 'satuan';
+        $data = $request->validate([
+            'gaji' => ['array'],
+            'gaji.*' => ['nullable', $satuan ? 'regex:/^\d{1,5}([.,]\d{1,2})?$/' : 'regex:/^\d{1,12}$/'],
+        ], ['regex' => $satuan ? 'Jumlah diisi angka, paling banyak dua angka di belakang koma.' : 'Nominal harus angka rupiah utuh.']);
+
+        return $this->jalankan(function () use ($paket, $c, $data) {
+            $n = Penggajian::isiMassal($paket, $c->kode, $data['gaji'] ?? []);
+
+            return redirect()->route('hrd.penggajian.massal', [$paket->id, 'komponen' => $c->kode])
+                ->with('status', $n ? "\"{$c->nama}\" disimpan untuk {$n} karyawan; slipnya dihitung ulang." : 'Tidak ada yang berubah.');
+        });
+    }
+
+    public function rapel(int $id): View
+    {
+        $paket = PaketGaji::findOrFail($id);
+
+        return view('hrd.penggajian.rapel', ['paket' => $paket,
+            'rows' => Rapel::with(['karyawan', 'komponen', 'pemutus'])->where('id_paket', $id)->get()
+                ->sortBy(fn ($r) => [$r->status !== 'usulan', $r->karyawan?->nama, $r->bulan->toDateString(), $r->kode_komponen])->values(),
+            'karyawan' => $paket->slip()->with('karyawan')->get()->mapWithKeys(fn ($s) => [$s->kode_karyawan => $s->karyawan?->nama])->sort()->all(),
+            'komponen' => KomponenGaji::where('jenis', 'pendapatan')->orderBy('urutan')->pluck('nama', 'kode')->all()]);
+    }
+
+    public function putuskanRapel(Request $request, int $id): RedirectResponse
+    {
+        $paket = PaketGaji::findOrFail($id);
+        $data = $request->validate(['id' => ['required', 'array', 'min:1'], 'id.*' => ['integer'], 'status' => ['required', 'in:diterima,ditolak,usulan']],
+            ['id.required' => 'Centang rapel yang diputus.']);
+
+        return $this->jalankan(function () use ($paket, $data, $request) {
+            $n = RapelGaji::putuskan($paket, array_map('intval', $data['id']), $data['status'], $request->user());
+
+            return back()->with('status', "{$n} rapel: ".strtolower(Rapel::STATUS[$data['status']]).'.');
+        });
+    }
+
+    public function tambahRapel(Request $request, int $id): RedirectResponse
+    {
+        $paket = PaketGaji::findOrFail($id);
+        $data = $request->validate([
+            'kode_karyawan' => ['required', 'string'], 'kode_komponen' => ['required', 'string'], 'bulan' => ['required', 'date_format:Y-m'],
+            'arah' => ['required', 'in:kurang,lebih'], 'gaji.nominal' => ['required', 'regex:/^\d{1,12}$/'], 'alasan' => ['required', 'string', 'max:300'],
+        ], ['gaji.nominal.*' => 'Isi nominal rapel dengan angka rupiah utuh.']);
+
+        return $this->jalankan(function () use ($paket, $data, $request) {
+            RapelGaji::tambahManual($paket, ['nominal' => $data['gaji']['nominal']] + $data, $request->user());
+
+            return back()->with('status', 'Rapel ditambahkan ke slip.');
+        });
+    }
+
+    public function hapusRapel(int $id, int $rapel): RedirectResponse
+    {
+        $r = Rapel::where('id_paket', $id)->where('jenis', 'manual')->findOrFail($rapel);
+
+        return $this->jalankan(function () use ($r) {
+            RapelGaji::hapusManual($r->paket, $r);
+
+            return back()->with('status', 'Rapel manual dihapus.');
+        });
+    }
+
+    /** Tinjauan sebelum diajukan: selisih dengan bulan lalu & daftar angka manual. */
+    public function periksa(int $id): View
+    {
+        $paket = PaketGaji::findOrFail($id);
+        $lalu = PaketGaji::whereDate('periode', $paket->periode->copy()->subMonth()->toDateString())->first();
+        $kini = $paket->slip()->with('karyawan')->get()->keyBy('kode_karyawan');
+        $dulu = $lalu ? $lalu->slip()->with('karyawan')->get()->keyBy('kode_karyawan') : collect();
+        $baris = $kini->keys()->merge($dulu->keys())->unique()->map(function ($kode) use ($kini, $dulu) {
+            $a = $dulu[$kode] ?? null;
+            $b = $kini[$kode] ?? null;
+            $per = function ($s) {
+                $r = $s?->dataRincian() ?? [];
+
+                return collect($r['komponen'] ?? [])->groupBy('nama')->map(fn ($g) => $g->sum(fn ($x) => $x['jenis'] === 'potongan' ? -$x['nominal'] : $x['nominal']))
+                    ->merge(['Iuran BPJS pegawai' => -($r['bpjs']['potongan_gaji'] ?? 0), 'PPh 21' => -($r['pph']['pph'] ?? 0),
+                        'Cicilan pinjaman' => -array_sum(array_column($r['cicilan'] ?? [], 'nominal'))]);
+            };
+            [$ka, $kb] = [$per($a), $per($b)];
+            $beda = $ka->keys()->merge($kb->keys())->unique()->mapWithKeys(fn ($n) => [$n => ($kb[$n] ?? 0) - ($ka[$n] ?? 0)])->filter();
+
+            return ['nama' => ($b ?? $a)->karyawan?->nama, 'slip' => $b, 'lalu' => $a?->dataRincian()['bersih'] ?? null, 'kini' => $b?->dataRincian()['bersih'] ?? null, 'beda' => $beda];
+        })->sortBy('nama')->values();
+
+        return view('hrd.penggajian.periksa', ['paket' => $paket, 'lalu' => $lalu, 'baris' => $baris, 'manual' => Penggajian::daftarManual($kini->values())]);
     }
 
     // ── Saldo awal PPh 21 (penggajian di luar aplikasi pada tahun berjalan) ──

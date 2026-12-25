@@ -5,8 +5,8 @@
 @section('content')
     <div x-data="rowFilter" x-cloak>
     <p class="mb-3 text-sm text-gray-500">
-        Gaji tetap per karyawan yang berlaku per <b>{{ $tanggal->format('d/m/Y') }}</b> — sebelum PPh 21 &amp; BPJS (dihitung saat penggajian).
-        Komponen tidak tetap (lembur, insentif, THR) diisi tiap periode penggajian.
+        Gaji bulanan per karyawan yang berlaku per <b>{{ $tanggal->format('d/m/Y') }}</b> — sebelum PPh 21 &amp; BPJS (dihitung saat penggajian).
+        Isian bulanan dan per satuan (lembur, insentif, THR) diisi tiap bulan di Proses Gaji.
     </p>
     <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
         <x-filter-bar placeholder="Cari kode / nama…" />

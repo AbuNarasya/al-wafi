@@ -6,6 +6,7 @@ use App\Exceptions\AppException;
 use App\Models\Hrd\KomponenGaji;
 use App\Models\Hrd\PaketGaji;
 use App\Models\Hrd\Pph21Awal;
+use App\Models\Hrd\Rapel;
 use App\Models\Hrd\SlipGaji;
 use App\Models\Karyawan;
 use App\Models\PinjamanKaryawan;
@@ -19,7 +20,9 @@ use Illuminate\Support\Facades\DB;
  * PROSES GAJI BULANAN (HRD Fase 6a) — paket per bulan, slip per karyawan. Semua angka terenkripsi →
  * setiap method di sini butuh brankas terbuka.
  *
- * Satu slip = komponen tetap yang berlaku di AKHIR bulan + komponen tidak tetap isian HRD, lalu:
+ * Satu slip = nilai tiap komponen menurut cara hitungnya (HitungKomponen) di AKHIR bulan / hari terakhir bekerja,
+ * diprorata bila masuk/keluar di tengah bulan, ditimpa isian manual bulan itu, + isian bulanan, pengalihan, dan
+ * rapel yang diterima, lalu:
  *  - BPJS (Bpjs::untuk, akhir bulan): bagian pegawai dipotong; premi Kes/JKK/JKM yayasan menambah bruto PPh.
  *  - PPh 21: TER bulanan; di MASA TERAKHIR (Desember, atau bulan karyawan keluar) dihitung setahun dari
  *    slip-slip tahun itu (+ saldo awal di luar aplikasi), dikurangi PPh yang BENAR-BENAR sudah dipotong.
@@ -79,9 +82,10 @@ final class Penggajian
                     $baru++;
                 }
             }
-            $komponen = KomponenGaji::all()->keyBy('kode');
-            foreach ($paket->slip()->with('karyawan')->get() as $slip) {
-                self::hitungSlip($slip, $komponen);
+            $h = new HitungKomponen;
+            RapelGaji::cari($paket, $h);
+            foreach ($paket->slip()->with(['karyawan', 'paket'])->get() as $slip) {
+                self::hitungSlip($slip, $h);
             }
             $paket->update(['dihitung_pada' => now()]);
 
@@ -92,17 +96,21 @@ final class Penggajian
     /**
      * Simpan isian HRD untuk satu slip lalu hitung ulang slip itu.
      *
-     * @param  array<string,int|string|null>  $tambahan  kode komponen TIDAK TETAP => nominal
+     * @param  array<string,int|string|null>  $tambahan  kode komponen isian BULANAN => nominal
      * @param  array<int|string,int|string|null>  $cicilan  id pinjaman => nominal (kosong = otomatis)
+     * @param  array<string,string|null>  $satuan  kode komponen per satuan => jumlah satuan
+     * @param  array<string,int|string|null>  $timpa  kode komponen terhitung => nominal khusus bulan ini (kosong = otomatis)
+     * @param  array{alasan?:?string,program?:array<string,array{yayasan?:int|string|null,pegawai?:int|string|null}>}  $bpjs
      */
-    public static function simpanIsian(SlipGaji $slip, array $tambahan, array $cicilan): void
+    public static function simpanIsian(SlipGaji $slip, array $tambahan, array $cicilan, array $satuan = [], array $timpa = [], array $bpjs = []): void
     {
         self::pastikanDraf($slip->paket);
-        $tidakTetap = KomponenGaji::where('sifat', 'tidak_tetap')->pluck('kode')->flip();
-        $isian = ['tambahan' => [], 'cicilan' => []];
+        $h = new HitungKomponen;
+        $cara = fn (string $kode) => $h->komponen[$kode]->cara_hitung ?? null;
+        $isian = ['tambahan' => [], 'cicilan' => [], 'satuan' => [], 'timpa' => []];
         foreach ($tambahan as $kode => $v) {
             $n = GajiService::normal($v);
-            if ($n !== null && (int) $n > 0 && isset($tidakTetap[$kode])) {
+            if ($n !== null && (int) $n > 0 && $cara($kode) === 'bulanan') {
                 $isian['tambahan'][$kode] = (int) $n;
             }
         }
@@ -112,60 +120,179 @@ final class Penggajian
                 $isian['cicilan'][(string) (int) $id] = (int) $n;
             }
         }
-        DB::transaction(function () use ($slip, $isian) {
-            $slip->isian = json_encode($isian);
-            $slip->save();
-            self::hitungSlip($slip->fresh('karyawan'), KomponenGaji::all()->keyBy('kode'));
+        foreach ($satuan as $kode => $v) {
+            if ($cara($kode) === 'satuan' && ($j = HitungKomponen::jumlah($v)) !== null) {
+                $isian['satuan'][$kode] = $j;
+            }
+        }
+        foreach ($timpa as $kode => $v) {
+            $n = GajiService::normal($v);
+            if ($n !== null && $cara($kode) !== null && $cara($kode) !== 'bulanan') {
+                $isian['timpa'][$kode] = (int) $n;
+            }
+        }
+        foreach ($bpjs['program'] ?? [] as $p => $v) {
+            $y = GajiService::normal($v['yayasan'] ?? null);
+            $g = GajiService::normal($v['pegawai'] ?? null);
+            if ($y === null && $g === null) {
+                continue;
+            }
+            if ($y === null || $g === null) {
+                throw new AppException(422, 'BPJS manual: isi bagian yayasan dan bagian pegawai (0 bila tidak ada).');
+            }
+            $isian['bpjs']['program'][$p] = ['yayasan' => (int) $y, 'pegawai' => (int) $g];
+        }
+        if (isset($isian['bpjs'])) {
+            if (blank($bpjs['alasan'] ?? null)) {
+                throw new AppException(422, 'BPJS manual wajib disertai alasan.');
+            }
+            $isian['bpjs']['alasan'] = trim($bpjs['alasan']);
+        }
+        self::simpanDanHitung($slip, $isian, $h);
+    }
+
+    /**
+     * Isi satu komponen (isian bulanan / per satuan) untuk banyak slip sekaligus. Kosong = dihapus.
+     *
+     * @param  array<int|string,string|null>  $nilai  id slip => nominal atau jumlah satuan
+     * @return int jumlah slip yang berubah
+     */
+    public static function isiMassal(PaketGaji $paket, string $kode, array $nilai): int
+    {
+        self::pastikanDraf($paket);
+        $h = new HitungKomponen;
+        $cara = $h->komponen[$kode]->cara_hitung ?? null;
+        if (! in_array($cara, ['bulanan', 'satuan'], true)) {
+            throw new AppException(422, 'Pilih komponen isian bulanan atau per satuan.');
+        }
+        $wadah = $cara === 'satuan' ? 'satuan' : 'tambahan';
+
+        return DB::transaction(function () use ($paket, $kode, $nilai, $h, $cara, $wadah) {
+            $n = 0;
+            foreach ($paket->slip()->whereIn('id', array_map('intval', array_keys($nilai)))->get() as $s) {
+                $v = $nilai[$s->id] ?? null;
+                $baru = $cara === 'satuan' ? HitungKomponen::jumlah($v) : ((int) GajiService::normal($v) ?: null);
+                $isian = $s->dataIsian();
+                if (($isian[$wadah][$kode] ?? null) === $baru) {
+                    continue;
+                }
+                unset($isian[$wadah][$kode]);
+                if ($baru !== null) {
+                    $isian[$wadah][$kode] = $baru;
+                }
+                self::simpanDanHitung($s, $isian, $h);
+                $n++;
+            }
+
+            return $n;
         });
     }
 
-    /** @param  Collection<string,KomponenGaji>  $komponen */
-    public static function hitungSlip(SlipGaji $slip, Collection $komponen): SlipGaji
+    private static function simpanDanHitung(SlipGaji $slip, array $isian, HitungKomponen $h): void
+    {
+        DB::transaction(function () use ($slip, $isian, $h) {
+            $slip->isian = json_encode($isian);
+            $slip->save();
+            self::hitungSlip($slip->fresh(['karyawan', 'paket']), $h);
+        });
+    }
+
+    /** Tanggal acuan nilai komponen: akhir bulan, atau hari terakhir bekerja bila keluar di bulan itu. */
+    public static function tanggalDasar(Karyawan $k, CarbonInterface $periode): CarbonInterface
+    {
+        $akhir = $periode->copy()->endOfMonth()->startOfDay();
+        $keluar = $k->tanggal_keluar ? Carbon::parse($k->tanggal_keluar)->startOfDay() : null;
+
+        return $keluar && $keluar->lt($akhir) && $keluar->gte($periode->copy()->startOfMonth()) ? $keluar : $akhir;
+    }
+
+    /**
+     * Bentuk satu baris komponen di slip. `nama` = nama komponen (dipakai jurnal yang TERBUKA bagi keuangan);
+     * `label` boleh memuat nama orang, jadi hanya untuk slip.
+     *
+     * @return array<string,mixed>
+     */
+    public static function barisSlip(KomponenGaji $c, int $nominal, array $lain = []): array
+    {
+        return $lain + ['kode' => $c->kode, 'nama' => $c->nama, 'label' => $c->nama, 'jenis' => $c->jenis, 'nominal' => $nominal, 'sifat' => $c->sifat,
+            'cara' => $c->cara_hitung, 'kena_pph' => (bool) $c->kena_pph, 'urutan' => $c->urutan, 'asal' => 'komponen', 'mode' => 'otomatis',
+            'otomatis' => null, 'keterangan' => null];
+    }
+
+    /**
+     * Baris komponen milik karyawan itu sendiri (tanpa pengalihan & rapel), dikunci kode.
+     *
+     * @return array{baris:array<string,array<string,mixed>>,peringatan:list<string>,catatan:list<string>}
+     */
+    private static function barisKomponen(Karyawan $k, CarbonInterface $periode, array $isian, HitungKomponen $h): array
+    {
+        $n = $h->nilai($k, self::tanggalDasar($k, $periode), $isian['satuan'] ?? []);
+        $baris = [];
+        foreach ($n['baris'] as $kode => $b) {
+            $c = $h->komponen[$kode];
+            if ($c->cara_hitung === 'satuan') {
+                $b['keterangan'] = str_replace('.', ',', $b['jumlah']).' '.($c->satuan ?: 'satuan').' × Rp '.number_format((int) $b['tarif'], 0, ',', '.');
+            } elseif ($c->prorata && ($p = Prorata::untuk($k, $periode, $c->dasar_prorata))) {
+                $b['prorata'] = $p + ['penuh' => $b['nominal']];
+                $b['nominal'] = Prorata::terapkan($b['nominal'], $p);
+                $b['otomatis'] = $b['otomatis'] === null ? null : Prorata::terapkan($b['otomatis'], $p);
+            }
+            $baris[$kode] = self::barisSlip($c, $b['nominal'], $b);
+        }
+        foreach ($isian['tambahan'] ?? [] as $kode => $v) {
+            $c = $h->komponen[$kode] ?? null;
+            if ($c && $c->cara_hitung === 'bulanan') {
+                $baris[$kode] = self::barisSlip($c, (int) $v);
+            }
+        }
+        foreach ($isian['timpa'] ?? [] as $kode => $v) {
+            $c = $h->komponen[$kode] ?? null;
+            if ($c && $c->cara_hitung !== 'bulanan') {
+                $asal = $baris[$kode] ?? null;
+                $baris[$kode] = ['nominal' => (int) $v, 'mode' => 'timpa', 'otomatis' => $asal['nominal'] ?? 0] + ($asal ?? self::barisSlip($c, 0));
+            }
+        }
+
+        return ['baris' => $baris, 'peringatan' => $n['peringatan'], 'catatan' => $n['catatan']];
+    }
+
+    public static function hitungSlip(SlipGaji $slip, HitungKomponen $h): SlipGaji
     {
         $k = $slip->karyawan;
         $periode = $slip->paket->periode;
         $akhir = $periode->copy()->endOfMonth();
         $isian = $slip->dataIsian();
-        $peringatan = [];
 
         // ── Komponen ──────────────────────────────────────────────────────
-        $baris = [];
-        foreach (GajiService::berlaku($k->kode, $akhir) as $kode => $v) {
-            $baris[$kode] = (int) $v['nominal'];
-        }
-        foreach ($isian['tambahan'] ?? [] as $kode => $n) {
-            $baris[$kode] = ($baris[$kode] ?? 0) + (int) $n;
-        }
-        $komponenSlip = [];
+        ['baris' => $dasar, 'peringatan' => $peringatan, 'catatan' => $catatan] = self::barisKomponen($k, $periode, $isian, $h);
+        $semua = array_merge(array_values($dasar), PengalihanGaji::baris($slip, $h, $dasar, $isian['satuan'] ?? [], $peringatan), RapelGaji::baris($slip, $h));
+        // Baris nol hanya disimpan bila manual menimpa angka otomatis — supaya terlihat bahwa tunjangannya sengaja ditiadakan.
+        $komponenSlip = array_values(array_filter($semua, fn ($b) => $b['nominal'] !== 0 || in_array($b['mode'], ['manual', 'timpa'], true)));
         $pendapatan = $potongan = $brutoKomponen = 0;
-        foreach ($baris as $kode => $n) {
-            $c = $komponen[$kode] ?? null;
-            if (! $c || $n === 0) {
-                continue;
-            }
-            $komponenSlip[] = ['kode' => $kode, 'nama' => $c->nama, 'jenis' => $c->jenis, 'nominal' => $n,
-                'sifat' => $c->sifat, 'kena_pph' => (bool) $c->kena_pph, 'urutan' => $c->urutan];
-            if ($c->jenis === 'pendapatan') {
-                $pendapatan += $n;
-                $brutoKomponen += $c->kena_pph ? $n : 0;
-            } else {
-                $potongan += $n;
-            }
+        foreach ($komponenSlip as $b) {
+            $tanda = $b['jenis'] === 'pendapatan' ? 1 : -1;
+            $tanda > 0 ? $pendapatan += $b['nominal'] : $potongan += $b['nominal'];
+            // Potongan bertanda "Kena PPh 21" mengurangi penghasilan kena pajak.
+            $brutoKomponen += $b['kena_pph'] ? $tanda * $b['nominal'] : 0;
         }
-        usort($komponenSlip, fn ($a, $b) => [$a['jenis'] === 'potongan', $a['urutan'], $a['kode']] <=> [$b['jenis'] === 'potongan', $b['urutan'], $b['kode']]);
+        $asal = ['komponen' => 0, 'alih' => 1, 'rapel' => 2];
+        usort($komponenSlip, fn ($a, $b) => [$a['jenis'] === 'potongan', $asal[$a['asal']] === 2, $a['urutan'], $a['kode'], $asal[$a['asal']]]
+            <=> [$b['jenis'] === 'potongan', $asal[$b['asal']] === 2, $b['urutan'], $b['kode'], $asal[$b['asal']]]);
         if ($pendapatan === 0) {
             $peringatan[] = 'Belum ada gaji tetap yang berlaku — tetapkan di Gaji Karyawan.';
         }
 
         // ── BPJS ──────────────────────────────────────────────────────────
-        $bpjs = Bpjs::untuk($k->kode, $akhir);
-        if ($bpjs['program'] && $bpjs['dasar_upah'] === 0) {
+        $bpjs = Bpjs::untuk($k->kode, $akhir, $h, self::tanggalDasar($k, $periode));
+        $bpjsManual = $isian['bpjs']['program'] ?? [];
+        $bpjs = $bpjsManual ? Bpjs::timpa($bpjs, $bpjsManual) : $bpjs;
+        if (array_diff_key($bpjs['program'], $bpjsManual) && $bpjs['dasar_upah'] === 0) {
             $peringatan[] = 'Dasar upah BPJS nol.';
         }
         if ($bpjs['tanpa_aturan']) {
             $peringatan[] = 'Belum ada aturan BPJS untuk: '.implode(', ', $bpjs['tanpa_aturan']).'.';
         }
-        $bruto = $brutoKomponen + $bpjs['premi_bruto'];
+        $bruto = max(0, $brutoKomponen + $bpjs['premi_bruto']);
 
         // ── PPh 21 ────────────────────────────────────────────────────────
         $status = $k->status_ptkp;
@@ -221,11 +348,13 @@ final class Penggajian
                     'pengurang_neto' => $bpjs['pengurang_neto'],
                     'potongan_gaji' => $bpjs['potongan_gaji'],
                     'beban_yayasan' => $bpjs['beban_yayasan'],
+                    'alasan_manual' => $isian['bpjs']['alasan'] ?? null,
                 ],
                 'pph' => $pph,
                 'cicilan' => $cicilan,
                 'bersih' => $bersih,
                 'peringatan' => $peringatan,
+                'catatan' => $catatan,
             ]),
         ])->save();
 
@@ -320,7 +449,38 @@ final class Penggajian
     public static function keluarkanSlip(SlipGaji $slip): void
     {
         self::pastikanDraf($slip->paket);
-        $slip->delete();
+        DB::transaction(function () use ($slip) {
+            // Rapelnya ikut dilepas; bila tidak, bulan depan dikira sudah dibayar.
+            Rapel::where('id_paket', $slip->id_paket)->where('kode_karyawan', $slip->kode_karyawan)->delete();
+            $slip->delete();
+        });
+    }
+
+    /**
+     * Baris slip yang nominalnya diketik manual (ketetapan per orang, timpaan bulan ini, BPJS manual) untuk ditinjau.
+     *
+     * @return list<array{slip:SlipGaji,nama:string,nominal:int,otomatis:int,sebab:string}>
+     */
+    public static function daftarManual(Collection $slip): array
+    {
+        $hasil = [];
+        foreach ($slip as $s) {
+            $r = $s->dataRincian();
+            foreach ($r['komponen'] ?? [] as $b) {
+                if (isset($b['otomatis']) && in_array($b['mode'] ?? '', ['manual', 'timpa'], true)) {
+                    $hasil[] = ['slip' => $s, 'nama' => $b['nama'], 'nominal' => $b['nominal'], 'otomatis' => $b['otomatis'],
+                        'sebab' => $b['mode'] === 'timpa' ? 'Khusus bulan ini' : 'Ketetapan di Gaji Karyawan'];
+                }
+            }
+            foreach ($r['bpjs']['program'] ?? [] as $p => $b) {
+                if (! empty($b['manual'])) {
+                    $hasil[] = ['slip' => $s, 'nama' => 'Iuran '.(\App\Models\Hrd\AturanBpjs::PROGRAM[$p] ?? $p).' (pegawai)', 'nominal' => $b['pegawai'],
+                        'otomatis' => $b['otomatis']['pegawai'], 'sebab' => 'Khusus bulan ini: '.($r['bpjs']['alasan_manual'] ?? '')];
+                }
+            }
+        }
+
+        return $hasil;
     }
 
     /** @return array{pendapatan:int,potongan:int,bpjs_pegawai:int,bpjs_yayasan:int,pph:int,cicilan:int,bersih:int,peringatan:int} */
@@ -342,7 +502,7 @@ final class Penggajian
         return $t;
     }
 
-    private static function pastikanDraf(PaketGaji $paket): void
+    public static function pastikanDraf(PaketGaji $paket): void
     {
         if (! $paket->draf()) {
             throw new AppException(422, 'Paket gaji '.$paket->namaPeriode().' sudah '.strtolower(PaketGaji::STATUS[$paket->status] ?? $paket->status).' — tak bisa diubah.');

@@ -54,12 +54,12 @@ class StrukturGajiTest extends TestCase
 
         $this->actingAs($this->ani)->get('/hrd/komponen-gaji')->assertOk()->assertSee('Gaji Pokok');
         $this->actingAs($this->ani)->post('/hrd/komponen-gaji', ['kode' => 'TMAKAN', 'nama' => 'Tunjangan Makan', 'jenis' => 'pendapatan',
-            'sifat' => 'tetap', 'objek_pph' => 'teratur', 'urutan' => 45, 'kena_pph' => '1', 'aktif' => '1'])->assertSessionHasNoErrors();
+            'cara_hitung' => 'tetap', 'objek_pph' => 'teratur', 'urutan' => 45, 'kena_pph' => '1', 'aktif' => '1'])->assertSessionHasNoErrors();
         $this->assertTrue(KomponenGaji::find('TMAKAN')->kena_pph);
         $this->assertFalse(KomponenGaji::find('TMAKAN')->dasar_bpjs);
 
         $this->actingAs($this->ani)->post('/hrd/komponen-gaji', ['kode' => 'kecil', 'nama' => 'x', 'jenis' => 'pendapatan',
-            'sifat' => 'tetap', 'objek_pph' => 'teratur', 'urutan' => 1])->assertSessionHasErrors('kode');
+            'cara_hitung' => 'tetap', 'objek_pph' => 'teratur', 'urutan' => 1])->assertSessionHasErrors('kode');
     }
 
     public function test_komponen_terpakai_tak_bisa_dihapus_atau_diubah_jenisnya(): void
@@ -68,7 +68,7 @@ class StrukturGajiTest extends TestCase
 
         $this->actingAs($this->ani)->delete('/hrd/komponen-gaji/POTKOP')->assertSessionHas('error');
         $this->assertNotNull(KomponenGaji::find('POTKOP'));
-        $this->actingAs($this->ani)->put('/hrd/komponen-gaji/POTKOP', ['nama' => 'Koperasi', 'jenis' => 'pendapatan', 'sifat' => 'tetap',
+        $this->actingAs($this->ani)->put('/hrd/komponen-gaji/POTKOP', ['nama' => 'Koperasi', 'jenis' => 'pendapatan', 'cara_hitung' => 'tetap',
             'objek_pph' => 'teratur', 'urutan' => 1])->assertSessionHasErrors('jenis');
         $this->actingAs($this->ani)->delete('/hrd/komponen-gaji/TKEL')->assertSessionHasNoErrors();
         $this->assertNull(KomponenGaji::find('TKEL'));

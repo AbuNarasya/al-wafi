@@ -4,10 +4,9 @@ namespace App\Http\Controllers\Hrd;
 
 use App\Exceptions\AppException;
 use App\Http\Controllers\Controller;
-use App\Models\Hrd\KomponenGaji;
 use App\Models\Karyawan;
 use App\Services\Hrd\Bpjs;
-use App\Services\Hrd\GajiService;
+use App\Services\Hrd\HitungKomponen;
 use App\Services\Hrd\Pph21;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -108,11 +107,12 @@ class SimulasiPph21Controller extends Controller
     /** @return array<int,int> bulan => jumlah pendapatan tetap ber-"kena PPh 21" yang berlaku pada akhir bulan */
     private function brutoTetap(string $kode, int $tahun): array
     {
-        $kena = KomponenGaji::where('jenis', 'pendapatan')->where('kena_pph', true)->pluck('kode')->flip();
+        $h = new HitungKomponen;
+        $k = Karyawan::findOrFail($kode);
+        $kena = $h->komponen->where('jenis', 'pendapatan')->where('kena_pph', true)->all();
         $hasil = [];
         for ($b = 1; $b <= 12; $b++) {
-            $berlaku = GajiService::berlaku($kode, Carbon::create($tahun, $b)->endOfMonth());
-            $hasil[$b] = array_sum(array_map(fn ($v) => (int) $v['nominal'], array_intersect_key($berlaku, $kena->all())));
+            $hasil[$b] = array_sum(array_intersect_key($h->nominal($k, Carbon::create($tahun, $b)->endOfMonth()), $kena));
         }
 
         return $hasil;

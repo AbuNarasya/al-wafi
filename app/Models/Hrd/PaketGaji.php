@@ -59,7 +59,12 @@ class PaketGaji extends Model
 
     public function namaPeriode(): string
     {
-        return \App\Http\Controllers\Hrd\SimulasiPph21Controller::BULAN[$this->periode->month].' '.$this->periode->year;
+        return self::namaBulan($this->periode);
+    }
+
+    public static function namaBulan(\Carbon\CarbonInterface $t): string
+    {
+        return \App\Http\Controllers\Hrd\SimulasiPph21Controller::BULAN[$t->month].' '.$t->year;
     }
 
     public function draf(): bool

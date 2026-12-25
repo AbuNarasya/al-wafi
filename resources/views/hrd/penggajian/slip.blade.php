@@ -9,6 +9,10 @@
         $draf = $paket->draf();
         $tambahan = $isian['tambahan'] ?? [];
         $timpaCicilan = $isian['cicilan'] ?? [];
+        $satuan = $isian['satuan'] ?? [];
+        $timpa = $isian['timpa'] ?? [];
+        $bpjsManual = $isian['bpjs'] ?? [];
+        $sendiri = collect($r['komponen'] ?? [])->filter(fn ($b) => ($b['asal'] ?? 'komponen') === 'komponen')->keyBy('kode');
         $persen = fn ($p) => str_replace('.', ',', \App\Services\Hrd\Bpjs::persen($p)).'%';
     @endphp
     <div class="mx-auto max-w-4xl space-y-4">
@@ -32,17 +36,31 @@
                 </ul>
             @endif
 
+            @if ($draf && ! empty($r['catatan']))
+                <ul class="mx-4 mt-3 list-disc rounded bg-sky-50 py-2 pl-8 pr-3 text-sm text-sky-800">
+                    @foreach ($r['catatan'] as $p)<li>{{ $p }}</li>@endforeach
+                </ul>
+            @endif
+
             <table class="mt-2 min-w-full text-sm">
                 <tbody class="divide-y divide-gray-50">
                     @foreach ($r['komponen'] ?? [] as $c)
                         <tr>
-                            <td class="px-4 py-1.5">{{ $c['nama'] }} @if ($c['sifat'] === 'tidak_tetap')<span class="text-xs text-gray-500">(isian bulan ini)</span>@endif</td>
-                            <td class="px-4 py-1.5 text-right tabular-nums {{ $c['jenis'] === 'potongan' ? 'text-rose-700' : '' }}">{{ $c['jenis'] === 'potongan' ? '−' : '' }} @rp($c['nominal'])</td>
+                            @php $kurang = $c['jenis'] === 'potongan' ? $c['nominal'] > 0 : $c['nominal'] < 0; @endphp
+                            <td class="px-4 py-1.5">{{ $c['label'] ?? $c['nama'] }}
+                                @if (($c['cara'] ?? ($c['sifat'] === 'tidak_tetap' ? 'bulanan' : '')) === 'bulanan' && ($c['asal'] ?? 'komponen') === 'komponen')<span class="text-xs text-gray-500">(isian bulan ini)</span>@endif
+                                @if (in_array($c['mode'] ?? '', ['manual', 'timpa'], true))<span class="ml-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-800">{{ $c['mode'] === 'timpa' ? 'manual bulan ini' : 'manual' }}</span>@endif
+                                <span class="block text-xs text-gray-500">
+                                    @if (! empty($c['keterangan'])){{ $c['keterangan'] }}@endif
+                                    @if (! empty($c['prorata']) && $c['mode'] !== 'timpa') · prorata {{ $c['prorata']['aktif'] }}/{{ $c['prorata']['total'] }} hari {{ $c['prorata']['dasar'] }}@endif
+                                    @if (isset($c['otomatis']) && $c['mode'] !== 'otomatis') · otomatis @rp($c['otomatis'])@endif
+                                </span></td>
+                            <td class="whitespace-nowrap px-4 py-1.5 text-right align-top tabular-nums {{ $kurang ? 'text-rose-700' : '' }}">{{ $kurang ? '−' : '' }} @rp(abs($c['nominal']))</td>
                         </tr>
                     @endforeach
                     @foreach ($r['bpjs']['program'] ?? [] as $p => $b)
-                        @if ($b['pegawai'] > 0)
-                            <tr><td class="px-4 py-1.5">Iuran {{ $program[$p] ?? $p }} ({{ $persen($b['tarif_pegawai']) }})</td><td class="px-4 py-1.5 text-right tabular-nums text-rose-700">− @rp($b['pegawai'])</td></tr>
+                        @if ($b['pegawai'] > 0 || ! empty($b['manual']))
+                            <tr><td class="px-4 py-1.5">Iuran {{ $program[$p] ?? $p }} @if (! empty($b['manual']))<span class="ml-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-800">manual bulan ini</span><span class="block text-xs text-gray-500">otomatis @rp($b['otomatis']['pegawai']) · {{ $r['bpjs']['alasan_manual'] ?? '' }}</span>@else <span>({{ $persen($b['tarif_pegawai']) }})</span> @endif</td><td class="px-4 py-1.5 text-right tabular-nums text-rose-700">− @rp($b['pegawai'])</td></tr>
                         @endif
                     @endforeach
                     <tr>
@@ -89,11 +107,15 @@
             <form method="POST" action="{{ route('hrd.penggajian.slip.simpan', [$paket->id, $s->id]) }}" class="space-y-4 rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
                 @csrf @method('PUT')
                 <h3 class="font-semibold text-gray-900">Isian bulan ini</h3>
-                @if ($tidakTetap->isEmpty())
-                    <p class="text-sm text-gray-500">Belum ada komponen tidak tetap. Tambahkan di Komponen Gaji (sifat "tidak tetap"), mis. lembur.</p>
+                @if ($bulanan->isEmpty() && $persatuan->isEmpty())
+                    <p class="text-sm text-gray-500">Belum ada komponen isian bulanan atau per satuan. Tambahkan di Komponen Gaji, mis. insentif atau lembur.</p>
                 @else
                     <div class="grid gap-3 sm:grid-cols-2">
-                        @foreach ($tidakTetap as $c)
+                        @foreach ($persatuan as $c)
+                            <label class="text-sm"><span class="block text-gray-700">{{ $c->nama }} <span class="text-xs text-gray-500">(jumlah {{ $c->satuan }})</span></span>
+                                <input name="gaji[satuan][{{ $c->kode }}]" inputmode="decimal" autocomplete="off" value="{{ str_replace('.', ',', (string) ($satuan[$c->kode] ?? '')) }}" placeholder="0" class="w-full rounded border-gray-300 text-sm tabular-nums"></label>
+                        @endforeach
+                        @foreach ($bulanan as $c)
                             <label class="text-sm"><span class="block text-gray-700">{{ $c->nama }} <span class="text-xs text-gray-500">({{ $c->jenis }})</span></span>
                                 <x-input-rupiah name="gaji[tambahan][{{ $c->kode }}]" :value="$tambahan[$c->kode] ?? null" placeholder="0" /></label>
                         @endforeach
@@ -111,6 +133,32 @@
                         </div>
                     </div>
                 @endif
+                <details class="rounded-lg border border-gray-200 px-3 py-2" @if ($timpa) open @endif>
+                    <summary class="cursor-pointer text-sm font-medium text-gray-900">Ubah nominal khusus bulan ini</summary>
+                    <p class="mt-1 text-xs text-gray-500">Menggantikan hasil hitungan hanya untuk {{ $paket->namaPeriode() }}. Kosong = ikut hitungan. Untuk perubahan seterusnya, atur di Gaji Karyawan.</p>
+                    <div class="mt-2 grid gap-3 sm:grid-cols-2">
+                        @foreach ($terhitung as $c)
+                            @php $b = $sendiri[$c->kode] ?? null; $nilaiOto = $b ? (($b['mode'] ?? '') === 'timpa' ? $b['otomatis'] : $b['nominal']) : 0; @endphp
+                            <label class="text-sm"><span class="block text-gray-700">{{ $c->nama }} <span class="text-xs text-gray-500">hitungan Rp {{ number_format((float) $nilaiOto, 0, ',', '.') }}</span></span>
+                                <x-input-rupiah name="gaji[timpa][{{ $c->kode }}]" :value="array_key_exists($c->kode, $timpa) ? (string) $timpa[$c->kode] : null" placeholder="ikut hitungan" /></label>
+                        @endforeach
+                    </div>
+                </details>
+                <details class="rounded-lg border border-gray-200 px-3 py-2" @if ($bpjsManual || $errors->has('alasan_bpjs')) open @endif>
+                    <summary class="cursor-pointer text-sm font-medium text-gray-900">Isi iuran BPJS manual</summary>
+                    <p class="mt-1 text-xs text-gray-500">Hanya untuk {{ $paket->namaPeriode() }}. Program yang dikosongkan tetap dihitung otomatis.</p>
+                    <div class="mt-2 space-y-2">
+                        @foreach ($program as $p => $nama)
+                            @php $m = $bpjsManual['program'][$p] ?? null; @endphp
+                            <div class="grid items-end gap-2 text-sm sm:grid-cols-3">
+                                <span class="pb-2 text-gray-700">{{ $nama }}</span>
+                                <div><span class="text-xs text-gray-500">Bagian yayasan</span><x-input-rupiah name="gaji[bpjs][{{ $p }}][yayasan]" :value="$m === null ? null : (string) $m['yayasan']" placeholder="otomatis" /></div>
+                                <div><span class="text-xs text-gray-500">Bagian pegawai</span><x-input-rupiah name="gaji[bpjs][{{ $p }}][pegawai]" :value="$m === null ? null : (string) $m['pegawai']" placeholder="otomatis" /></div>
+                            </div>
+                        @endforeach
+                        <x-field name="alasan_bpjs" label="Alasan (wajib bila ada yang diisi)" :value="$bpjsManual['alasan'] ?? null" />
+                    </div>
+                </details>
                 <div class="flex items-center justify-between">
                     <button type="submit" form="keluarkan" class="text-sm text-red-700 hover:underline">Keluarkan dari paket</button>
                     <button class="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark">Simpan &amp; hitung ulang</button>

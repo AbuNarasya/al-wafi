@@ -55,6 +55,19 @@ final class GajiService
     }
 
     /**
+     * Ketetapan per komponen yang berlaku pada tanggal itu, termasuk yang dihentikan & yang dikembalikan ke
+     * otomatis. Komponen tanpa ketetapan (= ikut bawaan komponennya) tak ada di hasil.
+     *
+     * @return array<string,array{mode:string,nominal:?string,sejak:CarbonInterface}>
+     */
+    public static function ketetapan(string $kodeKaryawan, CarbonInterface $tanggal): array
+    {
+        return GajiKaryawan::where('kode_karyawan', $kodeKaryawan)->whereDate('berlaku_mulai', '<=', $tanggal->toDateString())
+            ->orderBy('kode_komponen')->orderByDesc('berlaku_mulai')->get()->unique('kode_komponen')
+            ->mapWithKeys(fn ($r) => [$r->kode_komponen => ['mode' => $r->mode, 'nominal' => $r->nominal, 'sejak' => $r->berlaku_mulai]])->all();
+    }
+
+    /**
      * Ringkasan nominal tetap: jumlah pendapatan, potongan, dan selisihnya (sebelum PPh 21 & BPJS).
      *
      * @param  array<string,array{nominal:string}|string>  $nilai
@@ -78,28 +91,35 @@ final class GajiService
      * Tetapkan gaji karyawan mulai $tanggal. $nominal: kode komponen => angka rupiah utuh, atau null/''
      * (= tak diberikan). Komponen yang tak disebut di $nominal tak disentuh.
      *
+     * $mode: kode => 'otomatis' | 'manual' (hanya komponen bercara hitung otomatis). Nominal kosong ber-mode manual
+     * = komponen tak diberikan ke orang ini.
+     *
      * @param  array<string,int|string|null>  $nominal
+     * @param  array<string,string>  $mode
      * @return int jumlah komponen yang berubah
      */
-    public static function tetapkan(Karyawan $k, string $tanggal, array $nominal, ?string $keterangan, ?User $oleh): int
+    public static function tetapkan(Karyawan $k, string $tanggal, array $nominal, ?string $keterangan, ?User $oleh, array $mode = []): int
     {
         $tgl = Carbon::parse($tanggal)->startOfDay();
-        $komponen = KomponenGaji::whereIn('kode', array_keys($nominal))->where('sifat', 'tetap')->pluck('kode')->all();
+        $komponen = KomponenGaji::whereIn('kode', array_keys($nominal + $mode))->where('cara_hitung', '!=', 'bulanan')->get();
 
-        return DB::transaction(function () use ($k, $tgl, $nominal, $keterangan, $oleh, $komponen) {
-            $berlaku = self::berlaku($k->kode, $tgl);
+        return DB::transaction(function () use ($k, $tgl, $nominal, $keterangan, $oleh, $komponen, $mode) {
+            $berlaku = self::ketetapan($k->kode, $tgl);
             $berubah = 0;
-            foreach ($komponen as $kode) {
-                $baru = self::normal($nominal[$kode] ?? null);
+            foreach ($komponen as $c) {
+                $kode = $c->kode;
+                $modeBaru = $c->cara_hitung !== 'tetap' && ($mode[$kode] ?? 'manual') === 'otomatis' ? 'otomatis' : 'manual';
+                $baru = $modeBaru === 'otomatis' ? null : self::normal($nominal[$kode] ?? null);
                 $lama = $berlaku[$kode]['nominal'] ?? null;
-                if ($baru === $lama) {
+                $modeLama = $berlaku[$kode]['mode'] ?? ($c->cara_hitung === 'tetap' ? 'manual' : $c->mode_bawaan);
+                if ($baru === $lama && $modeBaru === $modeLama) {
                     continue;
                 }
                 $row = GajiKaryawan::firstOrNew(['kode_karyawan' => $k->kode, 'kode_komponen' => $kode, 'berlaku_mulai' => $tgl->toDateString()]);
-                $row->fill(['nominal' => $baru, 'keterangan' => $keterangan, 'dibuat_oleh' => $oleh?->id_pengguna])->save();
+                $row->fill(['mode' => $modeBaru, 'nominal' => $baru, 'keterangan' => $keterangan, 'dibuat_oleh' => $oleh?->id_pengguna])->save();
                 RiwayatKaryawan::create([
                     'kode_karyawan' => $k->kode, 'id_pengguna' => $oleh?->id_pengguna, 'sumber' => 'gaji',
-                    'kolom' => 'gaji:'.$kode, 'nilai_baru' => 'berlaku mulai '.$tgl->format('d/m/Y'),
+                    'kolom' => 'gaji:'.$kode, 'nilai_baru' => ($modeBaru === 'otomatis' ? 'otomatis, ' : '').'berlaku mulai '.$tgl->format('d/m/Y'),
                     'rahasia' => true, 'dibuat_pada' => now(),
                 ]);
                 $berubah++;

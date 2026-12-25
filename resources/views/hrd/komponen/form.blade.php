@@ -8,11 +8,12 @@
         <a href="{{ route('hrd.komponen.index') }}" class="mb-3 inline-block text-sm text-gray-500 hover:text-gray-700">&larr; Kembali</a>
 
         <form method="POST" action="{{ $baru ? route('hrd.komponen.store') : route('hrd.komponen.update', $row->kode) }}"
+              x-data="{ cara: @js(old('cara_hitung', $row->cara_hitung)), prorata: @js((bool) ($errors->any() ? old('prorata') : $row->prorata)) }"
               class="space-y-4 rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
             @csrf @unless ($baru) @method('PUT') @endunless
 
             @if ($terpakai)
-                <div class="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">Komponen ini sudah dipakai — jenis &amp; sifatnya tidak bisa diubah.</div>
+                <div class="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">Komponen ini sudah dipakai — jenisnya tidak bisa diubah, dan cara hitungnya tidak bisa berpindah antara nilai tetap dan isian bulanan / per satuan.</div>
             @endif
 
             <div class="grid gap-4 sm:grid-cols-2">
@@ -24,10 +25,45 @@
                 @endif
                 <x-field name="nama" label="Nama" :value="$row->nama" required />
                 <x-field name="jenis" label="Jenis" :value="$row->jenis" :options="\App\Models\Hrd\KomponenGaji::JENIS" required />
-                <x-field name="sifat" label="Sifat" :value="$row->sifat" :options="\App\Models\Hrd\KomponenGaji::SIFAT" required />
-                <x-field name="objek_pph" label="Objek PPh 21" :value="$row->objek_pph" :options="\App\Models\Hrd\KomponenGaji::OBJEK_PPH" required
+                <div>
+                    <label for="cara_hitung" class="mb-1 block text-sm font-medium text-gray-700">Cara hitung <span class="text-red-500">*</span></label>
+                    <select id="cara_hitung" name="cara_hitung" x-model="cara" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
+                        @foreach (\App\Models\Hrd\KomponenGaji::CARA as $v => $l)<option value="{{ $v }}">{{ $l }}</option>@endforeach
+                    </select>
+                    @error('cara_hitung')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+                </div>                <x-field name="objek_pph" label="Objek PPh 21" :value="$row->objek_pph" :options="\App\Models\Hrd\KomponenGaji::OBJEK_PPH" required
                          hint="Penghasilan tidak teratur (THR, bonus) diperlakukan berbeda pada hitungan PPh 21 akhir tahun." />
                 <x-field name="urutan" label="Urutan di slip" type="number" :value="$row->urutan" required />
+            </div>
+
+            <div class="space-y-3 rounded-lg bg-gray-50 p-3 text-sm text-gray-700">
+                <p class="text-xs text-gray-600">
+                    <span x-show="cara === 'tetap'">Nominalnya diisi per orang di Gaji Karyawan atau lewat Templat Gaji.</span>
+                    <span x-show="cara === 'bulanan'">Nominalnya diketik tiap bulan di Proses Gaji, cocok untuk insentif, bonus, dan THR.</span>
+                    <span x-show="cara === 'satuan'">Jumlahnya diisi tiap bulan di Proses Gaji, dikalikan tarif. Cocok untuk jam mengajar, kehadiran, dan lembur.</span>
+                    <span x-show="['pendidikan', 'masa_kerja', 'jabatan', 'satuan'].includes(cara)">Nominalnya diisi di <b>Tabel tarif</b> setelah komponen disimpan.</span>
+                    <span x-show="cara === 'persen'">Dihitung dari nilai sebulan penuh komponen dasarnya.</span>
+                </p>
+                <div x-show="cara === 'satuan'" class="max-w-xs"><x-field name="satuan" label="Nama satuan" :value="$row->satuan" placeholder="mis. jam" /></div>
+                <div x-show="cara === 'persen'" class="grid gap-3 sm:grid-cols-2">
+                    <x-field name="persen" label="Persentase (%)" :value="$row->persen === null ? null : str_replace('.', ',', (string) $row->persen)" inputmode="decimal" placeholder="mis. 7,5" />
+                    <x-field name="kode_dasar" label="Dari komponen" :value="$row->kode_dasar" :options="$dasar" />
+                </div>
+                <div x-show="! ['tetap', 'bulanan'].includes(cara)">
+                    <label for="mode_bawaan" class="mb-1 block font-medium">Bila belum diatur per orang</label>
+                    <select id="mode_bawaan" name="mode_bawaan" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
+                        <option value="otomatis">Otomatis: semua karyawan yang memenuhi syarat mendapatkannya</option>
+                        <option value="manual" @selected(old('mode_bawaan', $row->mode_bawaan) === 'manual')>Manual: hanya yang diisi di Gaji Karyawan</option>
+                    </select>
+                </div>
+                <div x-show="! ['satuan', 'bulanan'].includes(cara)" class="space-y-2">
+                    <label class="flex items-center gap-2"><input type="checkbox" name="prorata" value="1" x-model="prorata"> Diprorata bila masuk atau keluar di tengah bulan</label>
+                    <label x-show="prorata" class="block">Dasar prorata
+                        <select name="dasar_prorata" class="ml-1 rounded border-gray-300 text-sm">
+                            <option value="">Ikut setelan di Pola Kerja &amp; Hari Libur</option>
+                            @foreach (\App\Models\Hrd\KomponenGaji::DASAR_PRORATA as $v => $l)<option value="{{ $v }}" @selected(old('dasar_prorata', $row->dasar_prorata) === $v)>{{ $l }}</option>@endforeach
+                        </select></label>
+                </div>
             </div>
 
             <div class="space-y-2 text-sm text-gray-700">

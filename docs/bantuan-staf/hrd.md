@@ -9,7 +9,7 @@ Selama modul HRD aktif, keduanya berada di grup HRD: **HRD › Karyawan** dan **
 kata kunci: alur penggajian, urutan gaji, proses gaji bulanan, tahapan payroll, cara menggaji, siapa mengerjakan apa
 
 1. **HRD** membuka brankas di **HRD › Brankas Gaji**.
-2. **HRD** membuat paket bulan itu di **HRD › Proses Gaji**, mengisi komponen tidak tetap per slip, lalu menekan **Ajukan ke keuangan**.
+2. **HRD** membuat paket bulan itu di **HRD › Proses Gaji**, mengisi isian bulanan, pengalihan, dan rapel, memeriksanya di **Periksa**, lalu menekan **Ajukan ke keuangan**.
 3. **Keuangan** memeriksa ringkasan jurnal di **HRD › Persetujuan Gaji**, lalu menekan **Setujui & posting** atau **Tolak**.
 4. **HRD** menekan **Siapkan pembayaran** di halaman paketnya.
 5. **Keuangan** mentransfer, lalu menekan **Catat pembayaran** di **HRD › Persetujuan Gaji**.
@@ -89,16 +89,72 @@ kata kunci: impor karyawan, unggah data pegawai, CSV karyawan, template karyawan
 Kode yang sudah ada diperbarui, kode yang belum ada menjadi karyawan baru. **Sel kosong tidak mengosongkan** isian lama. Kolom NIK KTP, NPWP, dan rekening hanya diterima saat brankas Anda terbuka. Ketik NIK sebagai teks di Excel supaya 16 angkanya tidak berubah. Butuh hak Karyawan (Buat dan Ubah).
 
 ## Bagaimana menambah komponen gaji seperti tunjangan, lembur, atau potongan?
-kata kunci: komponen gaji, tunjangan, lembur, insentif, THR, bonus, potongan gaji, tetap tidak tetap, kena PPh, dasar BPJS
+kata kunci: komponen gaji, tunjangan, lembur, insentif, THR, bonus, potongan gaji, cara hitung, kena PPh, dasar BPJS
 
 1. Buka **HRD › Komponen Gaji**, tekan **+ Tambah Komponen**.
-2. Pilih jenisnya (pendapatan atau potongan) dan sifatnya:
-   - **Tetap**: nominalnya diatur per karyawan di **HRD › Gaji Karyawan** dan terbawa tiap bulan.
-   - **Tidak tetap**: misalnya lembur, insentif, THR; diisi di slip tiap bulan.
-3. Tentukan apakah komponen itu **Kena PPh 21** dan ikut **dasar perhitungan iuran BPJS**, lalu simpan.
-4. Minta keuangan memilih akunnya di **HRD › Akun Penggajian**. Tanpa akun, paket gaji tidak bisa diajukan.
+2. Pilih jenisnya (pendapatan atau potongan) dan **Cara hitung**:
+   - **Nominal tetap per orang**: diisi di **HRD › Gaji Karyawan**, misalnya gaji pokok.
+   - **Tabel menurut pendidikan**, **masa kerja**, atau **jabatan**: nominalnya diambil dari tabel tarif.
+   - **Jumlah satuan × tarif**: misalnya jam mengajar, kehadiran, lembur; jumlahnya diisi tiap bulan.
+   - **Persentase komponen lain**: misalnya sekian persen dari gaji pokok.
+   - **Nominal diketik tiap bulan**: misalnya insentif, bonus, THR.
+3. Pada **Bila belum diatur per orang**, pilih Otomatis agar semua yang memenuhi syarat mendapatkannya, atau Manual agar hanya yang diisi di Gaji Karyawan.
+4. Tentukan apakah komponen itu diprorata, **Kena PPh 21**, dan ikut **dasar perhitungan iuran BPJS**, lalu simpan. Potongan yang bertanda Kena PPh 21 mengurangi penghasilan kena pajak.
+5. Untuk cara hitung bertabel, tekan **Tabel tarif** dan isi nominalnya.
+6. Minta keuangan memilih akunnya di **HRD › Akun Penggajian**. Tanpa akun, paket gaji tidak bisa diajukan.
 
-Komponen yang sudah dipakai tidak bisa dihapus dan jenis serta sifatnya terkunci; nonaktifkan bila tidak diperlukan lagi. Butuh hak Komponen Gaji (HRD).
+Komponen yang sudah dipakai tidak bisa dihapus dan jenisnya terkunci; nonaktifkan bila tidak diperlukan lagi. Butuh hak Komponen Gaji (HRD).
+
+## Bagaimana mengisi tabel tarif tunjangan pendidikan, masa kerja, jabatan, atau jam mengajar?
+kata kunci: tabel tarif, tarif tunjangan, tunjangan pendidikan, tunjangan masa kerja, tunjangan jabatan, tarif jam mengajar, tarif lembur, honor per jam
+
+1. Buka brankas, lalu **HRD › Komponen Gaji** dan tekan **Tabel tarif** pada komponennya.
+2. Isi tanggal **Berlaku mulai** dan nominal tiap baris, lalu tekan **Simpan**. Pada masa kerja, isi batas tahunnya di baris baru.
+3. Bila paket gaji bulan itu masih Draf, tekan **Hitung ulang** di halaman paketnya.
+
+- **Pendidikan** memakai ijazah tertinggi yang sudah diakui di profil karyawan.
+- **Masa kerja** dihitung dari tanggal masuk dan memakai batas tertinggi yang sudah dicapai.
+- **Jabatan** menjumlahkan tarif semua jabatan yang sedang dipegang.
+
+Mengosongkan baris yang terisi menghentikan tarif itu sejak tanggal berlaku. Tombolnya hanya tampak bagi pemegang hak Brankas & Data Gaji (HRD).
+
+## Bagaimana mengubah tunjangan seorang karyawan menjadi manual atau kembali otomatis?
+kata kunci: tunjangan manual, tunjangan otomatis, kembalikan otomatis, tarif khusus, ubah nominal bulan ini, koreksi tunjangan, isian manual
+
+- **Seterusnya:** buka brankas, **HRD › Gaji Karyawan › Atur**. Di samping komponennya pilih **Manual** lalu isi nominal, atau **Otomatis** untuk kembali ke hitungan. Isi tanggal berlaku, lalu tekan **Simpan**. Manual yang dikosongkan berarti orang itu tidak mendapatkannya. Pada komponen per satuan, isiannya adalah tarif khusus orang itu.
+- **Satu bulan saja:** buka slipnya di **HRD › Proses Gaji**, buka **Ubah nominal khusus bulan ini**, isi angkanya, lalu tekan **Simpan & hitung ulang**. Kosongkan untuk kembali ke hitungan.
+
+Angka manual tidak pernah ditimpa oleh Hitung ulang dan diberi tanda di slip. Daftarnya bisa dilihat di **HRD › Proses Gaji › Periksa**. Butuh hak Brankas & Data Gaji (HRD).
+
+## Bagaimana mencatat guru pengganti supaya tunjangan jamnya pindah?
+kata kunci: guru pengganti, menggantikan guru, pengalihan tunjangan, pindah tunjangan, jam pengganti, inval, badal
+
+1. Buka brankas, lalu **HRD › Pengalihan Tunjangan**.
+2. Isi tanggal, **Yang digantikan**, **Penggantinya**, komponen, jumlah jam atau nominal, dan alasannya.
+3. Tekan **Simpan**. Bila paket gaji bulan itu sudah ada, kedua slip langsung dihitung ulang.
+
+Slip yang digantikan berkurang dan slip penggantinya bertambah dengan jumlah yang sama. Jam dihitung dengan tarif orang yang digantikan. Pengalihan yang melebihi jam miliknya ditolak atau diberi peringatan di slip. Setelah paket diajukan, pengalihan bulan itu tidak bisa diubah. Butuh hak Brankas & Data Gaji (HRD).
+
+## Bagaimana membayar rapel atau kekurangan gaji bulan sebelumnya?
+kata kunci: rapel, gaji tertinggal, kekurangan gaji, kenaikan mundur, kelebihan bayar gaji, koreksi gaji, selisih gaji bulan lalu
+
+1. Atur gaji, tarif, pendidikan, atau jabatan dengan tanggal berlaku yang sebenarnya, walau sudah lewat.
+2. Di **HRD › Proses Gaji**, buka paket yang masih Draf lalu tekan **Hitung ulang**. Selisih terhadap slip 12 bulan terakhir yang sudah disetujui muncul sebagai usulan.
+3. Buka **Rapel**, centang usulannya, lalu tekan **Terima yang dicentang** atau **Tolak yang dicentang**.
+
+Paket tidak bisa diajukan selama ada usulan yang belum diputus. Angka minus berarti dulu kelebihan bayar. Selisih yang tidak terbaca otomatis bisa ditambahkan lewat **Tambah rapel manual** dengan alasan. Isian bulanan dan angka yang bulan itu diketik manual di slip tidak ikut dibandingkan. Rapel dikenai PPh 21 di bulan dibayarkan. Butuh hak Brankas & Data Gaji (HRD).
+
+## Bagaimana prorata gaji karyawan yang masuk atau keluar di tengah bulan?
+kata kunci: prorata, prorate, karyawan baru tengah bulan, hari kerja, hari kalender, pola kerja, hari libur karyawan, gaji tidak penuh
+
+Komponen bertanda **Diprorata** dihitung otomatis: hari aktif dibagi jumlah hari bulan itu, menurut tanggal masuk dan tanggal keluar karyawan.
+
+1. Buka **HRD › Pola Kerja & Hari Libur**. Pilih **Dasar prorata**: hari kerja atau hari kalender.
+2. Bila memakai hari kerja, isi pola kerja, pola tiap karyawan, dan hari libur karyawan.
+3. Untuk satu komponen yang dasarnya berbeda, atur di **HRD › Komponen Gaji › Ubah**.
+4. Tekan **Hitung ulang** pada paket yang masih Draf.
+
+Hari libur di sini terpisah dari kalender libur santri. Butuh hak Komponen Gaji (HRD).
 
 ## Bagaimana menetapkan atau menaikkan gaji karyawan?
 kata kunci: atur gaji, naik gaji, kenaikan gaji, ubah gaji pokok, gaji karyawan baru, templat gaji, gaji per golongan, hentikan tunjangan
@@ -114,10 +170,12 @@ Templat per golongan atau jabatan dibuat di **HRD › Templat Gaji**. Mengubah t
 ## Bagaimana membuat dan mengajukan paket gaji bulanan?
 kata kunci: buat paket gaji, proses gaji, hitung gaji, isi lembur, ajukan gaji, hitung ulang, slip gaji, gaji bulan ini
 
-1. Buka brankas, lalu **HRD › Proses Gaji**. Pilih bulannya dan tekan **Buat paket gaji**. Tiap karyawan yang digaji bulan itu mendapat slip, dihitung dari gaji tetap di akhir bulan, BPJS, PPh 21, dan cicilan pinjaman.
-2. Tekan **Isi** pada slip yang punya lembur, insentif, atau komponen tidak tetap lain, lalu tekan **Simpan & hitung ulang**.
-3. Selesaikan semua baris bertanda ⚠. Bila gaji atau data karyawan baru saja diubah, tekan **Hitung ulang**; isian per slip tetap dipakai.
-4. Tekan **Ajukan ke keuangan**. Slip terkunci sampai keuangan memutus.
+1. Buka brankas, lalu **HRD › Proses Gaji**. Pilih bulannya dan tekan **Buat paket gaji**. Tiap karyawan yang digaji bulan itu mendapat slip, dihitung dari gaji yang berlaku di akhir bulan, BPJS, PPh 21, dan cicilan pinjaman.
+2. Isi lembur, jam mengajar, atau insentif banyak orang sekaligus lewat **Isian massal**, atau satu orang lewat **Isi** pada slipnya lalu **Simpan & hitung ulang**.
+3. Catat guru pengganti lewat **Pengalihan tunjangan** dan putuskan usulan di **Rapel**.
+4. Tekan **Periksa** untuk melihat selisih dengan bulan lalu dan daftar angka yang diketik manual.
+5. Selesaikan semua baris bertanda ⚠. Bila gaji atau data karyawan baru saja diubah, tekan **Hitung ulang**; isian per slip tetap dipakai.
+6. Tekan **Ajukan ke keuangan**. Slip terkunci sampai keuangan memutus.
 
 Karyawan yang tidak perlu digaji bulan itu bisa dilepas lewat **Keluarkan dari paket** di slipnya. Paket Draf yang keliru bisa dihapus dengan **Hapus paket**. Satu bulan hanya punya satu paket.
 
@@ -130,8 +188,10 @@ Biasanya karena masih ada peringatan pada slip:
 - **Dasar upah BPJS nol** → periksa komponen bertanda Dasar BPJS, atau isi dasar upah pengganti di **HRD › BPJS Karyawan**.
 - **Belum ada aturan BPJS** → tambahkan di **HRD › Aturan BPJS**.
 - **Gaji bersih negatif** → kurangi cicilan pinjaman atau potongan bulan itu.
+- **Tarif belum ada** → isi lewat **Tabel tarif** di **HRD › Komponen Gaji**.
+- **Yang dialihkan melebihi yang dimiliki** → betulkan isian jamnya atau catatan di **HRD › Pengalihan Tunjangan**.
 
-Setelah dibetulkan, tekan **Hitung ulang** di halaman paketnya. Bila pesannya **Pemetaan akun penggajian belum lengkap**, minta keuangan melengkapinya di **HRD › Akun Penggajian**.
+Setelah dibetulkan, tekan **Hitung ulang** di halaman paketnya. Bila pesannya **usulan rapel yang belum diputus**, tekan **Hitung ulang**, lalu buka **Rapel** dan terima atau tolak usulannya. Bila pesannya **Pemetaan akun penggajian belum lengkap**, minta keuangan melengkapinya di **HRD › Akun Penggajian**.
 
 ## Bagaimana cicilan pinjaman karyawan dipotong dari gaji?
 kata kunci: potong gaji pinjaman, cicilan pinjaman, kasbon, tunda cicilan, pinjaman karyawan potong gaji
@@ -155,6 +215,8 @@ kata kunci: BPJS karyawan, BPJS Kesehatan, BPJS Ketenagakerjaan, JHT, JP, JKK, J
 **Per karyawan:** buka brankas, lalu **HRD › BPJS Karyawan** dan tekan **Atur**. Tentukan program yang diikuti. Isi **Dasar upah pengganti** hanya bila upah yang dilaporkan ke BPJS berbeda dari jumlah komponen bertanda Dasar BPJS.
 
 **Tarif dan batas upah:** buka **HRD › Aturan BPJS**, isi program, tarif, batas atas upah, dan tanggal berlaku, lalu tekan **Simpan aturan**. Perubahan dicatat sebagai baris baru sehingga bulan sebelumnya tidak berubah. Butuh hak Aturan Pajak & BPJS (HRD).
+
+**Isi manual satu bulan:** buka slipnya di **HRD › Proses Gaji**, buka **Isi iuran BPJS manual**, isi bagian yayasan dan pegawai beserta alasannya, lalu tekan **Simpan & hitung ulang**. Program yang dikosongkan tetap otomatis.
 
 Bagian pegawai dipotong dari gaji, sedangkan bagian yayasan menjadi beban yayasan dan tidak mengurangi gaji bersih.
 
@@ -260,4 +322,4 @@ Bila tanggalnya hari ini atau sudah lewat, karyawan langsung dinonaktifkan. Bila
 ## Apakah absensi, cuti, dan rekrutmen karyawan sudah ada di aplikasi?
 kata kunci: absensi karyawan, cuti, izin karyawan, kehadiran pegawai, potong gaji absen, rekrutmen, lowongan kerja
 
-Belum. Potongan ketidakhadiran atau lembur dihitung HRD di luar aplikasi, lalu diisikan pada komponen tidak tetap di slip bulan itu lewat **HRD › Proses Gaji**. Kontrak kerja sudah tersedia di **HRD › Kontrak Karyawan**.
+Belum. Potongan ketidakhadiran atau lembur dihitung HRD di luar aplikasi, lalu jumlah harinya, jamnya, atau nominalnya diisikan lewat **HRD › Proses Gaji › Isian massal**. Kontrak kerja sudah tersedia di **HRD › Kontrak Karyawan**.

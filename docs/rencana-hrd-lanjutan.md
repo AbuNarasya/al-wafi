@@ -1,6 +1,6 @@
 # Rancangan HRD Lanjutan — rekrutmen, data karyawan, payroll lengkap, jurnal otomatis
 
-Disusun 25 Des 2026 atas permintaan user. Status: **rancangan disetujui user 25 Des 2026 dengan empat koreksi (ditandai "keputusan user"). Tahap A selesai dibuat 25 Des 2026.**
+Disusun 25 Des 2026 atas permintaan user. Status: **rancangan disetujui user 25 Des 2026 dengan empat koreksi (ditandai "keputusan user"). Tahap A dan B selesai dibuat 25 Des 2026.**
 Melanjutkan `rencana-modul-hrd.md` (Fase 0–8 sudah jadi). Prinsip lama tetap: gaji per orang di balik brankas,
 jurnal disetujui keuangan sebelum diposting, koreksi lewat jurnal balik, kode di cabang `fitur/hrd`.
 
@@ -81,6 +81,11 @@ Komponen bisa ditambah atau dinonaktifkan kapan saja; slip lama menyimpan salina
 Per karyawan per bulan: otomatis (bawaan) atau manual (bagian pegawai & yayasan diketik + alasan). Jurnal, slip, PPh 21,
 dan pencocokan tagihan memakai angka yang dipakai slip.
 
+**Batas yang ditetapkan saat tahap B dibuat:**
+- Rapel otomatis hanya untuk komponen pendapatan, paling jauh 12 bulan ke belakang. Tidak dibandingkan: isian bulanan,
+  komponen yang bulan itu diketik manual di slip, dan komponen yang cara hitungnya sudah diganti sejak slip itu.
+- Rapel tidak mengubah dasar iuran BPJS bulan-bulan lalu. Dasar BPJS dihitung bulan penuh, tanpa prorata.
+- Nama orang di baris pengalihan hanya tampil di slip; keterangan jurnal tetap nama komponennya saja.
 ### 3.5 Potongan yang terhubung ke modul lain
 `hrd_potongan_karyawan`: karyawan, jenis, sumber, total, dibagi N bulan, sisa, persetujuan karyawan (berkas).
 
@@ -166,7 +171,8 @@ Contoh satu karyawan (angka rekaan):
 ## 7. Temuan pada kode yang ada
 Formulir Komponen Gaji menyebut potongan bertanda "Kena PPh 21" mengurangi penghasilan kena pajak, tetapi
 `Penggajian::hitungSlip` hanya menjumlah komponen pendapatan ke bruto. Jadi tanda itu belum berpengaruh untuk potongan.
-Wajib dibetulkan sebelum potongan absensi dipakai.
+Wajib dibetulkan sebelum potongan absensi dipakai. **Sudah dibetulkan di tahap B**: potongan bertanda "Kena PPh 21" kini mengurangi
+bruto PPh 21 pada slip yang dihitung setelahnya.
 
 ## 8. Kelebihan, kekurangan, dan risiko
 

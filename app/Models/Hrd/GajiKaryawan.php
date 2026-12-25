@@ -8,14 +8,16 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Nominal komponen TETAP per karyawan, berlaku mulai tanggal tertentu (HRD Fase 3). Nominal terenkripsi;
- * NULL = komponen dihentikan sejak tanggal itu. Diatur lewat App\Services\Hrd\GajiService.
+ * Ketetapan satu komponen untuk satu karyawan, berlaku mulai tanggal tertentu. Nominal terenkripsi.
+ *  - mode 'manual': nominal ketikan HRD (komponen per satuan: TARIF per satuan orang itu); NULL = tidak diberikan.
+ *  - mode 'otomatis': kembali mengikuti cara hitung komponennya.
+ * Diatur lewat App\Services\Hrd\GajiService.
  */
 class GajiKaryawan extends Model
 {
     protected $table = 'hrd_gaji_karyawan';
 
-    protected $fillable = ['kode_karyawan', 'kode_komponen', 'berlaku_mulai', 'nominal', 'keterangan', 'dibuat_oleh'];
+    protected $fillable = ['kode_karyawan', 'kode_komponen', 'berlaku_mulai', 'mode', 'nominal', 'keterangan', 'dibuat_oleh'];
 
     protected $casts = ['nominal' => RahasiaHrd::class, 'berlaku_mulai' => 'date:Y-m-d'];
 

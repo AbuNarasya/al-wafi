@@ -81,7 +81,7 @@ class TemplatGajiController extends Controller
             'gaji.*' => ['nullable', 'regex:/^\d{1,12}$/'],
         ], ['gaji.*.regex' => 'Nominal harus angka rupiah utuh.']);
         $nominal = $data['gaji'] ?? [];
-        $boleh = KomponenGaji::where('sifat', 'tetap')->pluck('kode')->all();
+        $boleh = KomponenGaji::where('cara_hitung', 'tetap')->pluck('kode')->all();
 
         DB::transaction(function () use ($t, $data, $nominal, $boleh, $request) {
             $t->fill(collect($data)->only(['nama', 'golongan', 'jabatan', 'keterangan'])->all() + ['aktif' => $request->boolean('aktif')])->save();

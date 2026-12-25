@@ -12,7 +12,7 @@
                 <p class="text-xs text-gray-500">{{ $slip->count() }} slip · dihitung {{ $paket->dihitung_pada?->format('d/m/Y H:i') ?? '—' }}</p>
             </div>
             @if ($paket->draf())
-                <div class="flex gap-2">
+                <div class="flex flex-wrap gap-2">
                     <form method="POST" action="{{ route('hrd.penggajian.ajukan', $paket->id) }}" data-confirm="Ajukan gaji {{ $paket->namaPeriode() }} ke keuangan? Semua slip dihitung ulang dulu, lalu terkunci sampai keuangan memutus.">
                         @csrf <button class="rounded-lg bg-brand px-3 py-2 text-sm font-semibold text-white hover:bg-brand-dark">Ajukan ke keuangan</button>
                     </form>
@@ -64,14 +64,23 @@
                 @endif
             </div>
         @endif
+        @if ($usulanRapel)
+            <div class="rounded bg-amber-50 px-3 py-2 text-sm text-amber-800">Ada {{ $usulanRapel }} usulan rapel yang belum diputus. <a href="{{ route('hrd.penggajian.rapel', $paket->id) }}" class="font-semibold underline">Buka Rapel</a> sebelum mengajukan paket.</div>
+        @endif
+        <nav class="flex flex-wrap gap-2 text-sm" aria-label="Langkah paket gaji">
+            <a href="{{ route('hrd.penggajian.massal', $paket->id) }}" class="rounded-lg border border-gray-300 bg-white px-3 py-1.5 hover:bg-gray-50">Isian massal</a>
+            <a href="{{ route('hrd.pengalihan.index', ['bulan' => $paket->periode->format('Y-m')]) }}" class="rounded-lg border border-gray-300 bg-white px-3 py-1.5 hover:bg-gray-50">Pengalihan tunjangan</a>
+            <a href="{{ route('hrd.penggajian.rapel', $paket->id) }}" class="rounded-lg border border-gray-300 bg-white px-3 py-1.5 hover:bg-gray-50">Rapel{{ $usulanRapel ? ' ('.$usulanRapel.')' : '' }}</a>
+            <a href="{{ route('hrd.penggajian.periksa', $paket->id) }}" class="rounded-lg border border-gray-300 bg-white px-3 py-1.5 hover:bg-gray-50">Periksa</a>
+        </nav>
         @if ($total['peringatan'])
-            <div class="rounded bg-amber-50 px-3 py-2 text-sm text-amber-800">{{ $total['peringatan'] }} peringatan pada slip — periksa baris bertanda ⚠. Paket berperingatan kelak tak bisa diajukan.</div>
+            <div class="rounded bg-amber-50 px-3 py-2 text-sm text-amber-800">{{ $total['peringatan'] }} peringatan pada slip — periksa baris bertanda ⚠. Paket berperingatan tidak bisa diajukan.</div>
         @endif
 
         <div class="flex flex-wrap items-center justify-between gap-3">
             <x-filter-bar placeholder="Cari nama / bagian…" />
             @if ($slip->isNotEmpty())
-                <div class="flex gap-2 text-sm">
+                <div class="flex flex-wrap gap-2 text-sm">
                     <a href="{{ route('hrd.penggajian.email', $paket->id) }}" class="rounded-lg border border-gray-300 px-3 py-1.5 hover:bg-gray-50">Kirim slip lewat email</a>
                     <a href="{{ route('hrd.penggajian.cetak', $paket->id) }}" target="_blank" class="rounded-lg border border-gray-300 px-3 py-1.5 hover:bg-gray-50">Cetak semua slip</a>
                     <a href="{{ route('hrd.penggajian.cetak', [$paket->id, 'pdf' => 1]) }}" class="rounded-lg border border-gray-300 px-3 py-1.5 hover:bg-gray-50">PDF semua slip</a>

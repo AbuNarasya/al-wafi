@@ -76,6 +76,9 @@ final class JurnalGaji
             if ($slip->isEmpty()) {
                 throw new AppException(422, 'Paket tanpa slip tak bisa diajukan.');
             }
+            if ($n = \App\Models\Hrd\Rapel::where('id_paket', $paket->id)->where('status', 'usulan')->count()) {
+                throw new AppException(422, "Ada {$n} usulan rapel yang belum diputus. Tekan Hitung ulang, lalu terima atau tolak di Rapel.");
+            }
             if ($n = $slip->sum('jumlah_peringatan')) {
                 throw new AppException(422, "Masih ada {$n} peringatan pada slip — selesaikan dulu sebelum diajukan.");
             }

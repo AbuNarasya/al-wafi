@@ -9,12 +9,15 @@ use App\Http\Controllers\Hrd\JabatanController;
 use App\Http\Controllers\Hrd\KomponenGajiController;
 use App\Http\Controllers\Hrd\LaporanGajiController;
 use App\Http\Controllers\Hrd\PembayaranGajiController;
+use App\Http\Controllers\Hrd\PengalihanController;
 use App\Http\Controllers\Hrd\PenggajianController;
 use App\Http\Controllers\Hrd\PersetujuanGajiController;
+use App\Http\Controllers\Hrd\PolaKerjaController;
 use App\Http\Controllers\Hrd\ProfilKaryawanController;
 use App\Http\Controllers\Hrd\SetoranGajiController;
 use App\Http\Controllers\Hrd\SimulasiPph21Controller;
 use App\Http\Controllers\Hrd\SlipEmailController;
+use App\Http\Controllers\Hrd\TarifKomponenController;
 use App\Http\Controllers\Hrd\TemplatGajiController;
 use Illuminate\Support\Facades\Route;
 
@@ -73,6 +76,18 @@ Route::prefix('hrd/komponen-gaji')->name('hrd.komponen.')->controller(KomponenGa
     Route::delete('/{kode}', 'destroy')->name('destroy')->middleware('hakakses:hrd-komponen-gaji,hapus');
 });
 
+// Pola kerja, hari libur karyawan & dasar prorata (tahap B) — aturan, tanpa angka gaji.
+Route::prefix('hrd/pola-kerja')->name('hrd.pola_kerja.')->controller(PolaKerjaController::class)->group(function () {
+    Route::get('/', 'index')->name('index')->middleware('hakakses:hrd-komponen-gaji,lihat');
+    Route::post('/', 'simpanPola')->name('store')->middleware('hakakses:hrd-komponen-gaji,buat');
+    Route::put('/{id}', 'simpanPola')->name('update')->whereNumber('id')->middleware('hakakses:hrd-komponen-gaji,ubah');
+    Route::delete('/{id}', 'hapusPola')->name('destroy')->whereNumber('id')->middleware('hakakses:hrd-komponen-gaji,hapus');
+    Route::post('/karyawan', 'simpanKaryawan')->name('karyawan')->middleware('hakakses:hrd-komponen-gaji,ubah');
+    Route::post('/dasar', 'simpanDasar')->name('dasar')->middleware('hakakses:hrd-komponen-gaji,ubah');
+    Route::post('/libur', 'simpanLibur')->name('libur.store')->middleware('hakakses:hrd-komponen-gaji,buat');
+    Route::delete('/libur/{id}', 'hapusLibur')->name('libur.destroy')->whereNumber('id')->middleware('hakakses:hrd-komponen-gaji,hapus');
+});
+
 // Nominal gaji (templat & per karyawan) TERENKRIPSI → hanya pemegang kunci yang brankasnya terbuka.
 Route::middleware('brankas.hrd')->group(function () {
     Route::prefix('hrd/templat-gaji')->name('hrd.templat.')->controller(TemplatGajiController::class)->group(function () {
@@ -81,6 +96,13 @@ Route::middleware('brankas.hrd')->group(function () {
         Route::post('/', 'store')->name('store');
         Route::get('/{id}/edit', 'edit')->name('edit')->whereNumber('id');
         Route::put('/{id}', 'update')->name('update')->whereNumber('id');
+        Route::delete('/{id}', 'destroy')->name('destroy')->whereNumber('id');
+    });
+    Route::get('hrd/komponen-gaji/{kode}/tarif', [TarifKomponenController::class, 'show'])->name('hrd.komponen.tarif');
+    Route::post('hrd/komponen-gaji/{kode}/tarif', [TarifKomponenController::class, 'simpan'])->name('hrd.komponen.tarif.simpan');
+    Route::prefix('hrd/pengalihan')->name('hrd.pengalihan.')->controller(PengalihanController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->name('store');
         Route::delete('/{id}', 'destroy')->name('destroy')->whereNumber('id');
     });
     Route::prefix('hrd/gaji')->name('hrd.gaji.')->controller(GajiKaryawanController::class)->group(function () {
@@ -106,6 +128,13 @@ Route::middleware('brankas.hrd')->group(function () {
         Route::get('/{id}', 'show')->name('show')->whereNumber('id');
         Route::post('/{id}/hitung', 'hitungUlang')->name('hitung')->whereNumber('id');
         Route::post('/{id}/ajukan', 'ajukan')->name('ajukan')->whereNumber('id');
+        Route::get('/{id}/isian-massal', 'isianMassal')->name('massal')->whereNumber('id');
+        Route::post('/{id}/isian-massal', 'simpanMassal')->name('massal.simpan')->whereNumber('id');
+        Route::get('/{id}/periksa', 'periksa')->name('periksa')->whereNumber('id');
+        Route::get('/{id}/rapel', 'rapel')->name('rapel')->whereNumber('id');
+        Route::post('/{id}/rapel', 'tambahRapel')->name('rapel.store')->whereNumber('id');
+        Route::post('/{id}/rapel/putuskan', 'putuskanRapel')->name('rapel.putuskan')->whereNumber('id');
+        Route::delete('/{id}/rapel/{rapel}', 'hapusRapel')->name('rapel.destroy')->whereNumber(['id', 'rapel']);
         Route::get('/{id}/cetak', [LaporanGajiController::class, 'cetakSlip'])->name('cetak')->whereNumber('id');
         // Fase 8b: slip lewat email terverifikasi.
         Route::get('/{id}/email', [SlipEmailController::class, 'index'])->name('email')->whereNumber('id');

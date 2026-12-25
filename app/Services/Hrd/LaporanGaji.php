@@ -27,8 +27,8 @@ final class LaporanGaji
         $rahasia = KaryawanRahasia::find($s->kode_karyawan);
         $potongan = [];
         foreach ($r['komponen'] ?? [] as $c) {
-            if ($c['jenis'] === 'potongan') {
-                $potongan[] = [$c['nama'], $c['nominal']];
+            if ($c['jenis'] === 'potongan' && $c['nominal'] !== 0) {
+                $potongan[] = [self::labelSlip($c), $c['nominal']];
             }
         }
         foreach ($r['bpjs']['program'] ?? [] as $p => $b) {
@@ -45,8 +45,8 @@ final class LaporanGaji
                 $potongan[] = ['Cicilan pinjaman '.$c['nomor'], $c['nominal']];
             }
         }
-        $pendapatan = array_values(array_map(fn ($c) => [$c['nama'], $c['nominal']],
-            array_filter($r['komponen'] ?? [], fn ($c) => $c['jenis'] === 'pendapatan')));
+        $pendapatan = array_values(array_map(fn ($c) => [self::labelSlip($c), $c['nominal']],
+            array_filter($r['komponen'] ?? [], fn ($c) => $c['jenis'] === 'pendapatan' && $c['nominal'] !== 0)));
         if ($pph < 0) {
             $pendapatan[] = ['Pengembalian PPh 21 lebih dipotong', -$pph];
         }
@@ -69,6 +69,19 @@ final class LaporanGaji
             'bpjs_yayasan' => (int) ($r['bpjs']['beban_yayasan'] ?? 0),
             'rekening' => $rek ? trim(($rahasia->nama_bank ?? '').' ••••'.substr(preg_replace('/\D/', '', $rek), -4)) : null,
         ];
+    }
+
+    /** Label baris di slip karyawan. Tanda manual/otomatis urusan HRD, jadi tidak dicetak. */
+    public static function labelSlip(array $c): string
+    {
+        $ket = $c['keterangan'] ?? null;
+        if (! empty($c['prorata']) && $c['mode'] !== 'timpa') {
+            $ket = trim(($ket ? $ket.', ' : '')."{$c['prorata']['aktif']}/{$c['prorata']['total']} hari ".$c['prorata']['dasar']);
+        } elseif (($c['mode'] ?? '') === 'manual' || ($c['mode'] ?? '') === 'timpa') {
+            $ket = ($c['cara'] ?? '') === 'satuan' && $c['mode'] === 'manual' ? $ket : null; // dasar otomatisnya tak berlaku
+        }
+
+        return ($c['label'] ?? $c['nama']).($ket ? " ({$ket})" : '');
     }
 
     /**

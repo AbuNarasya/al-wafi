@@ -23,7 +23,7 @@
 
         {{-- Berlaku sekarang --}}
         <div class="rounded-xl border border-gray-200 bg-white shadow-sm">
-            <h3 class="border-b border-gray-100 px-4 py-3 font-semibold text-gray-900">Gaji tetap yang berlaku hari ini</h3>
+            <h3 class="border-b border-gray-100 px-4 py-3 font-semibold text-gray-900">Gaji bulanan yang berlaku hari ini</h3>
             @if ($berlaku === [])
                 <p class="px-4 py-6 text-sm text-gray-400">Belum ada gaji yang ditetapkan.</p>
             @else
@@ -32,7 +32,7 @@
                         @foreach ($berlaku as $kode => $v)
                             <tr>
                                 <td class="px-4 py-2">{{ $komponenSemua[$kode]->nama ?? $kode }}</td>
-                                <td class="px-4 py-2 text-xs text-gray-500">{{ $label[$komponenSemua[$kode]->jenis ?? ''] ?? '' }} · sejak {{ $v['sejak']->format('d/m/Y') }}</td>
+                                <td class="px-4 py-2 text-xs text-gray-500">{{ $label[$komponenSemua[$kode]->jenis ?? ''] ?? '' }} · {{ $v['mode'] === 'otomatis' ? 'otomatis'.($v['keterangan'] ? ': '.$v['keterangan'] : '') : ($v['mode'] === 'manual' ? 'manual, ' : '').(isset($ketetapan[$kode]) ? 'sejak '.$ketetapan[$kode]['sejak']->format('d/m/Y') : '') }}</td>
                                 <td class="px-4 py-2 text-right tabular-nums {{ ($komponenSemua[$kode]->jenis ?? '') === 'potongan' ? 'text-rose-700' : '' }}">@rp($v['nominal'])</td>
                             </tr>
                         @endforeach
@@ -46,10 +46,14 @@
             @endif
         </div>
 
+        @if ($catatan)
+            <ul class="list-disc rounded bg-sky-50 py-2 pl-8 pr-3 text-sm text-sky-800">@foreach ($catatan as $c)<li>{{ $c }}</li>@endforeach</ul>
+        @endif
+
         {{-- Tetapkan --}}
         <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
             <h3 class="font-semibold text-gray-900">Tetapkan / ubah gaji</h3>
-            <p class="mt-1 text-sm text-gray-600">Hanya komponen yang nilainya berubah yang dicatat, mulai tanggal berlaku. Riwayat lama tidak ditimpa. Mengosongkan komponen yang sebelumnya terisi = komponen <b>dihentikan</b> sejak tanggal itu.</p>
+            <p class="mt-1 text-sm text-gray-600">Hanya komponen yang nilainya berubah yang dicatat, mulai tanggal berlaku. Riwayat lama tidak ditimpa. Mengosongkan komponen yang sebelumnya terisi = komponen <b>dihentikan</b> sejak tanggal itu. Komponen yang punya cara hitung bisa dibiarkan <b>otomatis</b> atau diganti <b>manual</b>; manual yang dikosongkan berarti orang ini tidak mendapatkannya.</p>
 
             <form method="GET" action="{{ route('hrd.gaji.show', $k->kode) }}" class="mt-3 flex flex-wrap items-center gap-2 text-sm" data-no-confirm>
                 <label>Isi dari templat
@@ -78,16 +82,32 @@
                 </div>
                 <div class="divide-y divide-gray-100 rounded-lg border border-gray-200">
                     @forelse ($komponen as $c)
-                        <div class="flex items-center justify-between gap-3 px-3 py-2">
+                        @php
+                            $hitung = $c->cara_hitung !== 'tetap';
+                            $modeKini = $ketetapan[$c->kode]['mode'] ?? $c->mode_bawaan;
+                            $oto = $otomatis[$c->kode] ?? null;
+                        @endphp
+                        <div class="flex flex-wrap items-center justify-between gap-3 px-3 py-2" x-data="{ mode: @js($hitung ? old('mode.'.$c->kode, $modeKini) : 'manual') }">
                             <div class="text-sm">
                                 <span class="font-medium text-gray-900">{{ $c->nama }}</span>
                                 <span class="ml-1 rounded-full px-2 py-0.5 text-xs {{ $c->jenis === 'pendapatan' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700' }}">{{ $label[$c->jenis] }}</span>
                                 @unless ($c->aktif)<span class="ml-1 text-xs text-gray-400">(nonaktif)</span>@endunless
+                                @if ($hitung)<span class="block text-xs text-gray-500">{{ \App\Models\Hrd\KomponenGaji::CARA[$c->cara_hitung] }}{{ $c->cara_hitung === 'satuan' ? ' — isian di sini adalah tarif per '.$c->satuan : '' }}</span>@endif
                             </div>
-                            <x-input-rupiah name="gaji[{{ $c->kode }}]" :value="$isian[$c->kode] ?? null" lebar="w-44" placeholder="kosong = tidak ada" />
+                            <div class="flex flex-wrap items-center gap-2">
+                                @if ($hitung)
+                                    <span x-show="mode === 'otomatis'" class="text-sm tabular-nums text-gray-600">@if ($oto === null)<span class="text-gray-400">{{ $c->cara_hitung === 'satuan' ? 'tarif umum belum diisi' : 'tidak ada' }}</span>@else @rp($oto) @endif</span>
+                                @endif
+                                <div x-show="mode === 'manual'"><x-input-rupiah name="gaji[{{ $c->kode }}]" :value="$isian[$c->kode] ?? null" lebar="w-44" placeholder="kosong = tidak ada" /></div>
+                                @if ($hitung)
+                                    <select name="mode[{{ $c->kode }}]" x-model="mode" class="rounded border-gray-300 text-sm" aria-label="Cara {{ $c->nama }}">
+                                        <option value="otomatis">Otomatis</option><option value="manual">Manual</option>
+                                    </select>
+                                @endif
+                            </div>
                         </div>
                     @empty
-                        <p class="px-3 py-4 text-sm text-gray-400">Belum ada komponen tetap yang aktif — isi dulu di Komponen Gaji.</p>
+                        <p class="px-3 py-4 text-sm text-gray-400">Belum ada komponen yang aktif — isi dulu di Komponen Gaji.</p>
                     @endforelse
                 </div>
                 <div class="flex justify-end">
@@ -108,7 +128,7 @@
                     <ul class="mt-1 space-y-0.5 pl-4 text-sm text-gray-700">
                         @foreach ($baris as $r)
                             <li>{{ $r->komponen?->nama ?? $r->kode_komponen }}:
-                                @if ($r->nominal === null)<span class="italic text-gray-500">dihentikan</span>@else<span class="tabular-nums">@rp($r->nominal)</span>@endif
+                                @if ($r->mode === 'otomatis')<span class="italic text-gray-500">kembali otomatis</span>@elseif ($r->nominal === null)<span class="italic text-gray-500">dihentikan</span>@else<span class="tabular-nums">@rp($r->nominal)</span>@endif
                             </li>
                         @endforeach
                     </ul>
