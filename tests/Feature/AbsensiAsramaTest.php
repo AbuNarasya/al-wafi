@@ -111,6 +111,32 @@ class AbsensiAsramaTest extends TestCase
         $this->get(route('portal.kehadiran', ['tanggal' => '2026-11-04']))->assertSee('Dormitory attendance')->assertSee('On leave');
     }
 
+    /** Absen sesudah 17.00 WIB (Magrib, Isya) milik hari itu, bukan hari berikutnya — juga bila ISE mengirim waktu UTC ("Z"). */
+    public function test_absen_malam_masuk_hari_yang_benar(): void
+    {
+        $this->kirim([
+            $this->absen('m0', ['tipe' => 'Tahajjud', 'waktu' => '2026-11-04T00:30:00+07:00']),
+            $this->absen('m1', ['tipe' => 'Isha Congregational Prayer', 'waktu' => '2026-11-04T19:30:00+07:00']),
+            $this->absen('m2', ['tipe' => 'Night Study', 'waktu' => '2026-11-04T13:30:00Z']),   // = 20.30 WIB
+        ])->assertOk();
+        $this->assertSame('2026-11-04 20:30:00', DB::table('absensi_asrama')->where('ise_id', 'm2')->value('waktu'));
+
+        $sesi = ['Tahajjud', 'Isha Congregational Prayer', 'Night Study'];
+        $this->post(route('portal.masuk.sandi'), ['email' => 'i@contoh.id', 'sandi' => 'sandiUji12345']);
+        $harian = fn (string $t) => $this->get(route('portal.kehadiran', ['tanggal' => $t]))->assertOk()->viewData('harian')->pluck('sesi')->all();
+        $this->assertSame($sesi, $harian('2026-11-04'));
+        $this->assertSame([], $harian('2026-11-03'));
+        $this->assertSame([], $harian('2026-11-05'));
+        // Ringkasan 7 hari pada malam yang sama memuat absen Isya hari itu.
+        Carbon::setTestNow('2026-11-04 21:00:00');
+        $this->assertCount(3, $this->get(route('portal.kehadiran'))->assertOk()->viewData('ringkas7'));
+
+        Level::create(['kode_level' => 'L1', 'nama_level' => 'Staf', 'max_transaksi' => null]);
+        $adm = User::create(['username' => 'adm', 'nama' => 'Admin', 'password_hash' => 'x', 'kode_level' => 'L1', 'is_admin' => true, 'status' => 'aktif'])->fresh();
+        $staf = fn (string $t) => $this->actingAs($adm)->get(route('absensi_asrama.index', ['tanggal' => $t]))->assertOk()->viewData('rows')->total();
+        $this->assertSame([0, 3, 0], [$staf('2026-11-03'), $staf('2026-11-04'), $staf('2026-11-05')]);
+    }
+
     public function test_layar_staf_data_tak_tercocok_dan_log(): void
     {
         $this->kirim([$this->absen('c1'), $this->absen('c2', ['santri' => ['nis' => '777', 'nama' => 'SANTRI ISE']])]);

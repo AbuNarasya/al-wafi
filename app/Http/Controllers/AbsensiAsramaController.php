@@ -27,7 +27,7 @@ class AbsensiAsramaController extends Controller
                 'log' => DB::table('log_kiriman_ise')->orderByDesc('id')->paginate(50)->withQueryString(),
                 default => AbsensiAsrama::with('santri:id,nama,nis')
                     ->when($tab === 'tak_tercocok', fn ($q) => $q->whereNull('id_santri'),
-                        fn ($q) => $q->whereBetween('waktu', [$tanggal->copy()->startOfDay()->utc(), $tanggal->copy()->endOfDay()->utc()]))
+                        fn ($q) => $q->whereBetween('waktu', [$tanggal->copy()->startOfDay(), $tanggal->copy()->endOfDay()]))
                     ->when($cari !== '', fn ($q) => $q->where(fn ($w) => $w->where('nama_santri', 'ilike', "%{$cari}%")->orWhere('nis', 'ilike', "%{$cari}%")
                         ->orWhereHas('santri', fn ($s) => $s->where('nama', 'ilike', "%{$cari}%"))))
                     ->when($kategori, fn ($q) => $q->where('kategori', $kategori))

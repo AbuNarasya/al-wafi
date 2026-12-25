@@ -273,12 +273,12 @@ class PortalAkademikController extends Controller
 
         $libur = \App\Models\KalenderLibur::query()->berlaku($santri->kode_jenjang, $cakupan, $awal->format('Y-m-d'), $sampai->format('Y-m-d'))->get();
         $izin = \App\Models\Perizinan::with('tipe:kode,nama')->where('id_santri', $santri->id)->whereIn('status', ['disetujui', 'keluar', 'kembali'])
-            ->whereRaw('coalesce(keluar_pada, rencana_keluar) <= ?', [$sampai->copy()->endOfDay()->utc()])
-            ->whereRaw('coalesce(kembali_pada, rencana_kembali) >= ?', [$awal->copy()->utc()])->get();
+            ->whereRaw('coalesce(keluar_pada, rencana_keluar) <= ?', [$sampai->copy()->endOfDay()])
+            ->whereRaw('coalesce(kembali_pada, rencana_kembali) >= ?', [$awal])->get();
         $klinik = \App\Models\KunjunganKlinik::where('id_santri', $santri->id)
             ->whereIn('tindak_lanjut', ['istirahat_asrama', 'dirawat', 'dirujuk', 'dijemput'])
-            ->where('datang_pada', '<=', $sampai->copy()->endOfDay()->utc())
-            ->whereRaw('coalesce(selesai_pada, datang_pada) >= ?', [$awal->copy()->utc()])->get();
+            ->where('datang_pada', '<=', $sampai->copy()->endOfDay())
+            ->whereRaw('coalesce(selesai_pada, datang_pada) >= ?', [$awal])->get();
 
         for ($t = $awal->copy(); $t->lte($sampai); $t->addDay()) {
             $kunci = $t->format('Y-m-d');
@@ -569,7 +569,7 @@ class PortalAkademikController extends Controller
         if ($waktu === []) {
             return $hasil;
         }
-        $izin = AbsensiAsramaService::izinDalam($santri->id, min($waktu)->copy()->utc(), max($waktu)->copy()->utc());
+        $izin = AbsensiAsramaService::izinDalam($santri->id, min($waktu)->copy()->timezone(config('app.timezone')), max($waktu)->copy()->timezone(config('app.timezone')));
         if ($izin->isEmpty()) {
             return $hasil;
         }

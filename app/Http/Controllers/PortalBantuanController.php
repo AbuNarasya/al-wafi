@@ -29,7 +29,7 @@ class PortalBantuanController extends Controller
             'faq' => $artikel->filter(fn ($a) => preg_match('/^\s*faq\s*(,|$)/i', (string) $a->kata_kunci) === 1)->values(),
             // Percakapan hari ini tetap tampil saat halaman dibuka ulang.
             'percakapan' => DB::table('percakapan_asisten')->where('id_wali', $wali->id)->where('audiens', 'wali')
-                ->where('created_at', '>=', now('Asia/Jakarta')->startOfDay()->utc())
+                ->where('created_at', '>=', now()->startOfDay())
                 ->orderBy('id')->get(['pertanyaan', 'jawaban']),
             'sisa' => AsistenWali::sisaHariIni($wali),
         ]);

@@ -29,7 +29,7 @@ class AsistenWaliController extends Controller
     public function edit(Request $request): View
     {
         $atur = AsistenWali::pengaturan();
-        $awalHari = now('Asia/Jakarta')->startOfDay()->utc();
+        $awalHari = now()->startOfDay();
         $uji = session('uji');
         $audiens = $this->audiens($request->query('audiens', $uji['audiens'] ?? null));
 

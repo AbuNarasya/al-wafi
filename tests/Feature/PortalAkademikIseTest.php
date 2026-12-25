@@ -130,6 +130,22 @@ class PortalAkademikIseTest extends TestCase
             ->assertSee('Student Of The Month')->assertDontSee('Rapor PTS Semester Gasal');
     }
 
+    /** Izin yang mulai sore hari itu juga tetap terbaca untuk absen malamnya (rentang izin memakai WIB, bukan UTC). */
+    public function test_absen_malam_dalam_izin_yang_baru_mulai_tampil_izin(): void
+    {
+        $this->travelTo('2026-11-14 10:00:00');
+        Http::fake(['*/histori/asrama*' => Http::response(self::halaman([
+            ['id' => 1, 'dormitory_id' => 15, 'attendance_type_id' => 23, 'attendance_type_name' => 'Shalat Maghrib',
+                'attendance_date' => '2026-11-05 00:00:00', 'attendance_time' => '17:49:43', 'status' => 'absent'],
+        ])), '*' => Http::response(self::halaman([]))]);
+        Perizinan::create(['nomor' => 'IZN-2611-0010', 'id_santri' => $this->ahmad->id, 'kode_tipe' => 'sakit', 'status' => 'keluar',
+            'rencana_keluar' => '2026-11-05 16:00:00', 'rencana_kembali' => '2026-11-06 08:00:00', 'keluar_pada' => '2026-11-05 16:00:00', 'id_wali' => $this->wali->id]);
+
+        $html = $this->sebagaiIbu()->get(route('portal.absensi', ['tab' => 'asrama']))->assertOk()->getContent();
+        $this->assertStringContainsString('bg-sky-100 text-sky-800">'.__('Izin'), $html);
+        $this->assertStringNotContainsString('bg-red-100 text-red-700">Tidak hadir', $html);
+    }
+
     public function test_asrama_menghormati_izin_erp_dan_menampilkan_kamar(): void
     {
         $this->travelTo('2026-11-14 10:00:00'); // portal menampilkan bulan berjalan; data uji November
