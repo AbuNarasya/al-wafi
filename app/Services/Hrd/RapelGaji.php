@@ -71,7 +71,9 @@ final class RapelGaji
                 $keluar[$b['kode']] = ($keluar[$b['kode']] ?? 0) + HitungKomponen::sen($b['jumlah']);
             }
         }
-        $kini = $h->nilai($k, Penggajian::tanggalDasar($k, $periode), $s->dataIsian()['satuan'] ?? [])['baris'];
+        // Jumlah satuan dibaca dari slip lamanya (bisa berasal dari isian atau rekap absensi); yang dirapel hanya tarifnya.
+        $satuan = array_filter(array_map(fn ($b) => $b['jumlah'] ?? null, $lama)) + ($s->dataIsian()['satuan'] ?? []);
+        $kini = $h->nilai($k, Penggajian::tanggalDasar($k, $periode), $satuan)['baris'];
         $hasil = [];
         foreach (array_keys($lama + $kini) as $kode) {
             $c = $h->komponen[$kode] ?? null;

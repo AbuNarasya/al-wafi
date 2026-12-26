@@ -38,15 +38,27 @@ class PolaKerjaController extends Controller
             'nama' => ['required', 'string', 'max:100', Rule::unique('hrd_pola_kerja', 'nama')->ignore($id)],
             'hari' => ['required', 'array', 'min:1'],
             'hari.*' => ['integer', 'between:1,7'],
-        ], ['hari.required' => 'Centang minimal satu hari kerja.', 'nama.unique' => 'Pola dengan nama ini sudah ada.']);
+            'jam' => ['array'], 'jam.*' => ['array:masuk,pulang'], 'jam.*.*' => ['nullable', 'date_format:H:i'],
+        ], ['jam.*.*.date_format' => 'Jam ditulis jam:menit, mis. 07:00.', 'hari.required' => 'Centang minimal satu hari kerja.', 'nama.unique' => 'Pola dengan nama ini sudah ada.']);
         $hari = collect($data['hari'])->map(fn ($h) => (int) $h)->unique()->sort()->values()->all();
-        DB::transaction(function () use ($request, $id, $data, $hari) {
+        $jam = [];
+        foreach ($hari as $h) {
+            [$masuk, $pulang] = [$data['jam'][$h]['masuk'] ?? null, $data['jam'][$h]['pulang'] ?? null];
+            if (! $masuk && ! $pulang) {
+                continue;
+            }
+            if (! $masuk || ! $pulang || $masuk === $pulang) {
+                return back()->withInput()->with('error', 'Jam '.PolaKerja::HARI[$h].': isi jam masuk dan jam pulang yang berbeda, atau kosongkan keduanya.');
+            }
+            $jam[$h] = [$masuk, $pulang];
+        }
+        DB::transaction(function () use ($request, $id, $data, $hari, $jam) {
             $p = $id ? PolaKerja::findOrFail($id) : new PolaKerja;
             $bawaan = $p->bawaan || $request->boolean('bawaan'); // selalu harus ada satu pola bawaan → tak bisa dilepas, hanya dipindah
             if ($bawaan) {
                 PolaKerja::where('bawaan', true)->where('id', '!=', $id ?? 0)->update(['bawaan' => false]);
             }
-            $p->fill(['nama' => $data['nama'], 'hari' => $hari, 'bawaan' => $bawaan])->save();
+            $p->fill(['nama' => $data['nama'], 'hari' => $hari, 'jam' => $jam ?: null, 'bawaan' => $bawaan])->save();
         });
 
         return redirect()->route('hrd.pola_kerja.index')->with('status', 'Pola kerja disimpan.');

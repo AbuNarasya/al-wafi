@@ -19,7 +19,7 @@
                 </form>
                 <x-filter-bar placeholder="Cari nama / bagian…" />
             </div>
-            <p class="text-sm text-gray-600">{{ $satuan ? 'Isi jumlah '.$c->satuan.' tiap karyawan; tarifnya dihitung otomatis.' : 'Isi nominal bulan ini tiap karyawan.' }} Kosong berarti tidak ada.</p>
+            <p class="text-sm text-gray-600">{{ $satuan ? 'Isi jumlah '.$c->satuan.' tiap karyawan; tarifnya dihitung otomatis.' : 'Isi nominal bulan ini tiap karyawan.' }} {{ $c->dari_absensi ? 'Kosong berarti mengikuti rekap absensi.' : 'Kosong berarti tidak ada.' }}</p>
             <form method="POST" action="{{ route('hrd.penggajian.massal.simpan', $paket->id) }}" class="rounded-xl border border-gray-200 bg-white shadow-sm" data-no-confirm>
                 @csrf <input type="hidden" name="komponen" value="{{ $c->kode }}">
                 <div class="overflow-x-auto">

@@ -95,7 +95,8 @@ class PenggajianController extends Controller
             'isian' => $s->dataIsian(),
             'bulanan' => KomponenGaji::where('cara_hitung', 'bulanan')->where('aktif', true)->orderBy('jenis')->orderBy('urutan')->get(),
             'persatuan' => KomponenGaji::where('cara_hitung', 'satuan')->where('aktif', true)->orderBy('jenis')->orderBy('urutan')->get(),
-            'terhitung' => KomponenGaji::perOrangAktif(),
+            'terhitung' => KomponenGaji::where('cara_hitung', '!=', 'bulanan')->where('aktif', true)->orderBy('jenis')->orderBy('urutan')->orderBy('kode')->get(),
+            'hadir' => ($rk = \App\Services\Hrd\Absensi::untukSlip($s->kode_karyawan, $s->paket->periode)) ? \App\Services\Hrd\Absensi::hariHadir($rk) : null,
         ]);
     }
 

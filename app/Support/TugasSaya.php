@@ -155,6 +155,12 @@ final class TugasSaya
                 ? \App\Models\Hrd\Pelamar::untukPenilai($user->id_pengguna)->belumDinilai($user->id_pengguna)->count() : 0,
                 'pelamar kerja belum Anda nilai', null],
 
+            // HRD tahap E: izin karyawan menunggu atasan, dan absensi bulan lalu yang belum dikunci.
+            ['/hrd/persetujuan-izin', Akses::boleh('hrd-setuju-izin', 'ubah')
+                ? \App\Services\Hrd\IzinKaryawan::menunggu($user)->count() : 0, 'izin karyawan menunggu keputusan Anda', null],
+            ['/hrd/absensi', Akses::boleh('hrd-absensi', 'ubah') && \App\Services\Hrd\Absensi::perluDikunci() ? 1 : 0,
+                'bulan absensi siap dikunci', null],
+
             // HRD Fase 6b: paket gaji menunggu keputusan keuangan (modul hrd-* mati selama HRD_AKTIF mati).
             ['/hrd/persetujuan-gaji', Akses::boleh('hrd-persetujuan-gaji', 'ubah')
                 ? \App\Models\Hrd\PaketGaji::where('status', 'diajukan')->where('diajukan_oleh', '!=', $user->id_pengguna)->count() : 0,

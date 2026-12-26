@@ -16,6 +16,10 @@ use App\Http\Controllers\Hrd\PengalihanController;
 use App\Http\Controllers\Hrd\PenggajianController;
 use App\Http\Controllers\Hrd\PenilaianPelamarController;
 use App\Http\Controllers\Hrd\PersetujuanGajiController;
+use App\Http\Controllers\Hrd\AbsensiController;
+use App\Http\Controllers\Hrd\AturanAbsensiController;
+use App\Http\Controllers\Hrd\IzinController;
+use App\Http\Controllers\Hrd\MesinAbsensiController;
 use App\Http\Controllers\Hrd\PolaKerjaController;
 use App\Http\Controllers\Hrd\PotonganKaryawanController;
 use App\Http\Controllers\Hrd\ProfilKaryawanController;
@@ -133,6 +137,45 @@ Route::prefix('hrd/pola-kerja')->name('hrd.pola_kerja.')->controller(PolaKerjaCo
     Route::post('/libur', 'simpanLibur')->name('libur.store')->middleware('hakakses:hrd-komponen-gaji,buat');
     Route::delete('/libur/{id}', 'hapusLibur')->name('libur.destroy')->whereNumber('id')->middleware('hakakses:hrd-komponen-gaji,hapus');
 });
+
+// Absensi (tahap E): rekap, impor mesin, koreksi, penguncian. Tanpa brankas, tanpa angka gaji.
+Route::prefix('hrd/absensi')->name('hrd.absensi.')->group(function () {
+    Route::controller(AbsensiController::class)->group(function () {
+        Route::get('/', 'index')->name('index')->middleware('hakakses:hrd-absensi,lihat');
+        Route::get('/karyawan/{kode}', 'show')->name('show')->middleware('hakakses:hrd-absensi,lihat');
+        Route::post('/karyawan/{kode}/koreksi', 'koreksi')->name('koreksi')->middleware('hakakses:hrd-absensi,ubah');
+        Route::delete('/koreksi/{id}', 'hapusKoreksi')->name('koreksi.hapus')->whereNumber('id')->middleware('hakakses:hrd-absensi,ubah');
+        Route::post('/kunci', 'kunci')->name('kunci')->middleware('hakakses:hrd-absensi,ubah');
+        Route::post('/buka', 'buka')->name('buka')->middleware('hakakses:hrd-absensi,ubah');
+    });
+    Route::controller(MesinAbsensiController::class)->group(function () {
+        Route::get('/impor', 'index')->name('impor')->middleware('hakakses:hrd-absensi,buat');
+        Route::post('/impor', 'unggah')->name('unggah')->middleware('hakakses:hrd-absensi,buat');
+        Route::get('/impor/periksa', 'periksa')->name('periksa')->middleware('hakakses:hrd-absensi,buat');
+        Route::post('/impor/kolom', 'simpanPeta')->name('peta')->middleware('hakakses:hrd-absensi,buat');
+        Route::post('/impor/nomor', 'simpanNomorBerkas')->name('nomor_berkas')->middleware('hakakses:hrd-absensi,buat');
+        Route::post('/impor/jalankan', 'jalankanImpor')->name('jalankan')->middleware('hakakses:hrd-absensi,buat');
+        Route::post('/impor/buang', 'buang')->name('buang')->middleware('hakakses:hrd-absensi,buat');
+        Route::delete('/impor/{id}', 'hapusImpor')->name('impor.hapus')->whereNumber('id')->middleware('hakakses:hrd-absensi,hapus');
+        Route::get('/nomor', 'nomor')->name('nomor')->middleware('hakakses:hrd-absensi,lihat');
+        Route::post('/nomor', 'simpanNomor')->name('nomor.simpan')->middleware('hakakses:hrd-absensi,ubah');
+        Route::delete('/nomor/{id}', 'hapusAbaikan')->name('nomor.hapus')->whereNumber('id')->middleware('hakakses:hrd-absensi,ubah');
+    });
+});
+Route::prefix('hrd/aturan-absensi')->name('hrd.aturan_absensi.')->controller(AturanAbsensiController::class)->group(function () {
+    Route::get('/', 'index')->name('index')->middleware('hakakses:hrd-komponen-gaji,lihat');
+    Route::post('/', 'store')->name('store')->middleware('hakakses:hrd-komponen-gaji,ubah');
+    Route::post('/setelan', 'setelan')->name('setelan')->middleware('hakakses:hrd-komponen-gaji,ubah');
+    Route::delete('/{id}', 'destroy')->name('destroy')->whereNumber('id')->middleware('hakakses:hrd-komponen-gaji,ubah');
+});
+Route::prefix('hrd/izin')->name('hrd.izin.')->controller(IzinController::class)->group(function () {
+    Route::get('/', 'index')->name('index')->middleware('hakakses:hrd-izin,lihat');
+    Route::post('/', 'store')->name('store')->middleware('hakakses:hrd-izin,buat');
+    Route::post('/{id}/batal', 'batal')->name('batal')->whereNumber('id')->middleware('hakakses:hrd-izin,buat');
+    Route::get('/{id}/berkas', 'berkas')->name('berkas')->whereNumber('id'); // hak diperiksa controller: pemilik, petugas absensi, atau atasannya
+});
+Route::get('hrd/persetujuan-izin', [IzinController::class, 'persetujuan'])->name('hrd.setuju_izin.index')->middleware('hakakses:hrd-setuju-izin,lihat');
+Route::post('hrd/persetujuan-izin/{id}', [IzinController::class, 'putuskan'])->name('hrd.setuju_izin.putuskan')->whereNumber('id')->middleware('hakakses:hrd-setuju-izin,ubah');
 
 // Daycare (tahap C): diisi petugas daycare, tanpa brankas — petugas tak melihat gaji.
 Route::prefix('hrd/daycare')->name('hrd.daycare.')->controller(DaycareController::class)->group(function () {

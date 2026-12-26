@@ -9,12 +9,13 @@ Selama modul HRD aktif, keduanya berada di grup HRD: **HRD › Karyawan** dan **
 kata kunci: alur penggajian, urutan gaji, proses gaji bulanan, tahapan payroll, cara menggaji, siapa mengerjakan apa
 
 1. **HRD** membuka brankas di **HRD › Brankas Gaji**.
-2. **HRD** membuat paket bulan itu di **HRD › Proses Gaji**, mengisi isian bulanan, pengalihan, dan rapel, memeriksanya di **Periksa**, lalu menekan **Ajukan ke keuangan**.
-3. **Keuangan** memeriksa ringkasan jurnal di **HRD › Persetujuan Gaji**, lalu menekan **Setujui & posting** atau **Tolak**.
-4. **HRD** menekan **Bayar gaji** di halaman paketnya, mencentang karyawan yang dibayar, lalu menekan **Siapkan pembayaran**. Boleh bertahap.
-5. **Keuangan** membayar, lalu menekan **Catat pembayaran** di **HRD › Persetujuan Gaji**. Langkah 4 dan 5 diulang sampai semua lunas.
-6. **HRD** mengirim atau mencetak slip, dan mengisi tagihan BPJS di **HRD › Tagihan BPJS**.
-7. **Keuangan** menyetor pajak dan iuran, lalu mencatatnya di **HRD › Setoran PPh 21 & BPJS**.
+2. **Petugas absensi** mengimpor berkas mesin, meninjau rekap, lalu menekan **Kunci absensi** di **HRD › Absensi Karyawan** (bila gajinya memakai absensi).
+3. **HRD** membuat paket bulan itu di **HRD › Proses Gaji**, mengisi isian bulanan, pengalihan, dan rapel, memeriksanya di **Periksa**, lalu menekan **Ajukan ke keuangan**.
+4. **Keuangan** memeriksa ringkasan jurnal di **HRD › Persetujuan Gaji**, lalu menekan **Setujui & posting** atau **Tolak**.
+5. **HRD** menekan **Bayar gaji** di halaman paketnya, mencentang karyawan yang dibayar, lalu menekan **Siapkan pembayaran**. Boleh bertahap.
+6. **Keuangan** membayar, lalu menekan **Catat pembayaran** di **HRD › Persetujuan Gaji**. Langkah 5 dan 6 diulang sampai semua lunas.
+7. **HRD** mengirim atau mencetak slip, dan mengisi tagihan BPJS di **HRD › Tagihan BPJS**.
+8. **Keuangan** menyetor pajak dan iuran, lalu mencatatnya di **HRD › Setoran PPh 21 & BPJS**.
 
 Status paket berjalan Draf → Diajukan → Disetujui → Dibayar sebagian → Dibayar. Pada tiap tahap, orang yang mengajukan atau menyiapkan tidak boleh menyetujui atau mencatatnya sendiri. HRD butuh hak Brankas & Data Gaji (HRD); keuangan butuh hak Persetujuan Gaji & Akun Penggajian (HRD).
 
@@ -98,6 +99,8 @@ kata kunci: komponen gaji, tunjangan, lembur, insentif, THR, bonus, potongan gaj
    - **Jumlah satuan × tarif**: misalnya jam mengajar, kehadiran, lembur; jumlahnya diisi tiap bulan.
    - **Persentase komponen lain**: misalnya sekian persen dari gaji pokok.
    - **Nominal diketik tiap bulan**: misalnya insentif, bonus, THR.
+   - **Potongan dari rekap absensi**: khusus jenis Potongan, menurut **HRD › Aturan Absensi**.
+   Untuk tunjangan kehadiran, pilih **Jumlah satuan × tarif** lalu centang **Jumlahnya otomatis dari hari hadir**.
 3. Pada **Bila belum diatur per orang**, pilih Otomatis agar semua yang memenuhi syarat mendapatkannya, atau Manual agar hanya yang diisi di Gaji Karyawan.
 4. Tentukan apakah komponen itu diprorata, **Kena PPh 21**, dan ikut **dasar perhitungan iuran BPJS**, lalu simpan. Potongan yang bertanda Kena PPh 21 mengurangi penghasilan kena pajak.
 5. Untuk cara hitung bertabel, tekan **Tabel tarif** dan isi nominalnya.
@@ -189,6 +192,7 @@ Biasanya karena masih ada peringatan pada slip:
 - **Belum ada aturan BPJS** → tambahkan di **HRD › Aturan BPJS**.
 - **Gaji bersih negatif** → kurangi cicilan pinjaman atau potongan bulan itu.
 - **Tarif belum ada** → isi lewat **Tabel tarif** di **HRD › Komponen Gaji**.
+- **Absensi belum dikunci** → tinjau lalu tekan **Kunci absensi** di **HRD › Absensi Karyawan**.
 - **Yang dialihkan melebihi yang dimiliki** → betulkan isian jamnya atau catatan di **HRD › Pengalihan Tunjangan**.
 
 Setelah dibetulkan, tekan **Hitung ulang** di halaman paketnya. Bila pesannya **usulan rapel yang belum diputus**, tekan **Hitung ulang**, lalu buka **Rapel** dan terima atau tolak usulannya. Bila pesannya **Pemetaan akun penggajian belum lengkap**, minta keuangan melengkapinya di **HRD › Akun Penggajian**.
@@ -437,7 +441,50 @@ Pelamar yang tidak menjadi karyawan terhapus otomatis beserta berkas dan nilainy
 
 Bila pelamar meminta datanya dihapus lebih cepat, tekan **Hapus** di halamannya. Penghapusan tidak bisa dibatalkan. Butuh hak hapus pada Rekrutmen: Lowongan & Pelamar (HRD).
 
-## Apakah absensi dan cuti karyawan sudah ada di aplikasi?
-kata kunci: absensi karyawan, cuti, izin karyawan, kehadiran pegawai, potong gaji absen
+## Bagaimana memasukkan data mesin absensi karyawan?
+kata kunci: impor absensi, mesin fingerprint, sidik jari, unggah absen, berkas absensi, nomor mesin, attlog
 
-Belum. Potongan ketidakhadiran atau lembur dihitung HRD di luar aplikasi, lalu jumlah harinya, jamnya, atau nominalnya diisikan lewat **HRD › Proses Gaji › Isian massal**. Kontrak kerja sudah tersedia di **HRD › Kontrak Karyawan**.
+1. Buka **HRD › Absensi Karyawan › Impor mesin**. Pilih mesinnya, atau tulis nama mesin baru.
+2. Pilih berkas ekspor dari mesin (CSV, TXT, DAT, atau XLSX, paling besar 2 MB), lalu tekan **Periksa berkas**. Berkas .xls lama disimpan ulang dulu sebagai .xlsx di Excel.
+3. Bila ada nomor yang belum dikenal, pilih karyawannya dan tekan **Simpan nomor**. Cukup sekali; impor berikutnya sudah mengenalinya.
+4. Bila tanggal atau jamnya salah terbaca, buka **Susunan kolom**, betulkan, lalu simpan. Jangan mencentang jam jadwal sebagai jam tap.
+5. Tekan **Impor**.
+
+Berkas yang sama boleh diimpor lagi, rekapnya tidak menjadi dobel. Impor yang keliru bisa dihapus selama bulannya belum dikunci. Nomor tiap karyawan juga bisa diisi langsung di **HRD › Absensi Karyawan › Nomor mesin**; di sana pula ditandai karyawan yang **tidak wajib absen**. Butuh hak Absensi Karyawan (HRD).
+
+## Bagaimana meninjau, mengoreksi, dan mengunci rekap absensi?
+kata kunci: rekap absensi, koreksi absen, lupa absen, mesin mati, kunci absensi, buka kunci absensi, tanpa keterangan, tap kurang
+
+1. Buka **HRD › Absensi Karyawan** dan pilih bulannya. Kolom **Tinjau** menandai yang perlu dilihat.
+2. Tekan nama karyawan untuk melihat tiap harinya. Tekan **Koreksi**, isi status atau jamnya beserta alasan, lalu simpan. Petugas tidak bisa mengoreksi absensinya sendiri.
+3. Setelah periodenya selesai, tekan **Kunci absensi**. Rekap itu yang dipakai slip gaji.
+4. Bila paket gajinya sudah dibuat, tekan **Hitung ulang** di **HRD › Proses Gaji**.
+
+**Buka kunci** masih bisa selama paket gaji bulan itu belum diajukan. Penguncian ditolak bila belum ada data mesin, periodenya belum selesai, atau ada karyawan wajib absen yang belum punya nomor mesin. Butuh hak ubah pada Absensi Karyawan (HRD).
+
+## Bagaimana mengatur jam kerja dan potongan terlambat?
+kata kunci: potongan telat, aturan absensi, toleransi terlambat, jam masuk, pulang cepat, potongan kehadiran, denda telat, sif malam
+
+1. Isi jam masuk dan pulang tiap hari di **HRD › Pola Kerja & Hari Libur**. Hari yang jamnya kosong tidak dinilai telat. Jam pulang yang lebih kecil dari jam masuk berarti sif malam.
+2. Buka **HRD › Aturan Absensi**. Pilih kejadiannya (terlambat, pulang lebih awal, tap tidak lengkap, atau tanpa keterangan), batas menitnya, dan besar potongannya dalam rupiah atau persen tunjangan kehadiran sehari.
+3. Atur tanggal awal periode absensi, misalnya 21 untuk tanggal 21 sampai 20.
+4. Di **HRD › Komponen Gaji**, tambah komponen berjenis Potongan dengan cara hitung **Potongan dari rekap absensi**, lalu pilih tunjangan kehadiran yang dipotong.
+5. Minta keuangan memilih akun beban untuk potongan itu di **HRD › Akun Penggajian**.
+
+Untuk satu kejadian hanya tingkat tertinggi yang dipakai. Potongan sebulan dibatasi sebesar tunjangan kehadiran bulan itu bila batasnya dicentang. Jadwal sif yang berganti tiap minggu belum didukung; pakai koreksi atau tandai tidak wajib absen. Butuh hak Komponen Gaji (HRD).
+
+## Bagaimana karyawan mengajukan izin, sakit, atau cuti?
+kata kunci: izin karyawan, cuti, sakit, surat dokter, dinas luar, izin datang terlambat, izin pulang awal, jatah cuti, batal cuti
+
+1. Buka **HRD › Izin & Cuti**.
+2. Pilih jenisnya, tanggalnya, dan tulis keterangan. Lampirkan surat bila ada.
+3. Tekan **Ajukan**. Izin baru berlaku setelah disetujui atasan.
+
+Pengajuan yang belum diputus bisa dibatalkan sendiri. Yang sudah disetujui dibatalkan oleh petugas absensi dengan alasan. Bila muncul pesan akun belum ditautkan, minta HRD mengisi Akun Login di data karyawan. Bulan yang absensinya sudah dikunci tidak bisa diajukan izin lagi. Butuh hak Izin & Cuti Karyawan (HRD); petugas absensi bisa mengajukan untuk karyawan lain.
+
+## Siapa yang menyetujui izin dan cuti karyawan?
+kata kunci: setujui izin, tolak cuti, persetujuan izin, atasan, keputusan cuti
+
+Atasan yang punya hak Persetujuan Izin & Cuti Karyawan (HRD), untuk karyawan di bagiannya dan sub-bagiannya. Buka **HRD › Persetujuan Izin**, lalu tekan **Setujui** atau **Tolak**; penolakan wajib disertai catatan. Untuk cuti, jumlah yang sudah terpakai tahun itu ditampilkan sebagai pertimbangan.
+
+Izin milik sendiri atau yang diajukannya sendiri tidak bisa diputus. Pemegang hak itu yang sekaligus petugas absensi bisa memutus semua bagian. Bila daftarnya kosong, pastikan bagian terisi di data penggunanya.

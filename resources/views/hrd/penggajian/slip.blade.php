@@ -125,7 +125,7 @@
                     <div class="grid gap-3 sm:grid-cols-2">
                         @foreach ($persatuan as $c)
                             <label class="text-sm"><span class="block text-gray-700">{{ $c->nama }} <span class="text-xs text-gray-500">(jumlah {{ $c->satuan }})</span></span>
-                                <input name="gaji[satuan][{{ $c->kode }}]" inputmode="decimal" autocomplete="off" value="{{ str_replace('.', ',', (string) ($satuan[$c->kode] ?? '')) }}" placeholder="0" class="w-full rounded border-gray-300 text-sm tabular-nums"></label>
+                                <input name="gaji[satuan][{{ $c->kode }}]" inputmode="decimal" autocomplete="off" value="{{ str_replace('.', ',', (string) ($satuan[$c->kode] ?? '')) }}" placeholder="{{ $c->dari_absensi ? ($hadir === null ? 'menunggu absensi dikunci' : 'otomatis '.$hadir) : 0 }}" class="w-full rounded border border-gray-300 px-3 py-2 text-sm tabular-nums"></label>
                         @endforeach
                         @foreach ($bulanan as $c)
                             <label class="text-sm"><span class="block text-gray-700">{{ $c->nama }} <span class="text-xs text-gray-500">({{ $c->jenis }})</span></span>

@@ -101,7 +101,7 @@ final class GajiService
     public static function tetapkan(Karyawan $k, string $tanggal, array $nominal, ?string $keterangan, ?User $oleh, array $mode = []): int
     {
         $tgl = Carbon::parse($tanggal)->startOfDay();
-        $komponen = KomponenGaji::whereIn('kode', array_keys($nominal + $mode))->where('cara_hitung', '!=', 'bulanan')->get();
+        $komponen = KomponenGaji::whereIn('kode', array_keys($nominal + $mode))->whereNotIn('cara_hitung', ['bulanan', 'absensi'])->get();
 
         return DB::transaction(function () use ($k, $tgl, $nominal, $keterangan, $oleh, $komponen, $mode) {
             $berlaku = self::ketetapan($k->kode, $tgl);

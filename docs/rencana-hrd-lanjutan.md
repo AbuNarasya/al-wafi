@@ -105,6 +105,12 @@ dan pencocokan tagihan memakai angka yang dipakai slip.
 - Rekap bulanan ditinjau dan dikunci HRD sebelum masuk payroll; koreksi per hari wajib beralasan.
 - Potongan absensi mengurangi beban gaji & penghasilan kena pajak (bukan utang ke pihak lain).
 
+**Catatan tahap E (26 Des 2026):** tiga hak (`hrd-absensi`, `hrd-izin`, `hrd-setuju-izin`), semuanya tanpa brankas; aturan potongan memakai hak
+`hrd-komponen-gaji`. Tap mentah tersimpan apa adanya dan rekap dihitung dari sana; mengunci bulan membekukan rekapnya, dan slip hanya membaca yang terkunci.
+Susunan kolom berkas ditebak lalu bisa dibetulkan per mesin, sehingga merek mesin apa pun bisa dicoba. Pilihan bawaan yang belum dikonfirmasi user:
+persen = dari tunjangan kehadiran sehari per kejadian; potongan sebulan paling banyak sebesar tunjangan kehadiran; jatah cuti 12 hari hanya informasi.
+Belum ada: sif bergilir, absen lewat HP.
+
 ### 3.7 Laundry karyawan di modul Laundry
 Sekarang `laundry` dan `tagihan_laundry` hanya mengenal santri (`id_santri` wajib). Perubahannya:
 - Pemilik kantong = santri **atau** karyawan (`kode_karyawan` baru, `id_santri` jadi boleh kosong, CHECK: tepat satu terisi).
@@ -208,8 +214,8 @@ masuk slip setelah bulannya dikunci / diterbitkan. Batas potongan (bawaan 50%) h
 | B | Cara hitung komponen (otomatis & manual), pola kerja & hari libur, jabatan, insentif & lembur massal, pengalihan, prorata, rapel, BPJS manual, perbaikan bagian 7 | B | A |
 | C | Potongan terhubung: daftar ulang anak, daycare, laundry karyawan di modul Laundry + jurnalnya | B | A |
 | D | Pembayaran bertahap, cicilan per orang & gaji tunai | S | – |
-| E | Absensi, izin/cuti (memakai pola kerja & hari libur dari B), potongan telat | B | B |
-| F | Rekrutmen (**selesai 26 Des 2026**, mendahului E yang menunggu contoh berkas mesin absensi) | S | A |
+| E | Absensi, izin/cuti (memakai pola kerja & hari libur dari B), potongan telat (**selesai 26 Des 2026**; pencocokan akhir menunggu L3 & L7) | B | B |
+| F | Rekrutmen (**selesai 26 Des 2026**) | S | A |
 
 Tiap tahap: migrasi `hrd_`, test, artikel `docs/bantuan-staf/hrd.md`, lalu uji di hrd_dev dengan data rekaan.
 Sesudahnya tetap jalan paralel 1–2 bulan sebelum dipakai penuh.

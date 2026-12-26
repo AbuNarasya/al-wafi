@@ -160,6 +160,10 @@ final class ModulRegistry
         ['kode' => 'hrd-kepegawaian', 'nama' => 'Profil Karyawan, Jabatan & Kontrak (HRD)', 'grup' => 'HRD'],
         // Petugas daycare mengisi biaya anak karyawan per bulan; tak melihat gaji.
         ['kode' => 'hrd-daycare', 'nama' => 'Daycare Anak Karyawan (HRD)', 'grup' => 'HRD'],
+        // Absensi (tahap E): petugas absensi, pengaju izin (diri sendiri), dan atasan pemutus izin. Tak satu pun melihat gaji.
+        ['kode' => 'hrd-absensi', 'nama' => 'Absensi Karyawan (HRD)', 'grup' => 'HRD'],
+        ['kode' => 'hrd-izin', 'nama' => 'Izin & Cuti Karyawan (HRD)', 'grup' => 'HRD'],
+        ['kode' => 'hrd-setuju-izin', 'nama' => 'Persetujuan Izin & Cuti Karyawan (HRD)', 'grup' => 'HRD'],
         // Rekrutmen (tahap F): pengelola lowongan & pelamar, pemutus lowongan, dan penilai dipisah. Penilai hanya
         // melihat pelamar pada lowongannya sendiri, tanpa kontak & tanpa gaji yang ditawarkan.
         ['kode' => 'hrd-rekrutmen', 'nama' => 'Rekrutmen: Lowongan & Pelamar (HRD)', 'grup' => 'HRD'],

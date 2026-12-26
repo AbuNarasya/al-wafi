@@ -64,7 +64,7 @@ final class HitungKomponen
         $tunda = [];
         foreach ($this->komponen as $kode => $c) {
             $r = $ketetapan[$kode] ?? null;
-            if ($c->cara_hitung === 'bulanan') {
+            if (in_array($c->cara_hitung, ['bulanan', 'absensi'], true)) {
                 continue;
             }
             if ($c->cara_hitung === 'tetap') {

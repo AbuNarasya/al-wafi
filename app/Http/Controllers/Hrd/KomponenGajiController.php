@@ -28,7 +28,7 @@ class KomponenGajiController extends Controller
         return view('hrd.komponen.form', [
             'row' => new KomponenGaji(['jenis' => 'pendapatan', 'cara_hitung' => 'tetap', 'prorata' => true, 'kena_pph' => true,
                 'objek_pph' => 'teratur', 'dasar_bpjs' => false, 'urutan' => 100, 'aktif' => true]),
-            'baru' => true, 'terpakai' => false, 'dasar' => $this->calonDasar(null),
+            'baru' => true, 'terpakai' => false, 'dasar' => $this->calonDasar(null), 'dasarHadir' => $this->calonDasar(null, true),
         ]);
     }
 
@@ -43,7 +43,7 @@ class KomponenGajiController extends Controller
     {
         $row = KomponenGaji::findOrFail($kode);
 
-        return view('hrd.komponen.form', ['row' => $row, 'baru' => false, 'terpakai' => $row->terpakai(), 'dasar' => $this->calonDasar($row)]);
+        return view('hrd.komponen.form', ['row' => $row, 'baru' => false, 'terpakai' => $row->terpakai(), 'dasar' => $this->calonDasar($row), 'dasarHadir' => $this->calonDasar($row, true)]);
     }
 
     public function update(Request $request, string $kode): RedirectResponse
@@ -65,10 +65,10 @@ class KomponenGajiController extends Controller
         return redirect()->route('hrd.komponen.index')->with('status', 'Komponen gaji dihapus.');
     }
 
-    /** @return array<string,string> komponen yang boleh dipersenkan */
-    private function calonDasar(?KomponenGaji $row): array
+    /** @return array<string,string> komponen yang boleh dipersenkan (`hadir`: juga tunjangan per hari hadir, untuk potongan absensi) */
+    private function calonDasar(?KomponenGaji $row, bool $hadir = false): array
     {
-        return KomponenGaji::whereIn('cara_hitung', KomponenGaji::DASAR_PERSEN)->where('jenis', 'pendapatan')
+        return KomponenGaji::where(fn ($q) => $q->whereIn('cara_hitung', KomponenGaji::DASAR_PERSEN)->when($hadir, fn ($w) => $w->orWhere('dari_absensi', true)))->where('jenis', 'pendapatan')
             ->when($row?->kode, fn ($q, $kode) => $q->where('kode', '!=', $kode))->orderBy('urutan')->pluck('nama', 'kode')->all();
     }
 
@@ -83,6 +83,7 @@ class KomponenGajiController extends Controller
             'satuan' => ['nullable', 'required_if:cara_hitung,satuan', 'string', 'max:20'],
             'kode_dasar' => ['nullable', 'required_if:cara_hitung,persen', Rule::in(array_keys($this->calonDasar($row)))],
             'persen' => ['nullable', 'required_if:cara_hitung,persen', 'regex:/^\d{1,3}([.,]\d{1,2})?$/'],
+            'kode_dasar_hadir' => ['nullable', Rule::in(array_keys($this->calonDasar($row, true)))],
             'dasar_prorata' => ['nullable', Rule::in(array_keys(KomponenGaji::DASAR_PRORATA))],
             'objek_pph' => ['required', Rule::in(array_keys(KomponenGaji::OBJEK_PPH))],
             'urutan' => ['required', 'integer', 'min:0', 'max:9999'],
@@ -91,13 +92,24 @@ class KomponenGajiController extends Controller
             'satuan.required_if' => 'Isi nama satuannya, mis. jam.', 'kode_dasar.required_if' => 'Pilih komponen yang dipersenkan.',
             'persen.required_if' => 'Isi persentasenya.', 'persen.regex' => 'Persentase paling banyak dua angka di belakang koma.']);
         $cara = $data['cara_hitung'];
+        if ($cara === 'absensi') {
+            if ($data['jenis'] !== 'potongan') {
+                throw \Illuminate\Validation\ValidationException::withMessages(['jenis' => 'Cara hitung dari rekap absensi hanya untuk komponen berjenis Potongan.']);
+            }
+            if ($request->boolean('aktif') && KomponenGaji::where('cara_hitung', 'absensi')->where('aktif', true)->when($row, fn ($q) => $q->where('kode', '!=', $row->kode))->exists()) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['cara_hitung' => 'Potongan absensi yang aktif hanya boleh satu, supaya tidak terpotong dua kali.']);
+            }
+        }
+        $dasarHadir = $data['kode_dasar_hadir'] ?? null;
+        unset($data['kode_dasar_hadir']);
         $data = ['sifat' => KomponenGaji::sifatDari($cara),
-            'mode_bawaan' => in_array($cara, ['tetap', 'bulanan'], true) ? 'otomatis' : ($data['mode_bawaan'] ?? 'otomatis'),
+            'mode_bawaan' => in_array($cara, ['tetap', 'bulanan', 'absensi'], true) ? 'otomatis' : ($data['mode_bawaan'] ?? 'otomatis'),
             'satuan' => $cara === 'satuan' ? $data['satuan'] : null,
-            'kode_dasar' => $cara === 'persen' ? $data['kode_dasar'] : null,
+            'kode_dasar' => match ($cara) { 'persen' => $data['kode_dasar'], 'absensi' => $dasarHadir, default => null },
+            'dari_absensi' => $cara === 'satuan' && $data['jenis'] === 'pendapatan' && $request->boolean('dari_absensi'),
             'persen' => $cara === 'persen' ? str_replace(',', '.', $data['persen']) : null,
             // Satuan & isian bulanan sudah mengikuti jumlah nyatanya, jadi tak pernah diprorata lagi.
-            'prorata' => ! in_array($cara, ['satuan', 'bulanan'], true) && $request->boolean('prorata'),
+            'prorata' => ! in_array($cara, ['satuan', 'bulanan', 'absensi'], true) && $request->boolean('prorata'),
         ] + $data;
         $data += [
             'kena_pph' => $request->boolean('kena_pph'),
@@ -105,7 +117,8 @@ class KomponenGajiController extends Controller
             'aktif' => $request->boolean('aktif'),
         ];
 
-        if ($row && ! in_array($cara, KomponenGaji::DASAR_PERSEN, true) && KomponenGaji::where('kode_dasar', $row->kode)->exists()) {
+        $perujuk = $row ? KomponenGaji::where('kode_dasar', $row->kode)->pluck('cara_hitung') : collect();
+        if (! in_array($cara, KomponenGaji::DASAR_PERSEN, true) && ($perujuk->contains('persen') || ($perujuk->contains('absensi') && ! $data['dari_absensi']))) {
             throw \Illuminate\Validation\ValidationException::withMessages(['cara_hitung' => 'Komponen ini menjadi dasar persentase komponen lain, jadi cara hitungnya tidak bisa diganti ke pilihan itu.']);
         }
         // Komponen yang sudah dipakai: jenis & sifat terkunci — mengubahnya membalik hitungan riwayat

@@ -34,7 +34,8 @@
                                 <tr class="{{ $ubah?->id === $p->id ? 'bg-amber-50' : '' }}">
                                     <td class="px-4 py-2"><span class="font-medium text-gray-900">{{ $p->nama }}</span>
                                         @if ($p->bawaan)<span class="ml-1 rounded-full bg-emerald-100 px-2 py-0.5 text-xs text-emerald-700">bawaan</span>@endif
-                                        <span class="block text-xs text-gray-500">{{ $namaHari($p) }}</span></td>
+                                        <span class="block text-xs text-gray-500">{{ $namaHari($p) }}</span>
+                                        <span class="block text-xs {{ $p->jam ? 'text-gray-500' : 'text-amber-700' }}">{{ $p->jam ? collect($p->jam)->map(fn ($j) => implode('–', $j))->unique()->implode(', ') : 'Jam kerja belum diisi, jadi tidak dinilai telat' }}</span></td>
                                     <td class="px-4 py-2">
                                         <div class="flex justify-end gap-2">
                                             @if ($boleh('ubah'))<a href="{{ route('hrd.pola_kerja.index', ['ubah' => $p->id]) }}#isian-pola" class="text-brand hover:underline">Ubah</a>@endif
@@ -49,14 +50,22 @@
                     </table>
                 </div>
                 @if ($boleh($ubah ? 'ubah' : 'buat'))
-                    <form id="isian-pola" method="POST" action="{{ $ubah ? route('hrd.pola_kerja.update', $ubah->id) : route('hrd.pola_kerja.store') }}" class="space-y-3 rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+                    <form id="isian-pola" method="POST" action="{{ $ubah ? route('hrd.pola_kerja.update', $ubah->id) : route('hrd.pola_kerja.store') }}" class="space-y-3 rounded-xl border border-gray-200 bg-white p-5 shadow-sm"
+                          x-data="{ hari: @js(array_map('strval', old('hari', $ubah?->hari ?? []))) }">
                         @csrf @if ($ubah) @method('PUT') @endif
                         <h3 class="font-semibold text-gray-900">{{ $ubah ? 'Ubah pola' : 'Tambah pola' }}</h3>
                         <x-field name="nama" label="Nama pola" :value="$ubah?->nama" required placeholder="mis. Satpam sif malam" />
-                        <div class="flex flex-wrap gap-3 text-sm">
+                        <div class="space-y-2 text-sm">
                             @foreach ($hari as $n => $nama)
-                                <label class="flex items-center gap-1"><input type="checkbox" name="hari[]" value="{{ $n }}" @checked(in_array($n, old('hari', $ubah?->hari ?? [])))> {{ $nama }}</label>
+                                <div class="flex min-h-10 flex-wrap items-center gap-x-3 gap-y-1">
+                                    <label class="flex w-24 items-center gap-2"><input type="checkbox" name="hari[]" value="{{ $n }}" x-model="hari"> {{ $nama }}</label>
+                                    <span x-show="hari.includes('{{ $n }}')" class="flex items-center gap-2">
+                                        <input type="time" name="jam[{{ $n }}][masuk]" value="{{ old("jam.{$n}.masuk", $ubah?->jam[$n][0] ?? '') }}" aria-label="Jam masuk {{ $nama }}" class="rounded-lg border border-gray-300 px-2 py-1 text-sm"> s.d.
+                                        <input type="time" name="jam[{{ $n }}][pulang]" value="{{ old("jam.{$n}.pulang", $ubah?->jam[$n][1] ?? '') }}" aria-label="Jam pulang {{ $nama }}" class="rounded-lg border border-gray-300 px-2 py-1 text-sm">
+                                    </span>
+                                </div>
                             @endforeach
+                            <p class="text-xs text-gray-500">Jam pulang yang lebih kecil dari jam masuk berarti pulang keesokan harinya (sif malam). Jam boleh dikosongkan bila tidak dinilai telat.</p>
                         </div>
                         <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="bawaan" value="1" @checked($ubah?->bawaan) @disabled($ubah?->bawaan)> Pola bawaan (untuk karyawan yang polanya tidak diatur)</label>
                         <div class="flex justify-end gap-2">

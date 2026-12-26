@@ -3,10 +3,12 @@
 namespace App\Services\Hrd;
 
 use App\Exceptions\AppException;
+use App\Models\Hrd\AbsensiBulan;
 use App\Models\Hrd\KomponenGaji;
 use App\Models\Hrd\PaketGaji;
 use App\Models\Hrd\Pph21Awal;
 use App\Models\Hrd\Rapel;
+use App\Models\Hrd\RekapAbsensi;
 use App\Models\Hrd\SlipGaji;
 use App\Models\Karyawan;
 use App\Models\PinjamanKaryawan;
@@ -31,6 +33,7 @@ use Illuminate\Support\Facades\DB;
  *    paket lain yang belum disetujui; maks. sisa pinjaman. HRD boleh menimpa per pinjaman.
  *    (Pencatatan cicilan & jurnal terjadi saat disetujui keuangan — Fase 6b.)
  *  - Potongan terhubung (daftar ulang anak, daycare, kelebihan laundry): lihat PotonganTerhubung.
+ *  - Hari hadir & potongan telat: hanya dari rekap absensi yang sudah DIKUNCI (Absensi::untukSlip).
  *
  * Slip hanya bisa diubah selama paketnya DRAF. Peringatan (PTKP kosong, bagian kosong, bersih negatif,
  * data bulan sebelumnya hilang, …) disimpan per slip dan kelak menahan pengajuan.
@@ -264,6 +267,68 @@ final class Penggajian
         return ['baris' => $baris, 'peringatan' => $n['peringatan'], 'catatan' => $n['catatan']];
     }
 
+    /** Komponen per satuan yang jumlahnya diambil dari hari hadir. @return array<string,string> */
+    private static function satuanAbsensi(Karyawan $k, CarbonInterface $periode, ?RekapAbsensi $rekap, HitungKomponen $h): array
+    {
+        $hasil = [];
+        foreach ($rekap ? $h->komponen->where('dari_absensi', true)->where('aktif', true) : [] as $kode => $c) {
+            [$tarif, $mode] = $h->tarifSatuan($k, $c, self::tanggalDasar($k, $periode));
+            $hadir = HitungKomponen::jumlah(Absensi::hariHadir($rekap));
+            // Mode manual tanpa tarif = orang ini memang tidak mendapat tunjangannya.
+            if ($hadir !== null && ! ($tarif === null && $mode === 'manual')) {
+                $hasil[$kode] = $hadir;
+            }
+        }
+
+        return $hasil;
+    }
+
+    /**
+     * Tambahkan baris potongan absensi, dan tahan slip bila absensinya dibutuhkan tetapi belum dikunci.
+     *
+     * @param  array<string,array<string,mixed>>  $baris
+     * @param  array<string,string>  $diketik  jumlah satuan yang diketik HRD (menang atas rekap)
+     */
+    private static function potonganAbsensi(array &$baris, array &$peringatan, array &$catatan, Karyawan $k, CarbonInterface $periode, ?RekapAbsensi $rekap, array $isian, array $diketik, HitungKomponen $h): void
+    {
+        $timpa = $isian['timpa'] ?? [];
+        $hadir = $h->komponen->where('dari_absensi', true)->where('aktif', true);
+        $potong = $h->komponen->where('cara_hitung', 'absensi')->where('aktif', true)->reject(fn ($c, $kode) => array_key_exists($kode, $timpa));
+        if (! $rekap) {
+            $perlu = $potong->merge($hadir->reject(fn ($c, $kode) => isset($diketik[$kode]) || array_key_exists($kode, $timpa)));
+            if ($perlu->isNotEmpty()) {
+                $peringatan[] = Absensi::terkunci($periode) ? 'Rekap absensi bulan ini tidak memuat karyawan ini. Buka lalu kunci lagi absensinya, atau ketik manual: '.$perlu->pluck('nama')->implode(', ').'.'
+                    : 'Absensi bulan ini belum dikunci. Kunci di Absensi Karyawan, atau ketik manual: '.$perlu->pluck('nama')->implode(', ').'.';
+            }
+
+            return;
+        }
+        foreach ($hadir as $kode => $c) {
+            if (isset($diketik[$kode]) && $diketik[$kode] !== (string) Absensi::hariHadir($rekap)) {
+                $catatan[] = "{$c->nama}: jumlahnya diketik, sedangkan rekap absensi mencatat ".Absensi::hariHadir($rekap).' hari.';
+            }
+        }
+        $sampai = AbsensiBulan::whereKey($periode->toDateString())->value('selesai');
+        if ($hadir->isNotEmpty() && $k->tanggal_keluar && $sampai && $k->tanggal_keluar->gt($sampai) && $k->tanggal_keluar->isSameMonth($periode)) {
+            $catatan[] = 'Karyawan keluar '.$k->tanggal_keluar->format('d/m').', sedangkan absensi hanya sampai '.Carbon::parse($sampai)->format('d/m').'. Tambahkan sendiri hari hadir sesudahnya.';
+        }
+        foreach ($potong as $kode => $c) {
+            $sebulan = $sehari = null;
+            if ($d = $h->komponen[$c->kode_dasar] ?? null) {
+                $sebulan = $baris[$d->kode]['nominal'] ?? 0;
+                $sehari = $d->cara_hitung === 'satuan' ? (int) ($h->tarifSatuan($k, $d, self::tanggalDasar($k, $periode))[0] ?? 0)
+                    : intdiv($sebulan, max(1, (int) $rekap->jumlah['hari_kerja']));
+            }
+            $p = Absensi::potongan($rekap, $sebulan, $sehari);
+            if ($p['butuh_dasar']) {
+                $peringatan[] = "{$c->nama}: aturan persen butuh komponen tunjangan kehadiran. Pilih di Komponen Gaji.";
+            }
+            if ($p['nominal'] > 0) {
+                $baris[$kode] = self::barisSlip($c, $p['nominal'], ['keterangan' => $p['keterangan']]);
+            }
+        }
+    }
+
     public static function hitungSlip(SlipGaji $slip, HitungKomponen $h): SlipGaji
     {
         $k = $slip->karyawan;
@@ -272,7 +337,11 @@ final class Penggajian
         $isian = $slip->dataIsian();
 
         // ── Komponen ──────────────────────────────────────────────────────
+        $rekap = Absensi::untukSlip($k->kode, $periode);
+        $diketik = $isian['satuan'] ?? [];
+        $isian['satuan'] = $diketik + self::satuanAbsensi($k, $periode, $rekap, $h);
         ['baris' => $dasar, 'peringatan' => $peringatan, 'catatan' => $catatan] = self::barisKomponen($k, $periode, $isian, $h);
+        self::potonganAbsensi($dasar, $peringatan, $catatan, $k, $periode, $rekap, $isian, $diketik, $h);
         $semua = array_merge(array_values($dasar), PengalihanGaji::baris($slip, $h, $dasar, $isian['satuan'] ?? [], $peringatan), RapelGaji::baris($slip, $h));
         // Baris nol hanya disimpan bila manual menimpa angka otomatis — supaya terlihat bahwa tunjangannya sengaja ditiadakan.
         $komponenSlip = array_values(array_filter($semua, fn ($b) => $b['nominal'] !== 0 || in_array($b['mode'], ['manual', 'timpa'], true)));

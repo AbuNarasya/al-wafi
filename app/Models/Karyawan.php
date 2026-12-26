@@ -70,6 +70,7 @@ class Karyawan extends Model
     protected $casts = [
         'tanggal_masuk' => 'date:Y-m-d',
         'tanggal_keluar' => 'date:Y-m-d',
+        'bebas_absen' => 'boolean',
     ];
 
     public function bagian(): BelongsTo

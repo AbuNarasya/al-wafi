@@ -61,6 +61,8 @@ final class JurnalGaji
                 $kurang[] = "Komponen \"{$c->nama}\" belum punya akun.";
             } elseif ($c->jenis === 'pendapatan' && ! str_starts_with($c->kode_coa, '5')) {
                 $kurang[] = "Komponen \"{$c->nama}\" (pendapatan) harus memakai akun beban (berawalan 5).";
+            } elseif ($c->cara_hitung === 'absensi' && ! str_starts_with($c->kode_coa, '5')) {
+                $kurang[] = "Komponen \"{$c->nama}\" (potongan absensi) mengurangi beban gaji, jadi harus memakai akun beban (berawalan 5).";
             }
         }
 
@@ -139,8 +141,9 @@ final class JurnalGaji
                 if (! $kode) {
                     throw new AppException(422, "Komponen \"{$c['nama']}\" belum punya akun.");
                 }
-                $beban = $c['jenis'] === 'pendapatan';
-                $tambah($kode, $beban ? $c['nominal'] : -$c['nominal'], $beban ? $s->kode_bagian : null, $beban ? $s->kode_unit : null, $c['nama']);
+                // Potongan ke akun beban (mis. absensi) mengurangi beban bagian karyawan itu juga.
+                $beban = $c['jenis'] === 'pendapatan' || str_starts_with($kode, '5');
+                $tambah($kode, $c['jenis'] === 'pendapatan' ? $c['nominal'] : -$c['nominal'], $beban ? $s->kode_bagian : null, $beban ? $s->kode_unit : null, $c['nama']);
             }
             $tambah($akun['beban_bpjs'], $r['bpjs']['beban_yayasan'], $s->kode_bagian, $s->kode_unit, 'BPJS bagian yayasan');
             $tambah($akun['utang_bpjs'], -($r['bpjs']['beban_yayasan'] + $r['bpjs']['potongan_gaji']), null, null, 'Iuran BPJS');

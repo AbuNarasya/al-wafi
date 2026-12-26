@@ -11,7 +11,7 @@ class PolaKerja extends Model
 
     protected $guarded = [];
 
-    protected $casts = ['hari' => 'array', 'bawaan' => 'boolean'];
+    protected $casts = ['hari' => 'array', 'jam' => 'array', 'bawaan' => 'boolean'];
 
     public const HARI = [1 => 'Senin', 2 => 'Selasa', 3 => 'Rabu', 4 => 'Kamis', 5 => 'Jumat', 6 => 'Sabtu', 7 => 'Ahad'];
 }

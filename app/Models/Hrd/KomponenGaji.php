@@ -28,6 +28,7 @@ class KomponenGaji extends Model
         'satuan' => 'Jumlah satuan × tarif',
         'persen' => 'Persentase komponen lain',
         'bulanan' => 'Nominal diketik tiap bulan',
+        'absensi' => 'Potongan dari rekap absensi',
     ];
 
     /** Cara yang punya tabel tarif (hrd_tarif_komponen). */
@@ -43,15 +44,15 @@ class KomponenGaji extends Model
     public const OBJEK_PPH = ['teratur' => 'Teratur', 'tidak_teratur' => 'Tidak teratur (THR, bonus)'];
 
     protected $fillable = ['kode', 'nama', 'jenis', 'sifat', 'kena_pph', 'objek_pph', 'dasar_bpjs', 'kode_coa', 'urutan', 'aktif', 'keterangan',
-        'cara_hitung', 'mode_bawaan', 'satuan', 'kode_dasar', 'persen', 'prorata', 'dasar_prorata'];
+        'cara_hitung', 'mode_bawaan', 'satuan', 'kode_dasar', 'persen', 'prorata', 'dasar_prorata', 'dari_absensi'];
 
-    protected $casts = ['kena_pph' => 'boolean', 'dasar_bpjs' => 'boolean', 'aktif' => 'boolean', 'urutan' => 'integer', 'prorata' => 'boolean'];
+    protected $casts = ['kena_pph' => 'boolean', 'dasar_bpjs' => 'boolean', 'aktif' => 'boolean', 'urutan' => 'integer', 'prorata' => 'boolean', 'dari_absensi' => 'boolean'];
 
     protected $attributes = ['cara_hitung' => 'tetap', 'mode_bawaan' => 'otomatis'];
 
     public static function sifatDari(string $cara): string
     {
-        return in_array($cara, ['satuan', 'bulanan'], true) ? 'tidak_tetap' : 'tetap';
+        return in_array($cara, ['satuan', 'bulanan', 'absensi'], true) ? 'tidak_tetap' : 'tetap';
     }
 
     public function bertarif(): bool
@@ -65,10 +66,10 @@ class KomponenGaji extends Model
         return static::where('cara_hitung', 'tetap')->where('aktif', true)->orderBy('urutan')->orderBy('kode')->get();
     }
 
-    /** Komponen yang bisa diatur per karyawan (semua selain isian bulanan), urut slip. */
+    /** Komponen yang bisa diatur per karyawan (semua selain isian bulanan & potongan absensi), urut slip. */
     public static function perOrangAktif()
     {
-        return static::where('cara_hitung', '!=', 'bulanan')->where('aktif', true)->orderBy('jenis')->orderBy('urutan')->orderBy('kode')->get();
+        return static::whereNotIn('cara_hitung', ['bulanan', 'absensi'])->where('aktif', true)->orderBy('jenis')->orderBy('urutan')->orderBy('kode')->get();
     }
 
     /** Sudah dipakai? Kode & jenis lalu terkunci. */
