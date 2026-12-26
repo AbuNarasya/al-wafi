@@ -9,9 +9,12 @@ use App\Http\Controllers\Hrd\GajiKaryawanController;
 use App\Http\Controllers\Hrd\JabatanController;
 use App\Http\Controllers\Hrd\KomponenGajiController;
 use App\Http\Controllers\Hrd\LaporanGajiController;
+use App\Http\Controllers\Hrd\LowonganController;
+use App\Http\Controllers\Hrd\PelamarController;
 use App\Http\Controllers\Hrd\PembayaranGajiController;
 use App\Http\Controllers\Hrd\PengalihanController;
 use App\Http\Controllers\Hrd\PenggajianController;
+use App\Http\Controllers\Hrd\PenilaianPelamarController;
 use App\Http\Controllers\Hrd\PersetujuanGajiController;
 use App\Http\Controllers\Hrd\PolaKerjaController;
 use App\Http\Controllers\Hrd\PotonganKaryawanController;
@@ -65,6 +68,47 @@ Route::prefix('hrd/jabatan')->name('hrd.jabatan.')->controller(JabatanController
     Route::post('/', 'store')->name('store')->middleware('hakakses:hrd-kepegawaian,buat');
     Route::put('/{id}', 'update')->name('update')->whereNumber('id')->middleware('hakakses:hrd-kepegawaian,ubah');
     Route::delete('/{id}', 'destroy')->name('destroy')->whereNumber('id')->middleware('hakakses:hrd-kepegawaian,hapus');
+});
+
+// ── Lanjutan tahap F: rekrutmen (formulir publiknya di routes/web.php, /karir) ──
+Route::prefix('hrd/lowongan')->name('hrd.lowongan.')->controller(LowonganController::class)->group(function () {
+    Route::get('/', 'index')->name('index')->middleware('hakakses:hrd-rekrutmen,lihat');
+    Route::get('/create', 'create')->name('create')->middleware('hakakses:hrd-rekrutmen,buat');
+    Route::post('/', 'store')->name('store')->middleware('hakakses:hrd-rekrutmen,buat');
+    Route::get('/{id}', 'show')->name('show')->whereNumber('id')->middleware('hakakses:hrd-rekrutmen,lihat');
+    Route::get('/{id}/edit', 'edit')->name('edit')->whereNumber('id')->middleware('hakakses:hrd-rekrutmen,ubah');
+    Route::put('/{id}', 'update')->name('update')->whereNumber('id')->middleware('hakakses:hrd-rekrutmen,ubah');
+    Route::delete('/{id}', 'destroy')->name('destroy')->whereNumber('id')->middleware('hakakses:hrd-rekrutmen,hapus');
+    Route::post('/{id}/{aksi}', 'aksi')->name('aksi')->whereNumber('id')->whereIn('aksi', ['ajukan', 'tarik', 'tutup', 'buka-lagi'])
+        ->middleware('hakakses:hrd-rekrutmen,ubah');
+    Route::post('/{id}/pindah', 'pindah')->name('pindah')->whereNumber('id')->middleware('hakakses:hrd-rekrutmen,ubah');
+});
+Route::get('hrd/persetujuan-lowongan', [LowonganController::class, 'persetujuan'])->name('hrd.setuju_lowongan.index')->middleware('hakakses:hrd-setuju-lowongan,lihat');
+Route::post('hrd/persetujuan-lowongan/{id}', [LowonganController::class, 'putuskan'])->name('hrd.setuju_lowongan.putuskan')
+    ->whereNumber('id')->middleware('hakakses:hrd-setuju-lowongan,ubah');
+Route::name('hrd.pelamar.')->controller(PelamarController::class)->group(function () {
+    Route::get('hrd/lowongan/{lowongan}/pelamar/create', 'create')->name('create')->whereNumber('lowongan')->middleware('hakakses:hrd-rekrutmen,buat');
+    Route::post('hrd/lowongan/{lowongan}/pelamar', 'store')->name('store')->whereNumber('lowongan')->middleware('hakakses:hrd-rekrutmen,buat');
+    Route::prefix('hrd/pelamar/{id}')->whereNumber('id')->group(function () {
+        Route::get('/', 'show')->name('show')->middleware('hakakses:hrd-rekrutmen,lihat');
+        Route::get('/edit', 'edit')->name('edit')->middleware('hakakses:hrd-rekrutmen,ubah');
+        Route::put('/', 'update')->name('update')->middleware('hakakses:hrd-rekrutmen,ubah');
+        Route::delete('/', 'destroy')->name('destroy')->middleware('hakakses:hrd-rekrutmen,hapus');
+        Route::post('/tahap', 'tahap')->name('tahap')->middleware('hakakses:hrd-rekrutmen,ubah');
+        Route::post('/penawaran', 'penawaran')->name('penawaran')->middleware('hakakses:hrd-rekrutmen,ubah');
+        Route::post('/penawaran/gaji', 'gaji')->name('gaji')->middleware(['hakakses:hrd-rekrutmen,ubah', 'brankas.hrd']);
+        // Membuat data karyawan → perlu juga hak menambah karyawan.
+        Route::post('/karyawan', 'jadikanKaryawan')->name('karyawan')->middleware(['hakakses:hrd-rekrutmen,ubah', 'hakakses:karyawan,buat']);
+        Route::post('/berkas', 'unggah')->name('unggah')->middleware('hakakses:hrd-rekrutmen,ubah');
+        Route::get('/berkas/{berkas}', 'berkas')->name('berkas')->whereNumber('berkas')->middleware('hakakses:hrd-rekrutmen,lihat');
+        Route::delete('/berkas/{berkas}', 'hapusBerkas')->name('berkas.hapus')->whereNumber('berkas')->middleware('hakakses:hrd-rekrutmen,ubah');
+    });
+});
+Route::prefix('hrd/penilaian-pelamar')->name('hrd.nilai_pelamar.')->controller(PenilaianPelamarController::class)->group(function () {
+    Route::get('/', 'index')->name('index')->middleware('hakakses:hrd-nilai-pelamar,lihat');
+    Route::get('/{id}', 'show')->name('show')->whereNumber('id')->middleware('hakakses:hrd-nilai-pelamar,lihat');
+    Route::post('/{id}', 'simpan')->name('simpan')->whereNumber('id')->middleware('hakakses:hrd-nilai-pelamar,buat');
+    Route::get('/{id}/berkas/{berkas}', 'berkas')->name('berkas')->whereNumber(['id', 'berkas'])->middleware('hakakses:hrd-nilai-pelamar,lihat');
 });
 
 // ── Fase 3: struktur gaji ────────────────────────────────────────────────

@@ -377,7 +377,67 @@ kata kunci: karyawan keluar, resign, mengundurkan diri, pensiun, berhenti kerja,
 
 Bila tanggalnya hari ini atau sudah lewat, karyawan langsung dinonaktifkan. Bila tanggalnya masih nanti, karyawan tetap aktif sampai hari itu lalu dinonaktifkan otomatis. Gaji bulan terakhirnya tetap ikut diproses. Salah catat bisa diperbaiki dengan **Batalkan, aktifkan kembali**. Akun login tidak ikut dimatikan, jadi mintalah kepada admin. Butuh hak Profil Karyawan, Jabatan & Kontrak (HRD).
 
-## Apakah absensi, cuti, dan rekrutmen karyawan sudah ada di aplikasi?
-kata kunci: absensi karyawan, cuti, izin karyawan, kehadiran pegawai, potong gaji absen, rekrutmen, lowongan kerja
+## Bagaimana membuka lowongan kerja?
+kata kunci: rekrutmen, lowongan kerja, buka lowongan, cari guru baru, rekrut karyawan, iklan lowongan, batas lamaran
+
+1. Buka **HRD › Lowongan & Pelamar**, tekan **+ Lowongan**.
+2. Isi posisi, jumlah yang dibutuhkan, uraian, syarat, dan batas lamaran. Centang siapa saja penilainya.
+3. Tekan **Simpan**, lalu **Ajukan**.
+4. Sesudah disetujui, statusnya menjadi **Dibuka** dan alamat formulir lamaran tampil di halaman lowongan itu untuk dibagikan.
+
+Posisi, jumlah, dan penempatan terkunci sesudah disetujui; uraian, syarat, batas lamaran, dan penilai masih bisa diubah. Setelah batas lamaran lewat, formulirnya tertutup sendiri tetapi seleksi tetap berjalan sampai Anda menekan **Tutup lowongan**. Butuh hak Rekrutmen: Lowongan & Pelamar (HRD).
+
+## Siapa yang menyetujui lowongan kerja?
+kata kunci: setujui lowongan, persetujuan lowongan, lowongan belum dibuka, lowongan dikembalikan
+
+Orang yang memegang hak Persetujuan Lowongan Kerja (HRD), lewat **HRD › Persetujuan Lowongan**. Ia menekan **Setujui**, atau **Kembalikan** dengan alasan. Yang mengajukan tidak bisa menyetujui lowongannya sendiri. Lowongan yang dikembalikan menjadi draf, alasannya tampil di halaman lowongan, dan bisa diajukan lagi setelah diperbaiki.
+
+## Bagaimana cara pelamar mengirim lamaran?
+kata kunci: formulir lamaran, link lamaran, alamat lowongan, kirim lamaran, CV pelamar, pelamar datang langsung
+
+Bagikan alamat formulir yang tampil di halaman lowongannya. Pelamar mengisi data, melampirkan CV (wajib) dan ijazah, mencentang persetujuan penggunaan data, lalu mendapat nomor lamaran. Semua lowongan yang sedang dibuka juga tampil lewat tautan **Lihat halaman lowongan untuk umum** di **HRD › Lowongan & Pelamar**. Pelamar tidak perlu akun.
+
+Lamaran yang datang langsung diketik HRD: buka lowongannya, tekan **+ Pelamar**. Bila tertulis "HP/email sama dengan pelamar lain", orang itu mungkin melamar dua kali; periksa lalu hapus salah satunya.
+
+## Bagaimana menyeleksi pelamar kerja?
+kata kunci: seleksi pelamar, tahap lamaran, wawancara karyawan, microteaching, bandingkan pelamar, tolak pelamar, cadangan
+
+1. Buka **HRD › Lowongan & Pelamar**, pilih lowongannya. Pelamar terurut dari rata-rata nilai tertinggi.
+2. Centang pelamar, pilih tahap tujuan di bawah tabel, lalu tekan **Pindahkan**. Bisa juga satu per satu dari halaman pelamar, dengan catatan.
+
+Tahapnya: Lamaran, Seleksi Berkas, Tes / Microteaching, Wawancara, Penawaran, lalu Diterima, Cadangan, atau Ditolak. Penilai baru melihat pelamar sejak tahap Seleksi Berkas. Rata-rata dihitung per tahap dulu, lalu dirata-ratakan antar tahap. Butuh hak Rekrutmen: Lowongan & Pelamar (HRD).
+
+## Bagaimana penilai memberi nilai pelamar?
+kata kunci: nilai pelamar, penilai, penilaian wawancara, nilai microteaching, pelamar tidak muncul
+
+Buka **HRD › Penilaian Pelamar**, pilih pelamarnya, baca berkasnya, isi nilai 0–100, saran, dan catatan, lalu tekan **Simpan**. Nilainya bisa diperbaiki selama pelamar masih di tahap yang sama.
+
+Yang tampil hanya pelamar pada lowongan yang ditugaskan kepada Anda dan sedang di tahap Seleksi Berkas, Tes, atau Wawancara. Kontak pelamar, nilai penilai lain, dan gaji tidak ditampilkan. Bila kosong, minta HRD mencentang nama Anda sebagai penilai di lowongannya. Butuh hak Penilai Pelamar Kerja (HRD).
+
+## Di mana mencatat penawaran gaji ke pelamar?
+kata kunci: penawaran kerja, gaji ditawarkan, offering, pelamar menolak tawaran, jawaban pelamar
+
+Di halaman pelamar, bagian **Penawaran**. Isi tanggal mulai kerja, batas berlaku, dan jawabannya. Bila jawabannya diterima, pelamar otomatis berpindah ke **Diterima**; bila ditolak, ke **Ditolak**.
+
+Angka gajinya hanya bisa diisi dan dilihat saat brankas gaji terbuka, dan tersimpan terenkripsi. Petugas rekrutmen tanpa brankas tetap bisa mencatat tanggal dan jawabannya.
+
+## Bagaimana menjadikan pelamar sebagai karyawan?
+kata kunci: pelamar diterima, jadikan karyawan, karyawan baru, pindahkan data pelamar
+
+1. Buka halaman pelamar yang tahapnya **Diterima**.
+2. Di bagian **Jadikan karyawan**, isi kode karyawan, tanggal masuk, status kepegawaian, dan bila sudah ada, jabatan serta kontraknya.
+3. Tekan **Jadikan karyawan**.
+
+Biodata, pendidikan, dan berkasnya pindah ke profil karyawan. Tiga hal diisi sesudahnya: gaji di **HRD › Gaji Karyawan**, email slip gaji di data karyawan saat brankas terbuka, dan tanggal **Diakui mulai** pada pendidikan bila ijazahnya menjadi dasar tunjangan. Butuh hak Rekrutmen: Lowongan & Pelamar (HRD) dan hak menambah Karyawan.
+
+## Berapa lama data pelamar kerja disimpan?
+kata kunci: hapus data pelamar, data pribadi pelamar, masa simpan lamaran, pelamar minta dihapus
+
+Pelamar yang tidak menjadi karyawan terhapus otomatis beserta berkas dan nilainya, bawaan 12 bulan sejak tahapnya terakhir berubah. Tanggalnya tertulis di halaman pelamar. Lamanya diatur per lowongan sebelum diajukan, dan tertulis di formulir yang disetujui pelamar.
+
+Bila pelamar meminta datanya dihapus lebih cepat, tekan **Hapus** di halamannya. Penghapusan tidak bisa dibatalkan. Butuh hak hapus pada Rekrutmen: Lowongan & Pelamar (HRD).
+
+## Apakah absensi dan cuti karyawan sudah ada di aplikasi?
+kata kunci: absensi karyawan, cuti, izin karyawan, kehadiran pegawai, potong gaji absen
 
 Belum. Potongan ketidakhadiran atau lembur dihitung HRD di luar aplikasi, lalu jumlah harinya, jamnya, atau nominalnya diisikan lewat **HRD › Proses Gaji › Isian massal**. Kontrak kerja sudah tersedia di **HRD › Kontrak Karyawan**.

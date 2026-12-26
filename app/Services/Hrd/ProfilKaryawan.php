@@ -101,6 +101,13 @@ final class ProfilKaryawan
         return $hasil;
     }
 
+    /** Berkas lamaran yang berpindah menjadi dokumen karyawan (rekrutmen). @param array{path:string,nama_asli:string,mime:string,ukuran:int} $berkas */
+    public static function terimaDokumen(Karyawan $k, string $jenis, string $keterangan, array $berkas, User $oleh): void
+    {
+        $d = Dokumen::create(['kode_karyawan' => $k->kode, 'jenis' => $jenis, 'keterangan' => $keterangan, 'diunggah_oleh' => $oleh->id_pengguna] + $berkas);
+        self::catat($k, 'dokumen', null, self::ringkas('dokumen', $d), $oleh);
+    }
+
     public static function hapusBaris(string $bagian, Karyawan $k, Model $baris, User $oleh): void
     {
         $dokumen = match ($bagian) {

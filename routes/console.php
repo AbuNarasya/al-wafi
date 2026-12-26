@@ -246,3 +246,12 @@ Artisan::command('hrd:karyawan-keluar', function () {
     $this->info('Dinonaktifkan: '.App\Services\Hrd\ProfilKaryawan::nonaktifkanYangKeluar());
 })->purpose('Nonaktifkan karyawan yang tanggal keluarnya sudah tiba');
 Schedule::command('hrd:karyawan-keluar')->dailyAt('00:15')->withoutOverlapping();
+
+// HRD tahap F: data pelamar yang tak menjadi karyawan dihapus setelah masa simpan yang disetujuinya.
+Artisan::command('hrd:hapus-pelamar', function () {
+    if (! App\Support\Instans::modulHidup('hrd-rekrutmen')) {
+        return;
+    }
+    $this->info('Dihapus: '.App\Services\Hrd\Rekrutmen::hapusKedaluwarsa());
+})->purpose('Hapus data pelamar kerja yang masa simpannya habis');
+Schedule::command('hrd:hapus-pelamar')->dailyAt('02:10')->withoutOverlapping();

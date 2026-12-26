@@ -1,0 +1,1 @@
+<span class="whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium {{ ['lamaran' => 'bg-blue-100 text-blue-700', 'diterima' => 'bg-emerald-100 text-emerald-700', 'ditolak' => 'bg-red-100 text-red-700', 'cadangan' => 'bg-gray-200 text-gray-700'][$tahap] ?? 'bg-amber-100 text-amber-800' }}">{{ \App\Models\Hrd\Pelamar::TAHAP[$tahap] }}</span>

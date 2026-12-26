@@ -175,6 +175,11 @@ Contoh satu karyawan (angka rekaan):
 - Data pelamar yang tidak diterima dihapus otomatis setelah masa simpan (usulan 12 bulan); persetujuan pelamar diminta di formulir.
 - Hak terpisah: penilai hanya melihat pelamar lowongannya, tanpa gaji.
 
+**Catatan tahap F (26 Des 2026):** tiga hak (`hrd-rekrutmen`, `hrd-setuju-lowongan`, `hrd-nilai-pelamar`); pengaju tak bisa menyetujui sendiri.
+Penilai juga tidak melihat kontak, alamat, dan nilai penilai lain. Masa simpan diatur per lowongan (bawaan 12 bulan), dihitung dari perpindahan
+tahap terakhir, dan disalin ke pelamar saat melamar. Jejak audit tanpa nama pelamar karena jejak tak bisa dihapus. Lamaran ganda diterima lalu
+ditandai di layar HRD, supaya formulir tak membocorkan siapa yang sudah melamar. Email pelamar tidak disalin ke karyawan (kolomnya di brankas).
+
 ## 7. Temuan pada kode yang ada
 Formulir Komponen Gaji menyebut potongan bertanda "Kena PPh 21" mengurangi penghasilan kena pajak, tetapi
 `Penggajian::hitungSlip` hanya menjumlah komponen pendapatan ke bruto. Jadi tanda itu belum berpengaruh untuk potongan.
@@ -204,7 +209,7 @@ masuk slip setelah bulannya dikunci / diterbitkan. Batas potongan (bawaan 50%) h
 | C | Potongan terhubung: daftar ulang anak, daycare, laundry karyawan di modul Laundry + jurnalnya | B | A |
 | D | Pembayaran bertahap, cicilan per orang & gaji tunai | S | – |
 | E | Absensi, izin/cuti (memakai pola kerja & hari libur dari B), potongan telat | B | B |
-| F | Rekrutmen | S | A |
+| F | Rekrutmen (**selesai 26 Des 2026**, mendahului E yang menunggu contoh berkas mesin absensi) | S | A |
 
 Tiap tahap: migrasi `hrd_`, test, artikel `docs/bantuan-staf/hrd.md`, lalu uji di hrd_dev dengan data rekaan.
 Sesudahnya tetap jalan paralel 1–2 bulan sebelum dipakai penuh.

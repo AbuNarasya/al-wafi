@@ -1,0 +1,1 @@
+<span class="whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium {{ ['draf' => 'bg-gray-100 text-gray-600', 'diajukan' => 'bg-amber-100 text-amber-800', 'dibuka' => 'bg-emerald-100 text-emerald-700', 'ditutup' => 'bg-gray-200 text-gray-700'][$status] }}">{{ \App\Models\Hrd\Lowongan::STATUS[$status] }}</span>

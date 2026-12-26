@@ -67,6 +67,7 @@ final class BrankasHrd
         'hrd_tarif_komponen' => ['kunci' => 'id', 'kolom' => ['nominal']],
         'hrd_pengalihan' => ['kunci' => 'id', 'kolom' => ['nominal']],
         'hrd_rapel' => ['kunci' => 'id', 'kolom' => ['nominal']],
+        'hrd_penawaran' => ['kunci' => 'id_pelamar', 'kolom' => ['gaji_pokok', 'tunjangan', 'catatan_gaji']],
         'hrd_pph21_awal' => ['kunci' => 'id', 'kolom' => ['bruto', 'pph', 'iuran_pensiun']],
     ];
 

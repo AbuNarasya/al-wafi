@@ -160,6 +160,11 @@ final class ModulRegistry
         ['kode' => 'hrd-kepegawaian', 'nama' => 'Profil Karyawan, Jabatan & Kontrak (HRD)', 'grup' => 'HRD'],
         // Petugas daycare mengisi biaya anak karyawan per bulan; tak melihat gaji.
         ['kode' => 'hrd-daycare', 'nama' => 'Daycare Anak Karyawan (HRD)', 'grup' => 'HRD'],
+        // Rekrutmen (tahap F): pengelola lowongan & pelamar, pemutus lowongan, dan penilai dipisah. Penilai hanya
+        // melihat pelamar pada lowongannya sendiri, tanpa kontak & tanpa gaji yang ditawarkan.
+        ['kode' => 'hrd-rekrutmen', 'nama' => 'Rekrutmen: Lowongan & Pelamar (HRD)', 'grup' => 'HRD'],
+        ['kode' => 'hrd-setuju-lowongan', 'nama' => 'Persetujuan Lowongan Kerja (HRD)', 'grup' => 'HRD'],
+        ['kode' => 'hrd-nilai-pelamar', 'nama' => 'Penilai Pelamar Kerja (HRD)', 'grup' => 'HRD'],
         // Komponen gaji = STRUKTUR saja (tanpa angka per orang) → hak biasa, boleh untuk IT.
         ['kode' => 'hrd-komponen-gaji', 'nama' => 'Komponen Gaji (HRD)', 'grup' => 'HRD'],
         // Aturan PPh 21 (TER, PTKP, Pasal 17) & tarif BPJS = peraturan publik → hak biasa, untuk keuangan/IT/HRD.

@@ -143,6 +143,13 @@ Route::name('slip_email.')->controller(\App\Http\Controllers\Hrd\SlipEmailContro
     Route::post('/slip-gaji/verifikasi/{token}', 'simpan')->name('simpan')->where('token', '[A-Za-z0-9]{64}')->middleware('throttle:10,1');
 });
 
+// HRD tahap F: lowongan & formulir lamaran kerja (publik, tanpa akun; 404 bila HRD mati).
+Route::prefix('karir')->name('karir.')->controller(\App\Http\Controllers\Hrd\KarirController::class)->group(function () {
+    Route::get('/', 'index')->name('index')->middleware('throttle:60,1');
+    Route::get('/{token}', 'show')->name('show')->where('token', '[a-z0-9]{32}')->middleware('throttle:60,1');
+    Route::post('/{token}', 'kirim')->name('kirim')->where('token', '[a-z0-9]{32}')->middleware('throttle:20,60');
+});
+
 // ---- Cek keaslian dokumen (publik, tanpa login) — 11 Nov 2026 ----
 // Berita acara clearance pengunduran diri: QR di PDF membuka /cek-dokumen/clearance/{nomor}/{kode}.
 Route::prefix('cek-dokumen')->name('verifikasi_dokumen.')->controller(\App\Http\Controllers\VerifikasiDokumenController::class)

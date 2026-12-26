@@ -144,6 +144,17 @@ final class TugasSaya
                 ? \App\Models\Hrd\Kontrak::perluDitindak()->count() - $mendesak : 0,
                 'kontrak karyawan habis dalam 60 hari', null],
 
+            // HRD tahap F: rekrutmen.
+            ['/hrd/persetujuan-lowongan', Akses::boleh('hrd-setuju-lowongan', 'ubah')
+                ? \App\Models\Hrd\Lowongan::where('status', 'diajukan')->where('diajukan_oleh', '!=', $user->id_pengguna)->count() : 0,
+                'lowongan kerja menunggu persetujuan', null],
+            ['/hrd/lowongan', Akses::boleh('hrd-rekrutmen', 'ubah')
+                ? \App\Models\Hrd\Pelamar::where('tahap', 'lamaran')->whereHas('lowongan', fn ($q) => $q->where('status', 'dibuka'))->count() : 0,
+                'lamaran kerja baru belum diseleksi', null],
+            ['/hrd/penilaian-pelamar', Akses::boleh('hrd-nilai-pelamar', 'buat')
+                ? \App\Models\Hrd\Pelamar::untukPenilai($user->id_pengguna)->belumDinilai($user->id_pengguna)->count() : 0,
+                'pelamar kerja belum Anda nilai', null],
+
             // HRD Fase 6b: paket gaji menunggu keputusan keuangan (modul hrd-* mati selama HRD_AKTIF mati).
             ['/hrd/persetujuan-gaji', Akses::boleh('hrd-persetujuan-gaji', 'ubah')
                 ? \App\Models\Hrd\PaketGaji::where('status', 'diajukan')->where('diajukan_oleh', '!=', $user->id_pengguna)->count() : 0,

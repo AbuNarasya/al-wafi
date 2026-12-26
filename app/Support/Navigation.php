@@ -197,6 +197,9 @@ final class Navigation
         ['url' => '/reports/persediaan', 'label' => 'Laporan Persediaan', 'group' => 'WAFI MART', 'sub' => 'Laporan', 'modul' => 'reports'],
 
         // ---- HRD ---- (tersembunyi selama HRD_AKTIF mati: Instans::modulHidup menutup modul hrd-*)
+        ['url' => '/hrd/lowongan', 'label' => 'Lowongan & Pelamar', 'group' => 'HRD', 'modul' => 'hrd-rekrutmen'],
+        ['url' => '/hrd/persetujuan-lowongan', 'label' => 'Persetujuan Lowongan', 'group' => 'HRD', 'modul' => 'hrd-setuju-lowongan'],
+        ['url' => '/hrd/penilaian-pelamar', 'label' => 'Penilaian Pelamar', 'group' => 'HRD', 'modul' => 'hrd-nilai-pelamar'],
         ['url' => '/hrd/kontrak', 'label' => 'Kontrak Karyawan', 'group' => 'HRD', 'modul' => 'hrd-kepegawaian'],
         ['url' => '/hrd/jabatan', 'label' => 'Jabatan', 'group' => 'HRD', 'modul' => 'hrd-kepegawaian'],
         ['url' => '/hrd/gaji', 'label' => 'Gaji Karyawan', 'group' => 'HRD', 'modul' => 'hrd-gaji'],
