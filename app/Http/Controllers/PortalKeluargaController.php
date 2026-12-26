@@ -80,7 +80,7 @@ class PortalKeluargaController extends Controller
         return __(self::LABEL_SUMBER[$sumber] ?? 'Transfer / tunai');
     }
 
-    private const LABEL_SUMBER = ['dompet_wali' => 'Dompet Wali', 'xendit' => 'Pembayaran online', 'doku' => 'Virtual Account (online)', 'bsi' => 'Virtual Account (online)', 'midtrans' => 'Virtual Account (online)', 'manual' => 'Transfer / tunai'];
+    private const LABEL_SUMBER = ['dompet_wali' => 'Dompet Wali', 'potong_gaji' => 'Potong gaji karyawan', 'xendit' => 'Pembayaran online', 'doku' => 'Virtual Account (online)', 'bsi' => 'Virtual Account (online)', 'midtrans' => 'Virtual Account (online)', 'manual' => 'Transfer / tunai'];
 
     /** @return Collection<int,Santri> */
     private function anakKeluarga(): Collection

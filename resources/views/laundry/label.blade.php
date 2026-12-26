@@ -104,12 +104,12 @@
     </div>
 
     @foreach ($label as $x)
-        @php $l = $x['l']; $s = $l->santri; @endphp
+        @php $l = $x['l']; @endphp
         <div class="label">
             <span class="bagian">LAUNDRY {{ $x['akhwat'] ? 'AKHWAT' : 'IKHWAN' }}</span>
             <div class="nomor">{{ $l->nomor }}</div>
-            <div class="nama" style="margin-top:1.5mm">{{ $s?->nama }}</div>
-            <div class="kecil">{{ $s?->nis }}{{ $s?->kelas ? ' · '.$s->kelas->nama : ($s?->jenjang ? ' · '.$s->jenjang->nama : '') }}</div>
+            <div class="nama" style="margin-top:1.5mm">{{ $x['isi']['nama'] }}</div>
+            <div class="kecil">{{ $x['isi']['sub'] }}</div>
             <div class="kecil">Diterima {{ $l->diterima_pada?->timezone('Asia/Jakarta')->format('d/m/Y H:i') }} · {{ rtrim(rtrim(number_format((float) ($l->berat_terima ?? $l->berat), 2, ',', '.'), '0'), ',') }} kg</div>
             {{-- Diisi tangan oleh petugas (30 Nov 2026). --}}
             <div class="kode">Kode : <span class="garis"></span></div>

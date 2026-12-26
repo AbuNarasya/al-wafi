@@ -86,7 +86,11 @@ final class ImporUlangSantri
             $dihapus = [];
             foreach (self::TABEL as $t) {
                 if (Schema::hasTable($t)) {
-                    $dihapus[$t] = DB::table($t)->delete();
+                    // Kantong & kelebihan laundry milik KARYAWAN (HRD) bukan data santri — dibiarkan.
+                    $dihapus[$t] = DB::table($t)
+                        ->when(in_array($t, ['laundry', 'tagihan_laundry'], true), fn ($q) => $q->whereNotNull('id_santri'))
+                        ->when($t === 'laundry_item', fn ($q) => $q->whereIn('id_laundry', DB::table('laundry')->whereNotNull('id_santri')->select('id')))
+                        ->delete();
                 }
             }
 

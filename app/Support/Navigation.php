@@ -203,6 +203,8 @@ final class Navigation
         ['url' => '/hrd/templat-gaji', 'label' => 'Templat Gaji', 'group' => 'HRD', 'modul' => 'hrd-gaji'],
         ['url' => '/hrd/penggajian', 'label' => 'Proses Gaji', 'group' => 'HRD', 'modul' => 'hrd-gaji'],
         ['url' => '/hrd/pengalihan', 'label' => 'Pengalihan Tunjangan', 'group' => 'HRD', 'modul' => 'hrd-gaji'],
+        ['url' => '/hrd/potongan', 'label' => 'Potongan Daftar Ulang Anak', 'group' => 'HRD', 'modul' => 'hrd-gaji'],
+        ['url' => '/hrd/daycare', 'label' => 'Daycare', 'group' => 'HRD', 'modul' => 'hrd-daycare'],
         ['url' => '/hrd/pembayaran-gaji', 'label' => 'Pembayaran Gaji', 'group' => 'HRD', 'modul' => 'hrd-gaji'],
         ['url' => '/hrd/tagihan-bpjs', 'label' => 'Tagihan BPJS', 'group' => 'HRD', 'modul' => 'hrd-gaji'],
         ['url' => '/hrd/laporan-gaji', 'label' => 'Laporan Gaji', 'group' => 'HRD', 'modul' => 'hrd-gaji'],

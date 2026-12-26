@@ -3,7 +3,7 @@
 @section('title', 'Laundry '.$l->nomor)
 
 @php
-    $modul = \App\Support\BagianLaundry::BAGIAN[\App\Support\BagianLaundry::dariJk($l->santri?->jenis_kelamin) ?? 'ikhwan']['modul'];
+    $modul = \App\Support\BagianLaundry::BAGIAN[\App\Support\BagianLaundry::dariJk($l->pemilik()?->jenis_kelamin) ?? 'ikhwan']['modul'];
     $bolehUbah = \App\Support\Akses::boleh($modul, 'ubah');
 @endphp
 
@@ -15,8 +15,8 @@
             <div class="rounded-xl border border-gray-200 bg-white p-4 text-sm shadow-sm">
                 <div class="flex items-start justify-between gap-3">
                     <div>
-                        <p class="text-base font-semibold text-gray-900">{{ $l->santri?->nama }}</p>
-                        <p class="text-gray-500">{{ $l->santri?->nis }} · {{ $l->santri?->jenjang?->nama }}{{ $l->santri?->kelas ? ' · '.$l->santri->kelas->nama : '' }}</p>
+                        <p class="text-base font-semibold text-gray-900">{{ $l->namaPemilik() }}</p>
+                        <p class="text-gray-500">@if ($l->milikKaryawan()) Karyawan @else {{ $l->santri?->nis }} · {{ $l->santri?->jenjang?->nama }}{{ $l->santri?->kelas ? ' · '.$l->santri->kelas->nama : '' }} @endif</p>
                     </div>
                     <span @class(['rounded-full px-3 py-1 text-xs font-semibold',
                         'bg-amber-100 text-amber-800' => in_array($l->status, ['diterima', 'diperiksa', 'diproses'], true),
@@ -125,7 +125,7 @@
                     <div x-show="buka" x-cloak class="space-y-3">
                         <p class="font-semibold text-gray-900">Ubah data kantong</p>
                         @if ($terkunci)
-                            <p class="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">Kelebihan bulan ini sudah ditagih — <b>berat</b> terkunci; pakaian & catatan masih bisa diubah.</p>
+                            <p class="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">Kelebihan bulan ini sudah {{ $l->milikKaryawan() ? 'diteruskan ke potongan gaji' : 'ditagih' }} — <b>berat</b> terkunci; pakaian & catatan masih bisa diubah.</p>
                         @endif
                         <label class="block"><span class="text-xs text-gray-500">Berat (kg)</span>
                             <input name="berat" type="number" step="0.01" min="0.01" max="{{ \App\Services\Modules\LaundryService::BERAT_MAKS }}" required
@@ -140,6 +140,7 @@
                 </form>
 
                 {{-- 7 Des 2026: salah pilih santri saat penerimaan → pindahkan kantong ke santri yang benar (bagian sama). --}}
+                @unless ($l->milikKaryawan())
                 <div x-data="{ buka: @js($cariPindah !== '' || old('id_santri') !== null) }" class="rounded-xl border border-gray-200 bg-white p-4 text-sm shadow-sm">
                     <button type="button" x-show="! buka" @click="buka = true" class="text-sm text-brand hover:underline">Salah santri? Pindahkan ke santri lain</button>
                     <div x-show="buka" x-cloak class="space-y-3">
@@ -177,8 +178,9 @@
                         @endif
                     </div>
                 </div>
+                @endunless
             @elseif ($terkunci)
-                <p class="rounded-xl border border-gray-200 bg-white p-4 text-xs text-gray-500 shadow-sm">Kelebihan laundry bulan ini sudah ditagih — kantong terkunci.</p>
+                <p class="rounded-xl border border-gray-200 bg-white p-4 text-xs text-gray-500 shadow-sm">Kelebihan laundry bulan ini sudah {{ $l->milikKaryawan() ? 'diteruskan ke potongan gaji' : 'ditagih' }} — kantong terkunci.</p>
             @endif
 
             @if (in_array($l->status, ['diterima', 'diperiksa'], true) && ! $terkunci && \App\Support\Akses::boleh($modul, 'hapus'))

@@ -81,7 +81,7 @@
                 $bisaMaju = $bolehProses || $bolehSiapkan;
                 $dapatDipilih = $daftar;
                 // Teks pencarian per kartu (1 Des 2026): nama, NIS, kelas, nomor kantong.
-                $teksCari = fn ($l) => mb_strtolower(trim($l->santri?->nama.' '.$l->santri?->nis.' '.$l->santri?->kelas?->nama.' '.$l->nomor));
+                $teksCari = fn ($l) => mb_strtolower(trim($l->namaPemilik().' '.$l->santri?->nis.' '.$l->ketPemilik().' '.$l->nomor));
             @endphp
             {{-- Tanpa dialog konfirmasi: dipakai puluhan kali sehari, dan langkahnya ringan (tak menyentuh uang). --}}
             <form method="POST" action="{{ $bolehSiapkan ? route('laundry.siapkan') : route('laundry.majukan') }}" data-no-confirm class="flex flex-col rounded-xl border border-gray-200 bg-gray-50 shadow-sm"
@@ -115,8 +115,8 @@
                                 @if ($bisaMaju)<input type="checkbox" name="id[]" value="{{ $l->id }}" x-model.number="pilih" x-show="! modeCetak" class="mt-0.5 rounded border-gray-300 disabled:opacity-30">@endif
                                 {{-- Papan 5 kolom (9 Des 2026): kartu sempit — nama utuh (boleh beberapa baris), berat & pcs pindah ke baris sendiri. --}}
                                 <a href="{{ route('laundry.show', $l->id) }}" class="min-w-0 flex-1 hover:underline">
-                                    <p class="break-words font-medium leading-snug text-gray-900">{{ $l->santri?->nama }}</p>
-                                    <p class="text-xs text-gray-500">{{ $l->santri?->kelas?->nama ?? $l->santri?->nis }} · {{ $l->nomor }}</p>
+                                    <p class="break-words font-medium leading-snug text-gray-900">{{ $l->namaPemilik() }}</p>
+                                    <p class="text-xs text-gray-500">{{ $l->ketPemilik() }} · {{ $l->nomor }}</p>
                                     <p class="text-xs font-medium text-gray-600">{{ $l->berat }} kg · {{ $l->jumlahPotong() }} pcs</p>
                                 </a>
                             </div>

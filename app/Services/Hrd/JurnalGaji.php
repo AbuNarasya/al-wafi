@@ -26,7 +26,8 @@ use Illuminate\Support\Facades\DB;
  *    belum lengkap, lalu simpan RINGKASAN JURNAL yang sudah dijumlah per akun & bagian & unit. Ringkasan
  *    ini TERBUKA (tanpa nama, tanpa angka per orang) — itulah yang dilihat dan disetujui keuangan.
  *  - SETUJUI (keuangan, tanpa brankas): posting PERSIS ringkasan itu (sumber `Penggajian`, tanggal akhir
- *    bulan, taat kunci periode) + mencatat cicilan potong gaji pada pinjaman (tanpa jurnal kedua).
+ *    bulan, taat kunci periode) + mencatat cicilan potong gaji pada pinjaman & potongan terhubung (daftar ulang
+ *    anak, daycare, laundry — PotonganTerhubung) tanpa jurnal kedua.
  *    Pengaju tak boleh menyetujui paketnya sendiri.
  *  - TOLAK: kembali Draf dengan catatan. BATALKAN (sesudah disetujui): jurnal dibalik, cicilan dibatalkan,
  *    kembali Draf — koreksi = jurnal balik + proses ulang, tak pernah menyunting jurnal.
@@ -47,6 +48,9 @@ final class JurnalGaji
         foreach (AkunPenggajian::peta() as $kunci => $kode) {
             [$label, $awalan] = AkunPenggajian::KUNCI[$kunci];
             if (! $kode) {
+                if (in_array($kunci, AkunPenggajian::OPSIONAL, true)) {
+                    continue;
+                }
                 $kurang[] = "Akun \"{$label}\" belum diisi.";
             } elseif (! str_starts_with($kode, $awalan)) {
                 $kurang[] = "Akun \"{$label}\" harus berawalan {$awalan}.";
@@ -121,8 +125,9 @@ final class JurnalGaji
             $peta[$k] ??= ['kode_coa' => $kodeCoa, 'kode_bagian' => $bagian, 'kode_unit' => $unit, 'keterangan' => $ket, 'nilai' => 0];
             $peta[$k]['nilai'] += $nilai;
         };
-        $total = ['pendapatan' => 0, 'potongan' => 0, 'bpjs_pegawai' => 0, 'bpjs_yayasan' => 0, 'pph' => 0, 'cicilan' => 0, 'bersih' => 0];
+        $total = ['pendapatan' => 0, 'potongan' => 0, 'bpjs_pegawai' => 0, 'bpjs_yayasan' => 0, 'pph' => 0, 'cicilan' => 0, 'terhubung' => 0, 'bersih' => 0];
         $cicilan = [];
+        $terhubung = [];
         $badan = ['bpjs_kesehatan' => 0, 'bpjs_ketenagakerjaan' => 0];
         foreach ($slip as $s) {
             $r = $s->dataRincian();
@@ -140,6 +145,15 @@ final class JurnalGaji
             foreach ($r['cicilan'] as $c) {
                 if ($c['nominal'] > 0) {
                     $cicilan[$c['id']] = ['id' => $c['id'], 'nomor' => $c['nomor'], 'nominal' => ($cicilan[$c['id']]['nominal'] ?? 0) + $c['nominal']];
+                }
+            }
+            foreach ($r['terhubung'] ?? [] as $t) {
+                if ($t['nominal'] > 0) {
+                    // Ringkasan ini terbuka bagi keuangan: hanya jenisnya, tanpa nama karyawan maupun anaknya.
+                    [$kodeCoa, $unitCoa] = PotonganTerhubung::akun($t);
+                    $tambah($kodeCoa, -$t['nominal'], null, $unitCoa, PotonganTerhubung::JENIS[$t['jenis']]);
+                    $terhubung[] = ['jenis' => $t['jenis'], 'id' => $t['id'], 'nominal' => $t['nominal'], 'kode_coa' => $kodeCoa];
+                    $total['terhubung'] += $t['nominal'];
                 }
             }
             $tambah($akun['utang_gaji'], -$r['bersih'], null, null, 'Gaji bersih');
@@ -181,7 +195,7 @@ final class JurnalGaji
             throw new AppException(500, "Ringkasan jurnal gaji tidak seimbang ({$d} ≠ {$k}).");
         }
 
-        return ['baris' => $baris, 'total' => $total, 'jumlah_slip' => count($slip), 'cicilan' => array_values($cicilan), 'total_debet' => $d,
+        return ['baris' => $baris, 'total' => $total, 'jumlah_slip' => count($slip), 'cicilan' => array_values($cicilan), 'terhubung' => $terhubung, 'total_debet' => $d,
             'bpjs_badan' => $badan];
     }
 
@@ -210,6 +224,7 @@ final class JurnalGaji
                 $pinjaman->catatPotongGaji($c['id'], $tanggal, $c['nominal'], $entry->id, $paket->id, $utangGaji,
                     'Potong gaji '.$paket->namaPeriode(), $oleh->id_pengguna);
             }
+            PotonganTerhubung::catat($paket, $r['terhubung'] ?? [], $tanggal, $entry->id, $utangGaji, $oleh);
 
             $paket->fill(['status' => 'disetujui', 'journal_entry_id' => $entry->id, 'diputus_oleh' => $oleh->id_pengguna, 'diputus_pada' => now()]);
             $paket->catat('disetujui', $oleh);
@@ -245,6 +260,7 @@ final class JurnalGaji
                 ReversalService::reverseJournalEntry($paket->journal_entry_id, ['id_pengguna' => $oleh->id_pengguna, 'keteranganPrefix' => 'Batal — ']);
             }
             app(PinjamanKaryawanService::class)->batalkanPotongGaji($paket->id);
+            PotonganTerhubung::batalkan($paket);
             // Pembayaran yang baru disiapkan HRD (belum dibayar) ikut ditarik — paket kembali Draf.
             \App\Models\Hrd\PembayaranGaji::where("id_paket", $paket->id)->where("status", "siap")->update(["status" => "batal", "rincian" => null]);
             $paket->fill(['status' => 'draf', 'ringkasan_jurnal' => null, 'journal_entry_id' => null, 'catatan_keuangan' => $alasan,

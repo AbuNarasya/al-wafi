@@ -42,7 +42,7 @@
                     <tr class="hover:bg-gray-50">
                         <td class="px-3 py-2">{{ $l->diterima_pada->timezone('Asia/Jakarta')->format('d/m/Y H:i') }}</td>
                         <td class="px-3 py-2"><a href="{{ route('laundry.show', $l->id) }}" class="text-brand hover:underline">{{ $l->nomor }}</a></td>
-                        <td class="px-3 py-2">{{ $l->santri?->nama }} <span class="text-xs text-gray-400">{{ $l->santri?->nis }}</span></td>
+                        <td class="px-3 py-2">{{ $l->namaPemilik() }} <span class="text-xs text-gray-400">{{ $l->milikKaryawan() ? 'Karyawan' : $l->santri?->nis }}</span></td>
                         <td class="px-3 py-2 text-end tabular-nums">{{ $l->berat }}</td>
                         <td class="px-3 py-2 text-end tabular-nums">{{ $l->jumlahPotong() }}</td>
                         <td class="px-3 py-2">{{ $l->labelStatus() }}@if ($l->ada_kurang) <span class="text-xs font-semibold text-red-700">· kurang</span>@endif

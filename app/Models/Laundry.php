@@ -6,9 +6,11 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-/** Satu kantong cucian santri — lihat App\Services\Modules\LaundryService. */
+/** Satu kantong cucian santri (atau karyawan peserta laundry) — lihat App\Services\Modules\LaundryService. */
 class Laundry extends Model
 {
+    use Concerns\BerpemilikLaundry;
+
     protected $table = 'laundry';
 
     protected $guarded = ['id'];
@@ -57,11 +59,6 @@ class Laundry extends Model
         }
 
         return $this->diperiksa_pada && $this->label_dicetak_pada->lt($this->diperiksa_pada) ? 'usang' : 'sudah';
-    }
-
-    public function santri(): BelongsTo
-    {
-        return $this->belongsTo(Santri::class, 'id_santri', 'id');
     }
 
     public function item(): HasMany

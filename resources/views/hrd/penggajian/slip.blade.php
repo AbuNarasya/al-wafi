@@ -76,6 +76,11 @@
                             <tr><td class="px-4 py-1.5">Cicilan pinjaman {{ $c['nomor'] }}</td><td class="px-4 py-1.5 text-right tabular-nums text-rose-700">− @rp($c['nominal'])</td></tr>
                         @endif
                     @endforeach
+                    @foreach ($r['terhubung'] ?? [] as $t)
+                        @if ($t['nominal'] > 0)
+                            <tr><td class="px-4 py-1.5">{{ $t['nama'] }}</td><td class="px-4 py-1.5 text-right tabular-nums text-rose-700">− @rp($t['nominal'])</td></tr>
+                        @endif
+                    @endforeach
                 </tbody>
                 <tfoot class="bg-gray-50 font-semibold">
                     <tr><td class="px-4 py-2">Gaji bersih</td><td class="px-4 py-2 text-right tabular-nums {{ ($r['bersih'] ?? 0) < 0 ? 'text-red-700' : '' }}">@rp($r['bersih'] ?? 0)</td></tr>
@@ -129,6 +134,18 @@
                             @foreach ($r['cicilan'] as $c)
                                 <label class="text-sm"><span class="block text-gray-700">{{ $c['nomor'] }} <span class="text-xs text-gray-500">sisa Rp {{ number_format($c['sisa'], 0, ',', '.') }} · otomatis Rp {{ number_format($c['otomatis'], 0, ',', '.') }}</span></span>
                                     <x-input-rupiah name="gaji[cicilan][{{ $c['id'] }}]" :value="array_key_exists($c['id'], $timpaCicilan) ? (string) $timpaCicilan[$c['id']] : null" placeholder="otomatis" /></label>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
+                @if (! empty($r['terhubung']))
+                    <div>
+                        <h4 class="text-sm font-medium text-gray-900">Daftar ulang anak, daycare, dan laundry</h4>
+                        <p class="text-xs text-gray-500">Kosong = otomatis. Isi lebih kecil, atau 0, untuk menunda; sisanya ditagih di gaji bulan depan.</p>
+                        <div class="mt-2 grid gap-3 sm:grid-cols-2">
+                            @foreach ($r['terhubung'] as $t)
+                                <label class="text-sm"><span class="block text-gray-700">{{ $t['nama'] }} <span class="text-xs text-gray-500">sisa Rp {{ number_format($t['sisa'], 0, ',', '.') }} · otomatis Rp {{ number_format($t['otomatis'], 0, ',', '.') }}</span></span>
+                                    <x-input-rupiah name="gaji[terhubung][{{ $t['kunci'] }}]" :value="$t['ditimpa'] ? (string) $isian['terhubung'][$t['kunci']] : null" placeholder="otomatis" /></label>
                             @endforeach
                         </div>
                     </div>

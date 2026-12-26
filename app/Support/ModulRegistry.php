@@ -158,6 +158,8 @@ final class ModulRegistry
         // Profil karyawan (biodata, keluarga, dokumen, …) terpisah dari hak `karyawan` supaya petugas pinjaman
         // tak ikut melihat data pribadi.
         ['kode' => 'hrd-kepegawaian', 'nama' => 'Profil Karyawan, Jabatan & Kontrak (HRD)', 'grup' => 'HRD'],
+        // Petugas daycare mengisi biaya anak karyawan per bulan; tak melihat gaji.
+        ['kode' => 'hrd-daycare', 'nama' => 'Daycare Anak Karyawan (HRD)', 'grup' => 'HRD'],
         // Komponen gaji = STRUKTUR saja (tanpa angka per orang) → hak biasa, boleh untuk IT.
         ['kode' => 'hrd-komponen-gaji', 'nama' => 'Komponen Gaji (HRD)', 'grup' => 'HRD'],
         // Aturan PPh 21 (TER, PTKP, Pasal 17) & tarif BPJS = peraturan publik → hak biasa, untuk keuangan/IT/HRD.

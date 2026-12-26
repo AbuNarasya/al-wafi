@@ -4,6 +4,7 @@ use App\Http\Controllers\Hrd\AturanBpjsController;
 use App\Http\Controllers\Hrd\AturanPajakController;
 use App\Http\Controllers\Hrd\BpjsKaryawanController;
 use App\Http\Controllers\Hrd\BrankasController;
+use App\Http\Controllers\Hrd\DaycareController;
 use App\Http\Controllers\Hrd\GajiKaryawanController;
 use App\Http\Controllers\Hrd\JabatanController;
 use App\Http\Controllers\Hrd\KomponenGajiController;
@@ -13,6 +14,7 @@ use App\Http\Controllers\Hrd\PengalihanController;
 use App\Http\Controllers\Hrd\PenggajianController;
 use App\Http\Controllers\Hrd\PersetujuanGajiController;
 use App\Http\Controllers\Hrd\PolaKerjaController;
+use App\Http\Controllers\Hrd\PotonganKaryawanController;
 use App\Http\Controllers\Hrd\ProfilKaryawanController;
 use App\Http\Controllers\Hrd\SetoranGajiController;
 use App\Http\Controllers\Hrd\SimulasiPph21Controller;
@@ -88,6 +90,15 @@ Route::prefix('hrd/pola-kerja')->name('hrd.pola_kerja.')->controller(PolaKerjaCo
     Route::delete('/libur/{id}', 'hapusLibur')->name('libur.destroy')->whereNumber('id')->middleware('hakakses:hrd-komponen-gaji,hapus');
 });
 
+// Daycare (tahap C): diisi petugas daycare, tanpa brankas — petugas tak melihat gaji.
+Route::prefix('hrd/daycare')->name('hrd.daycare.')->controller(DaycareController::class)->group(function () {
+    Route::get('/', 'index')->name('index')->middleware('hakakses:hrd-daycare,lihat');
+    Route::post('/', 'store')->name('store')->middleware('hakakses:hrd-daycare,buat');
+    Route::post('/kunci', 'kunci')->name('kunci')->middleware('hakakses:hrd-daycare,ubah');
+    Route::post('/buka', 'buka')->name('buka')->middleware('hakakses:hrd-daycare,ubah');
+    Route::delete('/{id}', 'destroy')->name('destroy')->whereNumber('id')->middleware('hakakses:hrd-daycare,hapus');
+});
+
 // Nominal gaji (templat & per karyawan) TERENKRIPSI → hanya pemegang kunci yang brankasnya terbuka.
 Route::middleware('brankas.hrd')->group(function () {
     Route::prefix('hrd/templat-gaji')->name('hrd.templat.')->controller(TemplatGajiController::class)->group(function () {
@@ -104,6 +115,14 @@ Route::middleware('brankas.hrd')->group(function () {
         Route::get('/', 'index')->name('index');
         Route::post('/', 'store')->name('store');
         Route::delete('/{id}', 'destroy')->name('destroy')->whereNumber('id');
+    });
+    // Tahap C: daftar ulang anak karyawan lewat potong gaji & batas potongan.
+    Route::prefix('hrd/potongan')->name('hrd.potongan.')->controller(PotonganKaryawanController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->name('store');
+        Route::post('/batas', 'simpanBatas')->name('batas');
+        Route::post('/{id}/hentikan', 'hentikan')->name('hentikan')->whereNumber('id');
+        Route::get('/{id}/berkas', 'berkas')->name('berkas')->whereNumber('id');
     });
     Route::prefix('hrd/gaji')->name('hrd.gaji.')->controller(GajiKaryawanController::class)->group(function () {
         Route::get('/', 'index')->name('index');

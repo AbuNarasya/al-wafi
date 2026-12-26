@@ -8,7 +8,7 @@
         $boleh = \App\Support\Akses::boleh('hrd-persetujuan-gaji', 'ubah');
         $sendiri = $paket->diajukan_oleh === auth()->user()->id_pengguna;
         $label = ['pendapatan' => 'Pendapatan (beban gaji)', 'bpjs_yayasan' => 'BPJS bagian yayasan', 'potongan' => 'Potongan komponen',
-            'bpjs_pegawai' => 'Iuran BPJS pegawai', 'pph' => 'PPh 21', 'cicilan' => 'Cicilan pinjaman', 'bersih' => 'Gaji bersih (utang gaji)'];
+            'bpjs_pegawai' => 'Iuran BPJS pegawai', 'pph' => 'PPh 21', 'cicilan' => 'Cicilan pinjaman', 'terhubung' => 'Daftar ulang anak, daycare, laundry', 'bersih' => 'Gaji bersih (utang gaji)'];
     @endphp
     <div class="mx-auto max-w-5xl space-y-4">
         <a href="{{ route('hrd.persetujuan_gaji.index') }}" class="inline-block text-sm text-gray-500 hover:text-gray-700">&larr; Persetujuan Gaji</a>
@@ -77,6 +77,9 @@
                     <p class="px-4 py-3 text-xs text-gray-500">Cicilan potong gaji yang dicatat saat disetujui:
                         @foreach ($r['cicilan'] as $c){{ $c['nomor'] }} Rp {{ number_format($c['nominal'], 0, ',', '.') }}{{ $loop->last ? '' : ' · ' }}@endforeach</p>
                 @endif
+                @if (collect($r['terhubung'] ?? [])->contains('jenis', 'daftar_ulang'))
+                    <p class="px-4 py-3 text-xs text-gray-500">Tagihan daftar ulang anak karyawan berkurang Rp {{ number_format(collect($r['terhubung'])->where('jenis', 'daftar_ulang')->sum('nominal'), 0, ',', '.') }} saat disetujui, tercatat di Pembayaran Santri sebagai &quot;Potong gaji&quot;.</p>
+                @endif
             </div>
         @endif
 
@@ -85,7 +88,7 @@
                 <form method="POST" action="{{ route('hrd.persetujuan_gaji.setujui', $paket->id) }}" class="rounded-xl border border-green-200 bg-white p-4 shadow-sm"
                       data-confirm="Setujui gaji {{ $paket->namaPeriode() }} dan posting jurnalnya sebesar Rp {{ number_format($r['total_debet'] ?? 0, 0, ',', '.') }}?">
                     @csrf
-                    <p class="mb-3 text-sm text-gray-600">Jurnal diposting bertanggal akhir bulan gaji; cicilan pinjaman tercatat.</p>
+                    <p class="mb-3 text-sm text-gray-600">Jurnal diposting bertanggal akhir bulan gaji; cicilan pinjaman dan potongan daftar ulang tercatat.</p>
                     @if ($sendiri)<p class="mb-2 text-xs text-amber-700">Anda yang mengajukan paket ini — persetujuan harus oleh orang lain.</p>@endif
                     <button @disabled($sendiri) class="rounded-lg bg-green-700 px-4 py-2 text-sm font-semibold text-white hover:bg-green-800 disabled:opacity-40">Setujui &amp; posting</button>
                 </form>
@@ -98,7 +101,7 @@
             </div>
         @elseif ($boleh && $paket->status === 'disetujui')
             <form method="POST" action="{{ route('hrd.persetujuan_gaji.batalkan', $paket->id) }}" class="space-y-2 rounded-xl border border-red-200 bg-white p-4 shadow-sm"
-                  data-confirm="Batalkan gaji {{ $paket->namaPeriode() }}? Jurnalnya dibalik, cicilan pinjaman dibatalkan, dan paket kembali ke HRD sebagai Draf.">
+                  data-confirm="Batalkan gaji {{ $paket->namaPeriode() }}? Jurnalnya dibalik, cicilan pinjaman dan potongan daftar ulang dibatalkan, dan paket kembali ke HRD sebagai Draf.">
                 @csrf
                 <p class="text-sm text-gray-600">Ada yang salah sesudah disetujui? Batalkan — jurnal dibalik (bukan disunting), paket kembali Draf untuk diproses ulang.</p>
                 <textarea name="catatan" rows="2" required placeholder="Alasan pembatalan" class="w-full rounded border-gray-300 text-sm"></textarea>

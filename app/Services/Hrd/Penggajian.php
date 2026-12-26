@@ -30,6 +30,7 @@ use Illuminate\Support\Facades\DB;
  *  - Cicilan pinjaman karyawan: Σ termin yang jatuh tempo s.d. akhir bulan − sudah dibayar − sudah masuk
  *    paket lain yang belum disetujui; maks. sisa pinjaman. HRD boleh menimpa per pinjaman.
  *    (Pencatatan cicilan & jurnal terjadi saat disetujui keuangan — Fase 6b.)
+ *  - Potongan terhubung (daftar ulang anak, daycare, kelebihan laundry): lihat PotonganTerhubung.
  *
  * Slip hanya bisa diubah selama paketnya DRAF. Peringatan (PTKP kosong, bagian kosong, bersih negatif,
  * data bulan sebelumnya hilang, …) disimpan per slip dan kelak menahan pengajuan.
@@ -100,9 +101,10 @@ final class Penggajian
      * @param  array<int|string,int|string|null>  $cicilan  id pinjaman => nominal (kosong = otomatis)
      * @param  array<string,string|null>  $satuan  kode komponen per satuan => jumlah satuan
      * @param  array<string,int|string|null>  $timpa  kode komponen terhitung => nominal khusus bulan ini (kosong = otomatis)
+     * @param  array<string,int|string|null>  $terhubung  kunci potongan terhubung => nominal (kosong = otomatis, 0 = tunda)
      * @param  array{alasan?:?string,program?:array<string,array{yayasan?:int|string|null,pegawai?:int|string|null}>}  $bpjs
      */
-    public static function simpanIsian(SlipGaji $slip, array $tambahan, array $cicilan, array $satuan = [], array $timpa = [], array $bpjs = []): void
+    public static function simpanIsian(SlipGaji $slip, array $tambahan, array $cicilan, array $satuan = [], array $timpa = [], array $bpjs = [], array $terhubung = []): void
     {
         self::pastikanDraf($slip->paket);
         $h = new HitungKomponen;
@@ -118,6 +120,12 @@ final class Penggajian
             $n = GajiService::normal($v);
             if ($n !== null) {
                 $isian['cicilan'][(string) (int) $id] = (int) $n;
+            }
+        }
+        foreach ($terhubung as $kunci => $v) {
+            $n = GajiService::normal($v);
+            if ($n !== null && preg_match('/^[a-z_]+-\d+$/', (string) $kunci)) {
+                $isian['terhubung'][$kunci] = (int) $n;
             }
         }
         foreach ($satuan as $kode => $v) {
@@ -323,7 +331,18 @@ final class Penggajian
         // ── Cicilan pinjaman ──────────────────────────────────────────────
         $cicilan = self::cicilan($slip, $k->kode, $akhir, $isian['cicilan'] ?? []);
 
-        $bersih = $pendapatan - $potongan - $bpjs['potongan_gaji'] - $pph['pph'] - array_sum(array_column($cicilan, 'nominal'));
+        // ── Daftar ulang anak, daycare, laundry ───────────────────────────
+        $terhubung = PotonganTerhubung::untuk($slip, $k->kode, $akhir, $isian['terhubung'] ?? []);
+
+        $bersih = $pendapatan - $potongan - $bpjs['potongan_gaji'] - $pph['pph'] - array_sum(array_column($cicilan, 'nominal'))
+            - array_sum(array_column($terhubung, 'nominal'));
+        // Batas potongan hanya mengingatkan (boleh dilanjutkan); gaji bersih negatif di bawah tetap menahan pengajuan.
+        $persenPotongan = $pendapatan > 0 ? (int) ceil(($pendapatan - $bersih) * 100 / $pendapatan) : 0;
+        $batas = PotonganTerhubung::batas();
+        $lewatBatas = $batas > 0 && ($pendapatan - $bersih) * 100 > $batas * $pendapatan;
+        if ($lewatBatas) {
+            $catatan[] = "Potongan {$persenPotongan}% dari pendapatan, melewati batas {$batas}%. Isi cicilan atau potongan dengan nominal lebih kecil (0 = tunda), sisanya ditagih bulan depan.";
+        }
         if ($bersih < 0) {
             $peringatan[] = 'Gaji bersih negatif — kurangi cicilan atau potongan.';
         }
@@ -352,6 +371,8 @@ final class Penggajian
                 ],
                 'pph' => $pph,
                 'cicilan' => $cicilan,
+                'terhubung' => $terhubung,
+                'lewat_batas' => $lewatBatas,
                 'bersih' => $bersih,
                 'peringatan' => $peringatan,
                 'catatan' => $catatan,
@@ -483,10 +504,10 @@ final class Penggajian
         return $hasil;
     }
 
-    /** @return array{pendapatan:int,potongan:int,bpjs_pegawai:int,bpjs_yayasan:int,pph:int,cicilan:int,bersih:int,peringatan:int} */
+    /** @return array{pendapatan:int,potongan:int,bpjs_pegawai:int,bpjs_yayasan:int,pph:int,cicilan:int,terhubung:int,bersih:int,peringatan:int,lewat_batas:int} */
     public static function total(Collection $slip): array
     {
-        $t = array_fill_keys(['pendapatan', 'potongan', 'bpjs_pegawai', 'bpjs_yayasan', 'pph', 'cicilan', 'bersih', 'peringatan'], 0);
+        $t = array_fill_keys(['pendapatan', 'potongan', 'bpjs_pegawai', 'bpjs_yayasan', 'pph', 'cicilan', 'terhubung', 'bersih', 'peringatan', 'lewat_batas'], 0);
         foreach ($slip as $s) {
             $r = $s->dataRincian();
             $t['pendapatan'] += $r['pendapatan'] ?? 0;
@@ -495,7 +516,9 @@ final class Penggajian
             $t['bpjs_yayasan'] += $r['bpjs']['beban_yayasan'] ?? 0;
             $t['pph'] += $r['pph']['pph'] ?? 0;
             $t['cicilan'] += array_sum(array_column($r['cicilan'] ?? [], 'nominal'));
+            $t['terhubung'] += array_sum(array_column($r['terhubung'] ?? [], 'nominal'));
             $t['bersih'] += $r['bersih'] ?? 0;
+            $t['lewat_batas'] += (int) ! empty($r['lewat_batas']);
             $t['peringatan'] += $s->jumlah_peringatan;
         }
 

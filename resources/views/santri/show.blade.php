@@ -367,6 +367,8 @@
                                             {{ $b->nomor }}
                                             @if ($b->sumber === 'dompet_wali')
                                                 · Dompet Wali
+                                            @elseif ($b->sumber === 'potong_gaji')
+                                                · Potong gaji karyawan
                                             @elseif ($b->kode_rekening)
                                                 · {{ $namaRekening[$b->kode_rekening] ?? $b->kode_rekening }}
                                             @endif

@@ -27,7 +27,12 @@ class AkunPenggajian extends Model
         'utang_pph21' => ['Utang PPh 21', '2'],
         'utang_bpjs' => ['Utang iuran BPJS (bagian pegawai + yayasan)', '2'],
         'beban_bpjs' => ['Beban BPJS bagian yayasan', '5'],
+        'pendapatan_daycare' => ['Pendapatan daycare (potongan gaji karyawan)', '4'],
+        'pendapatan_laundry' => ['Pendapatan kelebihan laundry karyawan', '4'],
     ];
+
+    /** Hanya wajib bila memang ada potongannya di slip (diperiksa PotonganTerhubung::akun). */
+    public const OPSIONAL = ['pendapatan_daycare', 'pendapatan_laundry'];
 
     public function coa(): BelongsTo
     {

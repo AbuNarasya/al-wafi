@@ -144,13 +144,14 @@ class PenerimaanKesantrianService
                 ->join('journal_entries as je', 'jl.entry_id', '=', 'je.id')
                 ->where('je.status', 'aktif')
                 ->whereBetween('je.tanggal', [$from, $to])
-                ->whereExists(fn ($q) => $q->from('pembayaran_santri as p')->where('p.status', 'terverifikasi')
+                ->whereExists(fn ($q) => $q->from('pembayaran_santri as p')->where('p.status', 'terverifikasi')->whereNull('p.id_paket_gaji')
                     ->where(fn ($w) => $w->whereColumn('p.journal_entry_id', 'je.id')
                         ->orWhere(fn ($lama) => $lama->whereNull('p.journal_entry_id')->where('je.sumber_modul', 'PembayaranSantri')
                             ->whereRaw('je.id_sumber = p.id::text')->whereColumn('je.referensi', 'p.nomor'))))
                 ->when($akunLuar, fn ($q) => $q->whereNotIn('jl.kode_coa', $akunLuar))
                 ->sum('jl.kredit')
         );
+        $bukuBesar = Money::add($bukuBesar, $this->potongGaji($from, $to));
         $selisih = Money::sub($total, $bukuBesar);
 
         return [
@@ -159,6 +160,17 @@ class PenerimaanKesantrianService
             'cocok' => Money::isZero($selisih),
             'dimatikan' => false,
         ];
+    }
+
+    /**
+     * Potongan daftar ulang lewat gaji karyawan (HRD tahap C) menumpang jurnal gaji, yang kreditnya memuat utang gaji,
+     * pajak, dan BPJS — jadi yang dibaca hanya baris daftar ulangnya.
+     */
+    private function potongGaji(string $from, string $to): string
+    {
+        return Money::of(DB::table('journal_lines as jl')->join('journal_entries as je', 'jl.entry_id', '=', 'je.id')
+            ->where('je.status', 'aktif')->where('je.sumber_modul', \App\Services\Hrd\JurnalGaji::SUMBER)->whereBetween('je.tanggal', [$from, $to])
+            ->where('jl.keterangan', 'like', '%— '.\App\Services\Hrd\PotonganTerhubung::JENIS['daftar_ulang'])->sum('jl.kredit'));
     }
 
     /** @return list<array{kunci:string,label:string}> */

@@ -20,7 +20,7 @@
                 <h3 class="mb-3 font-semibold text-gray-900">Akun tetap</h3>
                 <div class="grid gap-3 sm:grid-cols-2">
                     @foreach (\App\Models\Hrd\AkunPenggajian::KUNCI as $kunci => [$label, $awalan])
-                        <label class="text-sm"><span class="block text-gray-700">{{ $label }} <span class="text-xs text-gray-400">(berawalan {{ $awalan }})</span></span>
+                        <label class="text-sm"><span class="block text-gray-700">{{ $label }} <span class="text-xs text-gray-400">(berawalan {{ $awalan }}{{ in_array($kunci, \App\Models\Hrd\AkunPenggajian::OPSIONAL, true) ? ', hanya bila dipakai' : '' }})</span></span>
                             <select name="akun[{{ $kunci }}]" @disabled(! $boleh) class="w-full rounded border-gray-300 text-sm">
                                 <option value="">— pilih akun —</option>
                                 @foreach ($coa as $c)

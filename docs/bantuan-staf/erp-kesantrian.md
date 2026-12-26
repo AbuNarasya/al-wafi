@@ -820,6 +820,17 @@ Buka **LAUNDRY › Pengaturan Laundry (tarif & kuota)**, gulir ke **Kuota khusus
 
 Kuota khusus menggantikan matriks jenjang untuk santri itu. Santri **Tanpa batas** tidak pernah masuk draf tagihan kelebihan, tidak memicu kabar "over kuota" ke wali, tidak terhitung di Monitor sebagai melebihi kuota, dan di layar petugas serta portal wali tertulis **tanpa batas**; berat cuciannya tetap tercatat. Tekan **Cabut** di daftarnya untuk mengembalikan santri ke kuota jenjangnya. Tagihan yang sudah terbit tidak berubah; draf bulan yang belum terbit ikut menyesuaikan saat disusun ulang. Setiap perubahan tercatat di jejak audit. Butuh hak Laundry — Jenis Pakaian & Pengaturan (Ubah).
 
+## Bagaimana karyawan atau ustadz yang tinggal di asrama memakai laundry?
+kata kunci: laundry karyawan, laundry ustadz, laundry guru, peserta laundry karyawan, kuota laundry karyawan, potong gaji laundry
+
+Fitur ini hanya tampil bila modul HRD aktif.
+
+1. Daftarkan dulu di **LAUNDRY › Pengaturan Laundry (tarif & kuota)**, bagian **Karyawan peserta laundry**: pilih karyawannya, pilih kuota **Bawaan**, **Tanpa batas**, atau **Sendiri**, lalu tekan **Simpan peserta**.
+2. Kuota dan tarif bawaannya diisi di bagian **Kuota & tarif karyawan** pada halaman yang sama. Tarif kosong berarti sama dengan santri.
+3. Di **Terima Cucian** dan **Serahkan Cucian**, cari lewat nama karyawannya. Selanjutnya alurnya sama dengan cucian santri.
+
+Karyawan masuk laundry ikhwan atau akhwat menurut jenis kelaminnya, jadi jenis kelaminnya harus sudah diisi di data karyawan. Kelebihannya ikut disusun di **Kuota & Tagihan**, tetapi tidak menjadi tagihan: setelah diterbitkan statusnya **Ke potongan gaji** dan dipotong dari gajinya. Selama belum masuk paket gaji yang diajukan, kelebihan itu masih bisa dikecualikan. Cucian karyawan tidak pernah ditahan karena tunggakan. Tekan **Hentikan** bila ia tidak lagi memakai laundry; cucian yang masih ada tetap bisa diambil. Butuh hak Laundry — Jenis Pakaian & Pengaturan (Ubah).
+
 ## Bagaimana memantau pemakaian dan tunggakan laundry?
 kata kunci: monitor laundry, dashboard laundry, pemakaian laundry, tunggakan laundry, grafik laundry, kelebihan kuota
 

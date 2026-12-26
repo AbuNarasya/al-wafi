@@ -76,6 +76,20 @@
             <p class="text-xs text-gray-500">Jurnal tagihan yang terbit otomatis dicatat atas nama orang yang terakhir menyimpan pengaturan ini.</p>
         </div>
 
+        @if ($peserta !== null)
+            {{-- Laundry karyawan (HRD tahap C): kelebihannya dipotong dari gaji. --}}
+            <div class="space-y-3 rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+                <h2 class="text-base font-semibold text-gray-900">Kuota &amp; tarif karyawan</h2>
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <label class="block"><span class="mb-1 block text-sm font-medium text-gray-700">Kuota per bulan (kg) <span class="text-red-500">*</span></span>
+                        <input name="kuota_karyawan_kg" type="number" step="0.5" min="0" required value="{{ old('kuota_karyawan_kg', (float) $p->kuota_karyawan_kg) }}" class="w-full rounded-lg border-gray-300 text-sm"></label>
+                    <div><span class="mb-1 block text-sm font-medium text-gray-700">Tarif kelebihan per kg</span>
+                        <x-input-rupiah name="tarif_karyawan_per_kg" :value="old('tarif_karyawan_per_kg', $p->tarif_karyawan_per_kg)" placeholder="sama dengan santri" /></div>
+                </div>
+                <p class="text-xs text-gray-500">Kelebihan karyawan tidak jadi tagihan. Saat kelebihan bulan itu diterbitkan, nominalnya diteruskan ke potongan gaji.</p>
+            </div>
+        @endif
+
         {{-- Paket 3 (3 Nov 2026): penahanan pengambilan karena tunggakan kelebihan laundry. --}}
         <div class="space-y-3 rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
             <h2 class="text-base font-semibold text-gray-900">Penahanan pengambilan cucian</h2>
@@ -88,6 +102,57 @@
             <div class="flex justify-end"><button class="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white">Simpan pengaturan</button></div>
         @endif
     </form>
+
+    @if ($peserta !== null)
+        <div id="peserta-karyawan" class="mx-auto mt-6 max-w-3xl space-y-4 rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+            <div>
+                <h2 class="text-base font-semibold text-gray-900">Karyawan peserta laundry</h2>
+                <p class="mt-1 text-xs text-gray-500">Misalnya ustadz yang tinggal di asrama. Hanya yang terdaftar di sini yang bisa dicari di Terima Cucian. Masuk laundry ikhwan atau akhwat menurut jenis kelaminnya.</p>
+            </div>
+            @if ($ubah)
+                <form method="POST" action="{{ route('laundry.pengaturan.karyawan') }}" data-no-confirm class="grid items-start gap-3 rounded-lg bg-gray-50 p-4 text-sm sm:grid-cols-2" x-data="{ kuota: @js(old('kuota', 'bawaan')) }">
+                    @csrf
+                    <x-field name="kode_karyawan" label="Karyawan aktif" :options="$opsiKaryawan" required />
+                    <div class="space-y-2">
+                        <span class="block font-medium text-gray-700">Kuota</span>
+                        <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+                            <label class="flex items-center gap-2"><input type="radio" name="kuota" value="bawaan" x-model="kuota"> Bawaan</label>
+                            <label class="flex items-center gap-2"><input type="radio" name="kuota" value="tanpa_batas" x-model="kuota"> Tanpa batas</label>
+                            <label class="flex items-center gap-2"><input type="radio" name="kuota" value="sendiri" x-model="kuota"> Sendiri</label>
+                            <input x-show="kuota === 'sendiri'" name="kuota_pribadi_kg" type="number" step="0.5" min="0" max="999" value="{{ old('kuota_pribadi_kg') }}" placeholder="kg" aria-label="Kuota sendiri (kg)" class="w-24 rounded-lg border-gray-300 text-sm">
+                        </div>
+                    </div>
+                    <x-field name="catatan" label="Catatan" placeholder="mis. tinggal di asrama ikhwan" />
+                    <div class="flex justify-end self-end"><button class="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white">Simpan peserta</button></div>
+                </form>
+            @endif
+            <div class="overflow-x-auto">
+                <table class="min-w-full text-sm">
+                    <thead class="bg-gray-50 text-left text-xs font-semibold uppercase tracking-wide text-gray-500"><tr><th class="px-3 py-2">Karyawan</th><th class="px-3 py-2">Kuota</th><th class="px-3 py-2">Catatan</th><th class="px-3 py-2">Status</th><th class="px-3 py-2"></th></tr></thead>
+                    <tbody class="divide-y divide-gray-100">
+                        @forelse ($peserta as $x)
+                            <tr>
+                                <td class="px-3 py-2">{{ $x->karyawan?->nama }}</td>
+                                <td class="whitespace-nowrap px-3 py-2">{{ $x->tanpa_batas ? 'Tanpa batas' : ($x->kuota_kg !== null ? number_format((float) $x->kuota_kg, 1, ',', '.').' kg' : 'Bawaan') }}</td>
+                                <td class="px-3 py-2 text-gray-600">{{ $x->catatan }}</td>
+                                <td class="px-3 py-2">{{ $x->aktif ? 'Aktif' : 'Dihentikan' }}</td>
+                                <td class="px-3 py-2 text-right">
+                                    @if ($ubah && $x->aktif)
+                                        <form method="POST" action="{{ route('laundry.pengaturan.karyawan.henti', $x->kode_karyawan) }}" data-confirm="Hentikan laundry {{ $x->karyawan?->nama }}? Cucian yang masih di laundry tetap bisa diambil.">
+                                            @csrf @method('DELETE')
+                                            <button class="text-xs font-semibold text-red-600 hover:underline">Hentikan</button>
+                                        </form>
+                                    @endif
+                                </td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="5" class="px-3 py-6 text-center text-gray-400">Belum ada karyawan peserta laundry.</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    @endif
 
     {{-- Kuota khusus per santri (18 Des 2026): menggantikan matriks di atas untuk santri tertentu. --}}
     <div id="kuota-khusus" class="mx-auto mt-6 max-w-3xl space-y-4 rounded-xl border border-gray-200 bg-white p-6 shadow-sm">

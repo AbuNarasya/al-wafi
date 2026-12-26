@@ -35,7 +35,7 @@
                 @forelse ($antrean as $l)
                     <tr>
                         <td class="whitespace-nowrap px-4 py-2 font-mono text-xs">{{ $l->nomor }}</td>
-                        <td class="px-4 py-2">{{ $l->santri?->nama }} <span class="text-xs text-gray-400">{{ $l->santri?->kelas?->nama }}</span></td>
+                        <td class="px-4 py-2">{{ $l->namaPemilik() }} <span class="text-xs text-gray-400">{{ $l->milikKaryawan() ? 'Karyawan' : $l->santri?->kelas?->nama }}</span></td>
                         <td class="whitespace-nowrap px-4 py-2 text-right tabular-nums">{{ $l->berat }} kg</td>
                         <td class="whitespace-nowrap px-4 py-2 text-xs text-gray-500">{{ $l->diterima_pada?->timezone('Asia/Jakarta')->format('d/m H:i') }}</td>
                         <td class="whitespace-nowrap px-4 py-2 text-right">

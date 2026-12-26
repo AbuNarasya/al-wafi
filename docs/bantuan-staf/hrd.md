@@ -170,7 +170,7 @@ Templat per golongan atau jabatan dibuat di **HRD › Templat Gaji**. Mengubah t
 ## Bagaimana membuat dan mengajukan paket gaji bulanan?
 kata kunci: buat paket gaji, proses gaji, hitung gaji, isi lembur, ajukan gaji, hitung ulang, slip gaji, gaji bulan ini
 
-1. Buka brankas, lalu **HRD › Proses Gaji**. Pilih bulannya dan tekan **Buat paket gaji**. Tiap karyawan yang digaji bulan itu mendapat slip, dihitung dari gaji yang berlaku di akhir bulan, BPJS, PPh 21, dan cicilan pinjaman.
+1. Buka brankas, lalu **HRD › Proses Gaji**. Pilih bulannya dan tekan **Buat paket gaji**. Tiap karyawan yang digaji bulan itu mendapat slip, dihitung dari gaji yang berlaku di akhir bulan, BPJS, PPh 21, cicilan pinjaman, serta potongan daftar ulang anak, daycare, dan laundry.
 2. Isi lembur, jam mengajar, atau insentif banyak orang sekaligus lewat **Isian massal**, atau satu orang lewat **Isi** pada slipnya lalu **Simpan & hitung ulang**.
 3. Catat guru pengganti lewat **Pengalihan tunjangan** dan putuskan usulan di **Rapel**.
 4. Tekan **Periksa** untuk melihat selisih dengan bulan lalu dan daftar angka yang diketik manual.
@@ -200,6 +200,34 @@ Cicilan yang jatuh tempo sampai akhir bulan gaji dan belum dibayar masuk otomati
 
 Pembayaran cicilannya baru tercatat di pinjaman saat keuangan menyetujui paket gaji, jadi jangan dicatat lagi secara manual. Bila persetujuan paket dibatalkan, catatan cicilannya ikut dibatalkan.
 
+## Bagaimana memotong biaya daftar ulang anak karyawan dari gaji?
+kata kunci: potong gaji daftar ulang, daftar ulang anak karyawan, anak guru sekolah di sini, cicil daftar ulang, potongan kewajiban anak, hentikan potong gaji
+
+1. Pastikan anaknya sudah ditautkan ke data santri di **HRD › Karyawan**, tombol **Profil**, tab **Keluarga**, isian **Santri di Sini**.
+2. Buka **HRD › Potongan Daftar Ulang Anak**. Tagihan yang belum lunas tampil di bagian **Belum diatur**.
+3. Tekan nama anaknya, isi jumlah yang dipotong, dibagi berapa bulan (1 = penuh), dan mulai gaji bulan apa. Lampirkan persetujuan karyawan bila ada.
+4. Tekan **Simpan rencana**. Potongannya masuk ke slip saat paket gaji dibuat atau dihitung ulang.
+
+Tagihan anak baru berkurang saat keuangan menyetujui paket gaji. Pembayarannya tercatat otomatis di pembayaran santri sebagai **Potong gaji**, jadi jangan dicatat lagi secara manual. Bila wali sudah membayar sebagian lewat jalan lain, yang dipotong tidak pernah melebihi sisa tagihannya. Untuk berhenti, tekan **Hentikan** pada rencananya dan tulis alasannya; sisa tagihannya dibayar seperti biasa. Butuh brankas gaji terbuka dan hak Brankas & Data Gaji (HRD).
+
+## Bagaimana petugas mengisi biaya daycare anak karyawan?
+kata kunci: daycare, penitipan anak, biaya daycare, potongan daycare, kunci daycare, petugas daycare
+
+1. Buka **HRD › Daycare**, pilih bulannya, lalu tekan **Tampilkan**.
+2. Pilih karyawan, isi nama anak, jumlah hari bila perlu, dan nominalnya, lalu tekan **Simpan**.
+3. Setelah semua anak terisi, tekan **Kunci bulan ini**.
+
+Hanya bulan yang sudah dikunci yang dipotong dari gaji. Salah isi sebelum dikunci: tekan **Hapus**, lalu isi ulang. Sesudah dikunci, tekan **Buka kunci** selama belum masuk paket gaji yang diajukan atau disetujui. Layar ini tidak menampilkan gaji siapa pun. Butuh hak Daycare Anak Karyawan (HRD).
+
+## Bagaimana menunda potongan daftar ulang, daycare, atau laundry di slip gaji?
+kata kunci: tunda potongan, potongan terlalu besar, batas potongan gaji, melewati batas 50 persen, kurangi potongan, potongan bulan depan
+
+1. Buka paketnya di **HRD › Proses Gaji**, lalu buka slip karyawannya.
+2. Di bagian **Daftar ulang anak, daycare, dan laundry**, isi nominal yang lebih kecil, atau **0** untuk menunda semuanya. Kosong berarti otomatis.
+3. Tekan **Simpan & hitung ulang**. Sisanya ditawarkan lagi di paket gaji bulan berikutnya.
+
+Slip diberi tanda bila seluruh potongannya melewati batas, misalnya 50% dari pendapatan. Tanda ini hanya mengingatkan; paketnya tetap bisa diajukan. Batasnya diatur di bawah halaman **HRD › Potongan Daftar Ulang Anak**. Butuh brankas gaji terbuka dan hak Brankas & Data Gaji (HRD).
+
 ## Bagaimana PPh 21 karyawan dihitung dan bagaimana mencocokkannya?
 kata kunci: PPh 21, pajak karyawan, TER, tarif efektif, PTKP, simulasi pajak, pajak Desember, lebih potong, saldo awal PPh 21
 
@@ -227,17 +255,18 @@ kata kunci: persetujuan gaji, setujui gaji, tolak gaji, posting jurnal gaji, jur
 2. Periksa rekap, perbandingan dengan bulan sebelumnya, dan **Pratinjau jurnal**. Yang tampil hanya jumlah per akun, bagian, dan unit, tanpa nama dan angka per orang.
 3. Tekan **Setujui & posting**, atau **Tolak** dengan catatan supaya HRD memperbaikinya.
 
-Jurnal diposting bertanggal akhir bulan gaji, dan cicilan pinjaman ikut tercatat. Orang yang mengajukan tidak boleh menyetujuinya sendiri. Bila ternyata salah, tekan **Batalkan persetujuan**: jurnalnya dibalik dan paket kembali Draf. Paket yang sudah dibayar atau setorannya sudah dicatat harus dibatalkan pembayaran atau setorannya lebih dulu. Butuh hak Persetujuan Gaji & Akun Penggajian (HRD).
+Jurnal diposting bertanggal akhir bulan gaji, dan cicilan pinjaman ikut tercatat. Potongan daftar ulang anak karyawan juga langsung mengurangi tagihan santrinya. Orang yang mengajukan tidak boleh menyetujuinya sendiri. Bila ternyata salah, tekan **Batalkan persetujuan**: jurnalnya dibalik, cicilan pinjaman dan pembayaran daftar ulangnya dibatalkan, dan paket kembali Draf. Paket yang sudah dibayar atau setorannya sudah dicatat harus dibatalkan pembayaran atau setorannya lebih dulu. Butuh hak Persetujuan Gaji & Akun Penggajian (HRD).
 
 ## Bagaimana mengatur akun untuk jurnal gaji?
 kata kunci: akun penggajian, akun beban gaji, utang gaji, utang PPh 21, utang BPJS, COA gaji, pemetaan akun gaji
 
 1. Buka **HRD › Akun Penggajian**.
 2. Pilih akun tetapnya, seperti utang gaji, utang PPh 21, utang BPJS, dan beban BPJS.
+   Akun pendapatan daycare dan laundry hanya perlu diisi bila ada karyawan yang dipotong untuk itu.
 3. Pilih akun tiap komponen: komponen pendapatan memakai akun beban, komponen potongan memakai akun yang dikredit, misalnya utang ke koperasi.
 4. Simpan. Kotak peringatan di atas menyebut akun yang masih kurang.
 
-Beban gaji dipecah otomatis menurut bagian karyawan. Selama belum lengkap, HRD tidak bisa mengajukan paket gaji. Pekerjaan ini milik keuangan; butuh hak Persetujuan Gaji & Akun Penggajian (HRD).
+Beban gaji dipecah otomatis menurut bagian karyawan. Potongan daftar ulang anak memakai akun jenis biaya tagihannya, jadi tidak dipilih di sini. Selama belum lengkap, HRD tidak bisa mengajukan paket gaji. Pekerjaan ini milik keuangan; butuh hak Persetujuan Gaji & Akun Penggajian (HRD).
 
 ## Bagaimana membayar gaji ke rekening karyawan?
 kata kunci: bayar gaji, transfer gaji, berkas transfer, CSV gaji, payroll bank, cara A cara B, catat pembayaran gaji, bendahara lihat gaji

@@ -355,6 +355,63 @@ class PembayaranSantriService
         $this->evaluasiPotonganSesudahBayar($tagihan, null);
     }
 
+    /** Sisi kredit tagihan ini bila dibayar sekarang — dipakai jurnal gaji untuk potongan daftar ulang anak karyawan. */
+    public function akunKreditTagihan(TagihanSantri $tagihan): string
+    {
+        return $this->akunKredit($tagihan);
+    }
+
+    /** Sisa tagihan yang masih bisa dibayar (sisa − setoran yang menunggu verifikasi). */
+    public function ruangBayar(TagihanSantri $tagihan): string
+    {
+        return $this->ruangTagihan($tagihan->id, $tagihan->sisa);
+    }
+
+    /**
+     * Potongan gaji karyawan untuk tagihan anaknya (HRD tahap C) — langsung terverifikasi, TANPA jurnal sendiri:
+     * tagihannya dikredit oleh jurnal gaji. Dipanggil di dalam transaksi persetujuan paket gaji.
+     */
+    public function catatPotongGaji(int $idTagihan, string $tanggal, int $nominal, int $idJurnal, int $idPaket, string $akunUtangGaji, string $catatan, int $idPengguna): PembayaranSantri
+    {
+        $t = TagihanSantri::whereKey($idTagihan)->lockForUpdate()->first();
+        if (! $t || ! $t->berlaku() || Money::gt(Money::of($nominal), $this->ruangTagihan($idTagihan, $t->sisa))) {
+            throw new AppException(422, 'Sisa tagihan '.($t?->jenis?->nama ?? 'santri').' '.($t?->santri?->nama ?? '')
+                .' lebih kecil daripada potongannya (mungkin sudah dibayar lewat jalan lain). Tolak paket agar HRD menghitung ulang.');
+        }
+        DB::statement('SELECT pg_advisory_xact_lock(?)', [crc32('nomor-byr')]);
+        $base = DocNumber::docBase('BYR', $tanggal);
+        $p = PembayaranSantri::create([
+            'nomor' => DocNumber::nextDocNumber($base, PembayaranSantri::where('nomor', 'like', $base.'%')->orderByDesc('nomor')->value('nomor')),
+            'id_santri' => $t->id_santri, 'id_tagihan' => $t->id, 'tanggal' => $tanggal, 'nominal' => Money::of($nominal),
+            'kode_rekening' => $akunUtangGaji, 'metode' => 'Potong gaji', 'sumber' => 'potong_gaji', 'catatan' => $catatan,
+            'status' => 'terverifikasi', 'diverifikasi_oleh' => $idPengguna, 'diverifikasi_pada' => Carbon::now(),
+            'journal_entry_id' => $idJurnal, 'id_paket_gaji' => $idPaket,
+        ] + \App\Services\PortalWali\Pencatat::kolom($idPengguna, null));
+        $sisa = Money::sub($t->sisa, $nominal);
+        $t->update(['sisa' => $sisa, 'status' => Money::isZero($sisa) ? 'lunas' : 'sebagian']);
+        $this->tutupVaBasiSesudahnya($t->id);
+        DB::afterCommit(function () use ($p, $t) {
+            try {
+                \App\Services\PortalWali\KabarKeluarga::pembayaranDiverifikasi($p, $t->refresh());
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        });
+
+        return $p;
+    }
+
+    /** Persetujuan paket gaji dibatalkan: pembayaran potong gajinya di-void, sisa tagihan kembali (jurnalnya dibalik HRD). */
+    public function batalkanPotongGaji(int $idPaket): void
+    {
+        foreach (PembayaranSantri::where('id_paket_gaji', $idPaket)->where('status', 'terverifikasi')->orderBy('id')->lockForUpdate()->get() as $p) {
+            $t = TagihanSantri::whereKey($p->id_tagihan)->lockForUpdate()->firstOrFail();
+            $p->update(['status' => 'void']);
+            $terbayar = PembayaranSantri::where('id_tagihan', $t->id)->where('status', 'terverifikasi')->sum('nominal');
+            $t->update(['sisa' => Money::add($t->sisa, $p->nominal), 'status' => Money::gtZero($terbayar) ? 'sebagian' : 'belum_bayar']);
+        }
+    }
+
     /** Sisi KREDIT pembayaran tagihan: Pendapatan (cash basis) atau Piutang bila sudah diakrualkan. */
     private function akunKredit(TagihanSantri $tagihan): string
     {

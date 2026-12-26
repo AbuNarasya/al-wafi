@@ -108,6 +108,8 @@ class PenggajianController extends Controller
             'gaji.tambahan.*' => ['nullable', 'regex:/^\d{1,12}$/'],
             'gaji.cicilan' => ['array'],
             'gaji.cicilan.*' => ['nullable', 'regex:/^\d{1,12}$/'],
+            'gaji.terhubung' => ['array'],
+            'gaji.terhubung.*' => ['nullable', 'regex:/^\d{1,12}$/'],
             'gaji.timpa' => ['array'],
             'gaji.timpa.*' => ['nullable', 'regex:/^\d{1,12}$/'],
             'gaji.bpjs' => ['array'],
@@ -120,7 +122,8 @@ class PenggajianController extends Controller
 
         return $this->jalankan(function () use ($s, $data) {
             Penggajian::simpanIsian($s, $data['gaji']['tambahan'] ?? [], $data['gaji']['cicilan'] ?? [], $data['gaji']['satuan'] ?? [],
-                $data['gaji']['timpa'] ?? [], ['alasan' => $data['alasan_bpjs'] ?? null, 'program' => $data['gaji']['bpjs'] ?? []]);
+                $data['gaji']['timpa'] ?? [], ['alasan' => $data['alasan_bpjs'] ?? null, 'program' => $data['gaji']['bpjs'] ?? []],
+                $data['gaji']['terhubung'] ?? []);
 
             return back()->with('status', 'Slip '.$s->karyawan->nama.' disimpan & dihitung ulang.');
         });
@@ -234,7 +237,9 @@ class PenggajianController extends Controller
 
                 return collect($r['komponen'] ?? [])->groupBy('nama')->map(fn ($g) => $g->sum(fn ($x) => $x['jenis'] === 'potongan' ? -$x['nominal'] : $x['nominal']))
                     ->merge(['Iuran BPJS pegawai' => -($r['bpjs']['potongan_gaji'] ?? 0), 'PPh 21' => -($r['pph']['pph'] ?? 0),
-                        'Cicilan pinjaman' => -array_sum(array_column($r['cicilan'] ?? [], 'nominal'))]);
+                        'Cicilan pinjaman' => -array_sum(array_column($r['cicilan'] ?? [], 'nominal'))])
+                    ->merge(collect($r['terhubung'] ?? [])->groupBy('jenis')
+                        ->mapWithKeys(fn ($g, $j) => [\App\Services\Hrd\PotonganTerhubung::JENIS[$j] => -$g->sum('nominal')]));
             };
             [$ka, $kb] = [$per($a), $per($b)];
             $beda = $ka->keys()->merge($kb->keys())->unique()->mapWithKeys(fn ($n) => [$n => ($kb[$n] ?? 0) - ($ka[$n] ?? 0)])->filter();

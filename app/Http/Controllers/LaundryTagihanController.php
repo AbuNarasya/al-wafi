@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Exceptions\AppException;
+use App\Models\Hrd\PesertaLaundry;
 use App\Models\JenisBiaya;
 use App\Models\Jenjang;
+use App\Models\Karyawan;
 use App\Models\Laundry;
 use App\Models\Santri;
 use App\Models\TagihanLaundry;
@@ -33,12 +35,12 @@ class LaundryTagihanController extends Controller
         $berjalan = $periode >= now()->format('Y-m');
         $p = $this->svc->pengaturan();
 
-        $baris = $berjalan ? $this->perkiraan($periode) : TagihanLaundry::with(['santri:id,nama,nis,id_kelas,jenis_kelamin', 'santri.kelas:id,nama'])
-            ->where('periode', $periode)->get()->sortBy(fn ($t) => $t->santri?->nama)->values();
+        $baris = $berjalan ? $this->perkiraan($periode) : TagihanLaundry::with(['santri:id,nama,nis,id_kelas,jenis_kelamin', 'santri.kelas:id,nama', 'karyawan:kode,nama,jenis_kelamin'])
+            ->where('periode', $periode)->get()->sortBy(fn ($t) => $t->namaPemilik())->values();
         // Saringan ikhwan / akhwat (3 Nov 2026) — tampilan saja; penerbitan tetap seluruh draf bulan itu.
         $bagian = isset(\App\Support\BagianLaundry::BAGIAN[$request->query('bagian')]) ? $request->query('bagian') : null;
         if ($bagian) {
-            $baris = $baris->filter(fn ($r) => $r->santri?->jenis_kelamin === \App\Support\BagianLaundry::BAGIAN[$bagian]['jk'])->values();
+            $baris = $baris->filter(fn ($r) => $r->pemilik()?->jenis_kelamin === \App\Support\BagianLaundry::BAGIAN[$bagian]['jk'])->values();
         }
 
         return view('laundry.tagihan', [
@@ -46,7 +48,8 @@ class LaundryTagihanController extends Controller
             'bulan' => Carbon::createFromFormat('Y-m-d', "{$periode}-01")->locale('id')->translatedFormat('F Y'),
             'tanggalTerbit' => Carbon::createFromFormat('Y-m-d', "{$periode}-01")->addMonthNoOverflow()->day(min(28, (int) $p->hari_terbit)),
             'ringkas' => ['kg' => (float) Laundry::where('status', '!=', 'dibatalkan')->whereBetween('diterima_pada', TagihanLaundryService::batas($periode))->sum('berat'),
-                'santri' => Laundry::where('status', '!=', 'dibatalkan')->whereBetween('diterima_pada', TagihanLaundryService::batas($periode))->distinct('id_santri')->count('id_santri')],
+                'santri' => Laundry::where('status', '!=', 'dibatalkan')->whereBetween('diterima_pada', TagihanLaundryService::batas($periode))->distinct('id_santri')->count('id_santri'),
+                'karyawan' => Laundry::where('status', '!=', 'dibatalkan')->whereBetween('diterima_pada', TagihanLaundryService::batas($periode))->distinct('kode_karyawan')->count('kode_karyawan')],
         ]);
     }
 
@@ -54,7 +57,7 @@ class LaundryTagihanController extends Controller
     {
         $periode = $request->validate(['periode' => ['required', 'regex:/^\d{4}-\d{2}$/']])['periode'];
 
-        return $this->coba(fn () => $this->svc->susunDraf($periode), fn ($h) => "Draf disusun ulang: {$h['draf']} santri melebihi kuota.");
+        return $this->coba(fn () => $this->svc->susunDraf($periode), fn ($h) => 'Draf disusun ulang: '.($h['draf'] - $h['karyawan']).' santri'.($h['karyawan'] ? " dan {$h['karyawan']} karyawan" : '').' melebihi kuota.');
     }
 
     public function terbitkan(Request $request): RedirectResponse
@@ -62,8 +65,9 @@ class LaundryTagihanController extends Controller
         $periode = $request->validate(['periode' => ['required', 'regex:/^\d{4}-\d{2}$/']])['periode'];
 
         return $this->coba(fn () => $this->svc->terbitkan($periode, $request->user()->id_pengguna),
-            fn ($h) => ($h['terbit'] ? "{$h['terbit']} tagihan kelebihan laundry terbit — total Rp ".number_format((float) $h['total'], 0, ',', '.').'.' : 'Tidak ada draf yang bisa diterbitkan.')
-                .(($h['ditunda'] ?? 0) ? " {$h['ditunda']} santri DITUNDA karena masih punya kantong bulan itu yang belum diperiksa — terbit otomatis sesudah diperiksa." : ''));
+            fn ($h) => ($h['terbit'] ? "{$h['terbit']} tagihan kelebihan laundry terbit — total Rp ".number_format((float) $h['total'], 0, ',', '.').'.' : (($h['karyawan'] ?? 0) ? '' : 'Tidak ada draf yang bisa diterbitkan.'))
+                .(($h['karyawan'] ?? 0) ? " {$h['karyawan']} kelebihan karyawan diteruskan ke potongan gaji." : '')
+                .(($h['ditunda'] ?? 0) ? " {$h['ditunda']} orang DITUNDA karena masih punya kantong bulan itu yang belum diperiksa — terbit otomatis sesudah diperiksa." : ''));
     }
 
     public function kecualikan(Request $request, TagihanLaundry $tagihan): RedirectResponse
@@ -92,6 +96,9 @@ class LaundryTagihanController extends Controller
             'opsiSantri' => \App\Models\Santri::where('santri.status', 'aktif')->leftJoin('kelas as kl', 'kl.id', '=', 'santri.id_kelas')
                 ->orderBy('santri.nama')->get(['santri.id', 'santri.nama', 'santri.nis', 'kl.nama as kelas'])
                 ->map(fn ($s) => ['id' => $s->id, 'label' => $s->nama.' · '.($s->kelas ?? $s->nis ?? '-')])->values(),
+            // Peserta laundry karyawan (HRD tahap C) — hanya bila modul HRD menyala.
+            'peserta' => config('hrd.aktif') ? PesertaLaundry::with(['karyawan:kode,nama,status', 'pengubah:id_pengguna,nama'])->get()->sortBy(fn ($p) => $p->karyawan?->nama)->values() : null,
+            'opsiKaryawan' => config('hrd.aktif') ? Karyawan::where('status', 'aktif')->whereNotNull('jenis_kelamin')->orderBy('nama')->pluck('nama', 'kode')->all() : [],
             // Hanya jenis biaya perilaku Lain-lain yang aktif — jalur penerbitan tagihan lain-lain.
             'opsiJenis' => JenisBiaya::where('status', 'aktif')->orderBy('nama')->get()
                 ->filter(fn ($j) => \App\Models\TipeBiaya::perilakuDari($j->tipe) === 'lain')->pluck('nama', 'kode'),
@@ -104,6 +111,7 @@ class LaundryTagihanController extends Controller
         $d = $request->validate([
             'tarif_per_kg' => ['required', 'numeric', 'min:0', 'max:1000000'],
             'kuota_ikhwan_kg' => ['required', 'numeric', 'min:0', 'max:999'], 'kuota_akhwat_kg' => ['required', 'numeric', 'min:0', 'max:999'],
+            'kuota_karyawan_kg' => ['sometimes', 'required', 'numeric', 'min:0', 'max:999'], 'tarif_karyawan_per_kg' => ['nullable', 'numeric', 'min:0', 'max:1000000'],
             'kode_jenis_bawaan' => ['nullable', Rule::in($jenisSah)],
             'hari_terbit' => ['required', 'integer', 'between:1,28'],
             'tahan_setelah_periode' => ['nullable', 'integer', 'between:0,24'],
@@ -120,7 +128,8 @@ class LaundryTagihanController extends Controller
                 'kode_jenis_bawaan' => $d['kode_jenis_bawaan'] ?? null, 'hari_terbit' => (int) $d['hari_terbit'],
                 'terbit_otomatis' => $request->boolean('terbit_otomatis'), 'diubah_oleh' => $request->user()->id_pengguna, 'updated_at' => now(),
                 'tahan_setelah_periode' => (int) ($d['tahan_setelah_periode'] ?? 0),
-            ]);
+            ] + (isset($d['kuota_karyawan_kg']) ? ['kuota_karyawan_kg' => Money::of($d['kuota_karyawan_kg']),
+                'tarif_karyawan_per_kg' => filled($d['tarif_karyawan_per_kg'] ?? null) ? Money::of($d['tarif_karyawan_per_kg']) : null] : []));
             $kodeJenjang = Jenjang::pluck('kode')->all();
             foreach (($d['jenjang'] ?? []) as $kode => $isi) {
                 if (! in_array($kode, $kodeJenjang, true)) {
@@ -141,8 +150,8 @@ class LaundryTagihanController extends Controller
             }
         });
         Jejak::catat('ubah_pengaturan_laundry', ['modul' => 'laundry-master', 'id_pengguna' => $request->user()->id_pengguna,
-            'detail' => ['lama' => array_intersect_key($lama, array_flip(['tarif_per_kg', 'kuota_ikhwan_kg', 'kuota_akhwat_kg', 'kode_jenis_bawaan', 'hari_terbit', 'terbit_otomatis', 'tahan_setelah_periode'])),
-                'baru' => array_intersect_key($d, array_flip(['tarif_per_kg', 'kuota_ikhwan_kg', 'kuota_akhwat_kg', 'kode_jenis_bawaan', 'hari_terbit', 'tahan_setelah_periode'])) + ['terbit_otomatis' => $request->boolean('terbit_otomatis')]]]);
+            'detail' => ['lama' => array_intersect_key($lama, array_flip(['tarif_per_kg', 'kuota_ikhwan_kg', 'kuota_akhwat_kg', 'kode_jenis_bawaan', 'hari_terbit', 'terbit_otomatis', 'tahan_setelah_periode', 'kuota_karyawan_kg', 'tarif_karyawan_per_kg'])),
+                'baru' => array_intersect_key($d, array_flip(['tarif_per_kg', 'kuota_ikhwan_kg', 'kuota_akhwat_kg', 'kode_jenis_bawaan', 'hari_terbit', 'tahan_setelah_periode', 'kuota_karyawan_kg', 'tarif_karyawan_per_kg'])) + ['terbit_otomatis' => $request->boolean('terbit_otomatis')]]]);
 
         return back()->with('status', 'Pengaturan laundry disimpan.');
     }
@@ -169,6 +178,36 @@ class LaundryTagihanController extends Controller
         return back()->with('status', 'Kuota khusus dicabut — santri kembali memakai kuota jenjangnya.');
     }
 
+    /** Daftarkan / ubah karyawan peserta laundry beserta kuota pribadinya (HRD tahap C). */
+    public function simpanPeserta(Request $request): RedirectResponse
+    {
+        abort_unless(config('hrd.aktif'), 404);
+        $d = $request->validate([
+            'kode_karyawan' => ['required', Rule::exists('karyawan', 'kode')->where('status', 'aktif')],
+            'kuota' => ['required', Rule::in(['bawaan', 'tanpa_batas', 'sendiri'])],
+            'kuota_pribadi_kg' => ['nullable', 'required_if:kuota,sendiri', 'numeric', 'min:0', 'max:999'],
+            'catatan' => ['nullable', 'string', 'max:255'],
+        ], ['kode_karyawan.required' => 'Pilih karyawannya dulu.', 'kuota_pribadi_kg.required_if' => 'Isi kuota (kg).']);
+        if (! Karyawan::whereKey($d['kode_karyawan'])->whereNotNull('jenis_kelamin')->exists()) {
+            return back()->withInput()->with('error', 'Jenis kelamin karyawan ini belum diisi, jadi belum bisa ditentukan laundry ikhwan atau akhwat. Lengkapi di data karyawan.');
+        }
+        PesertaLaundry::updateOrCreate(['kode_karyawan' => $d['kode_karyawan']], ['aktif' => true, 'tanpa_batas' => $d['kuota'] === 'tanpa_batas',
+            'kuota_kg' => $d['kuota'] === 'sendiri' ? Money::of($d['kuota_pribadi_kg']) : null, 'catatan' => $d['catatan'] ?? null, 'diubah_oleh' => $request->user()->id_pengguna]);
+        Jejak::catat('peserta_laundry_karyawan', ['modul' => 'laundry-master', 'ref_jenis' => 'Karyawan', 'ref_id' => $d['kode_karyawan'],
+            'id_pengguna' => $request->user()->id_pengguna, 'detail' => ['kuota' => $d['kuota'], 'kg' => $d['kuota_pribadi_kg'] ?? null]]);
+
+        return back()->with('status', 'Peserta laundry karyawan disimpan.');
+    }
+
+    /** Hentikan kepesertaan: tak bisa menyetor lagi, cucian yang masih di laundry tetap bisa diambil. */
+    public function hentikanPeserta(Request $request, string $kode): RedirectResponse
+    {
+        PesertaLaundry::findOrFail($kode)->update(['aktif' => false, 'diubah_oleh' => $request->user()->id_pengguna]);
+        Jejak::catat('henti_laundry_karyawan', ['modul' => 'laundry-master', 'ref_jenis' => 'Karyawan', 'ref_id' => $kode, 'id_pengguna' => $request->user()->id_pengguna]);
+
+        return back()->with('status', 'Kepesertaan laundry dihentikan.');
+    }
+
     /** Nyalakan / matikan terbit otomatis tanpa membuka seluruh Pengaturan Laundry. */
     public function saklarOtomatis(Request $request): RedirectResponse
     {
@@ -189,19 +228,30 @@ class LaundryTagihanController extends Controller
     {
         $pakai = Laundry::where('status', '!=', 'dibatalkan')->whereBetween('diterima_pada', TagihanLaundryService::batas($periode))
             ->selectRaw('id_santri, sum(berat) as kg')->groupBy('id_santri')->pluck('kg', 'id_santri');
+        $pakai->forget('');
         $tarif = $this->svc->pengaturan()->tarif_per_kg;
 
         // Santri berkuota khusus tanpa batas tak pernah ditagih — tak ikut perkiraan.
-        return Santri::with('kelas:id,nama')->whereIn('id', $pakai->keys())->get(['id', 'nama', 'nis', 'kode_jenjang', 'id_kelas', 'jenis_kelamin'])
+        $santri = Santri::with('kelas:id,nama')->whereIn('id', $pakai->keys())->get(['id', 'nama', 'nis', 'kode_jenjang', 'id_kelas', 'jenis_kelamin'])
             ->filter(fn ($s) => $this->svc->kuotaSantri($s->id, $s->kode_jenjang, $s->jenis_kelamin) !== null)
             ->map(function ($s) use ($pakai, $tarif) {
                 $kuota = $this->svc->kuotaSantri($s->id, $s->kode_jenjang, $s->jenis_kelamin);
                 $kg = Money::of($pakai[$s->id]);
                 $lebih = Money::gt($kg, $kuota) ? Money::sub($kg, $kuota) : '0.00';
 
-                return (object) ['santri' => $s, 'kg_total' => $kg, 'kuota_kg' => $kuota, 'kg_lebih' => $lebih,
-                    'nominal' => $tarif !== null ? TagihanLaundryService::nominal($lebih, $tarif) : null, 'status' => 'perkiraan'];
-            })->sortByDesc(fn ($r) => (float) $r->kg_total / max(0.01, (float) $r->kuota_kg))->values();
+                return (new TagihanLaundry(['id_santri' => $s->id, 'kg_total' => $kg, 'kuota_kg' => $kuota, 'kg_lebih' => $lebih,
+                    'nominal' => $tarif !== null ? TagihanLaundryService::nominal($lebih, $tarif) : null, 'status' => 'perkiraan']))->setRelation('santri', $s);
+            });
+        $karyawan = Karyawan::whereIn('kode', Laundry::whereNotNull('kode_karyawan')->where('status', '!=', 'dibatalkan')
+            ->whereBetween('diterima_pada', TagihanLaundryService::batas($periode))->select('kode_karyawan'))->get()
+            ->map(function ($k) use ($periode) {
+                $r = $this->svc->ringkas($k, $periode);
+
+                return $r['kuota'] === null ? null : (new TagihanLaundry(['kode_karyawan' => $k->kode, 'kg_total' => $r['terpakai'], 'kuota_kg' => $r['kuota'],
+                    'kg_lebih' => $r['lebih'], 'nominal' => $r['perkiraan'], 'status' => 'perkiraan']))->setRelation('karyawan', $k);
+            })->filter();
+
+        return $santri->concat($karyawan)->sortByDesc(fn ($r) => (float) $r->kg_total / max(0.01, (float) $r->kuota_kg))->values();
     }
 
     private function coba(\Closure $aksi, \Closure $pesan): RedirectResponse

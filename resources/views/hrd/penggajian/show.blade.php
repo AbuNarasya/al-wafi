@@ -76,6 +76,9 @@
         @if ($total['peringatan'])
             <div class="rounded bg-amber-50 px-3 py-2 text-sm text-amber-800">{{ $total['peringatan'] }} peringatan pada slip — periksa baris bertanda ⚠. Paket berperingatan tidak bisa diajukan.</div>
         @endif
+        @if ($paket->draf() && $total['lewat_batas'])
+            <div class="rounded bg-amber-50 px-3 py-2 text-sm text-amber-800">Potongan {{ $total['lewat_batas'] }} karyawan melewati batas {{ \App\Services\Hrd\PotonganTerhubung::batas() }}% dari pendapatan. Buka slipnya untuk menunda sebagian, atau ajukan apa adanya.</div>
+        @endif
 
         <div class="flex flex-wrap items-center justify-between gap-3">
             <x-filter-bar placeholder="Cari nama / bagian…" />
@@ -91,7 +94,7 @@
         <div class="overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-sm">
             <table class="min-w-full divide-y divide-gray-200 text-sm">
                 <thead class="bg-gray-50 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    <tr><th class="px-3 py-3">Nama</th><th class="px-3 py-3">Bagian</th><th class="px-3 py-3 text-right">Pendapatan</th><th class="px-3 py-3 text-right">Potongan</th><th class="px-3 py-3 text-right">BPJS pegawai</th><th class="px-3 py-3 text-right">PPh 21</th><th class="px-3 py-3 text-right">Cicilan</th><th class="px-3 py-3 text-right">Bersih</th><th class="px-3 py-3"></th></tr>
+                    <tr><th class="px-3 py-3">Nama</th><th class="px-3 py-3">Bagian</th><th class="px-3 py-3 text-right">Pendapatan</th><th class="px-3 py-3 text-right">Potongan</th><th class="px-3 py-3 text-right">BPJS pegawai</th><th class="px-3 py-3 text-right">PPh 21</th><th class="px-3 py-3 text-right">Cicilan &amp; lainnya</th><th class="px-3 py-3 text-right">Bersih</th><th class="px-3 py-3"></th></tr>
                     <tr class="bg-white"><x-fcol :col="0" /><x-fcol :col="1" /><x-fcol type="blank" /><x-fcol type="blank" /><x-fcol type="blank" /><x-fcol type="blank" /><x-fcol type="blank" /><x-fcol type="blank" /><x-fcol type="blank" /></tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100">
@@ -100,13 +103,14 @@
                         <tr data-row class="hover:bg-gray-50">
                             <td class="px-3 py-2">{{ $s->karyawan?->nama }}
                                 @if ($s->jumlah_peringatan)<span class="ml-1 text-amber-600" title="{{ implode(' · ', $r['peringatan'] ?? []) }}">⚠ {{ $s->jumlah_peringatan }}</span>@endif
+                                @if (! empty($r['lewat_batas']))<span class="block text-xs text-amber-700">potongan melewati batas {{ \App\Services\Hrd\PotonganTerhubung::batas() }}%</span>@endif
                                 @if ($s->masa_terakhir)<span class="block text-xs text-gray-500">masa pajak terakhir</span>@endif</td>
                             <td class="px-3 py-2 text-gray-600">{{ $s->bagian?->nama_bagian ?? '—' }}</td>
                             <td class="px-3 py-2 text-right tabular-nums">@rp($r['pendapatan'] ?? 0)</td>
                             <td class="px-3 py-2 text-right tabular-nums">@rp($r['potongan'] ?? 0)</td>
                             <td class="px-3 py-2 text-right tabular-nums">@rp($r['bpjs']['potongan_gaji'] ?? 0)</td>
                             <td class="px-3 py-2 text-right tabular-nums {{ ($r['pph']['pph'] ?? 0) < 0 ? 'text-green-700' : '' }}">@rp($r['pph']['pph'] ?? 0)</td>
-                            <td class="px-3 py-2 text-right tabular-nums">@rp(array_sum(array_column($r['cicilan'] ?? [], 'nominal')))</td>
+                            <td class="px-3 py-2 text-right tabular-nums">@rp(array_sum(array_column($r['cicilan'] ?? [], 'nominal')) + array_sum(array_column($r['terhubung'] ?? [], 'nominal')))</td>
                             <td class="px-3 py-2 text-right font-semibold tabular-nums {{ ($r['bersih'] ?? 0) < 0 ? 'text-red-700' : '' }}">@rp($r['bersih'] ?? 0)</td>
                             <td class="px-3 py-2 text-right"><a href="{{ route('hrd.penggajian.slip', [$paket->id, $s->id]) }}" class="text-brand hover:underline">{{ $paket->draf() ? 'Isi' : 'Lihat' }}</a></td>
                         </tr>
@@ -120,7 +124,7 @@
                         <td class="px-3 py-2 text-right tabular-nums">@rp($total['potongan'])</td>
                         <td class="px-3 py-2 text-right tabular-nums">@rp($total['bpjs_pegawai'])</td>
                         <td class="px-3 py-2 text-right tabular-nums">@rp($total['pph'])</td>
-                        <td class="px-3 py-2 text-right tabular-nums">@rp($total['cicilan'])</td>
+                        <td class="px-3 py-2 text-right tabular-nums">@rp($total['cicilan'] + $total['terhubung'])</td>
                         <td class="px-3 py-2 text-right tabular-nums">@rp($total['bersih'])</td><td></td></tr>
                     <tr class="text-xs font-normal text-gray-600"><td colspan="9" class="px-3 py-2">Beban BPJS bagian yayasan (di luar gaji bersih): @rp($total['bpjs_yayasan'])</td></tr>
                 </tfoot>

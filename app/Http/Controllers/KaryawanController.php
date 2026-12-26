@@ -72,6 +72,12 @@ class KaryawanController extends Controller
             return back()->with('error', "Karyawan \"{$row->nama}\" masih punya {$row->pinjaman_count} pinjaman. Nonaktifkan saja, jangan dihapus.");
         }
 
+        if (\App\Models\Laundry::where('kode_karyawan', $kode)->exists() || \App\Models\TagihanLaundry::where('kode_karyawan', $kode)->exists()
+            || \App\Models\Hrd\PesertaLaundry::whereKey($kode)->exists() || \App\Models\Hrd\Daycare::where('kode_karyawan', $kode)->exists()
+            || \App\Models\Hrd\PotonganKaryawan::where('kode_karyawan', $kode)->exists()) {
+            return back()->with('error', "Karyawan \"{$row->nama}\" punya riwayat laundry, daycare, atau potongan gaji. Nonaktifkan saja, jangan dihapus.");
+        }
+
         $berkas = ProfilKaryawan::berkasMilik($kode); // barisnya ikut terhapus oleh database, berkasnya tidak
         $row->delete();
         \Illuminate\Support\Facades\Storage::disk('local')->delete($berkas);

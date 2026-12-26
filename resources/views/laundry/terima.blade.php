@@ -24,14 +24,16 @@
                             get sesudah() { return this.terpakai + (parseFloat(this.berat) || 0) },
                             get lebih() { return this.kuota === null ? 0 : Math.max(0, this.sesudah - this.kuota) } }">
                 @csrf
-                @if ($cara === 'kartu')<input type="hidden" name="kartu" value="{{ $uid }}">@else<input type="hidden" name="santri" value="{{ $santri->id }}">@endif
+                @if ($cara === 'kartu')<input type="hidden" name="kartu" value="{{ $uid }}">@else @if ($santri instanceof \App\Models\Karyawan)<input type="hidden" name="karyawan" value="{{ $santri->kode }}"> @else <input type="hidden" name="santri" value="{{ $santri->id }}"> @endif @endif
                 <div class="flex items-center justify-between">
                     <p class="text-base font-semibold text-gray-900">{{ $santri->nama }}
-                        <span class="text-sm font-normal text-gray-500">{{ $santri->nis }} · {{ $santri->jenjang?->nama }}{{ $santri->kelas ? ' · '.$santri->kelas->nama : '' }}</span></p>
-                    <a href="{{ route('laundry.terima') }}" class="text-xs text-brand hover:underline">santri lain</a>
+                        <span class="text-sm font-normal text-gray-500">@if ($santri instanceof \App\Models\Karyawan) Karyawan @else {{ $santri->nis }} · {{ $santri->jenjang?->nama }}{{ $santri->kelas ? ' · '.$santri->kelas->nama : '' }} @endif</span></p>
+                    <a href="{{ route('laundry.terima') }}" class="text-xs text-brand hover:underline">ganti pemilik</a>
                 </div>
+                @if ($santri instanceof \App\Models\Santri)
                 @include('partials.peringatan-penangguhan', ['idSantri' => $santri->id, 'pemakaian' => 'laundry'])
-                @if ($cara === 'manual')
+                @endif
+                @if ($cara === 'manual' && $santri instanceof \App\Models\Santri)
                     <p class="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">Tanpa kartu — dicatat sebagai pencarian manual.</p>
                 @endif
 
@@ -48,7 +50,7 @@
                     @endif
                     terpakai <b x-text="sesudah.toLocaleString('id-ID', { maximumFractionDigits: 2 })"></b> kg
                     <span x-show="lebih > 0"> · <b>melebihi kuota <span x-text="lebih.toLocaleString('id-ID', { maximumFractionDigits: 2 })"></span> kg</b>
-                        <span x-show="tarif !== null"> — perkiraan tagihan bulan depan Rp <span x-text="Math.round(lebih * (tarif || 0)).toLocaleString('id-ID')"></span></span></span>
+                        <span x-show="tarif !== null"> — perkiraan {{ $santri instanceof \App\Models\Karyawan ? 'potongan gaji' : 'tagihan bulan depan' }} Rp <span x-text="Math.round(lebih * (tarif || 0)).toLocaleString('id-ID')"></span></span></span>
                     <span x-show="lebih <= 0 && kuota !== null"> · sisa <span x-text="Math.max(0, kuota - sesudah).toLocaleString('id-ID', { maximumFractionDigits: 2 })"></span> kg</span>
                 </div>
 

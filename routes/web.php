@@ -1056,6 +1056,9 @@ Route::middleware('auth')->group(function () {
         // Kuota khusus per santri (18 Des 2026): tanpa batas / kuota sendiri.
         Route::post('/pengaturan/kuota-khusus', 'simpanKuotaKhusus')->name('pengaturan.khusus')->middleware('hakakses:laundry-master,ubah');
         Route::delete('/pengaturan/kuota-khusus/{santri}', 'cabutKuotaKhusus')->name('pengaturan.khusus.cabut')->middleware('hakakses:laundry-master,ubah')->whereNumber('santri');
+        // Karyawan peserta laundry (HRD tahap C).
+        Route::post('/pengaturan/karyawan', 'simpanPeserta')->name('pengaturan.karyawan')->middleware('hakakses:laundry-master,ubah');
+        Route::delete('/pengaturan/karyawan/{kode}', 'hentikanPeserta')->name('pengaturan.karyawan.henti')->middleware('hakakses:laundry-master,ubah');
         // Saklar terbit otomatis langsung dari layar Kuota & Tagihan (permintaan user 2 Nov 2026).
         Route::post('/tagihan/otomatis', 'saklarOtomatis')->name('tagihan.otomatis')->middleware('hakakses:laundry-master,ubah');
     });

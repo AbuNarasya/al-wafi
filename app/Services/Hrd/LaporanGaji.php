@@ -45,6 +45,11 @@ final class LaporanGaji
                 $potongan[] = ['Cicilan pinjaman '.$c['nomor'], $c['nominal']];
             }
         }
+        foreach ($r['terhubung'] ?? [] as $t) {
+            if ($t['nominal'] > 0) {
+                $potongan[] = [$t['nama'], $t['nominal']];
+            }
+        }
         $pendapatan = array_values(array_map(fn ($c) => [self::labelSlip($c), $c['nominal']],
             array_filter($r['komponen'] ?? [], fn ($c) => $c['jenis'] === 'pendapatan' && $c['nominal'] !== 0)));
         if ($pph < 0) {
@@ -135,15 +140,16 @@ final class LaporanGaji
                 'Bagian' => $s->bagian?->nama_bagian ?? '', 'PTKP' => $s->status_ptkp ?? '',
                 'Pendapatan' => (int) $r['pendapatan'], 'Potongan' => (int) $r['potongan'],
                 'BPJS Pegawai' => (int) $r['bpjs']['potongan_gaji'], 'PPh 21' => (int) $r['pph']['pph'],
-                'Cicilan' => array_sum(array_column($r['cicilan'] ?? [], 'nominal')), 'Gaji Bersih' => (int) $r['bersih'],
+                'Cicilan' => array_sum(array_column($r['cicilan'] ?? [], 'nominal')),
+                'Potongan Lain' => array_sum(array_column($r['terhubung'] ?? [], 'nominal')), 'Gaji Bersih' => (int) $r['bersih'],
                 'BPJS Yayasan' => (int) $r['bpjs']['beban_yayasan'],
             ];
             $baris[] = $b;
             $k = $b['Unit'].'|'.$b['Bagian'];
             $ringkas[$k] ??= ['Unit' => $b['Unit'], 'Bagian' => $b['Bagian'], 'Karyawan' => 0, 'Pendapatan' => 0, 'Potongan' => 0,
-                'BPJS Pegawai' => 0, 'PPh 21' => 0, 'Cicilan' => 0, 'Gaji Bersih' => 0, 'BPJS Yayasan' => 0];
+                'BPJS Pegawai' => 0, 'PPh 21' => 0, 'Cicilan' => 0, 'Potongan Lain' => 0, 'Gaji Bersih' => 0, 'BPJS Yayasan' => 0];
             $ringkas[$k]['Karyawan']++;
-            foreach (['Pendapatan', 'Potongan', 'BPJS Pegawai', 'PPh 21', 'Cicilan', 'Gaji Bersih', 'BPJS Yayasan'] as $kol) {
+            foreach (['Pendapatan', 'Potongan', 'BPJS Pegawai', 'PPh 21', 'Cicilan', 'Potongan Lain', 'Gaji Bersih', 'BPJS Yayasan'] as $kol) {
                 $ringkas[$k][$kol] += $b[$kol];
             }
         }

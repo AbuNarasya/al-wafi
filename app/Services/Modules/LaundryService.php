@@ -3,7 +3,9 @@
 namespace App\Services\Modules;
 
 use App\Exceptions\AppException;
+use App\Models\Hrd\PesertaLaundry;
 use App\Models\JenisPakaianLaundry;
+use App\Models\Karyawan;
 use App\Models\Laundry;
 use App\Models\Santri;
 use App\Services\Ledger\DocNumber;
@@ -24,6 +26,9 @@ use Illuminate\Support\Facades\DB;
  *   TERTAHAN  — (paket 3) santri yang menunggak kelebihan laundry ≥ N periode lewat jatuh tempo tak bisa mengambil cucian;
  *               setor tetap boleh. Izin mendesak (`$izin` = alasan) boleh berkali-kali, tercatat di jejak audit.
  *
+ *   KARYAWAN  — (HRD tahap C) karyawan peserta laundry memakai alur yang sama, tanpa kabar wali & tanpa penahanan;
+ *               kelebihannya dipotong dari gaji.
+ *
  * Tiap langkah menyimpan waktu & petugasnya. Kuota & tagihan kelebihan menyusul (tahap 2).
  */
 class LaundryService
@@ -33,10 +38,13 @@ class LaundryService
     /**
      * @param  list<array{id_jenis_pakaian:int|string, jumlah:int|string}>  $item
      */
-    public function terima(Santri $santri, string $berat, array $item, ?string $catatan, string $cara, int $idPengguna): Laundry
+    public function terima(Santri|Karyawan $santri, string $berat, array $item, ?string $catatan, string $cara, int $idPengguna): Laundry
     {
         if ($santri->status !== 'aktif') {
-            throw new AppException(422, "{$santri->nama} bukan santri aktif.");
+            throw new AppException(422, "{$santri->nama} bukan ".($santri instanceof Karyawan ? 'karyawan' : 'santri').' aktif.');
+        }
+        if ($santri instanceof Karyawan && ! PesertaLaundry::whereKey($santri->kode)->where('aktif', true)->exists()) {
+            throw new AppException(422, "{$santri->nama} belum terdaftar sebagai peserta laundry karyawan (Pengaturan Laundry).");
         }
         $berat = round((float) $berat, 2);
         if ($berat <= 0 || $berat > self::BERAT_MAKS) {
@@ -55,7 +63,7 @@ class LaundryService
             $base = DocNumber::docBase($awalan, now());
             $l = Laundry::create([
                 'nomor' => DocNumber::nextDocNumber($base, Laundry::where('nomor', 'like', $base.'%')->orderByDesc('nomor')->value('nomor')),
-                'id_santri' => $santri->id, 'berat' => $berat, 'berat_terima' => $berat, 'catatan' => self::tandaiCatatan('Penerimaan', $catatan, $idPengguna),
+                ...($santri instanceof Karyawan ? ['kode_karyawan' => $santri->kode] : ['id_santri' => $santri->id]), 'berat' => $berat, 'berat_terima' => $berat, 'catatan' => self::tandaiCatatan('Penerimaan', $catatan, $idPengguna),
                 'status' => 'diterima', 'cara_terima' => $cara, 'diterima_pada' => now(), 'diterima_oleh' => $idPengguna,
             ]);
             foreach ($baris as $b) {
@@ -99,7 +107,7 @@ class LaundryService
     private function kabariSiap(array $ids): void
     {
         $monitor = new MonitorLaundryService;
-        foreach (Laundry::with(['item', 'santri.wali'])->whereIn('id', $ids)->get() as $l) {
+        foreach (Laundry::with(['item', 'santri.wali'])->whereNotNull('id_santri')->whereIn('id', $ids)->get() as $l) {
             if ($tahan = $monitor->tertahan($l->santri)) {
                 $this->kabari($l, Teks::k('Cucian :nama selesai, tetapi tertahan', ['nama' => $l->santri->nama]),
                     Teks::k(':nomor sudah selesai dicuci, tetapi belum bisa diambil karena tunggakan kelebihan laundry :periode periode (Rp :nominal) sudah lewat jatuh tempo. Silakan lunasi di menu Tagihan.',
@@ -114,9 +122,9 @@ class LaundryService
     }
 
     /** Kantong santri yang siap diambil (`siap`) — dan yang belum, untuk diberitahukan di layar penyerahan. */
-    public function untukDiserahkan(Santri $santri): Collection
+    public function untukDiserahkan(Santri|Karyawan $santri): Collection
     {
-        return Laundry::with('item')->where('id_santri', $santri->id)->whereIn('status', Laundry::BERJALAN)
+        return Laundry::with('item')->milik($santri)->whereIn('status', Laundry::BERJALAN)
             ->orderBy('diterima_pada')->get();
     }
 
@@ -127,12 +135,13 @@ class LaundryService
      * @param  list<int>  $ids
      * @param  array<int|string, int|string>  $kembali
      */
-    public function serahkan(Santri $santri, array $ids, array $kembali, ?string $catatan, string $cara, int $idPengguna, ?string $izin = null): int
+    public function serahkan(Santri|Karyawan $santri, array $ids, array $kembali, ?string $catatan, string $cara, int $idPengguna, ?string $izin = null): int
     {
         if ($ids === []) {
             throw new AppException(422, 'Pilih kantong yang diserahkan.');
         }
-        $tahan = (new MonitorLaundryService)->tertahan($santri);
+        // Karyawan tak pernah tertahan: kelebihannya dipotong dari gaji, bukan ditagih.
+        $tahan = $santri instanceof Santri ? (new MonitorLaundryService)->tertahan($santri) : null;
         $izin = trim((string) $izin);
         if ($tahan && $izin === '') {
             throw new AppException(423, "Cucian {$santri->nama} TERTAHAN: tunggakan kelebihan laundry {$tahan->jumlah} periode (Rp "
@@ -142,7 +151,7 @@ class LaundryService
         return DB::transaction(function () use ($santri, $ids, $kembali, $catatan, $cara, $idPengguna, $tahan, $izin) {
             $kantong = Laundry::with('item')->whereIn('id', $ids)->orderBy('id')->lockForUpdate()->get();
             foreach ($kantong as $l) {
-                if ((int) $l->id_santri !== (int) $santri->id) {
+                if ($santri instanceof Karyawan ? $l->kode_karyawan !== $santri->kode : (int) $l->id_santri !== (int) $santri->id) {
                     throw new AppException(422, "Kantong {$l->nomor} bukan milik {$santri->nama}.");
                 }
                 if ($l->status !== 'siap') {
@@ -178,7 +187,7 @@ class LaundryService
                     'id_pengguna' => $idPengguna, 'detail' => ['santri' => $santri->nama, 'kantong' => $kantong->pluck('nomor')->all(), 'alasan' => $izin,
                         'tunggakan_periode' => $tahan->periode, 'tunggakan_rp' => (string) $tahan->sisa]]);
             }
-            foreach ($kantong as $l) {
+            foreach ($santri instanceof Santri ? $kantong : [] as $l) {
                 $l->setRelation('santri', $santri->loadMissing('wali'));
                 $kurang = $l->item->filter(fn ($it) => $it->kurang() > 0)->map(fn ($it) => "{$it->namaLengkap()} {$it->kurang()}")->join(', ');
                 $this->kabari($l, Teks::k('Cucian :nama sudah diserahkan', ['nama' => $santri->nama]), $kurang === ''
@@ -209,7 +218,7 @@ class LaundryService
 
     /** Kabar ke keluarga (kategori push "Progress laundry"), disusun per orang dalam bahasanya. Tak pernah menggagalkan transaksi. */
     /** Awalan nomor kantong menurut pusat penerimaan: LDI (ikhwan), LDA (akhwat). */
-    public static function awalanNomor(Santri $santri): string
+    public static function awalanNomor(Santri|Karyawan $santri): string
     {
         return match (\App\Support\BagianLaundry::dariJk($santri->jenis_kelamin)) {
             'akhwat' => 'LDA',
@@ -293,7 +302,7 @@ class LaundryService
             }
             // Bulan kuota = bulan kantong DITERIMA (audit 10 Nov 2026: dulu bulan hari ini → kabar bulan lalu tak terkirim).
             $periode = $kini->diterima_pada->format('Y-m');
-            $sebelum = $kuota->ringkas($kini->santri, $periode, hanyaDiperiksa: true);
+            $sebelum = $kuota->ringkas($kini->pemilik(), $periode, hanyaDiperiksa: true);
             $kini->item()->delete();
             foreach ($baris as $b) {
                 $kini->item()->create($b);
@@ -301,7 +310,9 @@ class LaundryService
             $tambahan = (string) self::tandaiCatatan('Pemeriksaan', $catatan, $idPengguna);
             $kini->update(['berat' => $baru, 'status' => 'diperiksa', 'diperiksa_pada' => now(), 'diperiksa_oleh' => $idPengguna,
                 'catatan' => $tambahan === '' ? $kini->catatan : trim(($kini->catatan ? $kini->catatan."\n" : '').$tambahan)]);
-            $this->kabariKuota($kini->santri, $sebelum, $kuota->ringkas($kini->santri, $periode, hanyaDiperiksa: true));
+            if ($kini->santri) {
+                $this->kabariKuota($kini->santri, $sebelum, $kuota->ringkas($kini->santri, $periode, hanyaDiperiksa: true));
+            }
 
             return $kini->load('item');
         });
@@ -369,6 +380,9 @@ class LaundryService
             if (! in_array($kini->status, Laundry::BERJALAN, true)) {
                 throw new AppException(422, "{$kini->nomor} sudah {$kini->labelStatus()} — tak bisa dipindahkan lagi.");
             }
+            if ($kini->milikKaryawan()) {
+                throw new AppException(422, 'Kantong milik karyawan tidak bisa dipindahkan ke santri. Batalkan lalu terima ulang.');
+            }
             $baru = Santri::find($idSantriBaru) ?? throw new AppException(404, 'Santri tujuan tidak ditemukan.');
             $lama = $kini->santri;
             if ($baru->id === $kini->id_santri) {
@@ -409,7 +423,12 @@ class LaundryService
     /** Bulan yang kelebihannya sudah DITAGIH terkunci: angkanya sudah jadi tagihan wali. */
     private function assertBelumDitagih(Laundry $l): void
     {
-        if ((new TagihanLaundryService)->terkunci($l->id_santri, $l->diterima_pada->format('Y-m'))) {
+        if (! (new TagihanLaundryService)->terkunci($l->pemilik(), $l->diterima_pada->format('Y-m'))) {
+            return;
+        }
+        if ($l->milikKaryawan()) {
+            throw new AppException(422, 'Kelebihan laundry bulan '.$l->diterima_pada->format('m/Y').' karyawan ini sudah diteruskan ke potongan gaji, jadi kantongnya terkunci. Kecualikan dulu di Kuota & Tagihan.');
+        } else {
             throw new AppException(422, 'Kelebihan laundry bulan '.$l->diterima_pada->format('m/Y').' santri ini sudah ditagih — kantongnya terkunci. Koreksi lewat Koreksi Nominal Tagihan.');
         }
     }

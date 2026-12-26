@@ -174,6 +174,9 @@ Formulir Komponen Gaji menyebut potongan bertanda "Kena PPh 21" mengurangi pengh
 Wajib dibetulkan sebelum potongan absensi dipakai. **Sudah dibetulkan di tahap B**: potongan bertanda "Kena PPh 21" kini mengurangi
 bruto PPh 21 pada slip yang dihitung setelahnya.
 
+**Catatan tahap C (26 Des 2026):** karyawan di laundry dicari lewat nama saja; tap kartu karyawan belum tersedia. Daycare & laundry
+masuk slip setelah bulannya dikunci / diterbitkan. Batas potongan (bawaan 50%) hanya memperingatkan, tidak menahan pengajuan.
+
 ## 8. Kelebihan, kekurangan, dan risiko
 
 | Kelebihan | Kekurangan / risiko | Penanganan |

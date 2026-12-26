@@ -196,7 +196,7 @@ final class TugasPersetujuan
         if (($jk = BagianLaundry::jkBoleh('ubah')) !== []) {
             // Hak per tahap (1 Des 2026): antrean pemeriksaan hanya untuk tim pemeriksaan.
             if (TahapLaundry::boleh('pemeriksaan', $user)) {
-                $hasil[] = ['/laundry/pemeriksaan', Laundry::where('status', 'diterima')->whereHas('santri', fn ($s) => $s->whereIn('jenis_kelamin', $jk))->count(),
+                $hasil[] = ['/laundry/pemeriksaan', Laundry::where('status', 'diterima')->bagianJk($jk)->count(),
                     'kantong laundry menunggu diperiksa', self::LAYANAN];
             }
         }

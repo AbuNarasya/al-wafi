@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Exceptions\AppException;
+use App\Models\Karyawan;
 use App\Models\Santri;
 
 /**
@@ -48,8 +49,8 @@ final class BagianLaundry
         return array_map(fn ($k) => self::BAGIAN[$k]['jk'], self::boleh($aksi));
     }
 
-    /** @throws AppException bila santri ini bukan bagian petugas yang sedang masuk */
-    public static function pastikan(?Santri $santri, string $aksi): void
+    /** @throws AppException bila santri / karyawan ini bukan bagian petugas yang sedang masuk */
+    public static function pastikan(Santri|Karyawan|null $santri, string $aksi): void
     {
         $bagian = self::dariJk($santri?->jenis_kelamin);
         if ($bagian === null) {

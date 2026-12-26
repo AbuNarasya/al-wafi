@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Exceptions\AppException;
 use App\Models\JenisPakaianLaundry;
+use App\Models\Karyawan;
 use App\Models\Laundry;
 use App\Models\Santri;
 use App\Services\Modules\KartuSantriService;
@@ -33,18 +34,17 @@ class LaundryController extends Controller
         abort_unless(in_array($bagian, BagianLaundry::boleh('lihat'), true), 403, 'Anda tidak punya hak atas papan laundry '.$bagian.'.');
         $jk = BagianLaundry::BAGIAN[$bagian]['jk'];
         $cari = trim((string) $request->query('cari', ''));
-        $q = Laundry::with(['santri:id,nama,nis,kode_jenjang,id_kelas', 'santri.kelas:id,nama', 'item'])
+        $q = Laundry::with(['santri:id,nama,nis,kode_jenjang,id_kelas', 'santri.kelas:id,nama', 'karyawan:kode,nama,jenis_kelamin', 'item'])
             ->whereIn('status', Laundry::BERJALAN)
-            ->whereHas('santri', fn ($s) => $s->where('jenis_kelamin', $jk))
-            ->when($cari !== '', fn ($w) => $w->where(fn ($x) => $x->where('nomor', 'ilike', "%{$cari}%")
-                ->orWhereHas('santri', fn ($s) => $s->where('nama', 'ilike', "%{$cari}%")->orWhere('nis', 'ilike', "%{$cari}%"))))
+            ->bagianJk($jk)
+            ->when($cari !== '', fn ($w) => $w->cariKantong($cari))
             ->orderBy('diterima_pada')->get();
 
         return view('laundry.index', [
             'cari' => $cari, 'bagian' => $bagian, 'labelBagian' => BagianLaundry::BAGIAN[$bagian]['label'],
             'kolom' => collect(Laundry::BERJALAN)->mapWithKeys(fn ($s) => [$s => $q->where('status', $s)->values()]),
             'diserahkanHariIni' => Laundry::where('status', 'diserahkan')->whereDate('diserahkan_pada', today())
-                ->whereHas('santri', fn ($s) => $s->where('jenis_kelamin', $jk))->count(),
+                ->bagianJk($jk)->count(),
         ]);
     }
 
@@ -55,7 +55,7 @@ class LaundryController extends Controller
 
         return view('laundry.terima', [
             'santri' => $santri, 'cara' => $cara, 'galat' => $galat, 'hasilCari' => $hasilCari, 'uid' => $request->query('kartu'),
-            'berjalan' => $santri ? Laundry::where('id_santri', $santri->id)->whereIn('status', Laundry::BERJALAN)->orderBy('diterima_pada')->get() : collect(),
+            'berjalan' => $santri ? Laundry::milik($santri)->whereIn('status', Laundry::BERJALAN)->orderBy('diterima_pada')->get() : collect(),
             // Kuota bulan ini (tahap 2) — perkiraan kelebihan dihitung ulang di layar saat berat diketik.
             'kuota' => $santri ? (new \App\Services\Modules\TagihanLaundryService)->ringkas($santri) : null,
             // Satu proses (1 Des 2026): terima + periksa + cetak label oleh petugas yang sama — hanya bagi pemegang
@@ -65,7 +65,7 @@ class LaundryController extends Controller
         ]);
     }
 
-    private function bolehLangsungPeriksa(\App\Models\Santri $santri): bool
+    private function bolehLangsungPeriksa(Santri|Karyawan $santri): bool
     {
         $bagian = BagianLaundry::dariJk($santri->jenis_kelamin);
 
@@ -132,7 +132,7 @@ class LaundryController extends Controller
             ['id.required' => 'Pilih minimal satu kantong.']);
         // Kantong santri di luar bagian petugas ditolak seluruhnya — bukan dilewati diam-diam.
         $jk = BagianLaundry::jkBoleh('ubah');
-        $asing = Laundry::whereIn('id', $d['id'])->whereHas('santri', fn ($s) => $s->where(fn ($w) => $w->whereNotIn('jenis_kelamin', $jk)->orWhereNull('jenis_kelamin')))->count();
+        $asing = Laundry::whereIn('id', $d['id'])->count() - Laundry::whereIn('id', $d['id'])->bagianJk($jk)->count();
         if ($asing > 0) {
             return back()->with('error', "{$asing} kantong yang dipilih di luar bagian laundry Anda.");
         }
@@ -154,7 +154,7 @@ class LaundryController extends Controller
         return view('laundry.serahkan', ['santri' => $santri, 'cara' => $cara, 'galat' => $galat, 'hasilCari' => $hasilCari,
             'uid' => $request->query('kartu'), 'kantong' => $santri ? $this->svc->untukDiserahkan($santri) : collect(),
             // Paket 3: tertahan karena tunggakan kelebihan laundry; izin mendesak hanya bagi pemegang hak laundry-izin.
-            'tertahan' => $santri ? (new \App\Services\Modules\MonitorLaundryService)->tertahan($santri) : null,
+            'tertahan' => $santri instanceof Santri ? (new \App\Services\Modules\MonitorLaundryService)->tertahan($santri) : null,
             'bolehIzin' => \App\Support\Akses::boleh('laundry-izin', 'ubah')]);
     }
 
@@ -181,7 +181,7 @@ class LaundryController extends Controller
     private function pastikanBagian(Laundry $laundry, string $aksi): void
     {
         try {
-            BagianLaundry::pastikan($laundry->santri, $aksi);
+            BagianLaundry::pastikan($laundry->pemilik(), $aksi);
         } catch (AppException $e) {
             abort(403, $e->getMessage());
         }
@@ -195,7 +195,7 @@ class LaundryController extends Controller
         // Pindah ke santri lain (7 Des 2026): cari santri aktif SEBAGIAN dengan pemilik sekarang, jenjangnya memakai laundry.
         $cariPindah = trim((string) $request->query('cari_pindah', ''));
         $calonPindah = collect();
-        if (mb_strlen($cariPindah) >= 3 && in_array($laundry->status, Laundry::BERJALAN, true)) {
+        if (mb_strlen($cariPindah) >= 3 && ! $laundry->milikKaryawan() && in_array($laundry->status, Laundry::BERJALAN, true)) {
             $tanpa = (new \App\Services\Modules\TagihanLaundryService)->jenjangTanpaLaundry();
             $calonPindah = Santri::with(['kelas:id,nama', 'jenjang:kode,nama'])->where('status', 'aktif')
                 ->where('jenis_kelamin', $laundry->santri?->jenis_kelamin)->where('id', '!=', $laundry->id_santri)
@@ -206,7 +206,7 @@ class LaundryController extends Controller
 
         return view('laundry.show', ['l' => $laundry, 'jenis' => $this->jenisAktif($laundry),
             'cariPindah' => $cariPindah, 'calonPindah' => $calonPindah,
-            'terkunci' => (new \App\Services\Modules\TagihanLaundryService)->terkunci($laundry->id_santri, $laundry->diterima_pada->format('Y-m')),
+            'terkunci' => (new \App\Services\Modules\TagihanLaundryService)->terkunci($laundry->pemilik(), $laundry->diterima_pada->format('Y-m')),
             'petugas' => \App\Models\User::whereIn('id_pengguna', array_filter(array_map(fn ($s) => $laundry->{"{$s}_oleh"}, [...array_keys(Laundry::LANGKAH), 'dibatalkan'])))
                 ->pluck('nama', 'id_pengguna'),
             // 1 Des 2026 (permintaan user): siapa menyerahkan/menerima antar-tim & siapa mengubah data, tampil di detail kantong.
@@ -275,17 +275,16 @@ class LaundryController extends Controller
     {
         $isian = trim((string) $request->query('nomor', ''));
         $jk = BagianLaundry::jkBoleh('ubah');
-        if ($isian !== '' && ($l = Laundry::with('santri')->where('nomor', strtoupper($isian))->first())) {
-            if (! in_array($l->santri?->jenis_kelamin, $jk, true)) {
+        if ($isian !== '' && ($l = Laundry::with(['santri', 'karyawan'])->where('nomor', strtoupper($isian))->first())) {
+            if (! in_array($l->pemilik()?->jenis_kelamin, $jk, true)) {
                 return redirect()->route('laundry.pemeriksaan')->with('error', "Kantong {$l->nomor} tidak ditemukan di bagian laundry Anda.");
             }
 
             return redirect()->route('laundry.periksa', $l->id);
         }
-        $antrean = Laundry::with(['santri:id,nama,nis,id_kelas', 'santri.kelas:id,nama'])->where('status', 'diterima')
-            ->whereHas('santri', fn ($s) => $s->whereIn('jenis_kelamin', $jk))
-            ->when($isian !== '', fn ($w) => $w->where(fn ($x) => $x->where('nomor', 'ilike', "%{$isian}%")
-                ->orWhereHas('santri', fn ($s) => $s->where('nama', 'ilike', "%{$isian}%")->orWhere('nis', 'ilike', "%{$isian}%"))))
+        $antrean = Laundry::with(['santri:id,nama,nis,id_kelas', 'santri.kelas:id,nama', 'karyawan:kode,nama,jenis_kelamin'])->where('status', 'diterima')
+            ->bagianJk($jk)
+            ->when($isian !== '', fn ($w) => $w->cariKantong($isian))
             ->orderBy('diterima_pada')->get();
         if ($isian !== '' && $antrean->isEmpty()) {
             return redirect()->route('laundry.pemeriksaan')->with('error', "Tidak ada kantong menunggu pemeriksaan yang cocok dengan \"{$isian}\".");
@@ -307,7 +306,7 @@ class LaundryController extends Controller
 
         // Kuota bulan kantong DITERIMA, bukan bulan hari ini (audit 10 Nov 2026: kantong akhir bulan diperiksa awal bulan).
         return view('laundry.periksa', ['l' => $laundry, 'jenis' => $this->jenisAktif($laundry),
-            'kuota' => (new \App\Services\Modules\TagihanLaundryService)->ringkas($laundry->santri, $laundry->diterima_pada->format('Y-m'))]);
+            'kuota' => (new \App\Services\Modules\TagihanLaundryService)->ringkas($laundry->pemilik(), $laundry->diterima_pada->format('Y-m'))]);
     }
 
     public function simpanPeriksa(Request $request, Laundry $laundry): RedirectResponse
@@ -374,7 +373,7 @@ class LaundryController extends Controller
         } catch (\Illuminate\Validation\ValidationException $e) {
             return response()->json(['message' => $e->getMessage(), 'errors' => $e->errors()], 422);
         }
-        $kantong = Laundry::with('santri:id,nama,jenis_kelamin')->whereIn('id', array_unique(array_map('intval', $d['id'])))->get();
+        $kantong = Laundry::with(['santri:id,nama,jenis_kelamin', 'karyawan:kode,nama,jenis_kelamin'])->whereIn('id', array_unique(array_map('intval', $d['id'])))->get();
         foreach ($kantong as $l) {
             $this->pastikanBagian($l, 'lihat');
         }
@@ -395,13 +394,13 @@ class LaundryController extends Controller
      */
     private function dataLabel(\Illuminate\Support\Collection $kantong): array
     {
-        $kantong = (new \Illuminate\Database\Eloquent\Collection($kantong->values()->all()))->load(['santri.kelas', 'santri.jenjang', 'item']);
+        $kantong = (new \Illuminate\Database\Eloquent\Collection($kantong->values()->all()))->load(['santri.kelas', 'santri.jenjang', 'karyawan:kode,nama,jenis_kelamin', 'item']);
         $nama = \App\Models\User::whereIn('id_pengguna', $kantong->flatMap(fn ($l) => [$l->diterima_oleh, $l->diperiksa_oleh])->filter()->unique())
             ->pluck('nama', 'id_pengguna');
         $kg = fn ($v) => rtrim(rtrim(number_format((float) $v, 2, ',', '.'), '0'), ',');
 
         return $kantong->map(function (Laundry $l) use ($nama, $kg) {
-            $s = $l->santri;
+            $s = $l->pemilik();
             $akhwat = BagianLaundry::dariJk($s?->jenis_kelamin) === 'akhwat';
             $penerima = $nama[$l->diterima_oleh] ?? null;
             $pemeriksa = $nama[$l->diperiksa_oleh] ?? null;
@@ -411,7 +410,7 @@ class LaundryController extends Controller
                 'bagian' => 'LAUNDRY '.($akhwat ? 'AKHWAT' : 'IKHWAN'),
                 'nomor' => $l->nomor,
                 'nama' => (string) $s?->nama,
-                'sub' => trim($s?->nis.($s?->kelas ? ' · '.$s->kelas->nama : ($s?->jenjang ? ' · '.$s->jenjang->nama : ''))),
+                'sub' => Laundry::sebutPemilik($s),
                 'diterima' => 'Diterima '.$l->diterima_pada?->timezone('Asia/Jakarta')->format('d/m/Y H:i').' · '.$kg($l->berat_terima ?? $l->berat).' kg',
                 'judul' => 'DAFTAR CUCIAN'.($l->diperiksa_pada ? ' · '.$kg($l->berat).' kg' : ''),
                 'item' => $l->item->map(fn ($it) => ['n' => (int) $it->jumlah, 'nama' => $it->nama_pakaian.(filled($it->warna) ? ' · '.$it->warna : '')])->values()->all(),
@@ -452,12 +451,11 @@ class LaundryController extends Controller
         $bagianBoleh = BagianLaundry::boleh('lihat');
         $bagian = in_array($request->query('bagian'), $bagianBoleh, true) ? $request->query('bagian') : null;
         $jk = $bagian ? [BagianLaundry::BAGIAN[$bagian]['jk']] : BagianLaundry::jkBoleh('lihat');
-        $q = Laundry::with(['santri:id,nama,nis', 'item'])->whereBetween('diterima_pada', [$dari, $sampai])
-            ->whereHas('santri', fn ($s) => $s->whereIn('jenis_kelamin', $jk))
+        $q = Laundry::with(['santri:id,nama,nis', 'karyawan:kode,nama,jenis_kelamin', 'item'])->whereBetween('diterima_pada', [$dari, $sampai])
+            ->bagianJk($jk)
             ->when(isset(Laundry::LABEL[$status]), fn ($w) => $w->where('status', $status))
             ->when($request->boolean('kurang'), fn ($w) => $w->where('ada_kurang', true))
-            ->when($cari !== '', fn ($w) => $w->where(fn ($x) => $x->where('nomor', 'ilike', "%{$cari}%")
-                ->orWhereHas('santri', fn ($s) => $s->where('nama', 'ilike', "%{$cari}%")->orWhere('nis', 'ilike', "%{$cari}%"))));
+            ->when($cari !== '', fn ($w) => $w->cariKantong($cari));
         // Saringan "Diubah" (9 Des 2026, permintaan user): kantong yang datanya diedit sesudah diterima — dari jejak audit
         // `ubah_laundry` (LaundryService::ubah / pindahSantri), atau timbang ulang pemeriksaan yang beda dari penerimaan.
         $diubah = array_key_exists((string) $request->query('diubah'), self::SARING_DIUBAH) ? (string) $request->query('diubah') : '';
@@ -516,7 +514,9 @@ class LaundryController extends Controller
      * Hanya santri BAGIAN petugas (ikhwan / akhwat, untuk $aksi) yang dikenali — kartu santri bagian lain ditolak
      * dengan pesan, dan tak muncul di hasil pencarian.
      *
-     * @return array{0:?Santri, 1:?string, 2:?string, 3:\Illuminate\Support\Collection}
+     * KARYAWAN peserta laundry (HRD tahap C) dikenali lewat pencarian nama (`karyawan` = kode); kelompok yang sama berlaku.
+     *
+     * @return array{0:Santri|Karyawan|null, 1:?string, 2:?string, 3:\Illuminate\Support\Collection}
      */
     private function kenali(Request $request, string $aksi): array
     {
@@ -559,6 +559,21 @@ class LaundryController extends Controller
 
             return [$kartu->santri->load(['kelas:id,nama', 'jenjang:kode,nama']), 'kartu', null, $hasil];
         }
+        if (config('hrd.aktif') && filled($kode = $request->input('karyawan'))) {
+            // Kantong lama tetap bisa diambil walau kepesertaannya sudah dihentikan.
+            $k = Karyawan::where('kode', (string) $kode)->when($aksi === 'buat', fn ($q) => $q->where('status', 'aktif'))
+                ->whereIn('kode', \App\Models\Hrd\PesertaLaundry::query()->when($aksi === 'buat', fn ($q) => $q->where('aktif', true))->select('kode_karyawan'))->first();
+            if (! $k) {
+                return [null, null, 'Karyawan ini tidak terdaftar sebagai peserta laundry.', $hasil];
+            }
+            try {
+                BagianLaundry::pastikan($k, $aksi);
+            } catch (AppException $e) {
+                return [null, null, $e->getMessage(), $hasil];
+            }
+
+            return [$k, 'manual', null, $hasil];
+        }
         if ($id = (int) $request->input('santri', 0)) {
             $s = Santri::with(['kelas:id,nama', 'jenjang:kode,nama'])->where('status', 'aktif')->find($id);
             if ($s && ($tolak = $bagian($s))) {
@@ -573,6 +588,12 @@ class LaundryController extends Controller
                 ->when($tanpaLaundry, fn ($q) => $q->where(fn ($w) => $w->whereNull('kode_jenjang')->orWhereNotIn('kode_jenjang', $tanpaLaundry)))
                 ->where(fn ($w) => $w->where('nama', 'ilike', "%{$cari}%")->orWhere('nis', 'ilike', "%{$cari}%"))
                 ->orderBy('nama')->limit(15)->get(['id', 'nama', 'nis', 'id_kelas']);
+            if (config('hrd.aktif')) {
+                $hasil = $hasil->concat(Karyawan::whereIn('jenis_kelamin', BagianLaundry::jkBoleh($aksi))->where('nama', 'ilike', "%{$cari}%")
+                    ->when($aksi === 'buat', fn ($q) => $q->where('status', 'aktif'))
+                    ->whereIn('kode', \App\Models\Hrd\PesertaLaundry::query()->when($aksi === 'buat', fn ($q) => $q->where('aktif', true))->select('kode_karyawan'))
+                    ->orderBy('nama')->limit(15)->get(['kode', 'nama']));
+            }
         }
 
         return [null, null, null, $hasil];

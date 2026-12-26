@@ -14,5 +14,5 @@ class Dokumen extends Model
     public const FOLDER = 'hrd-dokumen';
 
     public const JENIS = ['ktp' => 'KTP', 'kk' => 'Kartu Keluarga', 'ijazah' => 'Ijazah', 'sk' => 'SK', 'sertifikat' => 'Sertifikat',
-        'kontrak' => 'Kontrak Kerja', 'lainnya' => 'Lainnya'];
+        'kontrak' => 'Kontrak Kerja', 'persetujuan' => 'Persetujuan Potong Gaji', 'lainnya' => 'Lainnya'];
 }

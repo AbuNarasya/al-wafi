@@ -24,11 +24,13 @@
         @endphp
         <div class="mt-3 flex items-center justify-between">
             <p class="text-base font-semibold text-gray-900">{{ $santri->nama }}
-                <span class="text-sm font-normal text-gray-500">{{ $santri->nis }}{{ $santri->kelas ? ' · '.$santri->kelas->nama : '' }}</span></p>
-            <a href="{{ route('laundry.serahkan') }}" class="text-xs text-brand hover:underline">santri lain</a>
+                <span class="text-sm font-normal text-gray-500">{{ \App\Models\Laundry::sebutPemilik($santri) }}</span></p>
+            <a href="{{ route('laundry.serahkan') }}" class="text-xs text-brand hover:underline">ganti pemilik</a>
         </div>
-        @include('partials.peringatan-penangguhan', ['idSantri' => $santri->id, 'pemakaian' => 'laundry'])
-        @if ($cara === 'manual')
+        @if ($santri instanceof \App\Models\Santri)
+                @include('partials.peringatan-penangguhan', ['idSantri' => $santri->id, 'pemakaian' => 'laundry'])
+                @endif
+        @if ($cara === 'manual' && $santri instanceof \App\Models\Santri)
             <p class="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">Tanpa kartu — dicatat sebagai pencarian manual.</p>
         @endif
 
@@ -56,9 +58,9 @@
                             milik: @js($siap->pluck('nomor')->values()), cocok: [], pesan: '', galat: false,
                             pindai(e) { const n = e.target.value.trim().toUpperCase(); e.target.value = ''; if (! n) return;
                                 if (this.milik.includes(n)) { if (! this.cocok.includes(n)) this.cocok.push(n); this.galat = false; this.pesan = n + ' cocok.' }
-                                else { this.galat = true; this.pesan = n + ' BUKAN kantong santri ini — jangan diserahkan.' } } }">
+                                else { this.galat = true; this.pesan = n + ' BUKAN kantong {{ $santri instanceof \App\Models\Karyawan ? 'karyawan' : 'santri' }} ini — jangan diserahkan.' } } }">
                 @csrf
-                @if ($cara === 'kartu')<input type="hidden" name="kartu" value="{{ $uid }}">@else<input type="hidden" name="santri" value="{{ $santri->id }}">@endif
+                @if ($cara === 'kartu')<input type="hidden" name="kartu" value="{{ $uid }}">@else @if ($santri instanceof \App\Models\Karyawan)<input type="hidden" name="karyawan" value="{{ $santri->kode }}"> @else <input type="hidden" name="santri" value="{{ $santri->id }}"> @endif @endif
                 {{-- Paket 1 (3 Nov 2026): cocokkan label kantong dengan santri ini. Label tanpa QR sejak 10 Nov 2026 —
                      ketik nomor kantong (pemindai tetap bisa dipakai bila kelak label ber-barcode lagi) atau ketuk Cocok. --}}
                 <div class="rounded-xl border border-gray-200 bg-white p-4 text-sm shadow-sm">

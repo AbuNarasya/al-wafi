@@ -2,7 +2,7 @@
 
 @section('title', 'Periksa '.$l->nomor)
 
-@php $s = $l->santri; @endphp
+@php $s = $l->pemilik(); @endphp
 
 @section('content')
     <a href="{{ route('laundry.pemeriksaan') }}" class="text-sm text-brand hover:underline">&larr; Pemeriksaan Cucian</a>
@@ -17,7 +17,7 @@
         @csrf
         <div class="flex flex-wrap items-baseline justify-between gap-2">
             <p class="text-base font-semibold text-gray-900"><span class="font-mono">{{ $l->nomor }}</span> · {{ $s?->nama }}
-                <span class="text-sm font-normal text-gray-500">{{ $s?->nis }}{{ $s?->kelas ? ' · '.$s->kelas->nama : '' }}</span></p>
+                <span class="text-sm font-normal text-gray-500">{{ \App\Models\Laundry::sebutPemilik($s) }}</span></p>
             <span class="text-xs text-gray-500">Diterima {{ $l->diterima_pada?->timezone('Asia/Jakarta')->format('d/m H:i') }} · <b>{{ $l->berat }} kg</b></span>
         </div>
         @if ($l->catatan)<p class="rounded-lg bg-gray-50 px-3 py-2 text-xs text-gray-600">Catatan penerimaan: {{ $l->catatan }}</p>@endif
