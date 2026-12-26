@@ -130,6 +130,13 @@ Sekarang `laundry` dan `tagihan_laundry` hanya mengenal santri (`id_santri` waji
 - Gaji tunai ikut tersedia: gelombang dari rekening kas, dengan tanda terima.
 - Pemeriksa silang: saldo Utang Gaji paket = total sisa gaji semua slip.
 
+**Selesai dibangun 26 Des 2026** (`BayarGaji`, migrasi `100013`). Yang diputuskan saat mengerjakan:
+- Pada cara B (berkas) keuangan hanya melihat JUMLAH orang per status, bukan namanya: nama ditambah total gelombang kecil
+  sudah cukup untuk menebak gaji seseorang. Status per nama tampil bagi keuangan hanya pada cara A.
+- Tanda terima tunai satu lembar potong per orang, bukan satu daftar tanda tangan, supaya penerima tak melihat gaji rekannya.
+- Transfer hanya dari rekening jenis bank, tunai hanya dari jenis tunai.
+- Pembayaran sebelum tahap ini terbaca sebagai gelombang 1 yang melunasi semua orang (`nominal` kosong = gaji bersih penuh).
+
 ## 5. Integrasi jurnal otomatis
 
 Contoh satu karyawan (angka rekaan):

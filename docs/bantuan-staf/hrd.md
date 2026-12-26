@@ -11,12 +11,12 @@ kata kunci: alur penggajian, urutan gaji, proses gaji bulanan, tahapan payroll, 
 1. **HRD** membuka brankas di **HRD › Brankas Gaji**.
 2. **HRD** membuat paket bulan itu di **HRD › Proses Gaji**, mengisi isian bulanan, pengalihan, dan rapel, memeriksanya di **Periksa**, lalu menekan **Ajukan ke keuangan**.
 3. **Keuangan** memeriksa ringkasan jurnal di **HRD › Persetujuan Gaji**, lalu menekan **Setujui & posting** atau **Tolak**.
-4. **HRD** menekan **Siapkan pembayaran** di halaman paketnya.
-5. **Keuangan** mentransfer, lalu menekan **Catat pembayaran** di **HRD › Persetujuan Gaji**.
+4. **HRD** menekan **Bayar gaji** di halaman paketnya, mencentang karyawan yang dibayar, lalu menekan **Siapkan pembayaran**. Boleh bertahap.
+5. **Keuangan** membayar, lalu menekan **Catat pembayaran** di **HRD › Persetujuan Gaji**. Langkah 4 dan 5 diulang sampai semua lunas.
 6. **HRD** mengirim atau mencetak slip, dan mengisi tagihan BPJS di **HRD › Tagihan BPJS**.
 7. **Keuangan** menyetor pajak dan iuran, lalu mencatatnya di **HRD › Setoran PPh 21 & BPJS**.
 
-Status paket berjalan Draf → Diajukan → Disetujui → Dibayar. Pada tiap tahap, orang yang mengajukan atau menyiapkan tidak boleh menyetujui atau mencatatnya sendiri. HRD butuh hak Brankas & Data Gaji (HRD); keuangan butuh hak Persetujuan Gaji & Akun Penggajian (HRD).
+Status paket berjalan Draf → Diajukan → Disetujui → Dibayar sebagian → Dibayar. Pada tiap tahap, orang yang mengajukan atau menyiapkan tidak boleh menyetujui atau mencatatnya sendiri. HRD butuh hak Brankas & Data Gaji (HRD); keuangan butuh hak Persetujuan Gaji & Akun Penggajian (HRD).
 
 ## Apa itu Brankas Gaji dan siapa yang bisa membukanya?
 kata kunci: brankas gaji, sandi brankas, gaji rahasia, enkripsi gaji, admin tidak bisa lihat gaji, buka brankas, brankas terkunci
@@ -255,7 +255,7 @@ kata kunci: persetujuan gaji, setujui gaji, tolak gaji, posting jurnal gaji, jur
 2. Periksa rekap, perbandingan dengan bulan sebelumnya, dan **Pratinjau jurnal**. Yang tampil hanya jumlah per akun, bagian, dan unit, tanpa nama dan angka per orang.
 3. Tekan **Setujui & posting**, atau **Tolak** dengan catatan supaya HRD memperbaikinya.
 
-Jurnal diposting bertanggal akhir bulan gaji, dan cicilan pinjaman ikut tercatat. Potongan daftar ulang anak karyawan juga langsung mengurangi tagihan santrinya. Orang yang mengajukan tidak boleh menyetujuinya sendiri. Bila ternyata salah, tekan **Batalkan persetujuan**: jurnalnya dibalik, cicilan pinjaman dan pembayaran daftar ulangnya dibatalkan, dan paket kembali Draf. Paket yang sudah dibayar atau setorannya sudah dicatat harus dibatalkan pembayaran atau setorannya lebih dulu. Butuh hak Persetujuan Gaji & Akun Penggajian (HRD).
+Jurnal diposting bertanggal akhir bulan gaji, dan cicilan pinjaman ikut tercatat. Potongan daftar ulang anak karyawan juga langsung mengurangi tagihan santrinya. Orang yang mengajukan tidak boleh menyetujuinya sendiri. Bila ternyata salah, tekan **Batalkan persetujuan**: jurnalnya dibalik, cicilan pinjaman dan pembayaran daftar ulangnya dibatalkan, dan paket kembali Draf. Bila sudah ada gaji yang dibayar atau setoran yang dicatat, batalkan dulu semua pembayaran dan setorannya. Butuh hak Persetujuan Gaji & Akun Penggajian (HRD).
 
 ## Bagaimana mengatur akun untuk jurnal gaji?
 kata kunci: akun penggajian, akun beban gaji, utang gaji, utang PPh 21, utang BPJS, COA gaji, pemetaan akun gaji
@@ -276,11 +276,40 @@ HRD memilih cara bayarnya sekali di **HRD › Pembayaran Gaji**:
 - **Cara B — berkas transfer dari HRD**: HRD mengunduh berkas CSV untuk diunggah ke internet banking; keuangan hanya melihat jumlah orang dan total. Susunan CSV masih umum, jadi mungkin perlu disesuaikan dengan format bank.
 
 Setiap bulan:
-1. HRD membuka paket yang sudah Disetujui di **HRD › Proses Gaji**, lalu menekan **Siapkan pembayaran**.
-2. Transfer dilakukan lewat internet banking. Aplikasi tidak mentransfer uang sendiri.
-3. Keuangan membuka **HRD › Persetujuan Gaji**, memilih rekening dan tanggal transfer, lalu menekan **Catat pembayaran**. Paket menjadi Dibayar.
+1. HRD membuka paket yang sudah disetujui di **HRD › Proses Gaji**, lalu menekan **Bayar gaji**.
+2. Centang karyawan yang dibayar, pilih **Transfer**, lalu tekan **Siapkan pembayaran**. Untuk membayar semuanya sekaligus, centang kotak paling atas.
+3. Transfer dilakukan lewat internet banking. Aplikasi tidak mentransfer uang sendiri.
+4. Keuangan membuka **HRD › Persetujuan Gaji**, memilih rekening dan tanggal di gelombang itu, lalu menekan **Catat pembayaran**.
 
-Bila ditolak karena rekening belum lengkap, isi dulu rekeningnya di **HRD › Karyawan**; gaji tunai belum tersedia. Bila rekening perlu dibetulkan setelah disiapkan, tekan **Tarik pembayaran**, betulkan, lalu siapkan ulang. Orang yang menyiapkan tidak boleh mencatat pembayarannya.
+Karyawan yang rekeningnya belum lengkap tidak bisa ikut transfer. Isi dulu rekeningnya di **HRD › Karyawan**, atau bayar tunai. Bila ada yang perlu dibetulkan setelah disiapkan, tekan **Tarik pembayaran**, betulkan, lalu siapkan ulang. Orang yang menyiapkan tidak boleh mencatat pembayarannya. HRD butuh hak Brankas & Data Gaji (HRD); keuangan butuh hak Persetujuan Gaji & Akun Penggajian (HRD).
+
+## Bagaimana mendahulukan gaji sebagian karyawan atau mencicilnya?
+kata kunci: gaji bertahap, gaji parsial, gelombang bayar, cicil gaji, gaji sebagian, siapa yang belum digaji, gaji belum lunas, dahulukan gaji, sisa gaji
+
+1. Buka paketnya di **HRD › Proses Gaji**, lalu tekan **Bayar gaji**.
+2. Centang karyawan yang didahulukan. Bila perlu, saring dulu menurut nama atau bagian; kotak paling atas hanya mencentang yang sedang tampil.
+3. Kolom **Dibayar sekarang** terisi seluruh sisanya. Untuk mencicil, ketik nominalnya, atau isi persen lalu tekan **% dari gaji bersih** untuk semua yang dicentang.
+4. Tekan **Siapkan pembayaran**. Ini menjadi satu gelombang yang dicatat keuangan. Ulangi untuk karyawan lain atau sisa cicilannya.
+
+Kolom **Status** menunjukkan siapa yang **Belum**, **Dibayar sebagian**, dan **Lunas**, dan bisa disaring. Jumlah semua cicilan tidak bisa melebihi gaji bersih, termasuk yang masih menunggu dicatat, jadi tidak ada yang terbayar dua kali. Slip gaji ikut menampilkan tanggal pembayaran dan sisanya. PPh 21, BPJS, dan potongan tidak berubah karena mencicil.
+
+Pada cara B, keuangan melihat total tiap gelombang. Gelombang berisi satu atau dua orang membuat gaji mereka mudah ditebak, jadi gabungkan dengan karyawan lain bila memungkinkan. Butuh brankas gaji terbuka dan hak Brankas & Data Gaji (HRD).
+
+## Bagaimana membayar gaji secara tunai?
+kata kunci: gaji tunai, gaji cash, bayar gaji dari kas, tanda terima gaji, karyawan tanpa rekening, kuitansi gaji
+
+1. HRD menekan **Bayar gaji** di halaman paketnya, mencentang karyawannya, memilih **Tunai**, lalu menekan **Siapkan pembayaran**.
+2. Tekan **Cetak tanda terima** di gelombang itu. Tiap orang mendapat lembar sendiri; potong di garis putus-putus supaya penerima tidak melihat gaji rekannya.
+3. Setelah uangnya diserahkan, keuangan memilih rekening kas dan tanggalnya di **HRD › Persetujuan Gaji**, lalu menekan **Catat pembayaran**.
+
+Rekening kas harus terdaftar sebagai jenis tunai dan aktif. Pada cara A keuangan juga bisa mencetak tanda terimanya; pada cara B hanya HRD. HRD butuh hak Brankas & Data Gaji (HRD); keuangan butuh hak Persetujuan Gaji & Akun Penggajian (HRD).
+
+## Bagaimana membatalkan pembayaran gaji yang salah dicatat?
+kata kunci: batal bayar gaji, salah rekening gaji, salah tanggal bayar gaji, utang gaji tidak cocok, jurnal pembayaran gaji
+
+Keuangan membuka paketnya di **HRD › Persetujuan Gaji**, menekan **Batalkan pembayaran ini** pada gelombang yang salah, mengisi alasan, lalu menekan **Batalkan pembayaran**. Jurnalnya dibalik dan gelombang itu kembali menunggu dicatat, jadi bisa langsung dicatat ulang dengan rekening atau tanggal yang benar. Gelombang lain tidak berubah.
+
+Bila yang salah orang atau nominalnya, HRD kemudian menekan **Tarik pembayaran** dan menyiapkannya lagi. Halaman itu juga mencocokkan sisa Utang Gaji di jurnal dengan sisa gaji yang belum dibayar. Bila tertulis **Tidak cocok**, periksa apakah ada jurnal gaji yang dibatalkan langsung dari menu jurnal. Butuh hak Persetujuan Gaji & Akun Penggajian (HRD).
 
 ## Bagaimana menyetor PPh 21 dan iuran BPJS dari gaji?
 kata kunci: setor PPh 21, bayar BPJS, tagihan BPJS, selisih BPJS, NTPN, rekonsiliasi BPJS, EDABU, SIPP, jatuh tempo pajak gaji

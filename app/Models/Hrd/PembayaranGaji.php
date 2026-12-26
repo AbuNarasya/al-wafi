@@ -7,9 +7,10 @@ use App\Models\JournalEntry;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * Pembayaran gaji bersih satu paket (HRD Fase 7a) — disiapkan HRD, dicatat keuangan.
+ * Satu GELOMBANG pembayaran gaji bersih sebuah paket (HRD Fase 7a, tahap D) — disiapkan HRD, dicatat keuangan.
  * Diolah lewat App\Services\Hrd\BayarGaji. `rincian` (cara rincian saja) TERBUKA bagi keuangan.
  */
 class PembayaranGaji extends Model
@@ -21,19 +22,32 @@ class PembayaranGaji extends Model
         'berkas' => 'Cara B — berkas transfer dari HRD (keuangan melihat total)',
     ];
 
+    public const METODE = ['transfer' => 'Transfer', 'tunai' => 'Tunai'];
+
     public const STATUS = ['siap' => 'Siap dibayar', 'dibayar' => 'Dibayar', 'batal' => 'Ditarik'];
 
-    protected $fillable = ['id_paket', 'cara', 'status', 'jumlah_orang', 'total', 'rincian', 'sidik', 'disiapkan_oleh',
+    protected $fillable = ['id_paket', 'gelombang', 'metode', 'cara', 'status', 'jumlah_orang', 'total', 'rincian', 'sidik', 'disiapkan_oleh',
         'disiapkan_pada', 'kode_coa_bank', 'tanggal_bayar', 'journal_entry_id', 'dibayar_oleh', 'dibayar_pada', 'riwayat'];
 
     protected $casts = [
-        'rincian' => 'array', 'riwayat' => 'array', 'total' => 'integer', 'jumlah_orang' => 'integer',
+        'rincian' => 'array', 'riwayat' => 'array', 'total' => 'integer', 'jumlah_orang' => 'integer', 'gelombang' => 'integer',
         'disiapkan_pada' => 'datetime', 'dibayar_pada' => 'datetime', 'tanggal_bayar' => 'date:Y-m-d',
     ];
 
     public function paket(): BelongsTo
     {
         return $this->belongsTo(PaketGaji::class, 'id_paket');
+    }
+
+    public function orang(): HasMany
+    {
+        return $this->hasMany(PembayaranGajiOrang::class, 'id_pembayaran');
+    }
+
+    /** Jenis rekening sumbernya: gaji tunai keluar dari kas, transfer dari bank. */
+    public function jenisRekening(): string
+    {
+        return $this->metode === 'tunai' ? 'tunai' : 'bank';
     }
 
     public function penyiap(): BelongsTo

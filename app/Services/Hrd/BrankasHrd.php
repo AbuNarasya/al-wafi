@@ -63,6 +63,7 @@ final class BrankasHrd
         'hrd_gaji_karyawan' => ['kunci' => 'id', 'kolom' => ['nominal']],
         'hrd_kepesertaan_bpjs' => ['kunci' => 'kode_karyawan', 'kolom' => ['dasar_upah']],
         'hrd_slip_gaji' => ['kunci' => 'id', 'kolom' => ['isian', 'rincian']],
+        'hrd_pembayaran_gaji_orang' => ['kunci' => 'id', 'kolom' => ['nominal']],
         'hrd_tarif_komponen' => ['kunci' => 'id', 'kolom' => ['nominal']],
         'hrd_pengalihan' => ['kunci' => 'id', 'kolom' => ['nominal']],
         'hrd_rapel' => ['kunci' => 'id', 'kolom' => ['nominal']],

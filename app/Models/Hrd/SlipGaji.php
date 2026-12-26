@@ -17,9 +17,9 @@ class SlipGaji extends Model
     protected $table = 'hrd_slip_gaji';
 
     protected $fillable = ['id_paket', 'kode_karyawan', 'status_ptkp', 'kode_bagian', 'kode_unit', 'masa_terakhir',
-        'isian', 'rincian', 'jumlah_peringatan'];
+        'isian', 'rincian', 'jumlah_peringatan', 'nihil'];
 
-    protected $casts = ['masa_terakhir' => 'boolean', 'isian' => RahasiaHrd::class, 'rincian' => RahasiaHrd::class];
+    protected $casts = ['masa_terakhir' => 'boolean', 'nihil' => 'boolean', 'isian' => RahasiaHrd::class, 'rincian' => RahasiaHrd::class];
 
     public function paket(): BelongsTo
     {

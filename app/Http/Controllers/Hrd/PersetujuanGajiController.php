@@ -11,6 +11,7 @@ use App\Models\BankAccount;
 use App\Models\Hrd\PaketGaji;
 use App\Models\Hrd\PembayaranGaji;
 use App\Services\Hrd\BayarGaji;
+use App\Services\Hrd\LaporanGaji;
 use App\Support\Export\Exporter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
@@ -46,7 +47,26 @@ class PersetujuanGajiController extends Controller
             'rekap' => $this->rekapAkun($paket->ringkasan_jurnal),
             'rekapLalu' => $this->rekapAkun($lalu?->ringkasan_jurnal),
             'rekeningBank' => BankAccount::where('status', 'aktif')->orderBy('kode_coa')->get(),
+            'bayar' => $paket->final() ? BayarGaji::ringkasan($paket) : null,
+            'utangJurnal' => $paket->final() ? BayarGaji::sisaUtangJurnal($paket) : 0,
+            'perOrang' => $this->perOrang($paket),
         ]);
+    }
+
+    /**
+     * Status bayar per nama, TANPA nominal. Hanya bila semua gelombangnya cara rincian: pada cara berkas, nama ditambah
+     * total gelombang yang kecil sudah cukup untuk menebak gaji seseorang.
+     */
+    private function perOrang(PaketGaji $paket): array
+    {
+        if (! $paket->final() || $paket->pembayaran->isEmpty() || $paket->pembayaran->contains('cara', 'berkas') || BayarGaji::cara() !== 'rincian') {
+            return [];
+        }
+        $status = BayarGaji::statusOrang($paket);
+
+        return $paket->slip()->with('karyawan:kode,nama')->get(['id', 'id_paket', 'kode_karyawan'])
+            ->map(fn ($s) => ['nama' => $s->karyawan?->nama ?? $s->kode_karyawan] + $status[$s->id])
+            ->sortBy('nama', SORT_NATURAL | SORT_FLAG_CASE)->values()->all();
     }
 
     public function setujui(Request $request, int $id): RedirectResponse
@@ -70,48 +90,52 @@ class PersetujuanGajiController extends Controller
 
     // ── Pembayaran gaji (Fase 7a) ────────────────────────────────────────
 
-    public function bayar(Request $request, int $id): RedirectResponse
+    public function bayar(Request $request, int $id, int $bayar): RedirectResponse
     {
         $data = $request->validate([
             'kode_coa_bank' => ['required', 'string'],
             'tanggal' => ['required', 'date'],
         ], ['kode_coa_bank.required' => 'Pilih rekening pembayaran.']);
 
-        return $this->putus(fn () => BayarGaji::bayar($this->pembayaran($id), $request->user(), $data['kode_coa_bank'], $data['tanggal'])->paket,
+        return $this->putus(fn () => BayarGaji::bayar($this->gelombang($id, $bayar), $request->user(), $data['kode_coa_bank'], $data['tanggal'])->paket,
             'Pembayaran gaji dicatat; jurnal pelunasan utang gaji diposting.');
     }
 
-    public function batalBayar(Request $request, int $id): RedirectResponse
+    public function batalBayar(Request $request, int $id, int $bayar): RedirectResponse
     {
         $data = $request->validate(['catatan' => ['required', 'string', 'max:1000']], ['catatan.required' => 'Tulis alasan pembatalan.']);
 
-        return $this->putus(fn () => BayarGaji::batalBayar($this->pembayaran($id), $request->user(), $data['catatan'])->paket,
+        return $this->putus(fn () => BayarGaji::batalBayar($this->gelombang($id, $bayar), $request->user(), $data['catatan'])->paket,
             'Pembayaran dibatalkan; jurnalnya dibalik dan pembayaran kembali menunggu dicatat.');
     }
 
     /** Unduh daftar transfer per orang — hanya cara rincian (daftarnya memang diserahkan HRD ke keuangan). */
-    public function rincianBayar(int $id): Response|StreamedResponse|JsonResponse
+    public function rincianBayar(int $id, int $bayar): Response|StreamedResponse|JsonResponse
     {
-        $p = PaketGaji::findOrFail($id)->pembayaran;
-        abort_unless($p && $p->cara === 'rincian' && $p->rincian, 404);
+        $p = $this->gelombang($id, $bayar);
+        abort_unless($p->cara === 'rincian' && $p->rincian && $p->metode === 'transfer', 404);
         $baris = [];
         foreach (array_values($p->rincian) as $i => $b) {
             $baris[] = ['No' => $i + 1, 'Nama' => $b['nama'], 'Bank' => $b['bank'], 'No Rekening' => $b['no_rekening'],
                 'Atas Nama' => $b['atas_nama'], 'Nominal' => $b['nominal']];
         }
 
-        return Exporter::download((string) request()->query('format', 'xlsx'), 'Transfer-Gaji-'.$p->paket->periode->format('Y-m'),
-            'Transfer gaji '.$p->paket->namaPeriode(), $baris);
+        return Exporter::download((string) request()->query('format', 'xlsx'), 'Transfer-Gaji-'.$p->paket->periode->format('Y-m').'-gelombang-'.$p->gelombang,
+            'Transfer gaji '.$p->paket->namaPeriode().' gelombang '.$p->gelombang, $baris);
     }
 
-    private function pembayaran(int $idPaket): PembayaranGaji
+    /** Tanda terima gaji tunai dari daftar yang diserahkan HRD (cara rincian). Cara berkas: dicetak HRD. */
+    public function tandaTerima(int $id, int $bayar): View
     {
-        $p = PaketGaji::findOrFail($idPaket)->pembayaran;
-        if (! $p) {
-            throw new AppException(422, 'HRD belum menyiapkan pembayaran paket ini.');
-        }
+        $p = $this->gelombang($id, $bayar);
+        abort_unless($p->metode === 'tunai' && $p->cara === 'rincian' && $p->rincian, 404);
 
-        return $p;
+        return view('hrd.pembayaran-gaji.tanda-terima', ['p' => $p, 'baris' => $p->rincian, 'lembaga' => LaporanGaji::lembaga()]);
+    }
+
+    private function gelombang(int $idPaket, int $id): PembayaranGaji
+    {
+        return PembayaranGaji::where('id_paket', $idPaket)->findOrFail($id);
     }
 
     // ── Pemetaan akun ────────────────────────────────────────────────────

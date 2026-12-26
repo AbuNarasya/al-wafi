@@ -16,7 +16,11 @@ class PaketGaji extends Model
 {
     protected $table = 'hrd_paket_gaji';
 
-    public const STATUS = ['draf' => 'Draf', 'diajukan' => 'Diajukan', 'disetujui' => 'Disetujui', 'dibayar' => 'Dibayar'];
+    public const STATUS = ['draf' => 'Draf', 'diajukan' => 'Diajukan', 'disetujui' => 'Disetujui',
+        'sebagian' => 'Dibayar sebagian', 'dibayar' => 'Dibayar'];
+
+    /** Sudah disetujui keuangan (jurnalnya terposting, angkanya final), apa pun keadaan pembayarannya. */
+    public const FINAL = ['disetujui', 'sebagian', 'dibayar'];
 
     protected $fillable = ['periode', 'status', 'catatan', 'dibuat_oleh', 'dihitung_pada', 'ringkasan_jurnal',
         'diajukan_oleh', 'diajukan_pada', 'diputus_oleh', 'diputus_pada', 'catatan_keuangan', 'journal_entry_id', 'riwayat'];
@@ -51,10 +55,15 @@ class PaketGaji extends Model
         return $this->belongsTo(JournalEntry::class, 'journal_entry_id');
     }
 
-    /** Pembayaran yang masih berlaku (siap / dibayar) — paling banyak satu. */
-    public function pembayaran(): \Illuminate\Database\Eloquent\Relations\HasOne
+    /** Gelombang pembayaran yang masih berlaku (siap / dibayar). */
+    public function pembayaran(): HasMany
     {
-        return $this->hasOne(PembayaranGaji::class, 'id_paket')->where('status', '!=', 'batal');
+        return $this->hasMany(PembayaranGaji::class, 'id_paket')->where('status', '!=', 'batal')->orderBy('gelombang');
+    }
+
+    public function final(): bool
+    {
+        return in_array($this->status, self::FINAL, true);
     }
 
     public function namaPeriode(): string

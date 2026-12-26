@@ -40,7 +40,7 @@ final class SetorGaji
      */
     public static function sinkron(bool $denganBrankas = false): void
     {
-        $paket = PaketGaji::whereIn('status', ['disetujui', 'dibayar'])->whereNotNull('ringkasan_jurnal')->get();
+        $paket = PaketGaji::whereIn('status', PaketGaji::FINAL)->whereNotNull('ringkasan_jurnal')->get();
         $ada = SetoranGaji::whereIn('id_paket', $paket->pluck('id'))->get()->groupBy('id_paket');
         foreach ($paket as $p) {
             if (count($ada[$p->id] ?? []) < 3) {

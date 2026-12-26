@@ -104,6 +104,15 @@ class PembayaranGajiTest extends TestCase
         return $paket;
     }
 
+    /** Lewat layar HRD: semua karyawan yang masih bersisa, seluruh sisanya. */
+    private function siapkanSemua(PaketGaji $paket): \Illuminate\Testing\TestResponse
+    {
+        $pilihan = BayarGaji::posisi($paket)->where('sisa', '>', 0)->map(fn ($o) => $o['sisa'])->all()
+            ?: SlipGaji::pluck('kode_karyawan', 'id')->map(fn () => 1000)->all();
+
+        return $this->terbuka()->post("/hrd/penggajian/{$paket->id}/bayar/siapkan", ['metode' => 'transfer', 'pilihan' => json_encode($pilihan)]);
+    }
+
     private function bersih(): int
     {
         return (int) SlipGaji::all()->sum(fn ($s) => $s->dataRincian()['bersih']);
@@ -112,7 +121,7 @@ class PembayaranGajiTest extends TestCase
     public function test_cara_bayar_wajib_dipilih_dan_perubahannya_dicatat(): void
     {
         $paket = $this->paketDisetujui();
-        $this->terbuka()->post("/hrd/penggajian/{$paket->id}/bayar/siapkan")->assertSessionHas('error');
+        $this->siapkanSemua($paket)->assertSessionHas('error');
         $this->assertSame(0, PembayaranGaji::count());
 
         $this->terbuka()->get('/hrd/pembayaran-gaji')->assertOk()->assertSee('Belum dipilih');
@@ -134,13 +143,13 @@ class PembayaranGajiTest extends TestCase
     {
         $paket = $this->paketDisetujui();
         $this->terbuka()->post('/hrd/pembayaran-gaji/cara', ['cara' => 'rincian']);
-        $this->terbuka()->post("/hrd/penggajian/{$paket->id}/bayar/siapkan")->assertSessionHas('status');
+        $this->siapkanSemua($paket)->assertSessionHas('status');
         $p = PembayaranGaji::firstOrFail();
         $this->assertSame(['siap', 'rincian', 2, $this->bersih()], [$p->status, $p->cara, $p->jumlah_orang, $p->total]);
         $this->assertSame('7123456789', collect($p->rincian)->firstWhere('kode', 'K001')['no_rekening']);   // tanda baca dibuang
         $this->assertSame('Siti Aminah', collect($p->rincian)->firstWhere('kode', 'K002')['atas_nama']);    // atas nama kosong → nama
         // Dua kali disiapkan ditolak.
-        $this->terbuka()->post("/hrd/penggajian/{$paket->id}/bayar/siapkan")->assertSessionHas('error');
+        $this->siapkanSemua($paket)->assertSessionHas('error');
 
         // Keuangan melihat rincian per orang (cara A) tanpa brankas.
         $this->actingAs($this->budi)->get("/hrd/persetujuan-gaji/{$paket->id}")->assertOk()->assertSee('Siti Aminah')->assertSee('7123456789')->assertSee('Catat pembayaran');
@@ -153,8 +162,8 @@ class PembayaranGajiTest extends TestCase
             $this->assertSame(403, $e->status);
         }
 
-        $this->actingAs($this->budi)->post("/hrd/persetujuan-gaji/{$paket->id}/bayar", ['kode_coa_bank' => '', 'tanggal' => '2026-01-28'])->assertSessionHasErrors('kode_coa_bank');
-        $this->actingAs($this->budi)->post("/hrd/persetujuan-gaji/{$paket->id}/bayar", ['kode_coa_bank' => '1.ZZ.5', 'tanggal' => '2026-01-28'])->assertSessionHas('status');
+        $this->actingAs($this->budi)->post("/hrd/persetujuan-gaji/{$paket->id}/bayar/{$p->id}", ['kode_coa_bank' => '', 'tanggal' => '2026-01-28'])->assertSessionHasErrors('kode_coa_bank');
+        $this->actingAs($this->budi)->post("/hrd/persetujuan-gaji/{$paket->id}/bayar/{$p->id}", ['kode_coa_bank' => '1.ZZ.5', 'tanggal' => '2026-01-28'])->assertSessionHas('status');
         $p->refresh();
         $paket->refresh();
         $this->assertSame(['dibayar', 'dibayar', '1.ZZ.5'], [$p->status, $paket->status, $p->kode_coa_bank]);
@@ -170,16 +179,16 @@ class PembayaranGajiTest extends TestCase
         $this->actingAs($this->budi)->post("/hrd/persetujuan-gaji/{$paket->id}/batalkan", ['catatan' => 'x'])->assertSessionHas('error');
 
         // Batal bayar: jurnal dibalik, kembali siap / disetujui.
-        $this->actingAs($this->budi)->post("/hrd/persetujuan-gaji/{$paket->id}/batal-bayar", ['catatan' => 'Salah rekening sumber'])->assertSessionHas('status');
+        $this->actingAs($this->budi)->post("/hrd/persetujuan-gaji/{$paket->id}/bayar/{$p->id}/batal", ['catatan' => 'Salah rekening sumber'])->assertSessionHas('status');
         $this->assertSame('void', $entry->fresh()->status);
         $p->refresh();
         $this->assertSame(['siap', null, 'disetujui'], [$p->status, $p->journal_entry_id, $paket->fresh()->status]);
 
         // HRD menarik pembayaran yang belum dicatat → rincian terbuka dihapus, boleh disiapkan ulang.
         $this->buka();
-        $this->terbuka()->post("/hrd/penggajian/{$paket->id}/bayar/tarik")->assertSessionHas('status');
+        $this->terbuka()->post("/hrd/penggajian/{$paket->id}/bayar/{$p->id}/tarik")->assertSessionHas('status');
         $this->assertSame(['batal', null], [$p->fresh()->status, $p->fresh()->rincian]);
-        $this->terbuka()->post("/hrd/penggajian/{$paket->id}/bayar/siapkan")->assertSessionHas('status');
+        $this->siapkanSemua($paket)->assertSessionHas('status');
         $this->assertSame(1, PembayaranGaji::where('status', 'siap')->count());
     }
 
@@ -187,20 +196,21 @@ class PembayaranGajiTest extends TestCase
     {
         $paket = $this->paketDisetujui();
         $this->terbuka()->post('/hrd/pembayaran-gaji/cara', ['cara' => 'berkas']);
-        $this->terbuka()->post("/hrd/penggajian/{$paket->id}/bayar/siapkan")->assertSessionHas('status');
+        $this->siapkanSemua($paket)->assertSessionHas('status');
         $p = PembayaranGaji::firstOrFail();
         $this->assertNull($p->rincian);
         $this->assertSame(64, strlen($p->sidik));
         $this->assertSame($this->bersih(), $p->total);
-        $this->terbuka()->get("/hrd/penggajian/{$paket->id}")->assertOk()->assertSee('Siap dibayar')->assertSee('Unduh berkas transfer (CSV)')->assertSee('Tarik pembayaran');
-        $this->terbuka()->get('/hrd/pembayaran-gaji')->assertOk()->assertSee('Januari 2026')->assertSee('B — berkas');
+        $this->terbuka()->get("/hrd/penggajian/{$paket->id}")->assertOk()->assertSee('Bayar gaji')->assertSee('menunggu dicatat keuangan');
+        $this->terbuka()->get("/hrd/penggajian/{$paket->id}/bayar")->assertOk()->assertSee('Siap dibayar')->assertSee('Unduh berkas transfer (CSV)')->assertSee('Tarik pembayaran');
+        $this->terbuka()->get('/hrd/pembayaran-gaji')->assertOk()->assertSee('Januari 2026')->assertSee('Siap dibayar');
 
         $this->actingAs($this->budi)->get("/hrd/persetujuan-gaji/{$paket->id}")->assertOk()
             ->assertSee(number_format($p->total, 0, ',', '.'))->assertDontSee('Siti Aminah')->assertDontSee('7987654321');
-        $this->actingAs($this->budi)->get("/hrd/persetujuan-gaji/{$paket->id}/rincian-bayar")->assertNotFound();
+        $this->actingAs($this->budi)->get("/hrd/persetujuan-gaji/{$paket->id}/bayar/{$p->id}/rincian")->assertNotFound();
 
         $this->buka();
-        $res = $this->terbuka()->get("/hrd/penggajian/{$paket->id}/bayar/berkas")->assertOk();
+        $res = $this->terbuka()->get("/hrd/penggajian/{$paket->id}/bayar/{$p->id}/berkas")->assertOk();
         $this->assertStringContainsString('no-store', $res->headers->get('Cache-Control'));
         $isi = $res->getContent();
         $this->assertStringStartsWith('No,Nama,Bank,"No Rekening","Atas Nama",Nominal,Keterangan', $isi);
@@ -211,10 +221,10 @@ class PembayaranGajiTest extends TestCase
         // Rekening berubah sesudah disiapkan → berkas ditolak, harus disiapkan ulang.
         $this->buka();
         KaryawanRahasia::find('K002')->update(['no_rekening' => '7000000001']);
-        $this->terbuka()->get("/hrd/penggajian/{$paket->id}/bayar/berkas")->assertSessionHas('error');
+        $this->terbuka()->get("/hrd/penggajian/{$paket->id}/bayar/{$p->id}/berkas")->assertSessionHas('error');
 
         // Berkas hanya dari balik brankas (di test ini sesi bersama: permintaan Budi mengosongkan separuh kunci Ani).
-        $this->actingAs($this->budi)->get("/hrd/penggajian/{$paket->id}/bayar/berkas")->assertRedirect()->assertDontSee('7000000001');
+        $this->actingAs($this->budi)->get("/hrd/penggajian/{$paket->id}/bayar/{$p->id}/berkas")->assertRedirect()->assertDontSee('7000000001');
     }
 
     public function test_rekening_belum_lengkap_ditolak_dan_batalkan_persetujuan_menarik_pembayaran(): void
@@ -222,7 +232,7 @@ class PembayaranGajiTest extends TestCase
         KaryawanRahasia::find('K002')->update(['no_rekening' => null]);
         $paket = $this->paketDisetujui();
         $this->terbuka()->post('/hrd/pembayaran-gaji/cara', ['cara' => 'rincian']);
-        $this->terbuka()->post("/hrd/penggajian/{$paket->id}/bayar/siapkan")->assertSessionHas('error', fn ($m) => str_contains($m, 'Siti Aminah'));
+        $this->siapkanSemua($paket)->assertSessionHas('error', fn ($m) => str_contains($m, 'Siti Aminah'));
         $this->assertSame(0, PembayaranGaji::count());
 
         KaryawanRahasia::find('K002')->update(['no_rekening' => '7987654321']);
@@ -230,5 +240,126 @@ class PembayaranGajiTest extends TestCase
         $this->actingAs($this->budi)->post("/hrd/persetujuan-gaji/{$paket->id}/batalkan", ['catatan' => 'Salah PTKP'])->assertSessionHas('status');
         $this->assertSame('draf', $paket->fresh()->status);
         $this->assertSame(['batal', null], [PembayaranGaji::first()->status, PembayaranGaji::first()->rincian]);
+    }
+
+    // ── Tahap D: bertahap ────────────────────────────────────────────────
+
+    private function slip(string $kode): SlipGaji
+    {
+        return SlipGaji::where('kode_karyawan', $kode)->firstOrFail();
+    }
+
+    private function net(string $kode): int
+    {
+        return (int) $this->slip($kode)->dataRincian()['bersih'];
+    }
+
+    /** Status terbuka satu karyawan, dibaca dengan brankas TERKUNCI. */
+    private function statusBayar(PaketGaji $paket, string $kode): string
+    {
+        return BayarGaji::statusOrang($paket)[$this->slip($kode)->id]['status'];
+    }
+
+    public function test_bertahap_didahulukan_dicicil_sampai_lunas_dan_jurnalnya_cocok(): void
+    {
+        $paket = $this->paketDisetujui();
+        BayarGaji::aturCara('rincian', $this->ani);
+        [$a, $b] = [$this->slip('K001')->id, $this->slip('K002')->id];
+        [$na, $nb] = [$this->net('K001'), $this->net('K002')];
+
+        // Gelombang 1: K001 separuh. Gelombang 2: sisa K001 + K002 penuh.
+        $separuh = intdiv($na, 2);
+        $this->terbuka()->post("/hrd/penggajian/{$paket->id}/bayar/siapkan", ['metode' => 'transfer', 'pilihan' => json_encode([$a => (string) $separuh])])->assertSessionHas('status');
+        $g1 = PembayaranGaji::firstOrFail();
+        $this->assertSame([1, 1, $separuh], [$g1->gelombang, $g1->jumlah_orang, $g1->total]);
+        // Nominal per orang tersimpan terenkripsi.
+        $this->assertStringNotContainsString((string) $separuh, (string) \DB::table('hrd_pembayaran_gaji_orang')->value('nominal'));
+        // Yang sudah disiapkan ikut mengurangi sisa: melebihi sisa ditolak.
+        $this->buka();
+        $this->terbuka()->post("/hrd/penggajian/{$paket->id}/bayar/siapkan", ['metode' => 'transfer', 'pilihan' => json_encode([$a => $na - $separuh + 1])])->assertSessionHas('error', fn ($m) => str_contains($m, 'Ahmad Fauzi'));
+        $g2 = BayarGaji::siapkan($paket, $this->ani, [$a => null, $b => null]);
+        $this->assertSame([2, 2, $na - $separuh + $nb], [$g2->gelombang, $g2->jumlah_orang, $g2->total]);
+
+        // Gelombang 2 dibayar LEBIH DULU: K002 lunas, K001 belum (gelombang 1 masih menunggu).
+        $this->actingAs($this->budi)->post("/hrd/persetujuan-gaji/{$paket->id}/bayar/{$g2->id}", ['kode_coa_bank' => '1.ZZ.5', 'tanggal' => '2026-01-27'])->assertSessionHas('status');
+        $this->assertSame(['sebagian', 'sebagian', 'lunas'], [$paket->fresh()->status, $this->statusBayar($paket, 'K001'), $this->statusBayar($paket, 'K002')]);
+        $this->assertSame('BG-2026-01-2', JournalEntry::find($g2->fresh()->journal_entry_id)->referensi);
+        $this->assertSame([$separuh, $separuh], [BayarGaji::ringkasan($paket->fresh())['sisa'], BayarGaji::sisaUtangJurnal($paket->fresh())]);
+        $this->actingAs($this->budi)->get("/hrd/persetujuan-gaji/{$paket->id}")->assertOk()->assertSee('Cocok: sisa Utang Gaji')->assertSee('Status bayar per karyawan')->assertSee('Dibayar sebagian');
+        // Persetujuan tak bisa dibatalkan selama ada gelombang yang dibayar.
+        $this->actingAs($this->budi)->post("/hrd/persetujuan-gaji/{$paket->id}/batalkan", ['catatan' => 'x'])->assertSessionHas('error', fn ($m) => str_contains($m, 'Batalkan dulu semua pembayarannya'));
+
+        // Slip menampilkan yang sudah dibayar dan sisanya; layar & laporan tetap terbuka saat status sebagian.
+        $this->buka();
+        $this->terbuka()->get("/hrd/penggajian/{$paket->id}/slip/{$a}")->assertOk()->assertSee('Dibayar 27/01/2026')->assertSee('Sisa belum dibayar');
+        $this->terbuka()->get("/hrd/penggajian/{$paket->id}/cetak?slip={$a}")->assertOk()->assertSee('Sisa yang belum dibayar')->assertDontSee('DRAF');
+        $posisi = BayarGaji::posisi($paket)[$a];
+        $this->assertSame([$na - $separuh, $separuh, 0, 'sebagian'], [$posisi['dibayar'], $posisi['disiapkan'], $posisi['sisa'], $posisi['status']]);
+
+        // Gelombang 1 ditarik: sisa K001 terbuka lagi dan ia tetap "sebagian" walau gelombang 2 tadinya melunasi.
+        BayarGaji::tarik($g1->fresh(), $this->ani);
+        $this->assertSame('sebagian', $this->statusBayar($paket, 'K001'));
+        $this->assertSame($separuh, BayarGaji::posisi($paket)[$a]['sisa']);
+        $g3 = BayarGaji::siapkan($paket, $this->ani);
+        $this->assertSame([3, 1, $separuh], [$g3->gelombang, $g3->jumlah_orang, $g3->total]);
+        BayarGaji::bayar($g3, $this->budi, '1.ZZ.5', '2026-01-30');
+        $this->assertSame(['dibayar', 'lunas', 0], [$paket->fresh()->status, $this->statusBayar($paket, 'K001'), BayarGaji::sisaUtangJurnal($paket->fresh())]);
+
+        // Batal bayar satu gelombang: kembali sebagian, sisa utang muncul lagi.
+        BayarGaji::batalBayar($g2->fresh(), $this->budi, 'Salah tanggal');
+        $this->assertSame(['sebagian', 'belum'], [$paket->fresh()->status, $this->statusBayar($paket, 'K002')]);
+        $this->assertSame(BayarGaji::ringkasan($paket->fresh())['sisa'], BayarGaji::sisaUtangJurnal($paket->fresh()));
+    }
+
+    public function test_gaji_tunai_dari_kas_dengan_tanda_terima(): void
+    {
+        KaryawanRahasia::find('K002')->update(['no_rekening' => null]);
+        CoaDetail::create(['kode_coa' => '1.ZZ.1', 'nama_coa' => 'Kas Gaji', 'kode_grup' => 'ZZ', 'jenis_saldo' => 'debet']);
+        BankAccount::create(['kode_coa' => '1.ZZ.1', 'nama_rekening' => 'Kas Yayasan', 'jenis_rekening' => 'tunai', 'status' => 'aktif']);
+        $paket = $this->paketDisetujui();
+        BayarGaji::aturCara('berkas', $this->ani);
+        $b = $this->slip('K002')->id;
+
+        // Rekening kosong menghalangi transfer, tidak menghalangi tunai.
+        $this->terbuka()->get("/hrd/penggajian/{$paket->id}/bayar")->assertOk()->assertSee('rekening belum lengkap, hanya bisa tunai');
+        $this->terbuka()->post("/hrd/penggajian/{$paket->id}/bayar/siapkan", ['metode' => 'transfer', 'pilihan' => json_encode([$b => 1000])])->assertSessionHas('error');
+        $this->terbuka()->post("/hrd/penggajian/{$paket->id}/bayar/siapkan", ['metode' => 'tunai', 'pilihan' => json_encode([$b => $this->net('K002')])])->assertSessionHas('status');
+        $p = PembayaranGaji::firstOrFail();
+        $this->buka();
+        $this->terbuka()->get("/hrd/penggajian/{$paket->id}/bayar/{$p->id}/tanda-terima")->assertOk()->assertSee('TANDA TERIMA GAJI TUNAI')->assertSee('Siti Aminah')
+            ->assertSee(number_format($p->total, 0, ',', '.'))->assertDontSee('Ahmad Fauzi');
+        $this->assertSame(1, LogAkses::where('keterangan', 'like', 'Tanda terima gaji%')->count());
+        $this->terbuka()->get("/hrd/penggajian/{$paket->id}/bayar/{$p->id}/berkas")->assertSessionHas('error');
+
+        // Cara berkas: keuangan tak melihat nama maupun tanda terimanya, dan hanya boleh memakai kas.
+        $this->actingAs($this->budi)->get("/hrd/persetujuan-gaji/{$paket->id}")->assertOk()->assertDontSee('Siti Aminah')->assertSee('Kas Yayasan')->assertDontSee('Rekening Gaji');
+        $this->actingAs($this->budi)->get("/hrd/persetujuan-gaji/{$paket->id}/bayar/{$p->id}/tanda-terima")->assertNotFound();
+        $this->actingAs($this->budi)->post("/hrd/persetujuan-gaji/{$paket->id}/bayar/{$p->id}", ['kode_coa_bank' => '1.ZZ.5', 'tanggal' => '2026-01-28'])->assertSessionHas('error');
+        $this->actingAs($this->budi)->post("/hrd/persetujuan-gaji/{$paket->id}/bayar/{$p->id}", ['kode_coa_bank' => '1.ZZ.1', 'tanggal' => '2026-01-28'])->assertSessionHas('status');
+        $this->assertEquals($p->total, (float) JournalLine::where('kode_coa', '1.ZZ.1')->sum('kredit'));
+        $this->assertSame('sebagian', $paket->fresh()->status);
+    }
+
+    public function test_isian_keliru_ditolak_dan_pembayaran_lama_tanpa_nominal_terbaca_penuh(): void
+    {
+        $paket = $this->paketDisetujui();
+        BayarGaji::aturCara('rincian', $this->ani);
+        $a = $this->slip('K001')->id;
+        $url = "/hrd/penggajian/{$paket->id}/bayar/siapkan";
+        foreach (['{}', '[]', '{"999999":1000}', '{"'.$a.'":0}', '{"'.$a.'":"-5"}', '{"'.$a.'":[1]}'] as $isi) {
+            $this->terbuka()->post($url, ['metode' => 'transfer', 'pilihan' => $isi])->assertSessionHas('error');
+        }
+        $this->terbuka()->post($url, ['metode' => 'cek', 'pilihan' => json_encode([$a => 1000])])->assertSessionHasErrors('metode');
+        $this->assertSame(0, PembayaranGaji::count());
+
+        // Pembayaran sebelum ada gelombang: baris orangnya dibuat migrasi tanpa nominal.
+        $p = BayarGaji::siapkan($paket, $this->ani);
+        $p->orang()->update(['nominal' => null]);
+        BayarGaji::bayar($p, $this->budi, '1.ZZ.5', '2026-01-28');
+        $posisi = BayarGaji::posisi($paket);
+        $this->assertSame([$this->bersih(), 0], [$posisi->sum('dibayar'), $posisi->sum('sisa')]);
+        $this->assertSame(['dibayar', 'lunas'], [$paket->fresh()->status, $this->statusBayar($paket, 'K001')]);
+        // Gelombang milik paket lain tak bisa dibuka lewat alamat paket ini.
+        $this->terbuka()->post('/hrd/penggajian/'.($paket->id + 1)."/bayar/{$p->id}/tarik")->assertNotFound();
     }
 }

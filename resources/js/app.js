@@ -661,6 +661,56 @@ window.ketikRupiah = function (ev) {
     return mentah;
 };
 
+/**
+ * susunBayar — memilih siapa saja dan berapa di satu gelombang bayar gaji (hrd/pembayaran-gaji/show).
+ * `data` = { idSlip: { bersih, sisa, rekening } } untuk yang masih bersisa. Bawaannya seluruh sisa; yang dikirim satu
+ * isian JSON { idSlip: rupiah }. Batasnya diperiksa ulang di server (BayarGaji::siapkan).
+ */
+window.susunBayar = function (data) {
+    return {
+        pilih: {},
+        nominal: Object.fromEntries(Object.entries(data).map(([id, o]) => [id, String(o.sisa)])),
+        persen: 50,
+        metode: 'transfer',
+
+        terpilih() {
+            return Object.keys(data).filter((id) => this.pilih[id]);
+        },
+        salah(id) {
+            const n = Number(this.nominal[id] || 0);
+
+            return !! this.pilih[id] && (n < 1 || n > data[id].sisa);
+        },
+        total() {
+            return this.terpilih().reduce((t, id) => t + Number(this.nominal[id] || 0), 0);
+        },
+        tanpaRekening() {
+            return this.terpilih().filter((id) => ! data[id].rekening).length;
+        },
+        /** Centang semua yang TAMPAK saja, supaya bisa disaring dulu (mis. per bagian). */
+        pilihTampak(ya) {
+            this.$root.querySelectorAll('tr[data-slip]').forEach((tr) => {
+                if (data[tr.dataset.slip] && tr.style.display !== 'none') this.pilih[tr.dataset.slip] = ya;
+            });
+        },
+        /** Persen dihitung dari gaji bersih dan dibatasi sisanya; null = seluruh sisa. */
+        isiPersen(p) {
+            this.terpilih().forEach((id) => {
+                const o = data[id];
+                this.nominal[id] = String(p === null ? o.sisa : Math.min(o.sisa, Math.round((o.bersih * Number(p || 0)) / 100)));
+            });
+        },
+        kiriman() {
+            return JSON.stringify(Object.fromEntries(this.terpilih().map((id) => [id, this.nominal[id]])));
+        },
+        bolehKirim() {
+            const t = this.terpilih();
+
+            return t.length > 0 && ! t.some((id) => this.salah(id)) && ! (this.metode === 'transfer' && this.tanpaRekening());
+        },
+    };
+};
+
 window.inputRupiah = function ({ value = '' } = {}) {
     return {
         mentah: '',

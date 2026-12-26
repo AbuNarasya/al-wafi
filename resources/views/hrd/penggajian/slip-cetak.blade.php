@@ -73,7 +73,11 @@
 
             <table class="bersih"><tr><td>Gaji bersih diterima</td><td class="kanan">{{ $rp($d['bersih']) }}</td></tr></table>
             <p class="kecil" style="margin-top:6px">
-                @if ($d['rekening'])Ditransfer ke rekening {{ $d['rekening'] }}.<br>@endif
+                @foreach ($d['bayar']['daftar'] as $b)
+                    Dibayar {{ $b['tanggal'] }} {{ $b['metode'] === 'tunai' ? 'tunai' : 'lewat transfer' }}: {{ $rp($b['nominal']) }}.<br>
+                @endforeach
+                @if ($d['bayar']['daftar'] && $d['bayar']['sisa'] > 0)<b>Sisa yang belum dibayar: {{ $rp($d['bayar']['sisa']) }}.</b><br>@endif
+                @if ($d['rekening'] && collect($d['bayar']['daftar'])->doesntContain('metode', 'tunai'))Rekening tujuan: {{ $d['rekening'] }}.<br>@endif
                 Iuran BPJS yang ditanggung yayasan bulan ini: {{ $rp($d['bpjs_yayasan']) }} (tidak dipotong dari gaji).<br>
                 Dokumen ini rahasia dan dibuat oleh sistem — tidak memerlukan tanda tangan.
             </p>

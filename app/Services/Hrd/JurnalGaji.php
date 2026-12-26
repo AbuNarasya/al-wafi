@@ -97,6 +97,9 @@ final class JurnalGaji
             ]);
             $paket->catat('diajukan', $oleh);
             $paket->save();
+            foreach ($slip as $s) { // terbuka: slip bernilai 0 tak ikut dihitung "belum dibayar"
+                $s->update(['nihil' => (int) ($s->dataRincian()['bersih'] ?? 0) <= 0]);
+            }
 
             self::kabari(self::penyetuju()->reject(fn ($id) => $id === $oleh->id_pengguna)->all(), $paket,
                 'Paket gaji menunggu persetujuan', 'Gaji '.$paket->namaPeriode().' diajukan HRD — periksa ringkasan jurnalnya.');
@@ -251,10 +254,15 @@ final class JurnalGaji
     public static function batalkan(PaketGaji $paket, User $oleh, string $alasan): PaketGaji
     {
         if ($paket->status !== 'disetujui') {
-            throw new AppException(422, 'Hanya paket yang sudah disetujui (dan belum dibayar) yang bisa dibatalkan.');
+            throw new AppException(422, in_array($paket->status, ['sebagian', 'dibayar'], true)
+                ? 'Sudah ada gaji yang dibayar. Batalkan dulu semua pembayarannya, baru persetujuannya.'
+                : 'Hanya paket yang sudah disetujui (dan belum dibayar) yang bisa dibatalkan.');
         }
 
         return DB::transaction(function () use ($paket, $oleh, $alasan) {
+            if (PaketGaji::whereKey($paket->id)->lockForUpdate()->value('status') !== 'disetujui') {
+                throw new AppException(422, 'Status paket ini baru saja berubah. Muat ulang halamannya.');
+            }
             SetorGaji::lepasDariPaket($paket);
             if ($paket->journal_entry_id) {
                 ReversalService::reverseJournalEntry($paket->journal_entry_id, ['id_pengguna' => $oleh->id_pengguna, 'keteranganPrefix' => 'Batal — ']);

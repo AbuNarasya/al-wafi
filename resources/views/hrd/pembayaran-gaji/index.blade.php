@@ -41,25 +41,25 @@
             <h3 class="border-b border-gray-100 px-4 py-3 font-semibold text-gray-900">Paket yang sudah disetujui</h3>
             <table class="min-w-full divide-y divide-gray-100 text-sm">
                 <thead class="bg-gray-50 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    <tr><th class="px-4 py-2">Periode</th><th class="px-4 py-2">Pembayaran</th><th class="px-4 py-2">Cara</th><th class="px-4 py-2 text-right">Orang</th><th class="px-4 py-2 text-right">Total</th><th class="px-4 py-2"></th></tr>
+                    <tr><th class="px-4 py-2">Periode</th><th class="px-4 py-2">Status</th><th class="px-4 py-2 text-right">Gelombang</th><th class="px-4 py-2">Karyawan</th><th class="px-4 py-2 text-right">Sudah dibayar</th><th class="px-4 py-2 text-right">Sisa</th><th class="px-4 py-2"></th></tr>
                 </thead>
                 <tbody class="divide-y divide-gray-50">
-                    @forelse ($paket as $p)
-                        @php $b = $p->pembayaran; @endphp
+                    @forelse ($paket as ['paket' => $p, 'r' => $r])
                         <tr>
                             <td class="px-4 py-2">{{ $p->namaPeriode() }}</td>
                             <td class="px-4 py-2">
-                                @if (! $b)<span class="text-amber-700">Belum disiapkan</span>
-                                @else {{ \App\Models\Hrd\PembayaranGaji::STATUS[$b->status] }}{{ $b->tanggal_bayar ? ' '.$b->tanggal_bayar->format('d/m/Y') : '' }}
+                                @if ($p->pembayaran->isEmpty())<span class="text-amber-700">Belum disiapkan</span>
+                                @else {{ $p->status === 'disetujui' ? 'Siap dibayar' : \App\Models\Hrd\PaketGaji::STATUS[$p->status] }}
                                 @endif
                             </td>
-                            <td class="px-4 py-2 text-gray-600">{{ $b ? ($b->cara === 'rincian' ? 'A — rincian' : 'B — berkas') : '' }}</td>
-                            <td class="px-4 py-2 text-right tabular-nums">{{ $b?->jumlah_orang }}</td>
-                            <td class="px-4 py-2 text-right tabular-nums">@if ($b)@rp($b->total)@endif</td>
-                            <td class="px-4 py-2 text-right"><a href="{{ route('hrd.penggajian.show', $p->id) }}" class="text-brand hover:underline">Buka</a></td>
+                            <td class="px-4 py-2 text-right tabular-nums">{{ $p->pembayaran->count() }}</td>
+                            <td class="px-4 py-2 text-gray-600">{{ $r['orang']['lunas'] }} lunas · {{ $r['orang']['sebagian'] }} sebagian · {{ $r['orang']['belum'] }} belum</td>
+                            <td class="px-4 py-2 text-right tabular-nums">@rp($r['dibayar'])</td>
+                            <td class="px-4 py-2 text-right tabular-nums">@rp($r['sisa'])</td>
+                            <td class="px-4 py-2 text-right"><a href="{{ route('hrd.penggajian.bayar', $p->id) }}" class="text-brand hover:underline">Buka</a></td>
                         </tr>
                     @empty
-                        <tr><td colspan="6" class="px-4 py-6 text-center text-gray-400">Belum ada paket gaji yang disetujui keuangan.</td></tr>
+                        <tr><td colspan="7" class="px-4 py-6 text-center text-gray-400">Belum ada paket gaji yang disetujui keuangan.</td></tr>
                     @endforelse
                 </tbody>
             </table>

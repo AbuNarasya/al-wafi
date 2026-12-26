@@ -17,7 +17,7 @@ use Illuminate\Support\Collection;
 final class LaporanGaji
 {
     /** Status paket yang angkanya sudah final (disetujui keuangan). */
-    public const FINAL = ['disetujui', 'dibayar'];
+    public const FINAL = PaketGaji::FINAL;
 
     /** @return array<string,mixed> */
     public static function dataSlip(SlipGaji $s): array
@@ -72,6 +72,7 @@ final class LaporanGaji
             'total_potongan' => array_sum(array_column($potongan, 1)),
             'bersih' => (int) ($r['bersih'] ?? 0),
             'bpjs_yayasan' => (int) ($r['bpjs']['beban_yayasan'] ?? 0),
+            'bayar' => BayarGaji::untukSlip($s),
             'rekening' => $rek ? trim(($rahasia->nama_bank ?? '').' ••••'.substr(preg_replace('/\D/', '', $rek), -4)) : null,
         ];
     }

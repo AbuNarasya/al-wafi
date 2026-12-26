@@ -158,10 +158,12 @@ Route::middleware('brankas.hrd')->group(function () {
         // Fase 8b: slip lewat email terverifikasi.
         Route::get('/{id}/email', [SlipEmailController::class, 'index'])->name('email')->whereNumber('id');
         Route::post('/{id}/email/kirim', [SlipEmailController::class, 'kirim'])->name('email.kirim')->whereNumber('id')->middleware('throttle:60,1');
-        // Fase 7a: pembayaran gaji (sisi HRD).
+        // Fase 7a & tahap D: pembayaran gaji bergelombang (sisi HRD).
+        Route::get('/{id}/bayar', [PembayaranGajiController::class, 'show'])->name('bayar')->whereNumber('id');
         Route::post('/{id}/bayar/siapkan', [PembayaranGajiController::class, 'siapkan'])->name('bayar.siapkan')->whereNumber('id');
-        Route::post('/{id}/bayar/tarik', [PembayaranGajiController::class, 'tarik'])->name('bayar.tarik')->whereNumber('id');
-        Route::get('/{id}/bayar/berkas', [PembayaranGajiController::class, 'berkas'])->name('bayar.berkas')->whereNumber('id');
+        Route::post('/{id}/bayar/{bayar}/tarik', [PembayaranGajiController::class, 'tarik'])->name('bayar.tarik')->whereNumber(['id', 'bayar']);
+        Route::get('/{id}/bayar/{bayar}/berkas', [PembayaranGajiController::class, 'berkas'])->name('bayar.berkas')->whereNumber(['id', 'bayar']);
+        Route::get('/{id}/bayar/{bayar}/tanda-terima', [PembayaranGajiController::class, 'tandaTerima'])->name('bayar.tanda_terima')->whereNumber(['id', 'bayar']);
         Route::delete('/{id}', 'destroy')->name('destroy')->whereNumber('id');
         Route::get('/{id}/slip/{slip}', 'slip')->name('slip')->whereNumber(['id', 'slip']);
         Route::put('/{id}/slip/{slip}', 'simpanSlip')->name('slip.simpan')->whereNumber(['id', 'slip']);
@@ -204,9 +206,10 @@ Route::prefix('hrd/persetujuan-gaji')->name('hrd.persetujuan_gaji.')->controller
     Route::post('/{id}/tolak', 'tolak')->name('tolak')->whereNumber('id')->middleware('hakakses:hrd-persetujuan-gaji,ubah');
     Route::post('/{id}/batalkan', 'batalkan')->name('batalkan')->whereNumber('id')->middleware('hakakses:hrd-persetujuan-gaji,ubah');
     // Fase 7a: keuangan mencatat pembayaran yang disiapkan HRD.
-    Route::post('/{id}/bayar', 'bayar')->name('bayar')->whereNumber('id')->middleware('hakakses:hrd-persetujuan-gaji,ubah');
-    Route::post('/{id}/batal-bayar', 'batalBayar')->name('batal_bayar')->whereNumber('id')->middleware('hakakses:hrd-persetujuan-gaji,ubah');
-    Route::get('/{id}/rincian-bayar', 'rincianBayar')->name('rincian_bayar')->whereNumber('id')->middleware('hakakses:hrd-persetujuan-gaji,lihat');
+    Route::post('/{id}/bayar/{bayar}', 'bayar')->name('bayar')->whereNumber(['id', 'bayar'])->middleware('hakakses:hrd-persetujuan-gaji,ubah');
+    Route::post('/{id}/bayar/{bayar}/batal', 'batalBayar')->name('batal_bayar')->whereNumber(['id', 'bayar'])->middleware('hakakses:hrd-persetujuan-gaji,ubah');
+    Route::get('/{id}/bayar/{bayar}/rincian', 'rincianBayar')->name('rincian_bayar')->whereNumber(['id', 'bayar'])->middleware('hakakses:hrd-persetujuan-gaji,lihat');
+    Route::get('/{id}/bayar/{bayar}/tanda-terima', 'tandaTerima')->name('tanda_terima')->whereNumber(['id', 'bayar'])->middleware('hakakses:hrd-persetujuan-gaji,lihat');
 });
 // ── Fase 7b: setoran PPh 21 & BPJS, putusan selisih tagihan BPJS (keuangan) ──
 Route::prefix('hrd/setoran-gaji')->name('hrd.setoran_gaji.')->controller(SetoranGajiController::class)->group(function () {

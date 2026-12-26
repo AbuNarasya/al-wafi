@@ -84,6 +84,13 @@
                 </tbody>
                 <tfoot class="bg-gray-50 font-semibold">
                     <tr><td class="px-4 py-2">Gaji bersih</td><td class="px-4 py-2 text-right tabular-nums {{ ($r['bersih'] ?? 0) < 0 ? 'text-red-700' : '' }}">@rp($r['bersih'] ?? 0)</td></tr>
+                    @if ($paket->final())
+                        @php $byr = \App\Services\Hrd\BayarGaji::untukSlip($s); @endphp
+                        @foreach ($byr['daftar'] as $b)
+                            <tr class="font-normal text-gray-700"><td class="px-4 py-1.5">Dibayar {{ $b['tanggal'] }} ({{ $b['metode'] === 'tunai' ? 'tunai' : 'transfer' }})</td><td class="px-4 py-1.5 text-right tabular-nums">@rp($b['nominal'])</td></tr>
+                        @endforeach
+                        <tr><td class="px-4 py-2">Sisa belum dibayar</td><td class="px-4 py-2 text-right tabular-nums">@rp($byr['sisa'])</td></tr>
+                    @endif
                 </tfoot>
             </table>
             <p class="px-4 py-3 text-xs text-gray-500">
