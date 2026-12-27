@@ -153,7 +153,7 @@ class PelamarController extends Controller
         return $this->coba(function () use ($d, $id, $request) {
             $k = Rekrutmen::jadikanKaryawan(Pelamar::findOrFail($id), $d, $request->user());
 
-            return back()->with('status', "{$k->nama} sudah menjadi karyawan. Gajinya diisi di HRD › Gaji Karyawan.");
+            return back()->with('status', "{$k->nama} sudah menjadi karyawan. Gajinya diisi di HRD › Payroll › Gaji Karyawan.");
         });
     }
 

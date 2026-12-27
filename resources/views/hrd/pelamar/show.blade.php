@@ -104,7 +104,7 @@
                         </div>
                     @endif
                 @endforeach
-                @if ($p->nilai->isEmpty())<p class="text-sm text-gray-400">Belum ada penilaian. Penilai mengisinya di HRD › Penilaian Pelamar.</p>@endif
+                @if ($p->nilai->isEmpty())<p class="text-sm text-gray-400">Belum ada penilaian. Penilai mengisinya di HRD › Rekrutmen › Penilaian Pelamar.</p>@endif
             </div>
         </div>
 
@@ -147,7 +147,7 @@
                 <form method="POST" action="{{ route('hrd.pelamar.karyawan', $p->id) }}" class="{{ $kartu }} space-y-4" data-confirm="Jadikan {{ $p->nama }} karyawan? Biodata, pendidikan, dan berkasnya ikut pindah.">
                     @csrf
                     <div><h3 class="font-semibold text-gray-900">Jadikan karyawan</h3>
-                        <p class="text-sm text-gray-600">Biodata, pendidikan, dan berkas ikut pindah dari lamaran. Gajinya diisi HRD sesudahnya di HRD › Gaji Karyawan.</p></div>
+                        <p class="text-sm text-gray-600">Biodata, pendidikan, dan berkas ikut pindah dari lamaran. Gajinya diisi HRD sesudahnya di HRD › Payroll › Gaji Karyawan.</p></div>
                     <div class="grid gap-4 sm:grid-cols-3">
                         <x-field name="kode" label="Kode Karyawan" required />
                         <x-field name="tanggal_masuk" label="Tanggal Masuk" type="date" :value="$p->penawaran?->mulai_kerja?->format('Y-m-d')" required />

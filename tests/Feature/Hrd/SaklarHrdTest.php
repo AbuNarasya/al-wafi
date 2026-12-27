@@ -41,9 +41,15 @@ class SaklarHrdTest extends TestCase
             $this->assertNotEmpty($a['kata_kunci'], $a['judul']);
         }
 
-        $label = array_column(array_filter(Navigation::ITEMS, fn ($n) => ($n['group'] ?? '') === 'HRD'), 'label');
-        $label = [...$label, 'Karyawan', 'Pinjaman Karyawan']; // pindah rumah ke HRD saat saklar hidup
-        preg_match_all('/HRD › ([^›*\n]+)/u', $isi, $cocok);
+        $hrd = array_filter(Navigation::items(), fn ($n) => ($n['group'] ?? '') === 'HRD');
+        $label = array_map(fn ($n) => $n['sub'].' › '.$n['label'], $hrd);
+        // Tiap menu HRD punya sub yang terdaftar — sub asing membuat menunya hilang dari sidebar tanpa galat.
+        $this->assertSame(['Pengaturan', 'Rekrutmen', 'Karyawan', 'Payroll', 'Administrasi'], array_values(array_unique(array_column($hrd, 'sub'))));
+        $this->assertSame(['/karyawan', '/hrd/kontrak', '/pinjaman-karyawan', '/hrd/potongan'], array_slice(array_column(array_filter($hrd, fn ($n) => $n['sub'] === 'Karyawan'), 'url'), 0, 4));
+        $subModul = array_column(array_filter(\App\Support\ModulRegistry::aktif(), fn ($m) => $m['grup'] === 'HRD'), 'sub', 'kode');
+        $this->assertSame([], array_diff($subModul, \App\Support\ModulRegistry::SUB_ORDER['HRD']));
+        $this->assertCount(14, $subModul);
+        preg_match_all('/HRD › ([^›*\n]+› [^›*\n]+)/u', $isi, $cocok);
         $this->assertNotEmpty($cocok[1]);
         foreach (array_unique(array_map('trim', $cocok[1])) as $menu) {
             $this->assertContains($menu, $label, "Menu HRD › {$menu} tidak ada di sidebar");

@@ -40,7 +40,7 @@
                         </div>
                     @endfor
                 @elseif ($label === [])
-                    <p class="px-3 py-4 text-sm text-gray-500">Belum ada jabatan. Tambahkan dulu di HRD › Jabatan.</p>
+                    <p class="px-3 py-4 text-sm text-gray-500">Belum ada jabatan. Tambahkan dulu di HRD › Pengaturan › Jabatan.</p>
                 @endif
             </div>
             <div class="flex justify-end"><button class="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark">Simpan</button></div>

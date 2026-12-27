@@ -41,7 +41,7 @@ final class ModulRegistry
         ['kode' => 'level-pengajuan', 'nama' => 'Level Pengajuan', 'grup' => 'SETTING AWAL', 'sub' => 'Setting Umum'],
         // 'hak-akses' TIDAK didaftarkan di sini: ia adminOnly & masuk MODUL_BEBAS,
         // jadi tak punya baris di matriks walau menunya ada di sub yang sama.
-        ['kode' => 'karyawan', 'nama' => 'Karyawan', 'grup' => 'SETTING AWAL', 'sub' => 'Setting Umum'],
+        ['kode' => 'karyawan', 'nama' => 'Data Karyawan', 'grup' => 'SETTING AWAL', 'sub' => 'Setting Umum'],
         // Alat pindahan, bukan pemasukan harian. 'buat' = boleh menulis hasil
         // impor; sebaiknya dicabut lagi setelah migrasi selesai.
         ['kode' => 'santri-manual', 'nama' => 'Input Manual Santri Aktif (tanpa PPSB; tagihan tanpa jurnal khusus admin)', 'grup' => 'SETTING AWAL', 'sub' => 'Setting Umum'],
@@ -154,28 +154,28 @@ final class ModulRegistry
         // ---- HRD (cabang fitur/hrd; seluruh modul hrd-* mati selama HRD_AKTIF mati) ----
         // Hak ini hanya membuat seseorang boleh MENDAFTAR ke brankas gaji; jalan pintas admin TIDAK
         // berlaku untuk data gaji — menjadi pemegang kunci tetap butuh persetujuan anggota HRD.
-        ['kode' => 'hrd-gaji', 'nama' => 'Brankas & Data Gaji (HRD)', 'grup' => 'HRD'],
+        ['kode' => 'hrd-gaji', 'nama' => 'Brankas & Data Gaji (HRD)', 'grup' => 'HRD', 'sub' => 'Payroll'],
         // Profil karyawan (biodata, keluarga, dokumen, …) terpisah dari hak `karyawan` supaya petugas pinjaman
         // tak ikut melihat data pribadi.
-        ['kode' => 'hrd-kepegawaian', 'nama' => 'Profil Karyawan, Jabatan & Kontrak (HRD)', 'grup' => 'HRD'],
+        ['kode' => 'hrd-kepegawaian', 'nama' => 'Profil Karyawan, Jabatan & Kontrak (HRD)', 'grup' => 'HRD', 'sub' => 'Karyawan'],
         // Petugas daycare mengisi biaya anak karyawan per bulan; tak melihat gaji.
-        ['kode' => 'hrd-daycare', 'nama' => 'Daycare Anak Karyawan (HRD)', 'grup' => 'HRD'],
+        ['kode' => 'hrd-daycare', 'nama' => 'Daycare Anak Karyawan (HRD)', 'grup' => 'HRD', 'sub' => 'Karyawan'],
         // Absensi (tahap E): petugas absensi, pengaju izin (diri sendiri), dan atasan pemutus izin. Tak satu pun melihat gaji.
-        ['kode' => 'hrd-absensi', 'nama' => 'Absensi Karyawan (HRD)', 'grup' => 'HRD'],
-        ['kode' => 'hrd-izin', 'nama' => 'Izin & Cuti Karyawan (HRD)', 'grup' => 'HRD'],
-        ['kode' => 'hrd-setuju-izin', 'nama' => 'Persetujuan Izin & Cuti Karyawan (HRD)', 'grup' => 'HRD'],
+        ['kode' => 'hrd-absensi', 'nama' => 'Absensi Karyawan (HRD)', 'grup' => 'HRD', 'sub' => 'Administrasi'],
+        ['kode' => 'hrd-izin', 'nama' => 'Izin & Cuti Karyawan (HRD)', 'grup' => 'HRD', 'sub' => 'Administrasi'],
+        ['kode' => 'hrd-setuju-izin', 'nama' => 'Persetujuan Izin & Cuti Karyawan (HRD)', 'grup' => 'HRD', 'sub' => 'Administrasi'],
         // Rekrutmen (tahap F): pengelola lowongan & pelamar, pemutus lowongan, dan penilai dipisah. Penilai hanya
         // melihat pelamar pada lowongannya sendiri, tanpa kontak & tanpa gaji yang ditawarkan.
-        ['kode' => 'hrd-rekrutmen', 'nama' => 'Rekrutmen: Lowongan & Pelamar (HRD)', 'grup' => 'HRD'],
-        ['kode' => 'hrd-setuju-lowongan', 'nama' => 'Persetujuan Lowongan Kerja (HRD)', 'grup' => 'HRD'],
-        ['kode' => 'hrd-nilai-pelamar', 'nama' => 'Penilai Pelamar Kerja (HRD)', 'grup' => 'HRD'],
+        ['kode' => 'hrd-rekrutmen', 'nama' => 'Rekrutmen: Lowongan & Pelamar (HRD)', 'grup' => 'HRD', 'sub' => 'Rekrutmen'],
+        ['kode' => 'hrd-setuju-lowongan', 'nama' => 'Persetujuan Lowongan Kerja (HRD)', 'grup' => 'HRD', 'sub' => 'Rekrutmen'],
+        ['kode' => 'hrd-nilai-pelamar', 'nama' => 'Penilai Pelamar Kerja (HRD)', 'grup' => 'HRD', 'sub' => 'Rekrutmen'],
         // Komponen gaji = STRUKTUR saja (tanpa angka per orang) → hak biasa, boleh untuk IT.
-        ['kode' => 'hrd-komponen-gaji', 'nama' => 'Komponen Gaji (HRD)', 'grup' => 'HRD'],
+        ['kode' => 'hrd-komponen-gaji', 'nama' => 'Komponen Gaji (HRD)', 'grup' => 'HRD', 'sub' => 'Payroll'],
         // Aturan PPh 21 (TER, PTKP, Pasal 17) & tarif BPJS = peraturan publik → hak biasa, untuk keuangan/IT/HRD.
-        ['kode' => 'hrd-aturan-pajak', 'nama' => 'Aturan Pajak & BPJS (HRD)', 'grup' => 'HRD'],
+        ['kode' => 'hrd-aturan-pajak', 'nama' => 'Aturan Pajak & BPJS (HRD)', 'grup' => 'HRD', 'sub' => 'Pengaturan'],
         // Persetujuan paket gaji & pemetaan akun penggajian = untuk KEUANGAN. Hanya melihat ringkasan jurnal
         // (per akun & bagian, terbuka) — tanpa brankas, tanpa angka per orang.
-        ['kode' => 'hrd-persetujuan-gaji', 'nama' => 'Persetujuan Gaji & Akun Penggajian (HRD)', 'grup' => 'HRD'],
+        ['kode' => 'hrd-persetujuan-gaji', 'nama' => 'Persetujuan Gaji & Akun Penggajian (HRD)', 'grup' => 'HRD', 'sub' => 'Payroll'],
 
         // ---- Data Siswa/Santri ----
         // Sekelompok dengan grup sidebar bernama sama. Satu modul `santri`
@@ -367,6 +367,7 @@ final class ModulRegistry
      * SISWA/SANTRI) menampilkan modulnya sebagai satu deret tanpa sub.
      */
     public const SUB_ORDER = [
+        'HRD' => ['Pengaturan', 'Rekrutmen', 'Karyawan', 'Payroll', 'Administrasi'],
         'SETTING AWAL' => ['Setting Umum', 'Setting Biaya'],
         'PENGAJUAN PEMBAYARAN' => ['Pengajuan'],
         'KEUANGAN' => ['Vendor & Customer', 'Aset & Persediaan', 'Transaksi', 'Kewajiban', 'Laporan', 'Pengaturan Payment Gateway', 'Kontrol'],
@@ -400,7 +401,7 @@ final class ModulRegistry
         return array_values(array_map(function (array $m) use ($hrd) {
             if ($hrd && in_array($m['kode'], self::PINDAH_KE_HRD, true)) {
                 $m['grup'] = 'HRD';
-                unset($m['sub']);
+                $m['sub'] = 'Karyawan';
             }
 
             return $m;

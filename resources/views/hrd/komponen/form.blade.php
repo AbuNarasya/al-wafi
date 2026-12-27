@@ -43,7 +43,7 @@
                     <span x-show="cara === 'bulanan'">Nominalnya diketik tiap bulan di Proses Gaji, cocok untuk insentif, bonus, dan THR.</span>
                     <span x-show="cara === 'satuan'">Jumlahnya diisi tiap bulan di Proses Gaji, dikalikan tarif. Cocok untuk jam mengajar, kehadiran, dan lembur.</span>
                     <span x-show="['pendidikan', 'masa_kerja', 'jabatan', 'satuan'].includes(cara)">Nominalnya diisi di <b>Tabel tarif</b> setelah komponen disimpan.</span>
-                    <span x-show="cara === 'absensi'">Dihitung dari rekap absensi yang sudah dikunci, menurut HRD › Aturan Absensi. Jenisnya harus Potongan, dan akunnya akun beban supaya mengurangi beban gaji.</span>
+                    <span x-show="cara === 'absensi'">Dihitung dari rekap absensi yang sudah dikunci, menurut HRD › Pengaturan › Aturan Absensi. Jenisnya harus Potongan, dan akunnya akun beban supaya mengurangi beban gaji.</span>
                     <span x-show="cara === 'persen'">Dihitung dari nilai sebulan penuh komponen dasarnya.</span>
                 </p>
                 <div x-show="cara === 'satuan'" class="max-w-xs"><x-field name="satuan" label="Nama satuan" :value="$row->satuan" placeholder="mis. jam" /></div>

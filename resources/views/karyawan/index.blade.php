@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Karyawan')
+@section('title', 'Data Karyawan')
 
 @section('content')
     @php $kolom = $hrd ? 8 : 6; @endphp

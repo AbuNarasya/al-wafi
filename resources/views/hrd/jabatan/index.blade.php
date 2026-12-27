@@ -7,7 +7,7 @@
     <div class="space-y-4" x-data="rowFilter" x-cloak>
         <p class="text-sm text-gray-500">
             Daftar jabatan struktural (mis. kepala sekolah) dan fungsional (mis. guru, wali kelas). Siapa yang memangkunya diisi di
-            <b>HRD › Karyawan › Profil</b>, tab Jabatan; satu orang boleh merangkap.
+            <b>HRD › Karyawan › Data Karyawan › Profil</b>, tab Jabatan; satu orang boleh merangkap.
         </p>
         <x-filter-bar placeholder="Cari jabatan…" />
         <div class="overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-sm">

@@ -133,7 +133,7 @@
                             <x-field name="diakui_mulai" label="Diakui Mulai" type="date" :value="$ubah?->diakui_mulai?->format('Y-m-d')"
                                      hint="Dasar tunjangan pendidikan sejak tanggal ini. Kosongkan bila ijazahnya tidak diakui." />
                         @elseif ($tab === 'jabatan')
-                            <x-field name="id_jabatan" label="Jabatan" :value="$ubah?->id_jabatan" :options="$jabatanOptions" required hint="Daftarnya diatur di HRD › Jabatan." />
+                            <x-field name="id_jabatan" label="Jabatan" :value="$ubah?->id_jabatan" :options="$jabatanOptions" required hint="Daftarnya diatur di HRD › Pengaturan › Jabatan." />
                             <x-field name="no_sk" label="No. SK" :value="$ubah?->no_sk" />
                         @elseif ($tab === 'kontrak')
                             <x-field name="nomor" label="Nomor Kontrak" :value="$ubah?->nomor" required />

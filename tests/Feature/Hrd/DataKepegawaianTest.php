@@ -105,7 +105,7 @@ class DataKepegawaianTest extends TestCase
         foreach (['/karyawan', '/pinjaman-karyawan'] as $url) {
             $n = collect(Navigation::items())->firstWhere('url', $url);
             $this->assertSame('HRD', $n['group']);
-            $this->assertArrayNotHasKey('sub', $n);
+            $this->assertSame('Karyawan', $n['sub']);
         }
         foreach (['karyawan', 'pinjaman-karyawan'] as $kode) {
             $this->assertSame('HRD', collect(ModulRegistry::aktif())->firstWhere('kode', $kode)['grup']);

@@ -144,7 +144,7 @@ final class PotonganTerhubung
 
     /**
      * Akun & unit yang dikredit untuk satu potongan. Daftar ulang mengikuti jenis biaya tagihannya (piutang bila sudah
-     * diakrualkan, selain itu pendapatan); daycare & laundry dari HRD › Akun Penggajian.
+     * diakrualkan, selain itu pendapatan); daycare & laundry dari HRD › Payroll › Akun Penggajian.
      *
      * @param  array{jenis:string,id:int}  $t
      * @return array{0:string,1:?string}
@@ -159,7 +159,7 @@ final class PotonganTerhubung
         $kunci = 'pendapatan_'.$t['jenis'];
         $kode = AkunPenggajian::peta()[$kunci];
         if (! $kode) {
-            throw new AppException(422, 'Akun "'.AkunPenggajian::KUNCI[$kunci][0].'" belum diisi, padahal ada karyawan yang dipotong. Minta keuangan mengisinya di HRD › Akun Penggajian.');
+            throw new AppException(422, 'Akun "'.AkunPenggajian::KUNCI[$kunci][0].'" belum diisi, padahal ada karyawan yang dipotong. Minta keuangan mengisinya di HRD › Payroll › Akun Penggajian.');
         }
 
         return [$kode, null];

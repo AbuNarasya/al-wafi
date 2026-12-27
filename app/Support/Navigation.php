@@ -44,7 +44,7 @@ final class Navigation
         // Khusus admin, sekelompok dengan Impor Data Awal: sama-sama alat
         // pindahan sistem, bedanya satu berkas vs satu orang.
         ['url' => '/santri-manual', 'label' => 'Input Manual Santri Aktif', 'group' => 'SETTING AWAL', 'sub' => 'Setting Umum', 'modul' => 'santri-manual'],
-        ['url' => '/karyawan', 'label' => 'Karyawan', 'group' => 'SETTING AWAL', 'sub' => 'Setting Umum', 'modul' => 'karyawan'],
+        ['url' => '/karyawan', 'label' => 'Data Karyawan', 'group' => 'SETTING AWAL', 'sub' => 'Setting Umum', 'modul' => 'karyawan'],
         ['url' => '/impor-data-awal', 'label' => 'Impor Data Awal', 'group' => 'SETTING AWAL', 'sub' => 'Setting Umum', 'modul' => 'impor-data-awal'],
         // Menumpang modul yang sama: pekerjaannya sama-sama pemindahan sistem,
         // hanya satuannya berbeda (satu dokumen vs satu berkas). Tak ada kode
@@ -197,34 +197,35 @@ final class Navigation
         ['url' => '/reports/persediaan', 'label' => 'Laporan Persediaan', 'group' => 'WAFI MART', 'sub' => 'Laporan', 'modul' => 'reports'],
 
         // ---- HRD ---- (tersembunyi selama HRD_AKTIF mati: Instans::modulHidup menutup modul hrd-*)
-        ['url' => '/hrd/lowongan', 'label' => 'Lowongan & Pelamar', 'group' => 'HRD', 'modul' => 'hrd-rekrutmen'],
-        ['url' => '/hrd/persetujuan-lowongan', 'label' => 'Persetujuan Lowongan', 'group' => 'HRD', 'modul' => 'hrd-setuju-lowongan'],
-        ['url' => '/hrd/penilaian-pelamar', 'label' => 'Penilaian Pelamar', 'group' => 'HRD', 'modul' => 'hrd-nilai-pelamar'],
-        ['url' => '/hrd/kontrak', 'label' => 'Kontrak Karyawan', 'group' => 'HRD', 'modul' => 'hrd-kepegawaian'],
-        ['url' => '/hrd/jabatan', 'label' => 'Jabatan', 'group' => 'HRD', 'modul' => 'hrd-kepegawaian'],
-        ['url' => '/hrd/absensi', 'label' => 'Absensi Karyawan', 'group' => 'HRD', 'modul' => 'hrd-absensi'],
-        ['url' => '/hrd/izin', 'label' => 'Izin & Cuti', 'group' => 'HRD', 'modul' => 'hrd-izin'],
-        ['url' => '/hrd/persetujuan-izin', 'label' => 'Persetujuan Izin', 'group' => 'HRD', 'modul' => 'hrd-setuju-izin'],
-        ['url' => '/hrd/gaji', 'label' => 'Gaji Karyawan', 'group' => 'HRD', 'modul' => 'hrd-gaji'],
-        ['url' => '/hrd/templat-gaji', 'label' => 'Templat Gaji', 'group' => 'HRD', 'modul' => 'hrd-gaji'],
-        ['url' => '/hrd/penggajian', 'label' => 'Proses Gaji', 'group' => 'HRD', 'modul' => 'hrd-gaji'],
-        ['url' => '/hrd/pengalihan', 'label' => 'Pengalihan Tunjangan', 'group' => 'HRD', 'modul' => 'hrd-gaji'],
-        ['url' => '/hrd/potongan', 'label' => 'Potongan Daftar Ulang Anak', 'group' => 'HRD', 'modul' => 'hrd-gaji'],
-        ['url' => '/hrd/daycare', 'label' => 'Daycare', 'group' => 'HRD', 'modul' => 'hrd-daycare'],
-        ['url' => '/hrd/pembayaran-gaji', 'label' => 'Pembayaran Gaji', 'group' => 'HRD', 'modul' => 'hrd-gaji'],
-        ['url' => '/hrd/tagihan-bpjs', 'label' => 'Tagihan BPJS', 'group' => 'HRD', 'modul' => 'hrd-gaji'],
-        ['url' => '/hrd/laporan-gaji', 'label' => 'Laporan Gaji', 'group' => 'HRD', 'modul' => 'hrd-gaji'],
-        ['url' => '/hrd/bpjs', 'label' => 'BPJS Karyawan', 'group' => 'HRD', 'modul' => 'hrd-gaji'],
-        ['url' => '/hrd/pph21', 'label' => 'Simulasi PPh 21', 'group' => 'HRD', 'modul' => 'hrd-gaji'],
-        ['url' => '/hrd/komponen-gaji', 'label' => 'Komponen Gaji', 'group' => 'HRD', 'modul' => 'hrd-komponen-gaji'],
-        ['url' => '/hrd/pola-kerja', 'label' => 'Pola Kerja & Hari Libur', 'group' => 'HRD', 'modul' => 'hrd-komponen-gaji'],
-        ['url' => '/hrd/aturan-absensi', 'label' => 'Aturan Absensi', 'group' => 'HRD', 'modul' => 'hrd-komponen-gaji'],
-        ['url' => '/hrd/aturan-pajak', 'label' => 'Aturan Pajak', 'group' => 'HRD', 'modul' => 'hrd-aturan-pajak'],
-        ['url' => '/hrd/aturan-bpjs', 'label' => 'Aturan BPJS', 'group' => 'HRD', 'modul' => 'hrd-aturan-pajak'],
-        ['url' => '/hrd/persetujuan-gaji', 'label' => 'Persetujuan Gaji', 'group' => 'HRD', 'modul' => 'hrd-persetujuan-gaji'],
-        ['url' => '/hrd/setoran-gaji', 'label' => 'Setoran PPh 21 & BPJS', 'group' => 'HRD', 'modul' => 'hrd-persetujuan-gaji'],
-        ['url' => '/hrd/akun-penggajian', 'label' => 'Akun Penggajian', 'group' => 'HRD', 'modul' => 'hrd-persetujuan-gaji'],
-        ['url' => '/hrd/brankas', 'label' => 'Brankas Gaji', 'group' => 'HRD', 'modul' => 'hrd-gaji'],
+        // Lima sub-grup menurut permintaan user 27 Des 2026; Data Karyawan & Pinjaman Karyawan disisipkan items().
+        ['url' => '/hrd/pola-kerja', 'label' => 'Pola Kerja & Hari Libur', 'group' => 'HRD', 'sub' => 'Pengaturan', 'modul' => 'hrd-komponen-gaji'],
+        ['url' => '/hrd/aturan-absensi', 'label' => 'Aturan Absensi', 'group' => 'HRD', 'sub' => 'Pengaturan', 'modul' => 'hrd-komponen-gaji'],
+        ['url' => '/hrd/aturan-pajak', 'label' => 'Aturan Pajak', 'group' => 'HRD', 'sub' => 'Pengaturan', 'modul' => 'hrd-aturan-pajak'],
+        ['url' => '/hrd/aturan-bpjs', 'label' => 'Aturan BPJS', 'group' => 'HRD', 'sub' => 'Pengaturan', 'modul' => 'hrd-aturan-pajak'],
+        ['url' => '/hrd/jabatan', 'label' => 'Jabatan', 'group' => 'HRD', 'sub' => 'Pengaturan', 'modul' => 'hrd-kepegawaian'],
+        ['url' => '/hrd/lowongan', 'label' => 'Lowongan & Pelamar', 'group' => 'HRD', 'sub' => 'Rekrutmen', 'modul' => 'hrd-rekrutmen'],
+        ['url' => '/hrd/persetujuan-lowongan', 'label' => 'Persetujuan Lowongan', 'group' => 'HRD', 'sub' => 'Rekrutmen', 'modul' => 'hrd-setuju-lowongan'],
+        ['url' => '/hrd/penilaian-pelamar', 'label' => 'Penilaian Pelamar', 'group' => 'HRD', 'sub' => 'Rekrutmen', 'modul' => 'hrd-nilai-pelamar'],
+        ['url' => '/hrd/kontrak', 'label' => 'Kontrak Karyawan', 'group' => 'HRD', 'sub' => 'Karyawan', 'modul' => 'hrd-kepegawaian'],
+        ['url' => '/hrd/potongan', 'label' => 'Potongan Daftar Ulang Anak', 'group' => 'HRD', 'sub' => 'Karyawan', 'modul' => 'hrd-gaji'],
+        ['url' => '/hrd/daycare', 'label' => 'Daycare', 'group' => 'HRD', 'sub' => 'Karyawan', 'modul' => 'hrd-daycare'],
+        ['url' => '/hrd/bpjs', 'label' => 'BPJS Karyawan', 'group' => 'HRD', 'sub' => 'Karyawan', 'modul' => 'hrd-gaji'],
+        ['url' => '/hrd/gaji', 'label' => 'Gaji Karyawan', 'group' => 'HRD', 'sub' => 'Payroll', 'modul' => 'hrd-gaji'],
+        ['url' => '/hrd/komponen-gaji', 'label' => 'Komponen Gaji', 'group' => 'HRD', 'sub' => 'Payroll', 'modul' => 'hrd-komponen-gaji'],
+        ['url' => '/hrd/templat-gaji', 'label' => 'Templat Gaji', 'group' => 'HRD', 'sub' => 'Payroll', 'modul' => 'hrd-gaji'],
+        ['url' => '/hrd/pengalihan', 'label' => 'Pengalihan Tunjangan', 'group' => 'HRD', 'sub' => 'Payroll', 'modul' => 'hrd-gaji'],
+        ['url' => '/hrd/penggajian', 'label' => 'Proses Gaji', 'group' => 'HRD', 'sub' => 'Payroll', 'modul' => 'hrd-gaji'],
+        ['url' => '/hrd/persetujuan-gaji', 'label' => 'Persetujuan Gaji', 'group' => 'HRD', 'sub' => 'Payroll', 'modul' => 'hrd-persetujuan-gaji'],
+        ['url' => '/hrd/pembayaran-gaji', 'label' => 'Pembayaran Gaji', 'group' => 'HRD', 'sub' => 'Payroll', 'modul' => 'hrd-gaji'],
+        ['url' => '/hrd/tagihan-bpjs', 'label' => 'Tagihan BPJS', 'group' => 'HRD', 'sub' => 'Payroll', 'modul' => 'hrd-gaji'],
+        ['url' => '/hrd/setoran-gaji', 'label' => 'Setoran PPh 21 & BPJS', 'group' => 'HRD', 'sub' => 'Payroll', 'modul' => 'hrd-persetujuan-gaji'],
+        ['url' => '/hrd/pph21', 'label' => 'Simulasi PPh 21', 'group' => 'HRD', 'sub' => 'Payroll', 'modul' => 'hrd-gaji'],
+        ['url' => '/hrd/laporan-gaji', 'label' => 'Laporan Gaji', 'group' => 'HRD', 'sub' => 'Payroll', 'modul' => 'hrd-gaji'],
+        ['url' => '/hrd/akun-penggajian', 'label' => 'Akun Penggajian', 'group' => 'HRD', 'sub' => 'Payroll', 'modul' => 'hrd-persetujuan-gaji'],
+        ['url' => '/hrd/brankas', 'label' => 'Brankas Gaji', 'group' => 'HRD', 'sub' => 'Payroll', 'modul' => 'hrd-gaji'],
+        ['url' => '/hrd/absensi', 'label' => 'Absensi Karyawan', 'group' => 'HRD', 'sub' => 'Administrasi', 'modul' => 'hrd-absensi'],
+        ['url' => '/hrd/izin', 'label' => 'Izin & Cuti', 'group' => 'HRD', 'sub' => 'Administrasi', 'modul' => 'hrd-izin'],
+        ['url' => '/hrd/persetujuan-izin', 'label' => 'Persetujuan Izin', 'group' => 'HRD', 'sub' => 'Administrasi', 'modul' => 'hrd-setuju-izin'],
 
         // ---- 5. Data Siswa/Santri ----
         // Satu grup untuk SELURUH daftar orangnya, dari wali sampai alumni.
@@ -394,6 +395,7 @@ final class Navigation
         'PENGAJUAN PEMBAYARAN' => ['Buat Pengajuan', 'Pengajuan'],
         'KEUANGAN' => ['Vendor & Customer', 'Aset & Persediaan', 'Transaksi', 'Kewajiban', 'Laporan', 'Pengaturan Payment Gateway', 'Kontrol'],
         'WAFI MART' => ['Setting Awal', 'Persediaan', 'Transaksi', 'Laporan'],
+        'HRD' => ['Pengaturan', 'Rekrutmen', 'Karyawan', 'Payroll', 'Administrasi'],
         // DATA SISWA/SANTRI sengaja TANPA sub: tujuh menunya satu deret menurut
         // perjalanan santri, dan memecahnya jadi sub cuma menambah satu ketukan
         // untuk daftar yang justru paling sering dibuka.
@@ -424,14 +426,24 @@ final class Navigation
         }
 
         // HRD Fase 2: Karyawan & Pinjaman Karyawan "pindah rumah" ke grup HRD — kode hak & URL tetap.
-        return array_map(function (array $n) {
+        // Keduanya mengapit Kontrak Karyawan di sub Karyawan.
+        $pindah = [];
+        foreach (self::ITEMS as $n) {
             if (in_array($n['modul'] ?? null, ModulRegistry::PINDAH_KE_HRD, true)) {
-                $n['group'] = 'HRD';
-                unset($n['sub']);
+                $pindah[$n['url']] = ['group' => 'HRD', 'sub' => 'Karyawan'] + $n;
             }
+        }
+        $items = [];
+        foreach (self::ITEMS as $n) {
+            if (isset($pindah[$n['url']])) {
+                continue;
+            }
+            $items = $n['url'] === '/hrd/kontrak'
+                ? [...$items, $pindah['/karyawan'], $n, $pindah['/pinjaman-karyawan']]
+                : [...$items, $n];
+        }
 
-            return $n;
-        }, self::ITEMS);
+        return $items;
     }
 
     /**

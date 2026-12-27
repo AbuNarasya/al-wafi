@@ -781,7 +781,7 @@ Kedua layar hanya membaca dan bisa diunduh. Uang muka yang masih bersisa diseles
 ## Bagaimana mencatat pinjaman karyawan dan cicilannya?
 kata kunci: pinjaman karyawan, kasbon karyawan, piutang karyawan, potong gaji, cicilan karyawan, hutang pegawai
 
-1. Pastikan karyawannya ada di **SETTING AWAL › Setting Umum › Karyawan**.
+1. Pastikan karyawannya ada di **SETTING AWAL › Setting Umum › Data Karyawan**.
 2. Buka **KEUANGAN › Transaksi › Pinjaman Karyawan**, tekan **+ Pinjaman Baru**.
 3. Pilih **Karyawan**, isi **Tanggal Akad**, **Pokok Pinjaman**, **Akun Piutang Karyawan**, dan **Kas/Rekening Pencairan** (biarkan **Catat pencairan uangnya sekarang** menyala).
 4. Isi **Jadwal Termin** bila ada — jumlah seluruh termin harus sama persis dengan pokok. Tekan **Simpan**.
