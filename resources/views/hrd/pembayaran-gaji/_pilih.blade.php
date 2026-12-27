@@ -47,7 +47,7 @@
                             @endif
                             <td class="px-3 py-2 text-right">@if ($bisa && $o['sisa'] > 0)
                                 <span class="inline-flex items-center gap-1">
-                                    <input type="text" inputmode="numeric" autocomplete="off" aria-label="Dibayar sekarang untuk {{ $o['nama'] }}" :value="fmtRupiah(nominal[{{ $id }}])" @input="nominal[{{ $id }}] = ketikRupiah($event); pilih[{{ $id }}] = true"
+                                    <input type="text" inputmode="numeric" autocomplete="off" aria-label="Dibayar sekarang untuk {{ $o['nama'] }}" :value="fmtRupiah(nominal[{{ $id }}])" @input="nominal[{{ $id }}] = ketikRupiah($event); pilih[{{ $id }}] = true; isian = 'ketik'"
                                            class="{{ $rupiah ? 'w-32' : 'w-20' }} rounded border px-3 py-1.5 text-right text-sm tabular-nums" :class="salah({{ $id }}) ? 'border-red-500 text-red-700' : 'border-gray-300'">@if (! $rupiah) %@endif
                                 </span>
                             @endif</td>
@@ -63,23 +63,42 @@
                   data-confirm="{{ $rupiah ? 'Buat gelombang pembayaran ini? Sesudah ditransfer, catat pembayarannya di halaman ini juga.' : 'Kirim pilihan ini ke HRD? HRD akan menghitung nominal dan membuat berkas transfernya.' }}">
                 @csrf
                 <input type="hidden" name="pilihan" :value="kiriman()">
-                <div class="flex flex-wrap items-center gap-2">
-                    <span class="text-gray-600">Isi yang dicentang:</span>
-                    <button type="button" @click="isiPersen(null)" class="rounded-lg border border-gray-300 px-3 py-1.5 hover:bg-gray-50">Seluruh sisanya</button>
-                    <input type="number" min="1" max="100" x-model="persen" aria-label="Persen dari gaji bersih" class="w-20 rounded border border-gray-300 px-3 py-1.5 text-right">
-                    <button type="button" @click="isiPersen(persen)" class="rounded-lg border border-gray-300 px-3 py-1.5 hover:bg-gray-50">% dari gaji bersih</button>
-                    <span class="text-xs text-gray-500">atau ketik sendiri di kolom Dibayar sekarang.</span>
-                </div>
-                <div class="flex flex-wrap items-center gap-4">
-                    <span class="text-gray-600">Dibayar lewat:</span>
-                    @foreach (\App\Models\Hrd\PembayaranGaji::METODE as $k => $label)
-                        <label class="flex items-center gap-2"><input type="radio" name="metode" value="{{ $k }}" x-model="metode"> {{ $label }}</label>
-                    @endforeach
+                <div class="space-y-3">
+                    <p class="text-gray-600">Isi nominal yang dicentang dengan salah satu tombol, atau ketik sendiri di kolom Dibayar sekarang.</p>
+                    <div class="flex flex-wrap items-center gap-x-6 gap-y-2">
+                        <button type="button" @click="isiPersen(null)" :class="isian === 'sisa' ? 'bg-brand text-white' : 'bg-white text-brand hover:bg-blue-50'" class="w-48 cursor-pointer rounded-lg border-2 border-brand px-4 py-2 text-center font-semibold shadow-sm">Seluruh sisanya</button>
+                        <p x-show="isian === 'sisa'" class="text-green-700">
+                            <span x-show="! terpilih().length" class="text-sm text-gray-500">Centang dulu karyawannya di tabel.</span>
+                            <span x-show="terpilih().length">@if ($rupiah)<b class="text-2xl tabular-nums">Rp <span x-text="fmtRupiah(total()) || '0'"></span></b> @endif <span class="{{ $rupiah ? 'text-sm' : 'text-2xl font-bold' }}"><span x-text="terpilih().length"></span> orang</span></span>
+                        </p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-x-6 gap-y-2">
+                        <div class="flex items-center gap-2">
+                            <button type="button" @click="isiPersen(persen)" :class="isian === 'persen' ? 'bg-brand text-white' : 'bg-white text-brand hover:bg-blue-50'" class="w-48 cursor-pointer rounded-lg border-2 border-brand px-4 py-2 text-center font-semibold shadow-sm">% dari gaji bersih</button>
+                            <input type="number" min="1" max="100" x-model="persen" @input="isian === 'persen' && isiPersen($event.target.value)" @keydown.enter.prevent="isiPersen(persen)" aria-label="Persen dari gaji bersih" class="w-20 rounded border border-gray-300 px-3 py-2 text-right"> %
+                        </div>
+                        <p x-show="isian === 'persen'" class="text-green-700">
+                            <span x-show="! terpilih().length" class="text-sm text-gray-500">Centang dulu karyawannya di tabel.</span>
+                            <span x-show="terpilih().length">@if ($rupiah)<b class="text-2xl tabular-nums">Rp <span x-text="fmtRupiah(total()) || '0'"></span></b> @endif <span class="{{ $rupiah ? 'text-sm' : 'text-2xl font-bold' }}"><span x-text="terpilih().length"></span> orang</span></span>
+                        </p>
+                    </div>
+                    <div x-show="isian === 'ketik'" class="flex flex-wrap items-center gap-x-6 gap-y-2">
+                        <span class="w-48 text-center text-gray-600">Diketik sendiri</span>
+                        <p x-show="isian === 'ketik'" class="text-green-700">
+                            <span x-show="! terpilih().length" class="text-sm text-gray-500">Centang dulu karyawannya di tabel.</span>
+                            <span x-show="terpilih().length">@if ($rupiah)<b class="text-2xl tabular-nums">Rp <span x-text="fmtRupiah(total()) || '0'"></span></b> @endif <span class="{{ $rupiah ? 'text-sm' : 'text-2xl font-bold' }}"><span x-text="terpilih().length"></span> orang</span></span>
+                        </p>
+                    </div>
                 </div>
                 <p x-show="metode === 'transfer' && tanpaRekening()" class="rounded bg-amber-50 px-3 py-2 text-amber-800"><span x-text="tanpaRekening()"></span> orang yang dicentang rekeningnya belum lengkap. Lepas centangnya, bayar tunai, atau minta HRD melengkapi.</p>
                 @if (! $rupiah)<p x-show="terpilih().length > 0 && terpilih().length < 3" class="rounded bg-amber-50 px-3 py-2 text-amber-800">Gelombang berisi satu atau dua orang membuat gaji mereka mudah ditebak dari totalnya. Gabungkan dengan karyawan lain bila memungkinkan.</p>@endif
-                <div class="flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 pt-3">
-                    <p><b x-text="terpilih().length"></b> orang @if ($rupiah) · total <b class="tabular-nums">Rp <span x-text="fmtRupiah(total()) || '0'"></span></b>@endif</p>
+                <div class="flex flex-wrap items-center gap-x-8 gap-y-3 border-t border-gray-100 pt-3">
+                    <div class="flex flex-wrap items-center gap-4">
+                        <span class="text-gray-600">Dibayar lewat:</span>
+                        @foreach (\App\Models\Hrd\PembayaranGaji::METODE as $k => $label)
+                            <label class="flex items-center gap-2"><input type="radio" name="metode" value="{{ $k }}" x-model="metode"> {{ $label }}</label>
+                        @endforeach
+                    </div>
                     <button :disabled="! bolehKirim()" class="rounded-lg bg-brand px-4 py-2 font-semibold text-white hover:bg-brand-dark disabled:opacity-40">{{ $rupiah ? 'Buat gelombang' : 'Kirim ke HRD' }}</button>
                 </div>
             </form>

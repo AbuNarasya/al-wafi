@@ -345,7 +345,7 @@ kata kunci: gaji bertahap, gaji parsial, gelombang bayar, cicil gaji, gaji sebag
 Keuangan yang menentukannya:
 1. Buka **HRD › Payroll › Pembayaran Gaji**, lalu tekan **Pilih yang dibayar** pada paketnya.
 2. Centang karyawan yang didahulukan. Bila perlu, saring dulu menurut nama atau bagian; kotak paling atas hanya mencentang yang sedang tampil.
-3. Kolom **Dibayar sekarang** terisi seluruh sisanya. Untuk mencicil, ketik angkanya, atau isi persen lalu tekan **% dari gaji bersih** untuk semua yang dicentang. Pada cara A isinya rupiah; pada cara B isinya persen dari gaji bersih.
+3. Kolom **Dibayar sekarang** terisi seluruh sisanya. Untuk mencicil, ketik angkanya, atau tekan **% dari gaji bersih** dan isi persennya untuk semua yang dicentang. Totalnya tampil hijau di sebelah tombol yang dipakai. Pada cara A isinya rupiah; pada cara B isinya persen dari gaji bersih.
 4. Tekan **Buat gelombang** (cara A) atau **Kirim ke HRD** (cara B). Ulangi untuk karyawan lain atau sisa cicilannya.
 
 Salah memilih? Tekan **Batalkan gelombang ini** selama belum ditransfer. Pada cara B, gelombang yang sudah disiapkan HRD hanya bisa ditarik HRD.

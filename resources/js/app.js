@@ -673,6 +673,7 @@ window.susunBayar = function (data) {
         pilih: {},
         nominal: Object.fromEntries(Object.entries(data).map(([id, o]) => [id, String(o.sisa)])),
         persen: 50,
+        isian: 'sisa',   // yang terakhir dipakai mengisi: 'sisa' | 'persen' | 'ketik'; total tampil di baris itu
         metode: 'transfer',
 
         terpilih() {
@@ -697,6 +698,7 @@ window.susunBayar = function (data) {
         },
         /** Persen dihitung dari gaji bersih dan dibatasi sisanya; null = seluruh sisa. */
         isiPersen(p) {
+            this.isian = p === null ? 'sisa' : 'persen';
             this.terpilih().forEach((id) => {
                 const o = data[id];
                 this.nominal[id] = String(p === null ? o.sisa : Math.min(o.sisa, Math.round((o.bersih * Number(p || 0)) / 100)));
