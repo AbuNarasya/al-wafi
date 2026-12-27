@@ -174,7 +174,7 @@ final class ModulRegistry
         ['kode' => 'hrd-setuju-lowongan', 'nama' => 'Persetujuan Lowongan Kerja (HRD)', 'grup' => 'HRD', 'sub' => 'Rekrutmen'],
         ['kode' => 'hrd-nilai-pelamar', 'nama' => 'Penilai Pelamar Kerja (HRD)', 'grup' => 'HRD', 'sub' => 'Rekrutmen'],
         // Komponen gaji = STRUKTUR saja (tanpa angka per orang) → hak biasa, boleh untuk IT.
-        ['kode' => 'hrd-komponen-gaji', 'nama' => 'Komponen Gaji (HRD)', 'grup' => 'HRD', 'sub' => 'Payroll'],
+        ['kode' => 'hrd-komponen-gaji', 'nama' => 'Komponen Gaji (HRD)', 'grup' => 'HRD', 'sub' => 'Pengaturan'],
         // Aturan PPh 21 (TER, PTKP, Pasal 17) & tarif BPJS = peraturan publik → hak biasa, untuk keuangan/IT/HRD.
         ['kode' => 'hrd-aturan-pajak', 'nama' => 'Aturan Pajak & BPJS (HRD)', 'grup' => 'HRD', 'sub' => 'Pengaturan'],
         // Persetujuan paket gaji & pemetaan akun penggajian = untuk KEUANGAN. Hanya melihat ringkasan jurnal

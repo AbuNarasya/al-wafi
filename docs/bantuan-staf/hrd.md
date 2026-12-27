@@ -9,10 +9,10 @@ Selama modul HRD aktif, keduanya berada di grup HRD: **HRD › Karyawan › Data
 kata kunci: daftar menu HRD, sub grup HRD, cari menu HRD, pengaturan HRD, payroll, administrasi HRD, rekrutmen
 
 Grup HRD dibagi lima. Menu yang tampil hanya yang haknya Anda miliki.
-- **Pengaturan**: Pola Kerja & Hari Libur, Aturan Absensi, Aturan Pajak, Aturan BPJS, Jabatan.
+- **Pengaturan**: Pola Kerja & Hari Libur, Aturan Absensi, Aturan Pajak, Aturan BPJS, Komponen Gaji, Jabatan.
 - **Rekrutmen**: Lowongan & Pelamar, Persetujuan Lowongan, Penilaian Pelamar.
 - **Karyawan**: Data Karyawan, Kontrak Karyawan, Pinjaman Karyawan, Piutang Karyawan Lain, Potongan Gaji Karyawan, Penundaan Potong Gaji, Daycare, BPJS Karyawan.
-- **Payroll**: Gaji Karyawan, Komponen Gaji, Templat Gaji, Pengalihan Tunjangan, Proses Gaji, Persetujuan Gaji, Pembayaran Gaji, Tagihan BPJS, Setoran PPh 21 & BPJS, Simulasi PPh 21, Laporan Gaji, Akun Penggajian, Brankas Gaji.
+- **Payroll**: Gaji Karyawan, Templat Gaji, Pengalihan Tunjangan, Proses Gaji, Persetujuan Gaji, Pembayaran Gaji, Tagihan BPJS, Setoran PPh 21 & BPJS, Simulasi PPh 21, Laporan Gaji, Akun Penggajian, Brankas Gaji.
 - **Administrasi**: Absensi Karyawan, Izin & Cuti, Persetujuan Izin.
 
 ## Bagaimana mencari pilihan di dropdown modul HRD?
@@ -107,7 +107,7 @@ Kode yang sudah ada diperbarui, kode yang belum ada menjadi karyawan baru. **Sel
 ## Bagaimana menambah komponen gaji seperti tunjangan, lembur, atau potongan?
 kata kunci: komponen gaji, tunjangan, lembur, insentif, THR, bonus, potongan gaji, cara hitung, kena PPh, dasar BPJS
 
-1. Buka **HRD › Payroll › Komponen Gaji**, tekan **+ Tambah Komponen**.
+1. Buka **HRD › Pengaturan › Komponen Gaji**, tekan **+ Tambah Komponen**.
 2. Pilih jenisnya (pendapatan atau potongan) dan **Cara hitung**:
    - **Nominal tetap per orang**: diisi di **HRD › Payroll › Gaji Karyawan**, misalnya gaji pokok.
    - **Tabel menurut pendidikan**, **masa kerja**, atau **jabatan**: nominalnya diambil dari tabel tarif.
@@ -126,7 +126,7 @@ Komponen yang sudah dipakai tidak bisa dihapus dan jenisnya terkunci; nonaktifka
 ## Bagaimana mengisi tabel tarif tunjangan pendidikan, masa kerja, jabatan, atau jam mengajar?
 kata kunci: tabel tarif, tarif tunjangan, tunjangan pendidikan, tunjangan masa kerja, tunjangan jabatan, tarif jam mengajar, tarif lembur, honor per jam
 
-1. Buka brankas, lalu **HRD › Payroll › Komponen Gaji** dan tekan **Tabel tarif** pada komponennya.
+1. Buka brankas, lalu **HRD › Pengaturan › Komponen Gaji** dan tekan **Tabel tarif** pada komponennya.
 2. Isi tanggal **Berlaku mulai** dan nominal tiap baris, lalu tekan **Simpan**. Pada masa kerja, isi batas tahunnya di baris baru.
 3. Bila paket gaji bulan itu masih Draf, tekan **Hitung ulang** di halaman paketnya.
 
@@ -169,7 +169,7 @@ Komponen bertanda **Diprorata** dihitung otomatis: hari aktif dibagi jumlah hari
 
 1. Buka **HRD › Pengaturan › Pola Kerja & Hari Libur**. Pilih **Dasar prorata**: hari kerja atau hari kalender.
 2. Bila memakai hari kerja, isi pola kerja, pola tiap karyawan, dan hari libur karyawan.
-3. Untuk satu komponen yang dasarnya berbeda, atur di **HRD › Payroll › Komponen Gaji › Ubah**.
+3. Untuk satu komponen yang dasarnya berbeda, atur di **HRD › Pengaturan › Komponen Gaji › Ubah**.
 4. Tekan **Hitung ulang** pada paket yang masih Draf.
 
 Hari libur di sini terpisah dari kalender libur santri. Butuh hak Komponen Gaji (HRD).
@@ -206,7 +206,7 @@ Biasanya karena masih ada peringatan pada slip:
 - **Dasar upah BPJS nol** → periksa komponen bertanda Dasar BPJS, atau isi dasar upah pengganti di **HRD › Karyawan › BPJS Karyawan**.
 - **Belum ada aturan BPJS** → tambahkan di **HRD › Pengaturan › Aturan BPJS**.
 - **Gaji bersih negatif** → kurangi cicilan pinjaman atau potongan bulan itu.
-- **Tarif belum ada** → isi lewat **Tabel tarif** di **HRD › Payroll › Komponen Gaji**.
+- **Tarif belum ada** → isi lewat **Tabel tarif** di **HRD › Pengaturan › Komponen Gaji**.
 - **Absensi belum dikunci** → tinjau lalu tekan **Kunci absensi** di **HRD › Administrasi › Absensi Karyawan**.
 - **Yang dialihkan melebihi yang dimiliki** → betulkan isian jamnya atau catatan di **HRD › Payroll › Pengalihan Tunjangan**.
 
@@ -530,7 +530,7 @@ kata kunci: potongan telat, aturan absensi, toleransi terlambat, jam masuk, pula
 1. Isi jam masuk dan pulang tiap hari di **HRD › Pengaturan › Pola Kerja & Hari Libur**. Hari yang jamnya kosong tidak dinilai telat. Jam pulang yang lebih kecil dari jam masuk berarti sif malam.
 2. Buka **HRD › Pengaturan › Aturan Absensi**. Pilih kejadiannya (terlambat, pulang lebih awal, tap tidak lengkap, atau tanpa keterangan), batas menitnya, dan besar potongannya dalam rupiah atau persen tunjangan kehadiran sehari.
 3. Atur tanggal awal periode absensi, misalnya 21 untuk tanggal 21 sampai 20.
-4. Di **HRD › Payroll › Komponen Gaji**, tambah komponen berjenis Potongan dengan cara hitung **Potongan dari rekap absensi**, lalu pilih tunjangan kehadiran yang dipotong.
+4. Di **HRD › Pengaturan › Komponen Gaji**, tambah komponen berjenis Potongan dengan cara hitung **Potongan dari rekap absensi**, lalu pilih tunjangan kehadiran yang dipotong.
 5. Minta keuangan memilih akun beban untuk potongan itu di **HRD › Payroll › Akun Penggajian**.
 
 Untuk satu kejadian hanya tingkat tertinggi yang dipakai. Potongan sebulan dibatasi sebesar tunjangan kehadiran bulan itu bila batasnya dicentang. Jadwal sif yang berganti tiap minggu belum didukung; pakai koreksi atau tandai tidak wajib absen. Butuh hak Komponen Gaji (HRD).
