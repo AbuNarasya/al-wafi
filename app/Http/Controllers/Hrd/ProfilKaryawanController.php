@@ -48,9 +48,13 @@ class ProfilKaryawanController extends Controller
         return view('hrd.profil.show', $data + match ($tab) {
             'biodata' => ['biodata' => Biodata::find($k->kode) ?? new Biodata],
             // Santri yang sudah tertaut tetap ada di pilihan walau kini tak aktif, supaya simpan ulang tak melepasnya.
-            'keluarga' => ['santriOptions' => ['' => '— tidak bersekolah di sini —'] + Santri::where(fn ($q) => $q->whereIn('status', ['aktif', 'calon'])
-                ->orWhereIn('id', $data['rows']->pluck('id_santri')->filter()))->orderBy('nama')->get(['id', 'nama', 'nis'])
-                ->mapWithKeys(fn ($s) => [$s->id => $s->nama.($s->nis ? " ({$s->nis})" : '')])->all()],
+            'keluarga' => (function () use ($data) {
+                $santri = Santri::where(fn ($q) => $q->whereIn('status', ['aktif', 'calon'])
+                    ->orWhereIn('id', $data['rows']->pluck('id_santri')->filter()))->orderBy('nama')->get(['id', 'nama', 'nis']);
+
+                return ['santriNama' => $santri->pluck('nama', 'id')->all(), 'santriOptions' => ['' => '— tidak bersekolah di sini —']
+                    + $santri->mapWithKeys(fn ($s) => [$s->id => $s->nama.($s->nis ? " ({$s->nis})" : '')])->all()];
+            })(),
             'jabatan' => ['jabatanOptions' => Jabatan::where(fn ($q) => $q->where('aktif', true)->orWhere('id', $data['ubah']?->id_jabatan))
                 ->orderBy('jenis')->orderBy('urutan')->orderBy('nama')->get()
                 ->mapWithKeys(fn ($j) => [$j->id => $j->nama.' ('.Jabatan::JENIS[$j->jenis].')'])->all()],

@@ -123,8 +123,11 @@
                             <x-field name="nama" label="Nama" :value="$ubah?->nama" required />
                             <x-field name="jenis_kelamin" label="Jenis Kelamin" :value="$ubah?->jenis_kelamin" :options="$belum + \App\Models\Karyawan::JENIS_KELAMIN" />
                             <x-field name="tanggal_lahir" label="Tanggal Lahir" type="date" :value="$ubah?->tanggal_lahir?->format('Y-m-d')" />
-                            <x-field name="id_santri" label="Santri di Sini" :value="$ubah?->id_santri" :options="$santriOptions"
-                                     hint="Khusus anak yang bersekolah di sini. Dipakai untuk potongan daftar ulang lewat gaji." />
+                            {{-- Santri dipilih → isian Nama langsung sama dengan nama santrinya. --}}
+                            <div x-data="{ namaSantri: @js($santriNama) }" @pilih="if (namaSantri[$event.detail]) $root.closest('form').elements.nama.value = namaSantri[$event.detail]">
+                                <x-field name="id_santri" label="Santri di Sini" :value="$ubah?->id_santri" :options="$santriOptions"
+                                         hint="Khusus anak yang bersekolah di sini. Isian Nama terisi sendiri. Dipakai untuk memotong tagihannya lewat gaji." />
+                            </div>
                         @elseif ($tab === 'pendidikan')
                             <x-field name="jenjang" label="Jenjang" :value="$ubah?->jenjang" :options="Pendidikan::JENJANG" required />
                             <x-field name="institusi" label="Sekolah / Kampus" :value="$ubah?->institusi" required />

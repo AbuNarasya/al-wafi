@@ -376,13 +376,13 @@ Buka brankas, lalu **HRD › Payroll › Laporan Gaji**. Tersedia rekap gaji per
 Paket yang belum disetujui keuangan angkanya masih bisa berubah. Setiap unduhan tercatat di log brankas, dan berkas hasil unduhan tidak lagi terlindungi brankas, jadi simpan dengan hati-hati. Bukti potong 1721-A1 belum tersedia; rekap PPh 21 setahun bisa dipakai sebagai bahannya. Butuh hak Brankas & Data Gaji (HRD).
 
 ## Bagaimana mengisi profil lengkap karyawan: biodata, keluarga, pendidikan, dan dokumen?
-kata kunci: profil karyawan, biodata karyawan, alamat karyawan, keluarga karyawan, anak karyawan, ijazah, dokumen karyawan, KTP karyawan, kontak darurat
+kata kunci: profil karyawan, biodata karyawan, alamat karyawan, keluarga karyawan, anak karyawan, sambungkan karyawan dengan santri, tautkan anak karyawan, ijazah, dokumen karyawan, KTP karyawan, kontak darurat
 
 1. Buka **HRD › Karyawan › Data Karyawan**, lalu tekan **Profil** pada baris karyawannya.
 2. Pilih tab: **Biodata**, **Keluarga**, **Pendidikan**, **Jabatan**, **Kontrak**, **Dokumen**, atau **Karyawan Keluar**.
 3. Isi formulir di bawah daftar, lalu tekan **Simpan**. Untuk mengubah baris yang sudah ada, tekan **Ubah**.
 
-Anak karyawan yang bersekolah di sini sebaiknya ditautkan lewat isian **Santri di Sini** di tab Keluarga. Di tab Pendidikan, isi **Diakui Mulai** bila ijazahnya menjadi dasar tunjangan pendidikan. Berkas dokumen berupa PDF atau gambar, dan setiap kali dibuka tercatat siapa yang membukanya.
+Anak karyawan yang bersekolah di sini sebaiknya ditautkan di tab Keluarga: pilih **Hubungan** anak, lalu cari dan pilih santrinya di **Santri di Sini**. Isian **Nama** terisi sendiri sama dengan nama santri itu. Di tab Pendidikan, isi **Diakui Mulai** bila ijazahnya menjadi dasar tunjangan pendidikan. Berkas dokumen berupa PDF atau gambar, dan setiap kali dibuka tercatat siapa yang membukanya.
 
 NIK KTP tidak ada di profil. Isiannya di **HRD › Karyawan › Data Karyawan**, tombol **Ubah**, dan hanya tampil saat brankas gaji terbuka. Butuh hak Profil Karyawan, Jabatan & Kontrak (HRD). Hak Data Karyawan saja tidak membuka profil.
 

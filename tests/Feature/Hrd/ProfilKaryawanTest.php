@@ -121,7 +121,8 @@ class ProfilKaryawanTest extends TestCase
         // Santri yang mundur tetap ada di pilihan layar ubah, jadi simpan ulang tak melepas tautannya.
         $s->update(['status' => 'mengundurkan_diri']);
         $id = Keluarga::where('kode_karyawan', 'K001')->value('id');
-        $this->actingAs($this->hrd)->get($this->url("?tab=keluarga&ubah={$id}"))->assertOk()->assertSee('HASAN (2601)');
+        $this->actingAs($this->hrd)->get($this->url("?tab=keluarga&ubah={$id}"))->assertOk()->assertSee('HASAN (2601)')
+            ->assertViewHas('santriNama', [$s->id => $s->nama]);   // pengisi otomatis isian Nama: tanpa NIS
         $this->actingAs($this->hrd)->put($this->url("/keluarga/{$id}"), ['keterangan' => 'sulung'] + $anak)->assertSessionHasNoErrors();
         $this->assertSame($s->id, Keluarga::find($id)->id_santri);
     }
