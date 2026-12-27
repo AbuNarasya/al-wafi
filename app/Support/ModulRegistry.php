@@ -158,6 +158,10 @@ final class ModulRegistry
         // Profil karyawan (biodata, keluarga, dokumen, …) terpisah dari hak `karyawan` supaya petugas pinjaman
         // tak ikut melihat data pribadi.
         ['kode' => 'hrd-kepegawaian', 'nama' => 'Profil Karyawan, Jabatan & Kontrak (HRD)', 'grup' => 'HRD', 'sub' => 'Karyawan'],
+        // Piutang karyawan selain pinjaman (seragam, ganti rugi, …). Jenis & akunnya diisi pemegang Persetujuan Gaji.
+        ['kode' => 'hrd-piutang', 'nama' => 'Piutang Karyawan Lain (HRD)', 'grup' => 'HRD', 'sub' => 'Karyawan'],
+        // Karyawan mengajukan penundaan potongannya sendiri (Buat); HRD melihat semua & memutus (Ubah). Tak melihat gaji.
+        ['kode' => 'hrd-penundaan', 'nama' => 'Penundaan Potong Gaji (HRD)', 'grup' => 'HRD', 'sub' => 'Karyawan'],
         // Petugas daycare mengisi biaya anak karyawan per bulan; tak melihat gaji.
         ['kode' => 'hrd-daycare', 'nama' => 'Daycare Anak Karyawan (HRD)', 'grup' => 'HRD', 'sub' => 'Karyawan'],
         // Absensi (tahap E): petugas absensi, pengaju izin (diri sendiri), dan atasan pemutus izin. Tak satu pun melihat gaji.

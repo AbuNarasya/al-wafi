@@ -42,12 +42,12 @@ final class LaporanGaji
         }
         foreach ($r['cicilan'] ?? [] as $c) {
             if ($c['nominal'] > 0) {
-                $potongan[] = ['Cicilan pinjaman '.$c['nomor'], $c['nominal']];
+                $potongan[] = [PotonganTerhubung::label($c), $c['nominal']];
             }
         }
         foreach ($r['terhubung'] ?? [] as $t) {
             if ($t['nominal'] > 0) {
-                $potongan[] = [$t['nama'], $t['nominal']];
+                $potongan[] = [PotonganTerhubung::label($t), $t['nominal']];
             }
         }
         $pendapatan = array_values(array_map(fn ($c) => [self::labelSlip($c), $c['nominal']],

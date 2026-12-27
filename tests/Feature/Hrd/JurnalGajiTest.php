@@ -71,7 +71,7 @@ class JurnalGajiTest extends TestCase
         Karyawan::create(['kode' => 'K001', 'nama' => 'Ahmad Fauzi', 'status' => 'aktif', 'status_ptkp' => 'TK/0', 'kode_bagian' => 'ZZBAG', 'tanggal_masuk' => '2020-01-01']);
         GajiService::tetapkan(Karyawan::find('K001'), '2026-01-01', ['GAPOK' => '10000000', 'TJAB' => '5000000', 'POTKOP' => '100000'], null, $this->ani);
         $this->pinjaman = app(PinjamanKaryawanService::class)->create(['kode_karyawan' => 'K001', 'tanggal' => '2025-12-15', 'pokok' => '3000000',
-            'kode_coa_piutang' => '1.ZZ.1', 'termin' => [['nominal' => '1000000', 'jatuh_tempo' => '2026-01-25'], ['nominal' => '2000000', 'jatuh_tempo' => '2026-02-25']]],
+            'kode_coa_piutang' => '1.ZZ.1', 'cara_bayar' => 'potong_gaji', 'kali_potong' => 3, 'mulai_potong' => '2026-01'],
             $this->ani->id_pengguna);
     }
 

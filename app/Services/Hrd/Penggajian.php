@@ -11,7 +11,6 @@ use App\Models\Hrd\Rapel;
 use App\Models\Hrd\RekapAbsensi;
 use App\Models\Hrd\SlipGaji;
 use App\Models\Karyawan;
-use App\Models\PinjamanKaryawan;
 use App\Models\User;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
@@ -29,8 +28,8 @@ use Illuminate\Support\Facades\DB;
  *  - PPh 21: TER bulanan; di MASA TERAKHIR (Desember, atau bulan karyawan keluar) dihitung setahun dari
  *    slip-slip tahun itu (+ saldo awal di luar aplikasi), dikurangi PPh yang BENAR-BENAR sudah dipotong.
  *    Negatif = lebih dipotong → dikembalikan lewat slip (menambah gaji bersih).
- *  - Cicilan pinjaman karyawan: Σ termin yang jatuh tempo s.d. akhir bulan − sudah dibayar − sudah masuk
- *    paket lain yang belum disetujui; maks. sisa pinjaman. HRD boleh menimpa per pinjaman.
+ *  - Pinjaman, tagihan anak, daycare, laundry, piutang lain: satu bagian per paket gaji sampai lunas, kecuali ditunda
+ *    (aturan tunggalnya di PotonganTerhubung). HRD boleh menimpa per potongan.
  *    (Pencatatan cicilan & jurnal terjadi saat disetujui keuangan — Fase 6b.)
  *  - Potongan terhubung (daftar ulang anak, daycare, kelebihan laundry): lihat PotonganTerhubung.
  *  - Hari hadir & potongan telat: hanya dari rekap absensi yang sudah DIKUNCI (Absensi::untukSlip).
@@ -397,11 +396,13 @@ final class Penggajian
             }
         }
 
-        // ── Cicilan pinjaman ──────────────────────────────────────────────
-        $cicilan = self::cicilan($slip, $k->kode, $akhir, $isian['cicilan'] ?? []);
-
-        // ── Daftar ulang anak, daycare, laundry ───────────────────────────
-        $terhubung = PotonganTerhubung::untuk($slip, $k->kode, $akhir, $isian['terhubung'] ?? []);
+        // ── Pinjaman & piutang (`cicilan`), tagihan anak, daycare, laundry (`terhubung`) ──
+        $timpa = $isian['terhubung'] ?? [];
+        foreach ($isian['cicilan'] ?? [] as $id => $n) {
+            $timpa["pinjaman-{$id}"] = $n;
+        }
+        [$cicilan, $terhubung] = collect(PotonganTerhubung::untuk($slip, $k->kode, $akhir, $timpa))
+            ->partition(fn ($t) => $t['jenis'] === 'pinjaman')->map(fn ($g) => $g->values()->all())->all();
 
         $bersih = $pendapatan - $potongan - $bpjs['potongan_gaji'] - $pph['pph'] - array_sum(array_column($cicilan, 'nominal'))
             - array_sum(array_column($terhubung, 'nominal'));
@@ -410,7 +411,7 @@ final class Penggajian
         $batas = PotonganTerhubung::batas();
         $lewatBatas = $batas > 0 && ($pendapatan - $bersih) * 100 > $batas * $pendapatan;
         if ($lewatBatas) {
-            $catatan[] = "Potongan {$persenPotongan}% dari pendapatan, melewati batas {$batas}%. Isi cicilan atau potongan dengan nominal lebih kecil (0 = tunda), sisanya ditagih bulan depan.";
+            $catatan[] = "Potongan {$persenPotongan}% dari pendapatan, melewati batas {$batas}%. Isi cicilan atau potongan dengan nominal lebih kecil (0 = tunda), pelunasannya mundur sebulan.";
         }
         if ($bersih < 0) {
             $peringatan[] = 'Gaji bersih negatif — kurangi cicilan atau potongan.';
@@ -490,41 +491,6 @@ final class Penggajian
         if ($hasil['bulan'] < $seharusnya) {
             $hasil['peringatan'][] = "Masa terakhir: baru {$hasil['bulan']} dari {$seharusnya} bulan sebelumnya yang tercatat"
                 .' — isi Saldo Awal PPh 21 untuk bulan yang diproses di luar aplikasi.';
-        }
-
-        return $hasil;
-    }
-
-    /**
-     * @param  array<string,int>  $timpa  id pinjaman => nominal isian HRD
-     * @return list<array{id:int,nomor:string,sisa:int,otomatis:int,nominal:int,ditimpa:bool}>
-     */
-    private static function cicilan(SlipGaji $slip, string $kodeKaryawan, CarbonInterface $akhir, array $timpa): array
-    {
-        $hasil = [];
-        $pinjaman = PinjamanKaryawan::with('termin')->where('kode_karyawan', $kodeKaryawan)->where('status', 'aktif')->orderBy('tanggal')->get();
-        if ($pinjaman->isEmpty()) {
-            return [];
-        }
-        // Cicilan yang sudah dimasukkan paket lain yang belum disetujui (belum tercatat sebagai pembayaran).
-        $tertahan = [];
-        $lain = SlipGaji::where('kode_karyawan', $kodeKaryawan)->where('hrd_slip_gaji.id', '!=', $slip->id)
-            ->whereHas('paket', fn ($q) => $q->whereIn('status', ['draf', 'diajukan']))->get();
-        foreach ($lain as $s) {
-            foreach ($s->dataRincian()['cicilan'] ?? [] as $c) {
-                $tertahan[$c['id']] = ($tertahan[$c['id']] ?? 0) + (int) $c['nominal'];
-            }
-        }
-
-        foreach ($pinjaman as $p) {
-            $rupiah = fn ($v) => (int) round((float) $v);
-            $sisa = max(0, $rupiah($p->sisa) - ($tertahan[$p->id] ?? 0));
-            $jatuh = $p->termin->filter(fn ($t) => $t->jatuh_tempo && Carbon::parse($t->jatuh_tempo)->lte($akhir))
-                ->sum(fn ($t) => $rupiah($t->nominal));
-            $otomatis = min($sisa, max(0, $jatuh - $rupiah($p->terbayar) - ($tertahan[$p->id] ?? 0)));
-            $ditimpa = array_key_exists((string) $p->id, $timpa);
-            $nominal = $ditimpa ? min($sisa, (int) $timpa[(string) $p->id]) : $otomatis;
-            $hasil[] = ['id' => $p->id, 'nomor' => $p->nomor, 'sisa' => $sisa, 'otomatis' => $otomatis, 'nominal' => $nominal, 'ditimpa' => $ditimpa];
         }
 
         return $hasil;

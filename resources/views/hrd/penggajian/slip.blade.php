@@ -73,12 +73,12 @@
                     </tr>
                     @foreach ($r['cicilan'] ?? [] as $c)
                         @if ($c['nominal'] > 0)
-                            <tr><td class="px-4 py-1.5">Cicilan pinjaman {{ $c['nomor'] }}</td><td class="px-4 py-1.5 text-right tabular-nums text-rose-700">− @rp($c['nominal'])</td></tr>
+                            <tr><td class="px-4 py-1.5">{{ \App\Services\Hrd\PotonganTerhubung::label($c) }}</td><td class="px-4 py-1.5 text-right tabular-nums text-rose-700">− @rp($c['nominal'])</td></tr>
                         @endif
                     @endforeach
                     @foreach ($r['terhubung'] ?? [] as $t)
                         @if ($t['nominal'] > 0)
-                            <tr><td class="px-4 py-1.5">{{ $t['nama'] }}</td><td class="px-4 py-1.5 text-right tabular-nums text-rose-700">− @rp($t['nominal'])</td></tr>
+                            <tr><td class="px-4 py-1.5">{{ \App\Services\Hrd\PotonganTerhubung::label($t) }}</td><td class="px-4 py-1.5 text-right tabular-nums text-rose-700">− @rp($t['nominal'])</td></tr>
                         @endif
                     @endforeach
                 </tbody>
@@ -135,11 +135,11 @@
                 @endif
                 @if (! empty($r['cicilan']))
                     <div>
-                        <h4 class="text-sm font-medium text-gray-900">Cicilan pinjaman</h4>
-                        <p class="text-xs text-gray-500">Kosong = otomatis (termin jatuh tempo s.d. akhir bulan yang belum dibayar). Isi 0 untuk menunda.</p>
+                        <h4 class="text-sm font-medium text-gray-900">Pinjaman dan piutang karyawan</h4>
+                        <p class="text-xs text-gray-500">Kosong = otomatis. Isi lebih kecil, atau 0, bila bulan ini harus dikurangi; pelunasannya mundur.</p>
                         <div class="mt-2 grid gap-3 sm:grid-cols-2">
                             @foreach ($r['cicilan'] as $c)
-                                <label class="text-sm"><span class="block text-gray-700">{{ $c['nomor'] }} <span class="text-xs text-gray-500">sisa Rp {{ number_format($c['sisa'], 0, ',', '.') }} · otomatis Rp {{ number_format($c['otomatis'], 0, ',', '.') }}</span></span>
+                                <label class="text-sm"><span class="block text-gray-700">{{ \App\Services\Hrd\PotonganTerhubung::label($c) }} <span class="text-xs text-gray-500">sisa Rp {{ number_format($c['sisa'], 0, ',', '.') }} · {{ ! empty($c['ditunda']) ? 'ditunda bulan ini' : 'otomatis Rp '.number_format($c['otomatis'], 0, ',', '.') }}</span></span>
                                     <x-input-rupiah name="gaji[cicilan][{{ $c['id'] }}]" :value="array_key_exists($c['id'], $timpaCicilan) ? (string) $timpaCicilan[$c['id']] : null" placeholder="otomatis" /></label>
                             @endforeach
                         </div>
@@ -147,11 +147,11 @@
                 @endif
                 @if (! empty($r['terhubung']))
                     <div>
-                        <h4 class="text-sm font-medium text-gray-900">Daftar ulang anak, daycare, dan laundry</h4>
-                        <p class="text-xs text-gray-500">Kosong = otomatis. Isi lebih kecil, atau 0, untuk menunda; sisanya ditagih di gaji bulan depan.</p>
+                        <h4 class="text-sm font-medium text-gray-900">Tagihan anak, daycare, dan laundry</h4>
+                        <p class="text-xs text-gray-500">Kosong = otomatis. Isi lebih kecil, atau 0, bila bulan ini harus dikurangi; pelunasannya mundur.</p>
                         <div class="mt-2 grid gap-3 sm:grid-cols-2">
                             @foreach ($r['terhubung'] as $t)
-                                <label class="text-sm"><span class="block text-gray-700">{{ $t['nama'] }} <span class="text-xs text-gray-500">sisa Rp {{ number_format($t['sisa'], 0, ',', '.') }} · otomatis Rp {{ number_format($t['otomatis'], 0, ',', '.') }}</span></span>
+                                <label class="text-sm"><span class="block text-gray-700">{{ \App\Services\Hrd\PotonganTerhubung::label($t) }} <span class="text-xs text-gray-500">sisa Rp {{ number_format($t['sisa'], 0, ',', '.') }} · {{ ! empty($t['ditunda']) ? 'ditunda bulan ini' : 'otomatis Rp '.number_format($t['otomatis'], 0, ',', '.') }}</span></span>
                                     <x-input-rupiah name="gaji[terhubung][{{ $t['kunci'] }}]" :value="$t['ditimpa'] ? (string) $isian['terhubung'][$t['kunci']] : null" placeholder="otomatis" /></label>
                             @endforeach
                         </div>

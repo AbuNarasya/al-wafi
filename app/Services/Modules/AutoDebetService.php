@@ -89,6 +89,8 @@ class AutoDebetService
                 // dompet memotongnya diam-diam memindahkan keputusan itu ke
                 // proses latar yang tak dilihat petugas PPSB.
                 ->where('perilaku', '!=', 'registrasi')
+                // Sudah disepakati dipotong dari gaji orang tuanya (karyawan) → jangan dipotong dua kali.
+                ->whereNotIn('id', \App\Services\Hrd\PotonganAnak::sedangDipotong())
                 // HANYA TAGIHAN RUTIN BULANAN (keputusan user 21 Des 2026): SPP & jenis biaya bertanda `berulang`
                 // (laundry, ekskul berbayar, …). Uang pangkal, perlengkapan, daftar ulang & tagihan lain-lain
                 // sekali jalan TIDAK pernah dipotong otomatis — wali membayarnya sendiri dari halaman Tagihan.

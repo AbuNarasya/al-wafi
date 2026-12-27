@@ -4,6 +4,7 @@ namespace App\Services\Hrd;
 
 use App\Exceptions\AppException;
 use App\Models\Hrd\AkunPenggajian;
+use App\Models\Hrd\CaraPotong;
 use App\Models\Hrd\Daycare;
 use App\Models\Hrd\DaycareBulan;
 use App\Models\Hrd\PaketGaji;
@@ -12,6 +13,7 @@ use App\Models\Hrd\PotonganKaryawan;
 use App\Models\Hrd\PotonganTercatat;
 use App\Models\Hrd\SlipGaji;
 use App\Models\PembayaranSantri;
+use App\Models\PinjamanKaryawan;
 use App\Models\TagihanLaundry;
 use App\Models\User;
 use App\Services\Modules\PembayaranSantriService;
@@ -19,19 +21,25 @@ use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 
 /**
- * POTONGAN GAJI YANG TERHUBUNG KE MODUL LAIN (HRD Lanjutan tahap C).
+ * POTONGAN GAJI YANG TERHUBUNG KE MODUL LAIN — satu aturan untuk semuanya (keputusan user 27 Des 2026).
  *
- *  - daftar_ulang : rencana potong gaji atas tagihan daftar ulang anak karyawan. Saat disetujui, tagihannya berkurang
- *                   sebagai pembayaran santri "Potong gaji" (jurnalnya jurnal gaji, tak ada jurnal kedua).
+ *  - pinjaman     : pinjaman & piutang karyawan lain yang cara bayarnya potong gaji (PinjamanKaryawan).
+ *  - daftar_ulang : rencana potong gaji atas tagihan anak karyawan, apa pun jenis biayanya (PotonganKaryawan).
  *  - daycare      : isian petugas pada bulan yang sudah DIKUNCI.
  *  - laundry      : kelebihan kuota karyawan pada bulan yang tagihannya sudah TERBIT.
  *
- * Yang sudah dipotong = `hrd_potongan_tercatat` (diisi saat disetujui, dihapus saat dibatalkan). Yang ditunda (diisi 0
- * atau kurang) otomatis ditawarkan lagi di paket berikutnya karena masih tersisa.
+ * Yang disepakati hanya BERAPA KALI potong gaji dan mulai gaji bulan apa. Tiap paket gaji memotong satu bagian
+ * (dasar ÷ kali) sampai sisanya habis. Bulan yang ditunda atau dipotong lebih kecil memundurkan pelunasannya; potongan
+ * bulan berikutnya tetap satu bagian, tak pernah menumpuk. Menambah jenis kewajiban baru = menambah satu sumber di sini.
+ *
+ * Yang sudah dipotong: pinjaman di pembayarannya, selain itu di `hrd_potongan_tercatat` (diisi saat paket disetujui).
  */
 final class PotonganTerhubung
 {
-    public const JENIS = ['daftar_ulang' => 'Daftar ulang anak karyawan', 'daycare' => 'Daycare', 'laundry' => 'Kelebihan laundry'];
+    public const JENIS = ['daftar_ulang' => 'Tagihan anak karyawan', 'daycare' => 'Daycare', 'laundry' => 'Kelebihan laundry'];
+
+    /** Jenis yang cicilannya disimpan di CaraPotong (bawaannya dipotong sekaligus). */
+    public const LAYANAN = ['daycare', 'laundry'];
 
     public const KUNCI_BATAS = 'batas_potongan_persen';
 
@@ -43,15 +51,32 @@ final class PotonganTerhubung
         return (int) (PengaturanHrd::nilai(self::KUNCI_BATAS) ?? self::BATAS_BAWAAN);
     }
 
+    /** Besar satu kali potongan. Dibulatkan ke atas, jadi yang terakhir sedikit lebih kecil. */
+    public static function angsuran(int $dasar, int $kali): int
+    {
+        return (int) ceil($dasar / max(1, $kali));
+    }
+
+    /** Bulan gaji berikutnya yang belum diajukan ke keuangan — bawaan isian "mulai gaji bulan". */
+    public static function bulanBerikut(): Carbon
+    {
+        $m = now()->startOfMonth();
+        while (PaketGaji::whereDate('periode', $m->toDateString())->where('status', '!=', 'draf')->exists()) {
+            $m = $m->copy()->addMonthNoOverflow();
+        }
+
+        return $m;
+    }
+
     /**
-     * Potongan yang bisa masuk slip ini. `kunci` = jenis-idSumber, dipakai isian HRD untuk menimpa nominalnya.
+     * Potongan yang masuk slip ini. `kunci` = jenis-idSumber, dipakai isian HRD untuk menimpa nominalnya.
      *
      * @param  array<string,int>  $timpa  kunci => nominal isian HRD
-     * @return list<array{kunci:string,jenis:string,id:int,nama:string,sisa:int,otomatis:int,nominal:int,ditimpa:bool}>
+     * @return list<array{kunci:string,jenis:string,id:int,nama:string,nomor:?string,sisa:int,otomatis:int,nominal:int,ditimpa:bool,ke:int,kali:int,ditunda:bool}>
      */
     public static function untuk(SlipGaji $slip, string $kode, CarbonInterface $akhir, array $timpa): array
     {
-        $sumber = array_merge(self::daftarUlang($kode, $akhir), self::daycare($kode, $akhir), self::laundry($kode, $akhir));
+        $sumber = array_filter(self::sumber([$kode]), fn ($s) => $s['mulai']->lte($akhir));
         if ($sumber === []) {
             return [];
         }
@@ -60,60 +85,86 @@ final class PotonganTerhubung
         $lain = SlipGaji::where('kode_karyawan', $kode)->where('hrd_slip_gaji.id', '!=', $slip->id)
             ->whereHas('paket', fn ($q) => $q->whereIn('status', ['draf', 'diajukan']))->get();
         foreach ($lain as $s) {
-            foreach ($s->dataRincian()['terhubung'] ?? [] as $t) {
-                $tertahan[$t['kunci']] = ($tertahan[$t['kunci']] ?? 0) + (int) $t['nominal'];
+            $r = $s->dataRincian();
+            foreach (array_merge($r['cicilan'] ?? [], $r['terhubung'] ?? []) as $t) {
+                $kunci = $t['kunci'] ?? 'pinjaman-'.$t['id'];
+                $tertahan[$kunci] = ($tertahan[$kunci] ?? 0) + (int) $t['nominal'];
             }
         }
+        $tunda = array_flip(TundaPotongan::disetujui($kode, $akhir->copy()->startOfMonth()->toDateString()));
 
         $hasil = [];
         foreach ($sumber as $s) {
-            $kunci = $s['jenis'].'-'.$s['id'];
+            $kunci = $s['kunci'];
             $tahan = $tertahan[$kunci] ?? 0;
             $sisa = max(0, $s['sisa'] - $tahan);
             if ($sisa === 0) {
                 continue;
             }
-            $otomatis = min($sisa, max(0, $s['jatuh'] - $tahan));
+            $ditunda = isset($tunda[$kunci]);
+            $otomatis = $ditunda ? 0 : min($sisa, $s['angsuran']);
             $ditimpa = array_key_exists($kunci, $timpa);
-            $hasil[] = ['kunci' => $kunci, 'jenis' => $s['jenis'], 'id' => $s['id'], 'nama' => $s['nama'], 'sisa' => $sisa, 'otomatis' => $otomatis,
-                'nominal' => $ditimpa ? min($sisa, (int) $timpa[$kunci]) : $otomatis, 'ditimpa' => $ditimpa];
+            $hasil[] = ['kunci' => $kunci, 'jenis' => $s['jenis'], 'id' => $s['id'], 'nama' => $s['nama'], 'nomor' => $s['nomor'] ?? null, 'sisa' => $sisa, 'otomatis' => $otomatis,
+                'nominal' => $ditimpa ? min($sisa, (int) $timpa[$kunci]) : $otomatis, 'ditimpa' => $ditimpa,
+                'ke' => self::ke($s, $tahan), 'kali' => $s['kali'], 'ditunda' => $ditunda];
         }
 
         return $hasil;
     }
 
-    /** @return list<array{jenis:string,id:int,nama:string,sisa:int,jatuh:int}> */
-    private static function daftarUlang(string $kode, CarbonInterface $akhir): array
+    /** Potongan ke berapa, dihitung dari rupiah yang sudah dipotong: bulan yang ditunda tak ikut terhitung. */
+    public static function ke(array $s, int $tertahan = 0): int
     {
-        $rencana = PotonganKaryawan::with(['tagihan.jenis', 'tagihan.santri'])->where('kode_karyawan', $kode)->where('status', 'aktif')
-            ->whereDate('mulai', '<=', $akhir->toDateString())->orderBy('id')->get();
-        if ($rencana->isEmpty()) {
+        return min($s['kali'], intdiv($s['sudah'] + $tertahan, max(1, $s['angsuran'])) + 1);
+    }
+
+    /** "Pinjaman PKJ-… (potongan ke-2 dari 6)". Slip lama belum menyimpan urutannya. */
+    public static function label(array $t): string
+    {
+        return ($t['nama'] ?? 'Cicilan pinjaman '.($t['nomor'] ?? '')).(($t['kali'] ?? 1) > 1 ? " (potongan ke-{$t['ke']} dari {$t['kali']})" : '');
+    }
+
+    /**
+     * Semua kewajiban potong gaji yang belum lunas, tanpa melihat bulan maupun gaji siapa pun.
+     *
+     * @param  ?list<string>  $karyawan  NULL = semua karyawan
+     * @return list<array{kunci:string,jenis:string,id:int,kode_karyawan:string,nama:string,dasar:int,kali:int,angsuran:int,mulai:Carbon,sudah:int,sisa:int,nomor?:string}>
+     */
+    public static function sumber(?array $karyawan): array
+    {
+        if ($karyawan === []) {
             return [];
         }
-        $terpotong = PotonganTercatat::terpotong('daftar_ulang', $rencana->pluck('id'));
         $hasil = [];
-        foreach ($rencana as $r) {
-            if (! $r->tagihan?->berlaku()) {
-                continue;
+        foreach ([...self::pinjaman($karyawan), ...self::tagihanAnak($karyawan), ...self::daycare($karyawan), ...self::laundry($karyawan)] as $s) {
+            if ($s['sisa'] > 0) {
+                $hasil[] = $s + ['kunci' => $s['jenis'].'-'.$s['id'], 'angsuran' => self::angsuran($s['dasar'], $s['kali'])];
             }
-            $sudah = $terpotong[$r->id] ?? 0;
-            $hasil[] = ['jenis' => 'daftar_ulang', 'id' => $r->id,
-                'nama' => ($r->tagihan->jenis?->nama ?? 'Daftar ulang').' '.$r->tagihan->santri?->nama,
-                // Wali boleh saja membayar lewat jalan lain → yang dipotong tak pernah melebihi sisa tagihannya.
-                'sisa' => max(0, min(self::rupiah($r->total) - $sudah, self::ruang($r))),
-                'jatuh' => self::jatuhTempo($r, $akhir) - $sudah];
         }
 
         return $hasil;
     }
 
-    /** Σ cicilan rencana yang seharusnya sudah dipotong s.d. akhir bulan itu. */
-    public static function jatuhTempo(PotonganKaryawan $r, CarbonInterface $akhir): int
+    private static function pinjaman(?array $karyawan): array
     {
-        $ke = ($akhir->year - $r->mulai->year) * 12 + $akhir->month - $r->mulai->month + 1;
-        $total = self::rupiah($r->total);
+        return PinjamanKaryawan::with('jenisPiutang')->where('status', 'aktif')->where('cara_bayar', 'potong_gaji')
+            ->when($karyawan, fn ($q) => $q->whereIn('kode_karyawan', $karyawan))->orderBy('tanggal')->orderBy('id')->get()
+            ->map(fn ($p) => ['jenis' => 'pinjaman', 'id' => $p->id, 'kode_karyawan' => $p->kode_karyawan, 'nomor' => $p->nomor,
+                'nama' => ($p->jenisPiutang?->nama ?? 'Pinjaman').' '.$p->nomor, 'dasar' => $dasar = self::rupiah($p->dasar_potong), 'kali' => $p->kali_potong,
+                'mulai' => $p->mulai_potong->copy(), 'sudah' => max(0, $dasar - self::rupiah($p->sisa)), 'sisa' => self::rupiah($p->sisa)])->all();
+    }
 
-        return $ke <= 0 ? 0 : min($total, (int) ceil($total / max(1, $r->jumlah_bulan)) * $ke);
+    private static function tagihanAnak(?array $karyawan): array
+    {
+        $rencana = PotonganKaryawan::with(['tagihan.jenis', 'tagihan.santri'])->where('status', 'aktif')
+            ->when($karyawan, fn ($q) => $q->whereIn('kode_karyawan', $karyawan))->orderBy('id')->get();
+        $terpotong = PotonganTercatat::terpotong('daftar_ulang', $rencana->pluck('id'));
+
+        return $rencana->filter(fn ($r) => $r->tagihan?->berlaku())->map(fn ($r) => ['jenis' => 'daftar_ulang', 'id' => $r->id, 'kode_karyawan' => $r->kode_karyawan,
+            'nama' => PotonganAnak::namaTagihan($r->tagihan).' '.$r->tagihan->santri?->nama, 'dasar' => $total = self::rupiah($r->total), 'kali' => $r->jumlah_bulan,
+            'mulai' => $r->mulai->copy(), 'sudah' => $sudah = $terpotong[$r->id] ?? 0,
+            // Wali boleh saja membayar lewat jalan lain → yang dipotong tak pernah melebihi sisa tagihannya.
+            'sisa' => max(0, min($total - $sudah, self::ruang($r)))])->values()->all();
     }
 
     /** Sisa tagihan yang belum dijanjikan setoran wali (menunggu verifikasi). */
@@ -122,28 +173,41 @@ final class PotonganTerhubung
         return self::rupiah(app(PembayaranSantriService::class)->ruangBayar($r->tagihan));
     }
 
-    private static function daycare(string $kode, CarbonInterface $akhir): array
+    private static function daycare(?array $karyawan): array
     {
-        $baris = Daycare::where('kode_karyawan', $kode)->whereDate('periode', '<=', $akhir->toDateString())
+        $baris = Daycare::when($karyawan, fn ($q) => $q->whereIn('kode_karyawan', $karyawan))
             ->whereIn('periode', DaycareBulan::query()->select('periode'))->orderBy('periode')->orderBy('id')->get();
-        $terpotong = PotonganTercatat::terpotong('daycare', $baris->pluck('id'));
 
-        return $baris->map(fn ($d) => ['jenis' => 'daycare', 'id' => $d->id, 'nama' => "Daycare {$d->nama_anak}, ".PaketGaji::namaBulan($d->periode),
-            'sisa' => $n = self::rupiah($d->nominal) - ($terpotong[$d->id] ?? 0), 'jatuh' => $n])->all();
+        return self::layanan('daycare', $baris, fn ($d) => ["Daycare {$d->nama_anak}, ".PaketGaji::namaBulan($d->periode), $d->periode->copy()]);
     }
 
-    private static function laundry(string $kode, CarbonInterface $akhir): array
+    private static function laundry(?array $karyawan): array
     {
-        $baris = TagihanLaundry::where('kode_karyawan', $kode)->where('status', 'terbit')->where('periode', '<=', $akhir->format('Y-m'))
-            ->orderBy('periode')->get();
-        $terpotong = PotonganTercatat::terpotong('laundry', $baris->pluck('id'));
+        $baris = TagihanLaundry::whereNotNull('kode_karyawan')->when($karyawan, fn ($q) => $q->whereIn('kode_karyawan', $karyawan))
+            ->where('status', 'terbit')->orderBy('periode')->orderBy('id')->get();
 
-        return $baris->map(fn ($t) => ['jenis' => 'laundry', 'id' => $t->id, 'nama' => 'Kelebihan laundry '.PaketGaji::namaBulan(Carbon::parse($t->periode.'-01')),
-            'sisa' => $n = self::rupiah($t->nominal) - ($terpotong[$t->id] ?? 0), 'jatuh' => $n])->all();
+        return self::layanan('laundry', $baris, fn ($t) => ['Kelebihan laundry '.PaketGaji::namaBulan($m = Carbon::parse($t->periode.'-01')), $m]);
+    }
+
+    /** Dipotong sekaligus di gaji bulan pemakaiannya, kecuali cicilannya diatur (CaraPotong). */
+    private static function layanan(string $jenis, $baris, callable $namaMulai): array
+    {
+        $terpotong = PotonganTercatat::terpotong($jenis, $baris->pluck('id'));
+        $cara = CaraPotong::where('jenis', $jenis)->whereIn('id_sumber', $baris->pluck('id'))->get()->keyBy('id_sumber');
+
+        return $baris->map(function ($b) use ($jenis, $namaMulai, $terpotong, $cara) {
+            [$nama, $mulai] = $namaMulai($b);
+            $c = $cara[$b->id] ?? null;
+            $dasar = self::rupiah($b->nominal);
+            $sudah = $terpotong[$b->id] ?? 0;
+
+            return ['jenis' => $jenis, 'id' => $b->id, 'kode_karyawan' => $b->kode_karyawan, 'nama' => $nama, 'dasar' => $dasar, 'kali' => $c?->kali ?? 1,
+                'mulai' => $c?->mulai->copy() ?? $mulai, 'sudah' => $sudah, 'sisa' => $dasar - $sudah];
+        })->all();
     }
 
     /**
-     * Akun & unit yang dikredit untuk satu potongan. Daftar ulang mengikuti jenis biaya tagihannya (piutang bila sudah
+     * Akun & unit yang dikredit untuk satu potongan. Tagihan anak mengikuti jenis biaya tagihannya (piutang bila sudah
      * diakrualkan, selain itu pendapatan); daycare & laundry dari HRD › Payroll › Akun Penggajian.
      *
      * @param  array{jenis:string,id:int}  $t
@@ -180,7 +244,7 @@ final class PotonganTerhubung
             }
             if ($t['jenis'] === 'daftar_ulang') {
                 if (self::akun($t)[0] !== $t['kode_coa']) {
-                    throw new AppException(422, 'Status akrual tagihan daftar ulang berubah sejak paket diajukan.'.$ulang);
+                    throw new AppException(422, 'Status akrual tagihan anak karyawan berubah sejak paket diajukan.'.$ulang);
                 }
                 app(PembayaranSantriService::class)->catatPotongGaji(PotonganKaryawan::findOrFail($t['id'])->id_tagihan, $tanggal, $t['nominal'],
                     $idJurnal, $paket->id, $akunUtangGaji, 'Potong gaji '.$paket->namaPeriode(), $oleh->id_pengguna);

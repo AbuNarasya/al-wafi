@@ -11,7 +11,7 @@ kata kunci: daftar menu HRD, sub grup HRD, cari menu HRD, pengaturan HRD, payrol
 Grup HRD dibagi lima. Menu yang tampil hanya yang haknya Anda miliki.
 - **Pengaturan**: Pola Kerja & Hari Libur, Aturan Absensi, Aturan Pajak, Aturan BPJS, Jabatan.
 - **Rekrutmen**: Lowongan & Pelamar, Persetujuan Lowongan, Penilaian Pelamar.
-- **Karyawan**: Data Karyawan, Kontrak Karyawan, Pinjaman Karyawan, Potongan Daftar Ulang Anak, Daycare, BPJS Karyawan.
+- **Karyawan**: Data Karyawan, Kontrak Karyawan, Pinjaman Karyawan, Piutang Karyawan Lain, Potongan Gaji Karyawan, Penundaan Potong Gaji, Daycare, BPJS Karyawan.
 - **Payroll**: Gaji Karyawan, Komponen Gaji, Templat Gaji, Pengalihan Tunjangan, Proses Gaji, Persetujuan Gaji, Pembayaran Gaji, Tagihan BPJS, Setoran PPh 21 & BPJS, Simulasi PPh 21, Laporan Gaji, Akun Penggajian, Brankas Gaji.
 - **Administrasi**: Absensi Karyawan, Izin & Cuti, Persetujuan Izin.
 
@@ -210,19 +210,41 @@ Setelah dibetulkan, tekan **Hitung ulang** di halaman paketnya. Bila pesannya **
 ## Bagaimana cicilan pinjaman karyawan dipotong dari gaji?
 kata kunci: potong gaji pinjaman, cicilan pinjaman, kasbon, tunda cicilan, pinjaman karyawan potong gaji
 
-Cicilan yang jatuh tempo sampai akhir bulan gaji dan belum dibayar masuk otomatis ke slip. Untuk mengubahnya, buka slipnya di **HRD › Payroll › Proses Gaji** dan isi bagian **Cicilan pinjaman**: kosong berarti otomatis, **0** berarti ditunda bulan itu, atau isi nominal lain. Lalu tekan **Simpan & hitung ulang**.
+1. Buka **HRD › Karyawan › Pinjaman Karyawan**, tekan **+ Pinjaman Baru**, lalu isi karyawan, tanggal, dan pokoknya.
+2. Pada **Cara Bayar** pilih **Potong gaji**. Isi **Berapa kali potong gaji** dan **Mulai gaji bulan**. Tidak perlu jadwal cicilan.
+3. Tekan **Simpan**.
 
-Pembayaran cicilannya baru tercatat di pinjaman saat keuangan menyetujui paket gaji, jadi jangan dicatat lagi secara manual. Bila persetujuan paket dibatalkan, catatan cicilannya ikut dibatalkan.
+Setiap paket gaji dibuat, pokok dibagi jumlah kali itu dipotong sendiri sampai lunas. Slip menulis urutannya, misalnya potongan ke-2 dari 6. Pinjamannya berkurang dan jurnalnya terbit saat keuangan menyetujui paket gaji; bila persetujuannya dibatalkan, semuanya kembali.
 
-## Bagaimana memotong biaya daftar ulang anak karyawan dari gaji?
-kata kunci: potong gaji daftar ulang, daftar ulang anak karyawan, anak guru sekolah di sini, cicil daftar ulang, potongan kewajiban anak, hentikan potong gaji
+Pinjaman bercara bayar **Tunai / transfer** tidak pernah ikut slip; di situlah jadwal termin dipakai. Untuk mengganti cara bayar atau jumlah kalinya, buka pinjamannya lalu tekan **Ubah cara bayar**; yang berubah hanya sisanya. Pelunasan lebih cepat dicatat di **Catat Pembayaran Tunai / Transfer** pada halaman yang sama. Butuh hak Pinjaman Karyawan.
+
+## Bagaimana mencatat piutang karyawan selain pinjaman, misalnya seragam atau ganti rugi?
+kata kunci: piutang karyawan lain, seragam karyawan, ganti rugi barang, belanja kredit karyawan, jenis piutang, tambah potongan baru
+
+1. Keuangan menambahkan jenisnya sekali: **HRD › Karyawan › Piutang Karyawan Lain**, tombol **Jenis Piutang**. Isi nama, akun piutang, dan akun lawannya, lalu tekan **Simpan**. Butuh hak Persetujuan Gaji & Akun Penggajian (HRD).
+2. Di **HRD › Karyawan › Piutang Karyawan Lain** tekan **+ Piutang Baru**. Isi karyawan, jenis, tanggal, dan jumlahnya.
+3. Pilih **Potong gaji** lalu isi berapa kali dan mulai gaji bulan apa, atau pilih **Tunai / transfer**. Tekan **Simpan**.
+
+Jurnal piutangnya terbit saat disimpan. Matikan **Catat jurnalnya sekarang** bila piutangnya sudah ada sebelum aplikasi dipakai. Potongannya berjalan sama seperti pinjaman. Salah catat: selama belum ada pembayaran, buka datanya, tulis alasan, lalu tekan **Batalkan piutang**; jurnalnya ikut dibalik. Butuh hak Piutang Karyawan Lain (HRD).
+
+## Bagaimana mengajukan penundaan potong gaji?
+kata kunci: tunda potong gaji, penundaan cicilan, bulan ini jangan dipotong, minta keringanan potongan, setujui penundaan
+
+1. Buka **HRD › Karyawan › Penundaan Potong Gaji**.
+2. Pilih potongannya dan gaji bulan apa yang ditunda, tulis alasannya, lalu tekan **Ajukan**.
+3. HRD menekan **Setujui** atau **Tolak** di halaman yang sama.
+
+Bulan yang disetujui tidak dipotong dan pelunasannya mundur satu bulan. Bulan berikutnya dipotong seperti biasa, tidak dobel. HRD juga bisa mengajukan atas nama karyawan, tetapi yang memutus harus orang lain. Penundaan hanya bisa selama paket gaji bulan itu belum diajukan ke keuangan, dan paket tidak bisa diajukan selama masih ada penundaan yang belum diputus. Butuh hak Penundaan Potong Gaji (HRD): Buat untuk mengajukan, Ubah untuk memutus. Karyawan hanya melihat miliknya dan akunnya harus tertaut di data karyawan.
+
+## Bagaimana memotong tagihan anak karyawan (daftar ulang, uang pangkal, SPP) dari gaji?
+kata kunci: potong gaji daftar ulang, potong gaji SPP anak, potong gaji uang pangkal, daftar ulang anak karyawan, anak guru sekolah di sini, cicil daftar ulang, potongan kewajiban anak, hentikan potong gaji
 
 1. Pastikan anaknya sudah ditautkan ke data santri di **HRD › Karyawan › Data Karyawan**, tombol **Profil**, tab **Keluarga**, isian **Santri di Sini**.
-2. Buka **HRD › Karyawan › Potongan Daftar Ulang Anak**. Tagihan yang belum lunas tampil di bagian **Belum diatur**.
-3. Tekan nama anaknya, isi jumlah yang dipotong, dibagi berapa bulan (1 = penuh), dan mulai gaji bulan apa. Lampirkan persetujuan karyawan bila ada.
+2. Buka **HRD › Karyawan › Potongan Gaji Karyawan**. Tagihan yang belum lunas tampil di bagian **Tagihan anak karyawan, belum diatur**. Biaya registrasi tidak ikut.
+3. Tekan nama anaknya, isi jumlah yang dipotong, berapa kali potong gaji (1 = sekaligus), dan mulai gaji bulan apa. Lampirkan persetujuan karyawan bila ada.
 4. Tekan **Simpan rencana**. Potongannya masuk ke slip saat paket gaji dibuat atau dihitung ulang.
 
-Tagihan anak baru berkurang saat keuangan menyetujui paket gaji. Pembayarannya tercatat otomatis di pembayaran santri sebagai **Potong gaji**, jadi jangan dicatat lagi secara manual. Bila wali sudah membayar sebagian lewat jalan lain, yang dipotong tidak pernah melebihi sisa tagihannya. Untuk berhenti, tekan **Hentikan** pada rencananya dan tulis alasannya; sisa tagihannya dibayar seperti biasa. Butuh brankas gaji terbuka dan hak Brankas & Data Gaji (HRD).
+Tagihan anak baru berkurang saat keuangan menyetujui paket gaji. Pembayarannya tercatat otomatis di pembayaran santri sebagai **Potong gaji**, jadi jangan dicatat lagi secara manual. Bila wali sudah membayar sebagian lewat jalan lain, yang dipotong tidak pernah melebihi sisa tagihannya. Selama masih dipotong dari gaji, tagihan itu tidak ikut auto-debet dompet. SPP dipilih per bulan, tidak otomatis tiap bulan. Untuk berhenti, tekan **Hentikan** pada rencananya dan tulis alasannya; sisa tagihannya dibayar seperti biasa. Butuh brankas gaji terbuka dan hak Brankas & Data Gaji (HRD).
 
 ## Bagaimana petugas mengisi biaya daycare anak karyawan?
 kata kunci: daycare, penitipan anak, biaya daycare, potongan daycare, kunci daycare, petugas daycare
@@ -231,16 +253,16 @@ kata kunci: daycare, penitipan anak, biaya daycare, potongan daycare, kunci dayc
 2. Pilih karyawan, isi nama anak, jumlah hari bila perlu, dan nominalnya, lalu tekan **Simpan**.
 3. Setelah semua anak terisi, tekan **Kunci bulan ini**.
 
-Hanya bulan yang sudah dikunci yang dipotong dari gaji. Salah isi sebelum dikunci: tekan **Hapus**, lalu isi ulang. Sesudah dikunci, tekan **Buka kunci** selama belum masuk paket gaji yang diajukan atau disetujui. Layar ini tidak menampilkan gaji siapa pun. Butuh hak Daycare Anak Karyawan (HRD).
+Hanya bulan yang sudah dikunci yang dipotong dari gaji, sekaligus di gaji bulan itu. Supaya dicicil, HRD menekan **Ubah jadi dicicil** di **HRD › Karyawan › Potongan Gaji Karyawan**; kelebihan laundry juga begitu. Salah isi sebelum dikunci: tekan **Hapus**, lalu isi ulang. Sesudah dikunci, tekan **Buka kunci** selama belum masuk paket gaji yang diajukan atau disetujui. Layar ini tidak menampilkan gaji siapa pun. Butuh hak Daycare Anak Karyawan (HRD).
 
-## Bagaimana menunda potongan daftar ulang, daycare, atau laundry di slip gaji?
-kata kunci: tunda potongan, potongan terlalu besar, batas potongan gaji, melewati batas 50 persen, kurangi potongan, potongan bulan depan
+## Bagaimana mengurangi potongan karyawan bulan ini langsung di slip gaji?
+kata kunci: ubah potongan di slip, tunda potongan, potongan terlalu besar, batas potongan gaji, melewati batas 50 persen, kurangi potongan, potongan bulan depan
 
 1. Buka paketnya di **HRD › Payroll › Proses Gaji**, lalu buka slip karyawannya.
-2. Di bagian **Daftar ulang anak, daycare, dan laundry**, isi nominal yang lebih kecil, atau **0** untuk menunda semuanya. Kosong berarti otomatis.
-3. Tekan **Simpan & hitung ulang**. Sisanya ditawarkan lagi di paket gaji bulan berikutnya.
+2. Di bagian **Pinjaman dan piutang karyawan** atau **Tagihan anak, daycare, dan laundry**, isi nominal yang lebih kecil, atau **0** untuk tidak memotong bulan itu. Kosong berarti otomatis.
+3. Tekan **Simpan & hitung ulang**. Bulan berikutnya tetap dipotong sebesar biasanya; pelunasannya yang mundur.
 
-Slip diberi tanda bila seluruh potongannya melewati batas, misalnya 50% dari pendapatan. Tanda ini hanya mengingatkan; paketnya tetap bisa diajukan. Batasnya diatur di bawah halaman **HRD › Karyawan › Potongan Daftar Ulang Anak**. Butuh brankas gaji terbuka dan hak Brankas & Data Gaji (HRD).
+Slip diberi tanda bila seluruh potongannya melewati batas, misalnya 50% dari pendapatan. Tanda ini hanya mengingatkan; paketnya tetap bisa diajukan. Batasnya diatur di bawah halaman **HRD › Karyawan › Potongan Gaji Karyawan**. Permintaan dari karyawan sebaiknya lewat **HRD › Karyawan › Penundaan Potong Gaji** supaya alasannya tercatat. Butuh brankas gaji terbuka dan hak Brankas & Data Gaji (HRD).
 
 ## Bagaimana PPh 21 karyawan dihitung dan bagaimana mencocokkannya?
 kata kunci: PPh 21, pajak karyawan, TER, tarif efektif, PTKP, simulasi pajak, pajak Desember, lebih potong, saldo awal PPh 21

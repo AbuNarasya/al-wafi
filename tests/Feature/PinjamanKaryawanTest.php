@@ -37,6 +37,8 @@ class PinjamanKaryawanTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // Potong gaji MANUAL hanya ada tanpa modul HRD; dengan HRD ia lahir dari paket gaji (Hrd\PotongGajiTest).
+        config(['hrd.aktif' => false]);
         $this->svc = new PinjamanKaryawanService;
 
         Level::create(['kode_level' => 'L1', 'nama_level' => 'L1', 'max_transaksi' => null]);
@@ -250,7 +252,7 @@ class PinjamanKaryawanTest extends TestCase
 
         $this->actingAs($admin)->post('/pinjaman-karyawan', [
             'kode_karyawan' => 'K001', 'tanggal' => '2026-09-01', 'pokok' => '6000000',
-            'kode_coa_piutang' => self::PIUTANG, 'kode_rekening' => self::KAS, 'posting_pencairan' => '1',
+            'kode_coa_piutang' => self::PIUTANG, 'kode_rekening' => self::KAS, 'posting_pencairan' => '1', 'cara_bayar' => 'tunai',
             'termin' => [
                 ['nominal' => '3000000', 'jatuh_tempo' => '2026-10-01', 'keterangan' => ''],
                 ['nominal' => '3000000', 'jatuh_tempo' => '2026-11-01', 'keterangan' => ''],

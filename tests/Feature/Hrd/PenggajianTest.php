@@ -100,14 +100,12 @@ class PenggajianTest extends TestCase
         CoaGroup::create(['kode_grup' => 'ZZPK', 'nama_grup' => 'PK Uji']);
         CoaDetail::create(['kode_coa' => '1.ZZPK.1', 'nama_coa' => 'Piutang Karyawan', 'kode_grup' => 'ZZPK', 'jenis_saldo' => 'debet']);
         $p = app(PinjamanKaryawanService::class)->create(['kode_karyawan' => 'K001', 'tanggal' => '2025-12-15', 'pokok' => '3000000',
-            'kode_coa_piutang' => '1.ZZPK.1', 'termin' => [
-                ['nominal' => '1000000', 'jatuh_tempo' => '2026-01-25'], ['nominal' => '1000000', 'jatuh_tempo' => '2026-02-25'],
-                ['nominal' => '1000000', 'jatuh_tempo' => '2026-03-25']]], $this->ani->id_pengguna);
+            'kode_coa_piutang' => '1.ZZPK.1', 'cara_bayar' => 'potong_gaji', 'kali_potong' => 3, 'mulai_potong' => '2026-01'], $this->ani->id_pengguna);
 
         $jan = Penggajian::buatPaket('2026-01', $this->ani);
         $feb = Penggajian::buatPaket('2026-02', $this->ani);
         $this->assertSame(1000000, $this->slip($jan, 'K001')->dataRincian()['cicilan'][0]['nominal']);
-        // Jan belum disetujui → cicilannya tertahan, Feb hanya menagih termin Feb.
+        // Jan belum disetujui → bagiannya tertahan, Feb memotong bagian kedua.
         $this->assertSame(1000000, $this->slip($feb, 'K001')->dataRincian()['cicilan'][0]['nominal']);
 
         $s = $this->slip($jan, 'K001');
@@ -120,9 +118,10 @@ class PenggajianTest extends TestCase
         $this->assertSame(31500000 - 100000 - $pph, $r['bersih']);
         $this->assertSame(['LEMBUR' => 500000], $s->fresh()->dataIsian()['tambahan']);   // komponen tetap tak bisa diisi di slip
 
-        // Jan ditunda → Feb (dihitung ulang) menagih termin Jan + Feb.
+        // Jan tak dipotong → Feb tetap satu bagian, tidak menumpuk.
         Penggajian::hitungUlang($feb);
-        $this->assertSame(2000000, $this->slip($feb, 'K001')->dataRincian()['cicilan'][0]['nominal']);
+        $c = $this->slip($feb, 'K001')->dataRincian()['cicilan'][0];
+        $this->assertSame([1000000, 1, 3], [$c['nominal'], $c['ke'], $c['kali']]);
     }
 
     public function test_masa_terakhir_desember_memakai_saldo_awal(): void

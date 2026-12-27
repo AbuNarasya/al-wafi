@@ -238,7 +238,7 @@ class PenggajianController extends Controller
 
                 return collect($r['komponen'] ?? [])->groupBy('nama')->map(fn ($g) => $g->sum(fn ($x) => $x['jenis'] === 'potongan' ? -$x['nominal'] : $x['nominal']))
                     ->merge(['Iuran BPJS pegawai' => -($r['bpjs']['potongan_gaji'] ?? 0), 'PPh 21' => -($r['pph']['pph'] ?? 0),
-                        'Cicilan pinjaman' => -array_sum(array_column($r['cicilan'] ?? [], 'nominal'))])
+                        'Pinjaman & piutang karyawan' => -array_sum(array_column($r['cicilan'] ?? [], 'nominal'))])
                     ->merge(collect($r['terhubung'] ?? [])->groupBy('jenis')
                         ->mapWithKeys(fn ($g, $j) => [\App\Services\Hrd\PotonganTerhubung::JENIS[$j] => -$g->sum('nominal')]));
             };

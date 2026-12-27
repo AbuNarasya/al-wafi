@@ -690,7 +690,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/{id}', [$p, 'show'])->name('show')->middleware('hakakses:pinjaman-karyawan,lihat')->whereNumber('id');
         // Mencatat cicilan = mengubah pinjaman, bukan membuat dokumen baru.
         Route::post('/{id}/bayar', [$p, 'bayar'])->name('bayar')->middleware('hakakses:pinjaman-karyawan,ubah')->whereNumber('id');
-        Route::post('/{id}/termin', [$p, 'aturTermin'])->name('termin')->middleware('hakakses:pinjaman-karyawan,ubah')->whereNumber('id');
+        Route::post('/{id}/cara', [$p, 'aturCara'])->name('cara')->middleware('hakakses:pinjaman-karyawan,ubah')->whereNumber('id');
     });
 
     // ---- Pengajuan Belum Dibayar (saldo awal, pintu manual) ----

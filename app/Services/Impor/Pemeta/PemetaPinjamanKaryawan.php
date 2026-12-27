@@ -67,6 +67,7 @@ class PemetaPinjamanKaryawan implements Pemeta
             'sisa_pokok' => ['wajib' => true, 'contoh' => '3000000', 'ket' => 'Sisa yang belum dicicil per tanggal saldo awal.'],
             'sisa_termin' => ['wajib' => false, 'contoh' => '10', 'ket' => 'Banyaknya cicilan yang masih tersisa. Kosong = tanpa jadwal, terminnya bisa disusun belakangan dari halaman pinjaman.'],
             'jatuh_tempo_pertama' => ['wajib' => false, 'contoh' => '2026-09-25', 'ket' => 'Jatuh tempo cicilan sisa yang pertama. Wajib bila sisa_termin diisi; berikutnya dihitung bulanan.'],
+            'cara_bayar' => ['wajib' => false, 'contoh' => 'potong_gaji', 'ket' => 'potong_gaji atau tunai. Kosong = tunai. Potong gaji wajib mengisi sisa_termin (berapa kali dipotong lagi) dan jatuh_tempo_pertama (bulan gaji pertama yang dipotong).'],
             'keterangan' => ['wajib' => false, 'contoh' => 'Pinjaman renovasi rumah', 'ket' => ''],
         ];
     }
@@ -140,6 +141,14 @@ class PemetaPinjamanKaryawan implements Pemeta
             return $this->masalah('Sisa pokok harus angka lebih dari nol — pinjaman yang sudah lunas tak perlu diimpor.');
         }
 
+        $cara = strtolower(trim($baris['cara_bayar'] ?? '')) ?: 'tunai';
+        if (! array_key_exists($cara, PinjamanKaryawanService::CARA)) {
+            return $this->masalah('Cara bayar harus potong_gaji atau tunai.');
+        }
+        if ($cara === 'potong_gaji' && trim($baris['sisa_termin'] ?? '') === '') {
+            return $this->masalah('Potong gaji: isi sisa_termin (berapa kali dipotong lagi) dan jatuh_tempo_pertama.');
+        }
+
         return $this->periksaJadwal($baris, $pokok);
     }
 
@@ -163,6 +172,9 @@ class PemetaPinjamanKaryawan implements Pemeta
                 // membuat berkas boleh diunggah ulang tanpa menggandakan baris.
                 'keterangan' => $bukti.($ket !== '' ? " — {$ket}" : ' — saldo awal pinjaman karyawan'),
                 'termin' => $this->susunTermin($b, $pokok),
+                'cara_bayar' => $cara = strtolower(trim($b['cara_bayar'] ?? '')) ?: 'tunai',
+                'kali_potong' => (int) ($b['sisa_termin'] ?? 0),
+                'mulai_potong' => $cara === 'potong_gaji' ? $this->tanggal($b['jatuh_tempo_pertama']) : null,
                 // SENGAJA tidak dikirim: uangnya diserahkan sebelum pindah sistem.
                 // 'posting_pencairan' => false,
             ], $idPengguna);

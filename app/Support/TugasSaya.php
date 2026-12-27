@@ -158,6 +158,8 @@ final class TugasSaya
             // HRD tahap E: izin karyawan menunggu atasan, dan absensi bulan lalu yang belum dikunci.
             ['/hrd/persetujuan-izin', Akses::boleh('hrd-setuju-izin', 'ubah')
                 ? \App\Services\Hrd\IzinKaryawan::menunggu($user)->count() : 0, 'izin karyawan menunggu keputusan Anda', null],
+            ['/hrd/penundaan', Akses::boleh('hrd-penundaan', 'ubah')
+                ? \App\Services\Hrd\TundaPotongan::menunggu($user) : 0, 'penundaan potong gaji menunggu keputusan Anda', null],
             ['/hrd/absensi', Akses::boleh('hrd-absensi', 'ubah') && \App\Services\Hrd\Absensi::perluDikunci() ? 1 : 0,
                 'bulan absensi siap dikunci', null],
 

@@ -26,7 +26,7 @@ use Illuminate\Support\Facades\DB;
  *    belum lengkap, lalu simpan RINGKASAN JURNAL yang sudah dijumlah per akun & bagian & unit. Ringkasan
  *    ini TERBUKA (tanpa nama, tanpa angka per orang) — itulah yang dilihat dan disetujui keuangan.
  *  - SETUJUI (keuangan, tanpa brankas): posting PERSIS ringkasan itu (sumber `Penggajian`, tanggal akhir
- *    bulan, taat kunci periode) + mencatat cicilan potong gaji pada pinjaman & potongan terhubung (daftar ulang
+ *    bulan, taat kunci periode) + mencatat cicilan potong gaji pada pinjaman & potongan terhubung (tagihan
  *    anak, daycare, laundry — PotonganTerhubung) tanpa jurnal kedua.
  *    Pengaju tak boleh menyetujui paketnya sendiri.
  *  - TOLAK: kembali Draf dengan catatan. BATALKAN (sesudah disetujui): jurnal dibalik, cicilan dibatalkan,
@@ -88,6 +88,7 @@ final class JurnalGaji
             if ($n = $slip->sum('jumlah_peringatan')) {
                 throw new AppException(422, "Masih ada {$n} peringatan pada slip — selesaikan dulu sebelum diajukan.");
             }
+            TundaPotongan::pastikanSudahDiputus($paket);
             if ($kurang = self::kekuranganAkun()) {
                 throw new AppException(422, 'Pemetaan akun penggajian belum lengkap (diisi keuangan di HRD → Akun Penggajian): '.implode(' ', $kurang));
             }
@@ -173,8 +174,8 @@ final class JurnalGaji
             $total['pph'] += $r['pph']['pph'];
             $total['bersih'] += $r['bersih'];
         }
-        foreach (PinjamanKaryawan::whereIn('id', array_keys($cicilan))->get() as $p) {
-            $tambah($p->kode_coa_piutang, -$cicilan[$p->id]['nominal'], null, null, 'Cicilan pinjaman karyawan');
+        foreach (PinjamanKaryawan::with('jenisPiutang')->whereIn('id', array_keys($cicilan))->get() as $p) {
+            $tambah($p->kode_coa_piutang, -$cicilan[$p->id]['nominal'], null, null, $p->jenisPiutang?->nama ?? 'Cicilan pinjaman karyawan');
             $total['cicilan'] += $cicilan[$p->id]['nominal'];
         }
 

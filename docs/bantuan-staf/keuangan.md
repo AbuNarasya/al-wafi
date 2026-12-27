@@ -784,9 +784,9 @@ kata kunci: pinjaman karyawan, kasbon karyawan, piutang karyawan, potong gaji, c
 1. Pastikan karyawannya ada di **SETTING AWAL › Setting Umum › Data Karyawan**.
 2. Buka **KEUANGAN › Transaksi › Pinjaman Karyawan**, tekan **+ Pinjaman Baru**.
 3. Pilih **Karyawan**, isi **Tanggal Akad**, **Pokok Pinjaman**, **Akun Piutang Karyawan**, dan **Kas/Rekening Pencairan** (biarkan **Catat pencairan uangnya sekarang** menyala).
-4. Isi **Jadwal Termin** bila ada — jumlah seluruh termin harus sama persis dengan pokok. Tekan **Simpan**.
+4. Pilih **Cara Bayar**. **Potong gaji**: isi berapa kali dipotong dan mulai gaji bulan apa, tanpa jadwal. **Tunai / transfer**: isi **Jadwal Termin** bila ada; jumlah seluruh termin harus sama persis dengan pokok. Tekan **Simpan**.
 
-Cicilan dicatat dari detail pinjaman lewat **Catat Cicilan**: pilih **Cara Bayar** tunai (pilih kas penerima) atau **potong gaji** (pilih **Akun Beban Gaji**; bagian karyawan wajib terisi). Untuk potong gaji, bayarkan gaji netto lewat Kas Keluar agar total bebannya utuh. Termin hanya jadwal dan tidak berjurnal. Butuh hak Pinjaman Karyawan (Buat; Ubah untuk cicilan dan termin).
+Bila modul HRD aktif, potong gaji tercatat sendiri saat paket gaji disetujui, jadi di detail pinjaman hanya ada **Catat Pembayaran Tunai / Transfer**. Bila modul HRD tidak aktif, cicilan dicatat dari detail pinjaman lewat **Catat Cicilan**: pilih **Cara Bayar** tunai (pilih kas penerima) atau **potong gaji** (pilih **Akun Beban Gaji**; bagian karyawan wajib terisi). Untuk potong gaji, bayarkan gaji netto lewat Kas Keluar agar total bebannya utuh. Termin hanya jadwal dan tidak berjurnal. Butuh hak Pinjaman Karyawan (Buat; Ubah untuk cicilan dan termin).
 
 ## Bagaimana melakukan rekonsiliasi bank?
 kata kunci: rekonsiliasi bank, cocokkan rekening koran, bank reconciliation, saldo bank beda, cleared, selisih bank, mutasi rekening koran

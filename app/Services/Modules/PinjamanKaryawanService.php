@@ -5,11 +5,13 @@ namespace App\Services\Modules;
 use App\Exceptions\AppException;
 use App\Models\BankAccount;
 use App\Models\CoaDetail;
+use App\Models\Hrd\JenisPiutang;
 use App\Models\Karyawan;
 use App\Models\PembayaranPinjamanKaryawan;
 use App\Models\PinjamanKaryawan;
 use App\Services\Ledger\DocNumber;
 use App\Services\Ledger\PostingService;
+use App\Services\Ledger\ReversalService;
 use App\Support\Money;
 use Illuminate\Support\Facades\DB;
 
@@ -31,8 +33,15 @@ use Illuminate\Support\Facades\DB;
  * Masuk memang tidak memuat cicilan karyawan, sama seperti ia tak memuat
  * pembayaran santri.
  *
- * Termin adalah KESEPAKATAN JADWAL: tidak berjurnal, tidak berstatus per baris.
- * Yang mengurangi hutang hanyalah pembayaran. Σ termin wajib = pokok.
+ * Cara bayar dipilih per pinjaman (keputusan user 27 Des 2026):
+ *   potong_gaji  cukup "berapa kali" dan "mulai gaji bulan apa"; tiap paket gaji memotong satu bagian
+ *                (Hrd\PotonganTerhubung) dan jurnalnya menyatu dengan jurnal gaji. Tanpa jadwal.
+ *   tunai        boleh berjadwal termin. Termin = KESEPAKATAN: tidak berjurnal, tidak berstatus per baris;
+ *                Σ termin wajib = pokok. Tak pernah ikut slip gaji.
+ * Yang mengurangi hutang hanyalah pembayaran.
+ *
+ * PIUTANG KARYAWAN LAIN (`id_jenis_piutang` terisi) memakai tabel & aturan yang sama; bedanya hanya jurnal awalnya:
+ * D akun piutang jenis itu / K akun lawan jenis itu, bukan kas.
  */
 class PinjamanKaryawanService
 {
@@ -40,12 +49,15 @@ class PinjamanKaryawanService
 
     public const CARA = ['tunai' => 'Tunai / transfer', 'potong_gaji' => 'Potong gaji'];
 
+    /** Paling lama dipotong 10 tahun. */
+    public const MAKS_KALI = 120;
+
     /**
      * Buat pinjaman. `posting_pencairan` sengaja OPT-IN (pola BankLoanService):
      * saat memindahkan saldo lama, uangnya cair bertahun lalu dan tak boleh
      * dicatat keluar hari ini.
      *
-     * @param  array{kode_karyawan:string,tanggal:string,pokok:string,kode_coa_piutang:string,kode_rekening?:?string,keterangan?:?string,posting_pencairan?:bool,termin?:array<int,array{nominal:string,jatuh_tempo:string,keterangan?:?string}>}  $input
+     * @param  array{kode_karyawan:string,tanggal:string,pokok:string,kode_coa_piutang:string,kode_rekening?:?string,keterangan?:?string,posting_pencairan?:bool,cara_bayar?:string,kali_potong?:int,mulai_potong?:string,id_jenis_piutang?:?int,termin?:array<int,array{nominal:string,jatuh_tempo:string,keterangan?:?string}>}  $input
      */
     public function create(array $input, ?int $idPengguna): PinjamanKaryawan
     {
@@ -67,21 +79,31 @@ class PinjamanKaryawanService
             throw new AppException(422, 'Pokok pinjaman harus lebih dari nol.');
         }
 
+        $jenis = empty($input['id_jenis_piutang']) ? null : JenisPiutang::with(['piutang', 'lawan'])->where('aktif', true)->find($input['id_jenis_piutang']);
+        if (! empty($input['id_jenis_piutang']) && ! $jenis) {
+            throw new AppException(422, 'Jenis piutang tidak ditemukan atau sudah dinonaktifkan.');
+        }
+        $jurnal = ! empty($input['posting_pencairan']);
+        if ($jenis && $jurnal && str_starts_with($jenis->kode_coa_lawan, '5') && ! $karyawan->kode_bagian) {
+            throw new AppException(422, "Bagian {$karyawan->nama} belum diisi di data karyawan, padahal akun lawannya akun beban.");
+        }
+
         $rek = null;
-        if (! empty($input['posting_pencairan'])) {
+        if ($jurnal && ! $jenis) {
             $rek = BankAccount::with('coa')->find($input['kode_rekening'] ?? '');
             if (! $rek) {
                 throw new AppException(400, 'Kas/Rekening pencairan tidak ditemukan.');
             }
         }
 
-        $termin = $input['termin'] ?? [];
+        $cara = $this->kolomCara($input, $pokok);
+        $termin = $cara['cara_bayar'] === 'tunai' ? ($input['termin'] ?? []) : [];
         if ($termin !== []) {
             $this->periksaJumlahTermin($termin, $pokok);
         }
 
-        return DB::transaction(function () use ($input, $idPengguna, $karyawan, $piutang, $pokok, $rek, $termin) {
-            $base = DocNumber::docBase('PKJ', $input['tanggal']);
+        return DB::transaction(function () use ($input, $idPengguna, $karyawan, $piutang, $pokok, $rek, $termin, $jenis, $jurnal, $cara) {
+            $base = DocNumber::docBase($jenis ? 'PTK' : 'PKJ', $input['tanggal']);
             $last = PinjamanKaryawan::where('nomor', 'like', $base.'%')->orderByDesc('nomor')->value('nomor');
 
             $pinjaman = PinjamanKaryawan::create([
@@ -96,24 +118,27 @@ class PinjamanKaryawanService
                 'keterangan' => $input['keterangan'] ?? null,
                 // Tanpa pencairan berjurnal = uangnya diserahkan sebelum pindah
                 // sistem; piutangnya belum pernah masuk buku besar dari sini.
-                // `$rek` hanya terisi bila `posting_pencairan` dicentang.
-                'saldo_awal' => $rek === null,
+                'saldo_awal' => ! $jurnal,
+                'id_jenis_piutang' => $jenis?->id,
                 'id_pengguna' => $idPengguna,
-            ]);
+            ] + $cara);
 
             foreach ($this->barisTermin($termin) as $t) {
                 $pinjaman->termin()->create($t);
             }
 
-            if ($rek) {
-                $ket = "Pencairan pinjaman karyawan {$karyawan->nama} ({$pinjaman->nomor})";
+            if ($jurnal) {
+                $ket = ($jenis ? "Piutang {$jenis->nama}" : 'Pencairan pinjaman')." karyawan {$karyawan->nama} ({$pinjaman->nomor})";
+                $kredit = $jenis ? ['kode_coa' => $jenis->kode_coa_lawan, 'nama_coa' => $jenis->lawan->nama_coa,
+                    'kode_bagian' => str_starts_with($jenis->kode_coa_lawan, '5') ? $karyawan->kode_bagian : null, 'kode_unit' => $karyawan->kode_unit]
+                    : ['kode_coa' => $rek->kode_coa, 'nama_coa' => $rek->coa?->nama_coa];
                 $entry = PostingService::postJournal([
                     'referensi' => $pinjaman->nomor, 'tanggal' => $input['tanggal'],
                     'sumber_modul' => self::SUMBER, 'id_sumber' => (string) $pinjaman->id,
                     'id_pengguna' => $idPengguna, 'keterangan' => $ket,
                     'lines' => [
                         ['kode_coa' => $piutang->kode_coa, 'nama_coa' => $piutang->nama_coa, 'debet' => $pokok, 'kredit' => '0', 'keterangan' => $ket],
-                        ['kode_coa' => $rek->kode_coa, 'nama_coa' => $rek->coa?->nama_coa, 'debet' => '0', 'kredit' => $pokok, 'keterangan' => $ket],
+                        $kredit + ['debet' => '0', 'kredit' => $pokok, 'keterangan' => $ket],
                     ],
                 ]);
                 $pinjaman->update(['journal_entry_id' => $entry->id]);
@@ -123,19 +148,62 @@ class PinjamanKaryawanService
         });
     }
 
-    /** Susun ulang jadwal termin (mengganti yang lama). Σ termin wajib = pokok. */
-    public function aturTermin(int $id, array $termin): PinjamanKaryawan
+    /** @return array{cara_bayar:string,kali_potong:?int,mulai_potong:?string,dasar_potong:?string} */
+    private function kolomCara(array $d, string $dasar): array
     {
-        $pinjaman = $this->ambil($id);
-        $this->periksaJumlahTermin($termin, Money::of($pinjaman->pokok));
+        $cara = $d['cara_bayar'] ?? 'tunai';
+        if (! array_key_exists($cara, self::CARA)) {
+            throw new AppException(422, 'Pilih cara bayarnya: potong gaji atau tunai / transfer.');
+        }
+        if ($cara === 'tunai') {
+            return ['cara_bayar' => 'tunai', 'kali_potong' => null, 'mulai_potong' => null, 'dasar_potong' => null];
+        }
+        $kali = (int) ($d['kali_potong'] ?? 0);
+        if ($kali < 1 || $kali > self::MAKS_KALI) {
+            throw new AppException(422, 'Isi berapa kali potong gaji, antara 1 dan '.self::MAKS_KALI.'.');
+        }
+        if (! preg_match('/^\d{4}-(0[1-9]|1[0-2])/', (string) ($d['mulai_potong'] ?? ''))) {
+            throw new AppException(422, 'Isi mulai dipotong dari gaji bulan apa.');
+        }
 
-        return DB::transaction(function () use ($pinjaman, $termin) {
+        return ['cara_bayar' => 'potong_gaji', 'kali_potong' => $kali, 'mulai_potong' => substr($d['mulai_potong'], 0, 7).'-01', 'dasar_potong' => $dasar];
+    }
+
+    /** Ganti cara bayar SISA hutangnya. Yang sudah dibayar tak berubah. @param array{cara_bayar:string,kali_potong?:?int,mulai_potong?:?string,termin?:array} $d */
+    public function aturCara(int $id, array $d): PinjamanKaryawan
+    {
+        return DB::transaction(function () use ($id, $d) {
+            $pinjaman = PinjamanKaryawan::lockForUpdate()->find($id) ?? throw new AppException(404, 'Pinjaman tidak ditemukan.');
+            if ($pinjaman->status !== 'aktif') {
+                throw new AppException(422, "{$pinjaman->nomor} berstatus \"{$pinjaman->status}\"; cara bayarnya tak bisa diubah.");
+            }
+            $cara = $this->kolomCara($d, Money::of($pinjaman->sisa));
+            $termin = $cara['cara_bayar'] === 'tunai' ? ($d['termin'] ?? []) : [];
+            if ($termin !== []) {
+                $this->periksaJumlahTermin($termin, Money::of($pinjaman->sisa), 'sisa yang belum dibayar');
+            }
+            $pinjaman->update($cara);
             $pinjaman->termin()->delete();
             foreach ($this->barisTermin($termin) as $t) {
                 $pinjaman->termin()->create($t);
             }
 
-            return $pinjaman->load('termin');
+            return $pinjaman;
+        });
+    }
+
+    /** Salah catat piutang lain: jurnalnya dibalik. Hanya selama belum ada pembayaran. */
+    public function batalkanPiutang(int $id, string $alasan, int $idPengguna): void
+    {
+        DB::transaction(function () use ($id, $alasan, $idPengguna) {
+            $p = PinjamanKaryawan::whereNotNull('id_jenis_piutang')->lockForUpdate()->find($id) ?? throw new AppException(404, 'Piutang tidak ditemukan.');
+            if ($p->status !== 'aktif' || $p->pembayaran()->exists()) {
+                throw new AppException(422, "{$p->nomor} sudah ada pembayarannya atau sudah dibatalkan, jadi tidak bisa dibatalkan.");
+            }
+            if ($p->journal_entry_id) {
+                ReversalService::reverseJournalEntry($p->journal_entry_id, ['id_pengguna' => $idPengguna, 'keteranganPrefix' => 'Batal — ']);
+            }
+            $p->update(['status' => 'void', 'void_reason' => mb_substr($alasan, 0, 255)]);
         });
     }
 
@@ -155,6 +223,10 @@ class PinjamanKaryawanService
         $cara = $data['cara'] ?? '';
         if (! array_key_exists($cara, self::CARA)) {
             throw new AppException(422, 'Cara bayar harus tunai atau potong_gaji.');
+        }
+        // Dengan modul HRD, potong gaji hanya lahir dari paket gaji. Mencatatnya lagi di sini membuat beban gaji tercatat dua kali.
+        if ($cara === 'potong_gaji' && config('hrd.aktif')) {
+            throw new AppException(422, 'Potong gaji tercatat otomatis saat keuangan menyetujui paket gaji. Di sini hanya untuk pembayaran tunai / transfer.');
         }
 
         $nominal = Money::of($data['nominal']);
@@ -197,7 +269,7 @@ class PinjamanKaryawanService
             $last = PembayaranPinjamanKaryawan::where('nomor', 'like', $base.'%')->orderByDesc('nomor')->value('nomor');
             $nomor = DocNumber::nextDocNumber($base, $last);
 
-            $ket = $data['keterangan'] ?? ("Cicilan pinjaman {$pinjaman->nomor} — ".self::CARA[$cara]);
+            $ket = $data['keterangan'] ?? ('Cicilan '.($pinjaman->jenisPiutang?->nama ?? 'pinjaman')." {$pinjaman->nomor} — ".self::CARA[$cara]);
             $entry = PostingService::postJournal([
                 'referensi' => $nomor, 'tanggal' => $data['tanggal'],
                 'sumber_modul' => self::SUMBER, 'id_sumber' => (string) $pinjaman->id,
@@ -275,9 +347,10 @@ class PinjamanKaryawanService
     }
 
     /** Daftar pinjaman + sisa, untuk halaman index. */
-    public function list(?string $status = null, ?string $cari = null)
+    public function list(?string $status = null, ?string $cari = null, bool $lain = false)
     {
-        return PinjamanKaryawan::query()->with('karyawan')
+        return PinjamanKaryawan::query()->with(['karyawan', 'jenisPiutang'])
+            ->when($lain, fn ($q) => $q->whereNotNull('id_jenis_piutang'), fn ($q) => $q->whereNull('id_jenis_piutang'))
             ->when($status, fn ($q) => $q->where('status', $status))
             ->when($cari, fn ($q) => $q->where(fn ($w) => $w
                 ->where('nomor', 'ilike', "%{$cari}%")
@@ -287,7 +360,7 @@ class PinjamanKaryawanService
 
     public function ambil(int $id): PinjamanKaryawan
     {
-        $rec = PinjamanKaryawan::with(['karyawan', 'termin' => fn ($q) => $q->orderBy('urutan'), 'pembayaran' => fn ($q) => $q->orderBy('tanggal')->orderBy('id')])->find($id);
+        $rec = PinjamanKaryawan::with(['karyawan.bagian', 'jenisPiutang', 'piutang', 'termin' => fn ($q) => $q->orderBy('urutan'), 'pembayaran' => fn ($q) => $q->orderBy('tanggal')->orderBy('id')])->find($id);
         if (! $rec) {
             throw new AppException(404, 'Pinjaman tidak ditemukan.');
         }
@@ -296,7 +369,7 @@ class PinjamanKaryawanService
     }
 
     /** Σ termin harus sama persis dengan pokok — jadwal tak boleh menyimpang dari hutangnya. */
-    private function periksaJumlahTermin(array $termin, string $pokok): void
+    private function periksaJumlahTermin(array $termin, string $pokok, string $sebutan = 'pokok pinjaman'): void
     {
         if ($termin === []) {
             throw new AppException(422, 'Jadwal termin kosong.');
@@ -313,7 +386,7 @@ class PinjamanKaryawanService
             $total = Money::add($total, $n);
         }
         if (! Money::eq($total, $pokok)) {
-            throw new AppException(422, "Jumlah termin ({$total}) harus sama dengan pokok pinjaman ({$pokok}).");
+            throw new AppException(422, "Jumlah termin ({$total}) harus sama dengan {$sebutan} ({$pokok}).");
         }
     }
 

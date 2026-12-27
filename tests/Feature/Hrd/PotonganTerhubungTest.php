@@ -172,7 +172,32 @@ class PotonganTerhubungTest extends TestCase
         $this->assertSame(['void', 0], [$b->fresh()->status, PotonganTercatat::count()]);
     }
 
-    public function test_ditunda_ditagih_lagi_dan_tak_dipotong_dua_kali_oleh_dua_draf(): void
+    /** SPP anak pun bisa dipilih; selama masih dipotong dari gaji, auto-debet dompet tak menyentuhnya. */
+    public function test_spp_anak_lewat_potong_gaji_tak_ikut_auto_debet(): void
+    {
+        TipeBiaya::firstOrCreate(['kode' => 'spp'], ['nama' => 'SPP', 'perilaku' => 'spp', 'urutan' => 4, 'bawaan' => true, 'status' => 'aktif']);
+        $this->buatBiaya(['kode' => 'SPP', 'nama' => 'SPP', 'tipe' => 'spp', 'kode_coa_pendapatan' => '4.ZZ.1', 'kode_coa_piutang' => '1.ZZ.1', 'kode_unit' => 'ZZU']);
+        $spp = fn (string $bln) => TagihanSantri::create(['id_santri' => $this->tagihan->id_santri, 'kode_jenjang' => 'J1', 'kode_jenis' => 'SPP', 'perilaku' => 'spp', 'tahun_ajaran' => '2025/2026',
+            'periode' => $bln, 'nominal' => '400000', 'sisa' => '400000', 'status' => 'belum_bayar'])->fresh();
+        [$jan, $feb] = [$spp('2026-01'), $spp('2026-02')];
+        $this->terbuka()->get('/hrd/potongan')->assertOk()->assertSee(PotonganAnak::namaTagihan($jan));
+        $r = PotonganAnak::buat(['kode_karyawan' => 'K001', 'id_tagihan' => $jan->id, 'total' => 400000, 'jumlah_bulan' => 1, 'mulai' => '2026-01', 'catatan' => null], null, $this->ani);
+        $this->buka();
+        $this->assertSame(["daftar_ulang-{$r->id}" => 400000], $this->potongan(Penggajian::buatPaket('2026-01', $this->ani)));
+
+        CoaDetail::create(['kode_coa' => \App\Services\Ppsb\DompetPolicy::COA_TITIPAN['wali'], 'nama_coa' => 'Titipan Wali', 'kode_grup' => 'ZZ', 'jenis_saldo' => 'kredit']);
+        $w = Wali::firstOrFail();
+        $w->update(['auto_debet' => true]);
+        \App\Models\DompetWali::create(['id_wali' => $w->id, 'saldo' => '900000']);
+        app(\App\Services\Modules\AutoDebetService::class)->jalankan($this->ani->id_pengguna);
+        $this->assertEquals([400000, 0], [(float) $jan->fresh()->sisa, (float) $feb->fresh()->sisa]);
+
+        PotonganAnak::hentikan($r, 'Dibayar wali', $this->ani);
+        app(\App\Services\Modules\AutoDebetService::class)->jalankan($this->ani->id_pengguna);
+        $this->assertEquals(0, (float) $jan->fresh()->sisa);
+    }
+
+    public function test_dipotong_lebih_kecil_tidak_menumpuk_dan_tak_dipotong_dua_kali_oleh_dua_draf(): void
     {
         $r = $this->rencana(bulan: 2);
         $k = "daftar_ulang-{$r->id}";
@@ -182,13 +207,13 @@ class PotonganTerhubungTest extends TestCase
         $feb = Penggajian::buatPaket('2026-02', $this->ani);
         $this->assertSame([$k => 500000], $this->potongan($feb));
 
-        // HRD menunda sebagian di Januari lewat layar slip → Februari menagih sisanya.
+        // HRD mengurangi potongan Januari lewat layar slip → Februari tetap satu bagian, pelunasannya mundur.
         $s = SlipGaji::where('id_paket', $jan->id)->firstOrFail();
         $this->terbuka()->get("/hrd/penggajian/{$jan->id}/slip/{$s->id}")->assertOk()->assertSee("gaji[terhubung][{$k}]", false);
         $this->terbuka()->put("/hrd/penggajian/{$jan->id}/slip/{$s->id}", ['gaji' => ['terhubung' => [$k => '100000']]])->assertSessionHas('status');
         $this->assertSame([$k => 100000], $this->potongan($jan));
         Penggajian::hitungUlang($feb->fresh());
-        $this->assertSame([$k => 900000], $this->potongan($feb));
+        $this->assertSame([$k => 500000], $this->potongan($feb));
     }
 
     public function test_wali_sudah_membayar_membatasi_potongan_dan_menolak_persetujuan(): void
@@ -234,7 +259,7 @@ class PotonganTerhubungTest extends TestCase
         $this->assertTrue((bool) SlipGaji::firstOrFail()->dataRincian()['lewat_batas']);
         $this->terbuka()->get("/hrd/penggajian/{$paket->id}")->assertOk()->assertSee('melewati batas 10%');
         $this->assertSame('diajukan', JurnalGaji::ajukan($paket->fresh(), $this->ani)->status);
-        $this->actingAs($this->budi)->get("/hrd/persetujuan-gaji/{$paket->id}")->assertOk()->assertSee('Daftar ulang anak')->assertDontSee('ZAID');
+        $this->actingAs($this->budi)->get("/hrd/persetujuan-gaji/{$paket->id}")->assertOk()->assertSee('Tagihan anak karyawan')->assertDontSee('ZAID');
     }
 
     public function test_layar_rencana_menyimpan_persetujuan_dan_menolak_yang_tidak_sah(): void

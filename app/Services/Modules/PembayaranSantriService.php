@@ -390,7 +390,8 @@ class PembayaranSantriService
         $sisa = Money::sub($t->sisa, $nominal);
         $t->update(['sisa' => $sisa, 'status' => Money::isZero($sisa) ? 'lunas' : 'sebagian']);
         $this->tutupVaBasiSesudahnya($t->id);
-        DB::afterCommit(function () use ($p, $t) {
+        DB::afterCommit(function () use ($p, $t, $idPengguna) {
+            $this->evaluasiPotonganSesudahBayar($t, $idPengguna);
             try {
                 \App\Services\PortalWali\KabarKeluarga::pembayaranDiverifikasi($p, $t->refresh());
             } catch (\Throwable $e) {

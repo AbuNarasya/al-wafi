@@ -15,7 +15,9 @@ use App\Http\Controllers\Hrd\PembayaranGajiController;
 use App\Http\Controllers\Hrd\PengalihanController;
 use App\Http\Controllers\Hrd\PenggajianController;
 use App\Http\Controllers\Hrd\PenilaianPelamarController;
+use App\Http\Controllers\Hrd\PenundaanPotonganController;
 use App\Http\Controllers\Hrd\PersetujuanGajiController;
+use App\Http\Controllers\Hrd\PiutangKaryawanController;
 use App\Http\Controllers\Hrd\AbsensiController;
 use App\Http\Controllers\Hrd\AturanAbsensiController;
 use App\Http\Controllers\Hrd\IzinController;
@@ -177,6 +179,27 @@ Route::prefix('hrd/izin')->name('hrd.izin.')->controller(IzinController::class)-
 Route::get('hrd/persetujuan-izin', [IzinController::class, 'persetujuan'])->name('hrd.setuju_izin.index')->middleware('hakakses:hrd-setuju-izin,lihat');
 Route::post('hrd/persetujuan-izin/{id}', [IzinController::class, 'putuskan'])->name('hrd.setuju_izin.putuskan')->whereNumber('id')->middleware('hakakses:hrd-setuju-izin,ubah');
 
+// Piutang karyawan selain pinjaman; aturannya sama dengan Pinjaman Karyawan. Jenis & akunnya diisi keuangan.
+Route::prefix('hrd/piutang')->name('hrd.piutang.')->controller(PiutangKaryawanController::class)->group(function () {
+    Route::get('/', 'index')->name('index')->middleware('hakakses:hrd-piutang,lihat');
+    Route::get('/buat', 'create')->name('create')->middleware('hakakses:hrd-piutang,buat');
+    Route::post('/', 'store')->name('store')->middleware('hakakses:hrd-piutang,buat');
+    Route::get('/jenis', 'jenis')->name('jenis')->middleware('hakakses:hrd-persetujuan-gaji,lihat');
+    Route::post('/jenis', 'simpanJenis')->name('jenis.store')->middleware('hakakses:hrd-persetujuan-gaji,ubah');
+    Route::put('/jenis/{id}', 'simpanJenis')->name('jenis.update')->whereNumber('id')->middleware('hakakses:hrd-persetujuan-gaji,ubah');
+    Route::get('/{id}', 'show')->name('show')->whereNumber('id')->middleware('hakakses:hrd-piutang,lihat');
+    Route::post('/{id}/bayar', 'bayar')->name('bayar')->whereNumber('id')->middleware('hakakses:hrd-piutang,ubah');
+    Route::post('/{id}/cara', 'aturCara')->name('cara')->whereNumber('id')->middleware('hakakses:hrd-piutang,ubah');
+    Route::post('/{id}/batal', 'batalkan')->name('batal')->whereNumber('id')->middleware('hakakses:hrd-piutang,hapus');
+});
+// Penundaan potong gaji: diajukan karyawan, diputus HRD. Tanpa brankas — yang tampil hanya potongannya, bukan gajinya.
+Route::prefix('hrd/penundaan')->name('hrd.penundaan.')->controller(PenundaanPotonganController::class)->group(function () {
+    Route::get('/', 'index')->name('index')->middleware('hakakses:hrd-penundaan,lihat');
+    Route::post('/', 'store')->name('store')->middleware('hakakses:hrd-penundaan,buat');
+    Route::post('/{id}/batal', 'batal')->name('batal')->whereNumber('id')->middleware('hakakses:hrd-penundaan,buat');
+    Route::post('/{id}/putuskan', 'putuskan')->name('putuskan')->whereNumber('id')->middleware('hakakses:hrd-penundaan,ubah');
+});
+
 // Daycare (tahap C): diisi petugas daycare, tanpa brankas — petugas tak melihat gaji.
 Route::prefix('hrd/daycare')->name('hrd.daycare.')->controller(DaycareController::class)->group(function () {
     Route::get('/', 'index')->name('index')->middleware('hakakses:hrd-daycare,lihat');
@@ -203,11 +226,12 @@ Route::middleware('brankas.hrd')->group(function () {
         Route::post('/', 'store')->name('store');
         Route::delete('/{id}', 'destroy')->name('destroy')->whereNumber('id');
     });
-    // Tahap C: daftar ulang anak karyawan lewat potong gaji & batas potongan.
+    // Semua potongan berjalan, tagihan anak karyawan lewat potong gaji & batas potongan.
     Route::prefix('hrd/potongan')->name('hrd.potongan.')->controller(PotonganKaryawanController::class)->group(function () {
         Route::get('/', 'index')->name('index');
         Route::post('/', 'store')->name('store');
         Route::post('/batas', 'simpanBatas')->name('batas');
+        Route::post('/layanan/{jenis}/{id}', 'aturLayanan')->name('layanan')->whereIn('jenis', ['daycare', 'laundry'])->whereNumber('id');
         Route::post('/{id}/hentikan', 'hentikan')->name('hentikan')->whereNumber('id');
         Route::get('/{id}/berkas', 'berkas')->name('berkas')->whereNumber('id');
     });

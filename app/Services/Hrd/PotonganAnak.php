@@ -17,19 +17,37 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
-/** Rencana potong gaji untuk tagihan daftar ulang anak karyawan (HRD Lanjutan tahap C). Hitungan per slip: PotonganTerhubung. */
+/**
+ * Rencana potong gaji untuk tagihan anak karyawan: daftar ulang, uang pangkal, SPP, dan lainnya. Hitungan per slip:
+ * PotonganTerhubung. Registrasi tidak ikut, karena calon santri baru diproses sesudah biayanya dibayar.
+ */
 final class PotonganAnak
 {
-    /** @return Collection<int,TagihanSantri> tagihan daftar ulang anak karyawan aktif yang belum punya rencana; `ortu` = kode => nama */
+    public const TIDAK_IKUT = ['registrasi'];
+
+    /** "SPP SMP Januari 2027" / "Daftar Ulang 2026/2027". */
+    public static function namaTagihan(TagihanSantri $t): string
+    {
+        return trim(($t->jenis?->nama ?? 'Tagihan').' '.(preg_match('/^\d{4}-\d{2}$/', (string) $t->periode) ? \App\Models\Hrd\PaketGaji::namaBulan(Carbon::parse($t->periode.'-01')) : $t->tahun_ajaran));
+    }
+
+    /** @return Collection<int,TagihanSantri> tagihan anak karyawan aktif yang belum punya rencana; `ortu` = kode => nama */
     public static function belumDiatur(): Collection
     {
         $keluarga = Keluarga::whereNotNull('id_santri')->whereIn('kode_karyawan', Karyawan::where('status', 'aktif')->select('kode'))->get();
         $nama = Karyawan::whereIn('kode', $keluarga->pluck('kode_karyawan'))->pluck('nama', 'kode');
 
-        return TagihanSantri::query()->berlaku()->with(['santri:id,nama', 'jenis:kode,nama'])->where('perilaku', 'daftar_ulang')->where('sisa', '>', 0)
+        return TagihanSantri::query()->berlaku()->with(['santri:id,nama', 'jenis:kode,nama'])->whereNotIn('perilaku', self::TIDAK_IKUT)->where('sisa', '>', 0)
             ->whereIn('id_santri', $keluarga->pluck('id_santri'))->whereNotIn('id', PotonganKaryawan::where('status', 'aktif')->select('id_tagihan'))
             ->orderBy('id')->get()
             ->each(fn ($t) => $t->ortu = $keluarga->where('id_santri', $t->id_santri)->mapWithKeys(fn ($k) => [$k->kode_karyawan => $nama[$k->kode_karyawan]])->all());
+    }
+
+    /** Subkueri id tagihan yang masih akan dipotong dari gaji. */
+    public static function sedangDipotong(): \Illuminate\Database\Eloquent\Builder
+    {
+        return PotonganKaryawan::where('status', 'aktif')->whereRaw("total > coalesce((select sum(t.nominal) from hrd_potongan_tercatat t
+            where t.jenis = 'daftar_ulang' and t.id_sumber = hrd_potongan_karyawan.id), 0)")->select('id_tagihan');
     }
 
     /** @param array{kode_karyawan:string,id_tagihan:int,total:int,jumlah_bulan:int,mulai:string,catatan:?string} $d */
@@ -42,19 +60,19 @@ final class PotonganAnak
         try {
             return DB::transaction(function () use ($d, $berkas, $path, $oleh) {
                 $t = TagihanSantri::with('santri')->whereKey($d['id_tagihan'])->lockForUpdate()->first();
-                if (! $t || ! $t->berlaku() || $t->perilaku !== 'daftar_ulang'
+                if (! $t || ! $t->berlaku() || in_array($t->perilaku, self::TIDAK_IKUT, true)
                     || ! Keluarga::where('kode_karyawan', $d['kode_karyawan'])->where('id_santri', $t->id_santri)->exists()) {
-                    throw new AppException(422, 'Pilih tagihan daftar ulang milik anak karyawan itu. Anaknya ditautkan di profil karyawan, tab Keluarga.');
+                    throw new AppException(422, 'Pilih tagihan milik anak karyawan itu. Anaknya ditautkan di profil karyawan, tab Keluarga.');
                 }
                 if (PotonganKaryawan::where('id_tagihan', $t->id)->where('status', 'aktif')->exists()) {
-                    throw new AppException(422, "Tagihan daftar ulang {$t->santri?->nama} sudah punya rencana potong gaji.");
+                    throw new AppException(422, 'Tagihan '.self::namaTagihan($t)." {$t->santri?->nama} sudah punya rencana potong gaji.");
                 }
                 $ruang = (int) round((float) app(PembayaranSantriService::class)->ruangBayar($t));
                 if ($d['total'] < 1 || $d['total'] > $ruang) {
                     throw new AppException(422, 'Jumlah yang dipotong harus antara Rp 1 dan sisa tagihan yang belum dibayar, Rp '.number_format($ruang, 0, ',', '.').'.');
                 }
                 $dok = $path ? Dokumen::create(['kode_karyawan' => $d['kode_karyawan'], 'jenis' => 'persetujuan', 'path' => $path,
-                    'keterangan' => mb_substr("Potong gaji daftar ulang {$t->santri?->nama}", 0, 255),
+                    'keterangan' => mb_substr('Potong gaji '.self::namaTagihan($t)." {$t->santri?->nama}", 0, 255),
                     'nama_asli' => mb_substr($berkas->getClientOriginalName(), 0, 255), 'mime' => Unggahan::mime($berkas), 'ukuran' => $berkas->getSize(),
                     'diunggah_oleh' => $oleh->id_pengguna]) : null;
 

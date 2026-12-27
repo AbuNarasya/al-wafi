@@ -98,6 +98,15 @@ dan pencocokan tagihan memakai angka yang dipakai slip.
 - Bila potongan melewati batas yang disetel (usulan 50% upah, menurut PP 36/2021 — perlu dipastikan ke penasihat
   ketenagakerjaan), slip diberi peringatan dan sisanya bisa ditunda ke bulan berikutnya.
 
+**Keputusan user 27 Des 2026 — satu aturan untuk semua kewajiban karyawan** (menggantikan butir di atas yang berbeda):
+- Pinjaman, tagihan anak, daycare, kelebihan laundry, dan piutang lain cukup menyebut *berapa kali potong gaji* dan *mulai gaji
+  bulan apa*. Tidak ada jadwal cicilan; jadwal hanya untuk pinjaman yang dibayar tunai / transfer.
+- Tiap paket gaji memotong satu bagian sampai lunas. Penundaan diajukan karyawan (`hrd-penundaan`), diputus HRD, dan memundurkan
+  pelunasan; bulan berikutnya tidak dobel.
+- Potong gaji hanya lahir dari paket gaji. Pencatatan manualnya di pinjaman ditutup selama modul HRD aktif.
+- Kewajiban jenis baru = satu baris di `hrd_jenis_piutang` (nama + akun), tanpa program baru.
+- Mesinnya `App\Services\Hrd\PotonganTerhubung::sumber()`.
+
 ### 3.6 Absensi dan potongan telat
 - Sumber data lewat satu pintu impor: berkas dari mesin absensi (tahap pertama), bisa ditambah absen lewat HP kelak.
 - Jadwal kerja per kelompok karyawan + hari libur; izin, sakit, cuti disetujui atasan supaya tidak terpotong.

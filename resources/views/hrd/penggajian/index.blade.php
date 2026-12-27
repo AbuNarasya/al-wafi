@@ -6,8 +6,8 @@
     <div class="mx-auto max-w-4xl space-y-4">
         <p class="text-sm text-gray-600">
             Satu paket gaji per bulan. Paket dibuat sebagai <b>Draf</b>: semua karyawan yang digaji bulan itu mendapat slip, dihitung
-            dari gaji tetap yang berlaku di akhir bulan, BPJS, PPh 21, dan cicilan pinjaman. Komponen tidak tetap (lembur, insentif)
-            diisi per slip. Pengajuan ke keuangan & jurnal menyusul.
+            dari gaji tetap yang berlaku di akhir bulan, BPJS, PPh 21, dan semua potongan yang disepakati (pinjaman, tagihan anak, daycare, laundry, piutang lain). Komponen tidak tetap
+            (lembur, insentif) diisi per slip.
         </p>
         @if ($errors->any())<div class="rounded bg-red-50 px-3 py-2 text-sm text-red-700">{{ $errors->first() }}</div>@endif
 
