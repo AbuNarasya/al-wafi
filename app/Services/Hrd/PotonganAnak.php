@@ -53,33 +53,55 @@ final class PotonganAnak
     /** @param array{kode_karyawan:string,id_tagihan:int,total:int,jumlah_bulan:int,mulai:string,catatan:?string} $d */
     public static function buat(array $d, ?UploadedFile $berkas, User $oleh): PotonganKaryawan
     {
+        return self::denganBerkas($berkas, function (?string $path) use ($d, $berkas, $oleh) {
+            $t = TagihanSantri::with('santri')->whereKey($d['id_tagihan'])->lockForUpdate()->first();
+            if (! $t || ! $t->berlaku() || in_array($t->perilaku, self::TIDAK_IKUT, true)
+                || ! Keluarga::where('kode_karyawan', $d['kode_karyawan'])->where('id_santri', $t->id_santri)->exists()) {
+                throw new AppException(422, 'Pilih tagihan milik anak karyawan itu. Anaknya ditautkan di profil karyawan, tab Keluarga.');
+            }
+            if (PotonganKaryawan::where('id_tagihan', $t->id)->where('status', 'aktif')->exists()) {
+                throw new AppException(422, 'Tagihan '.self::namaTagihan($t)." {$t->santri?->nama} sudah punya rencana potong gaji.");
+            }
+            $ruang = (int) round((float) app(PembayaranSantriService::class)->ruangBayar($t));
+            if ($d['total'] < 1 || $d['total'] > $ruang) {
+                throw new AppException(422, 'Jumlah yang dipotong harus antara Rp 1 dan sisa tagihan yang belum dibayar, Rp '.number_format($ruang, 0, ',', '.').'.');
+            }
+
+            return PotonganKaryawan::create(['kode_karyawan' => $d['kode_karyawan'], 'id_tagihan' => $t->id, 'total' => $d['total'],
+                'jumlah_bulan' => $d['jumlah_bulan'], 'mulai' => Carbon::parse($d['mulai'].'-01')->toDateString(), 'catatan' => $d['catatan'],
+                'id_dokumen' => $path ? self::dokumen($path, $berkas, $d['kode_karyawan'], $t, $oleh)->id : null, 'status' => 'aktif', 'dibuat_oleh' => $oleh->id_pengguna]);
+        });
+    }
+
+    /** Surat persetujuan yang menyusul. Sekali saja: surat yang sudah ada tak ditimpa. */
+    public static function unggahPersetujuan(int $id, UploadedFile $berkas, User $oleh): void
+    {
+        self::denganBerkas($berkas, function (string $path) use ($id, $berkas, $oleh) {
+            $p = PotonganKaryawan::with('tagihan.santri')->lockForUpdate()->findOrFail($id);
+            if ($p->id_dokumen) {
+                throw new AppException(422, 'Persetujuan untuk potongan ini sudah diunggah.');
+            }
+            $p->update(['id_dokumen' => self::dokumen($path, $berkas, $p->kode_karyawan, $p->tagihan, $oleh)->id]);
+        });
+    }
+
+    private static function dokumen(string $path, UploadedFile $berkas, string $karyawan, TagihanSantri $t, User $oleh): Dokumen
+    {
+        return Dokumen::create(['kode_karyawan' => $karyawan, 'jenis' => 'persetujuan', 'path' => $path,
+            'keterangan' => mb_substr('Potong gaji '.self::namaTagihan($t)." {$t->santri?->nama}", 0, 255),
+            'nama_asli' => mb_substr($berkas->getClientOriginalName(), 0, 255), 'mime' => Unggahan::mime($berkas), 'ukuran' => $berkas->getSize(),
+            'diunggah_oleh' => $oleh->id_pengguna]);
+    }
+
+    /** Simpan berkasnya lalu jalankan $f dalam satu transaksi; bila gagal, berkasnya ikut dibuang. */
+    private static function denganBerkas(?UploadedFile $berkas, callable $f): mixed
+    {
         $path = $berkas?->store(Dokumen::FOLDER, 'local');
         if ($berkas && ! $path) {
             throw new AppException(422, 'Berkas gagal disimpan. Coba unggah lagi.');
         }
         try {
-            return DB::transaction(function () use ($d, $berkas, $path, $oleh) {
-                $t = TagihanSantri::with('santri')->whereKey($d['id_tagihan'])->lockForUpdate()->first();
-                if (! $t || ! $t->berlaku() || in_array($t->perilaku, self::TIDAK_IKUT, true)
-                    || ! Keluarga::where('kode_karyawan', $d['kode_karyawan'])->where('id_santri', $t->id_santri)->exists()) {
-                    throw new AppException(422, 'Pilih tagihan milik anak karyawan itu. Anaknya ditautkan di profil karyawan, tab Keluarga.');
-                }
-                if (PotonganKaryawan::where('id_tagihan', $t->id)->where('status', 'aktif')->exists()) {
-                    throw new AppException(422, 'Tagihan '.self::namaTagihan($t)." {$t->santri?->nama} sudah punya rencana potong gaji.");
-                }
-                $ruang = (int) round((float) app(PembayaranSantriService::class)->ruangBayar($t));
-                if ($d['total'] < 1 || $d['total'] > $ruang) {
-                    throw new AppException(422, 'Jumlah yang dipotong harus antara Rp 1 dan sisa tagihan yang belum dibayar, Rp '.number_format($ruang, 0, ',', '.').'.');
-                }
-                $dok = $path ? Dokumen::create(['kode_karyawan' => $d['kode_karyawan'], 'jenis' => 'persetujuan', 'path' => $path,
-                    'keterangan' => mb_substr('Potong gaji '.self::namaTagihan($t)." {$t->santri?->nama}", 0, 255),
-                    'nama_asli' => mb_substr($berkas->getClientOriginalName(), 0, 255), 'mime' => Unggahan::mime($berkas), 'ukuran' => $berkas->getSize(),
-                    'diunggah_oleh' => $oleh->id_pengguna]) : null;
-
-                return PotonganKaryawan::create(['kode_karyawan' => $d['kode_karyawan'], 'id_tagihan' => $t->id, 'total' => $d['total'],
-                    'jumlah_bulan' => $d['jumlah_bulan'], 'mulai' => Carbon::parse($d['mulai'].'-01')->toDateString(), 'catatan' => $d['catatan'],
-                    'id_dokumen' => $dok?->id, 'status' => 'aktif', 'dibuat_oleh' => $oleh->id_pengguna]);
-            });
+            return DB::transaction(fn () => $f($path));
         } catch (\Throwable $e) {
             if ($path) {
                 Storage::disk('local')->delete($path);

@@ -277,6 +277,20 @@ class PotonganTerhubungTest extends TestCase
         Karyawan::create(['kode' => 'K002', 'nama' => 'Bukan Orang Tua', 'status' => 'aktif', 'tanggal_masuk' => '2020-01-01']);
         $this->terbuka()->post("/hrd/potongan/{$r->id}/hentikan", ['alasan' => 'Dibayar tunai'])->assertSessionHas('status');
         $this->assertSame('berhenti', $r->fresh()->status);
+
+        // Surat persetujuan boleh menyusul, sekali saja; yang ditolak tak meninggalkan berkas.
+        $pdf = fn () => ['persetujuan' => UploadedFile::fake()->create('susulan.pdf', 10, 'application/pdf')];
+        $this->terbuka()->post('/hrd/potongan', ['total' => '100000'] + $isi)->assertSessionHas('status');
+        $baru = PotonganKaryawan::where('status', 'aktif')->sole();
+        $this->terbuka()->get('/hrd/potongan')->assertSee('Unggah persetujuan');
+        $this->terbuka()->post("/hrd/potongan/{$baru->id}/berkas")->assertSessionHasErrors('persetujuan');
+        $this->terbuka()->post("/hrd/potongan/{$baru->id}/berkas", $pdf())->assertSessionHas('status');
+        $this->assertSame(['persetujuan', 'K001', 'susulan.pdf'], [$baru->fresh()->dokumen->jenis, $baru->fresh()->dokumen->kode_karyawan, $baru->fresh()->dokumen->nama_asli]);
+        $this->terbuka()->get('/hrd/potongan')->assertDontSee('Unggah persetujuan');
+        $jumlah = count(Storage::disk('local')->allFiles());
+        $this->terbuka()->post("/hrd/potongan/{$baru->id}/berkas", $pdf())->assertSessionHas('error');
+        $this->assertCount($jumlah, Storage::disk('local')->allFiles());
+        PotonganAnak::hentikan($baru->fresh(), 'uji', $this->ani);
         $this->terbuka()->post('/hrd/potongan', ['kode_karyawan' => 'K002', 'total' => '100000'] + $isi)->assertSessionHas('error');
         $this->terbuka()->get('/hrd/potongan')->assertOk()->assertSee('Dibayar tunai');
 

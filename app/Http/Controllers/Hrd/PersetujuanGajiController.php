@@ -23,7 +23,7 @@ use Illuminate\View\View;
 
 /**
  * Sisi KEUANGAN penggajian (HRD Fase 6b) — tanpa brankas: hanya ringkasan jurnal (per akun & bagian),
- * keputusan setujui / tolak / batalkan, dan pemetaan akun. Hak `hrd-persetujuan-gaji`.
+ * keputusan setujui / tolak / batalkan, pencatatan pembayaran, dan pemetaan akun. Hak `hrd-persetujuan-gaji`.
  */
 class PersetujuanGajiController extends Controller
 {
@@ -37,7 +37,7 @@ class PersetujuanGajiController extends Controller
 
     public function show(int $id): View
     {
-        $paket = PaketGaji::with(['pengaju', 'pemutus', 'jurnal', 'pembayaran.penyiap', 'pembayaran.pembayar', 'pembayaran.rekening', 'pembayaran.jurnal'])->findOrFail($id);
+        $paket = PaketGaji::with(['pengaju', 'pemutus', 'jurnal', 'pembayaran'])->findOrFail($id);
         $lalu = PaketGaji::whereDate('periode', '<', $paket->periode->toDateString())->whereNotNull('ringkasan_jurnal')
             ->orderByDesc('periode')->first();
 
@@ -46,10 +46,7 @@ class PersetujuanGajiController extends Controller
             'lalu' => $lalu,
             'rekap' => $this->rekapAkun($paket->ringkasan_jurnal),
             'rekapLalu' => $this->rekapAkun($lalu?->ringkasan_jurnal),
-            'rekeningBank' => BankAccount::where('status', 'aktif')->orderBy('kode_coa')->get(),
             'bayar' => $paket->final() ? BayarGaji::ringkasan($paket) : null,
-            'utangJurnal' => $paket->final() ? BayarGaji::sisaUtangJurnal($paket) : 0,
-            'perOrang' => $this->perOrang($paket),
         ]);
     }
 
@@ -90,6 +87,23 @@ class PersetujuanGajiController extends Controller
 
     // ── Pembayaran gaji (Fase 7a) ────────────────────────────────────────
 
+    /** Halaman keuangan untuk mencatat gelombang yang disiapkan HRD — dibuka dari menu Pembayaran Gaji, tanpa brankas. */
+    public function pembayaran(int $id): View|RedirectResponse
+    {
+        $paket = PaketGaji::with(['pembayaran.penyiap', 'pembayaran.pembayar', 'pembayaran.rekening', 'pembayaran.jurnal'])->findOrFail($id);
+        if (! $paket->final()) {
+            return redirect()->route('hrd.persetujuan_gaji.show', $paket->id)->with('error', 'Paket ini belum disetujui, jadi belum ada pembayarannya.');
+        }
+
+        return view('hrd.pembayaran-gaji.catat', [
+            'paket' => $paket,
+            'rekeningBank' => BankAccount::where('status', 'aktif')->orderBy('kode_coa')->get(),
+            'bayar' => BayarGaji::ringkasan($paket),
+            'utangJurnal' => BayarGaji::sisaUtangJurnal($paket),
+            'perOrang' => $this->perOrang($paket),
+        ]);
+    }
+
     public function bayar(Request $request, int $id, int $bayar): RedirectResponse
     {
         $data = $request->validate([
@@ -98,7 +112,7 @@ class PersetujuanGajiController extends Controller
         ], ['kode_coa_bank.required' => 'Pilih rekening pembayaran.']);
 
         return $this->putus(fn () => BayarGaji::bayar($this->gelombang($id, $bayar), $request->user(), $data['kode_coa_bank'], $data['tanggal'])->paket,
-            'Pembayaran gaji dicatat; jurnal pelunasan utang gaji diposting.');
+            'Pembayaran gaji dicatat; jurnal pelunasan utang gaji diposting.', 'hrd.pembayaran_gaji.show');
     }
 
     public function batalBayar(Request $request, int $id, int $bayar): RedirectResponse
@@ -106,7 +120,7 @@ class PersetujuanGajiController extends Controller
         $data = $request->validate(['catatan' => ['required', 'string', 'max:1000']], ['catatan.required' => 'Tulis alasan pembatalan.']);
 
         return $this->putus(fn () => BayarGaji::batalBayar($this->gelombang($id, $bayar), $request->user(), $data['catatan'])->paket,
-            'Pembayaran dibatalkan; jurnalnya dibalik dan pembayaran kembali menunggu dicatat.');
+            'Pembayaran dibatalkan; jurnalnya dibalik dan pembayaran kembali menunggu dicatat.', 'hrd.pembayaran_gaji.show');
     }
 
     /** Unduh daftar transfer per orang — hanya cara rincian (daftarnya memang diserahkan HRD ke keuangan). */
@@ -184,7 +198,7 @@ class PersetujuanGajiController extends Controller
         return $r;
     }
 
-    private function putus(callable $f, string $pesan): RedirectResponse
+    private function putus(callable $f, string $pesan, string $tujuan = 'hrd.persetujuan_gaji.show'): RedirectResponse
     {
         try {
             $paket = $f();
@@ -192,6 +206,6 @@ class PersetujuanGajiController extends Controller
             return back()->with('error', $e->getMessage());
         }
 
-        return redirect()->route('hrd.persetujuan_gaji.show', $paket->id)->with('status', $pesan);
+        return redirect()->route($tujuan, $paket->id)->with('status', $pesan);
     }
 }

@@ -313,7 +313,7 @@ final class BayarGaji
             $paket->catat("pembayaran gelombang {$p->gelombang} disiapkan", $oleh, PembayaranGaji::METODE[$metode].', '.count($baris).' orang');
             $paket->save();
             JurnalGaji::kabari(JurnalGaji::penyetuju()->reject(fn ($id) => $id === $oleh->id_pengguna)->all(), $paket, 'Gaji siap dibayar',
-                'Gaji '.$paket->namaPeriode()." gelombang {$p->gelombang} siap dibayar ".($metode === 'tunai' ? 'tunai' : 'lewat transfer').' ('.count($baris).' orang) — catat pembayarannya.');
+                'Gaji '.$paket->namaPeriode()." gelombang {$p->gelombang} siap dibayar ".($metode === 'tunai' ? 'tunai' : 'lewat transfer').' ('.count($baris).' orang) — catat di HRD › Payroll › Pembayaran Gaji.');
 
             return $p;
         });

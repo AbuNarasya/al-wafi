@@ -10,7 +10,8 @@
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="h-full bg-gray-100 text-gray-800 antialiased" @if (\App\Support\Instans::adalah('wafimart')) data-cari-manual @endif>
+<body class="h-full bg-gray-100 text-gray-800 antialiased" @if (\App\Support\Instans::adalah('wafimart')) data-cari-manual @endif {{-- modul HRD: semua dropdown bisa dicari (resources/js/cari-dropdown.js) --}}
+      @if (request()->is('hrd', 'hrd/*', 'karyawan', 'karyawan/*', 'pinjaman-karyawan', 'pinjaman-karyawan/*')) data-cari-dropdown @endif>
 @include('partials.pita-uji')
 {{--
   Menu samping: TETAP seperti dulu di layar ≥1024px (terbuka tiap halaman dimuat,

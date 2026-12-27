@@ -80,6 +80,14 @@ class PotonganKaryawanController extends Controller
         return redirect()->route('hrd.potongan.index')->with('status', 'Batas potongan disimpan.');
     }
 
+    /** Surat persetujuan yang baru diserahkan setelah rencananya disimpan. */
+    public function unggahPersetujuan(Request $request, int $id): RedirectResponse
+    {
+        $request->validate(['persetujuan' => Unggahan::aturan()], [], ['persetujuan' => 'Persetujuan karyawan']);
+
+        return $this->jalankan(fn () => PotonganAnak::unggahPersetujuan($id, $request->file('persetujuan'), $request->user()), 'Persetujuan karyawan diunggah.');
+    }
+
     /** Persetujuan karyawan. Dibuka lewat sini karena pemegang brankas belum tentu berhak atas profil karyawan. */
     public function berkas(int $id): StreamedResponse
     {

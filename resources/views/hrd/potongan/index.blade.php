@@ -87,7 +87,18 @@
                             <td class="px-4 py-2">{{ $r->karyawan?->nama }}</td>
                             <td class="px-4 py-2">{{ $r->tagihan?->santri?->nama }}<span class="block text-xs text-gray-500">{{ $r->tagihan ? \App\Services\Hrd\PotonganAnak::namaTagihan($r->tagihan) : '' }}</span></td>
                             <td class="px-4 py-2 text-gray-600">{{ $r->jumlah_bulan > 1 ? $r->jumlah_bulan.' kali' : 'Sekaligus' }}, mulai {{ \App\Models\Hrd\PaketGaji::namaBulan($r->mulai) }}
-                                <span class="block text-xs">@if ($r->dokumen)<a href="{{ route('hrd.potongan.berkas', $r->id) }}" target="_blank" class="text-brand hover:underline">Persetujuan karyawan</a>@else<span class="text-amber-700">Persetujuan belum diunggah</span>@endif</span></td>
+                                @if ($r->dokumen)
+                                    <a href="{{ route('hrd.potongan.berkas', $r->id) }}" target="_blank" class="block text-xs text-brand hover:underline">Persetujuan karyawan</a>
+                                @else
+                                    <form method="POST" action="{{ route('hrd.potongan.berkas.store', $r->id) }}" enctype="multipart/form-data" x-data="{ buka: false }" class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+                                        @csrf
+                                        <span class="text-amber-700">Persetujuan belum diunggah</span>
+                                        <button type="button" x-show="! buka" @click="buka = true" class="text-brand underline">Unggah persetujuan</button>
+                                        <input x-show="buka" x-cloak name="persetujuan" type="file" required accept=".pdf,.jpg,.jpeg,.png" aria-label="Persetujuan karyawan (PDF atau foto)" class="w-56 rounded border border-gray-300 bg-white px-2 py-1 text-xs">
+                                        <button x-show="buka" x-cloak class="font-semibold text-brand">simpan</button>
+                                    </form>
+                                @endif
+                            </td>
                             <td class="whitespace-nowrap px-4 py-2 text-right tabular-nums">@rp($r->total)</td>
                             <td class="whitespace-nowrap px-4 py-2 text-right tabular-nums">@rp($sudah)</td>
                             <td class="whitespace-nowrap px-4 py-2 text-right tabular-nums">@rp($r->tagihan?->sisa ?? 0)</td>

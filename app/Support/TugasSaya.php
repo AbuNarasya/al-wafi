@@ -168,7 +168,7 @@ final class TugasSaya
                 ? \App\Models\Hrd\PaketGaji::where('status', 'diajukan')->where('diajukan_oleh', '!=', $user->id_pengguna)->count() : 0,
                 'paket gaji menunggu persetujuan', $K],
             // HRD Fase 7a: pembayaran gaji yang disiapkan HRD menunggu dicatat keuangan.
-            ['/hrd/persetujuan-gaji', Akses::boleh('hrd-persetujuan-gaji', 'ubah')
+            ['/hrd/pembayaran-gaji', Akses::boleh('hrd-persetujuan-gaji', 'ubah')
                 ? \App\Models\Hrd\PembayaranGaji::where('status', 'siap')->where('disiapkan_oleh', '!=', $user->id_pengguna)->count() : 0,
                 'gaji siap dibayar menunggu dicatat', $K],
             // HRD Fase 7b: setoran PPh 21 / BPJS siap disetor, dan selisih tagihan BPJS menunggu putusan.

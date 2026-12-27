@@ -218,7 +218,7 @@ final class Navigation
         ['url' => '/hrd/pengalihan', 'label' => 'Pengalihan Tunjangan', 'group' => 'HRD', 'sub' => 'Payroll', 'modul' => 'hrd-gaji'],
         ['url' => '/hrd/penggajian', 'label' => 'Proses Gaji', 'group' => 'HRD', 'sub' => 'Payroll', 'modul' => 'hrd-gaji'],
         ['url' => '/hrd/persetujuan-gaji', 'label' => 'Persetujuan Gaji', 'group' => 'HRD', 'sub' => 'Payroll', 'modul' => 'hrd-persetujuan-gaji'],
-        ['url' => '/hrd/pembayaran-gaji', 'label' => 'Pembayaran Gaji', 'group' => 'HRD', 'sub' => 'Payroll', 'modul' => 'hrd-gaji'],
+        ['url' => '/hrd/pembayaran-gaji', 'label' => 'Pembayaran Gaji', 'group' => 'HRD', 'sub' => 'Payroll', 'modulAny' => ['hrd-gaji', 'hrd-persetujuan-gaji']],
         ['url' => '/hrd/tagihan-bpjs', 'label' => 'Tagihan BPJS', 'group' => 'HRD', 'sub' => 'Payroll', 'modul' => 'hrd-gaji'],
         ['url' => '/hrd/setoran-gaji', 'label' => 'Setoran PPh 21 & BPJS', 'group' => 'HRD', 'sub' => 'Payroll', 'modul' => 'hrd-persetujuan-gaji'],
         ['url' => '/hrd/pph21', 'label' => 'Simulasi PPh 21', 'group' => 'HRD', 'sub' => 'Payroll', 'modul' => 'hrd-gaji'],

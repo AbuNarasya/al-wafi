@@ -234,6 +234,7 @@ Route::middleware('brankas.hrd')->group(function () {
         Route::post('/layanan/{jenis}/{id}', 'aturLayanan')->name('layanan')->whereIn('jenis', ['daycare', 'laundry'])->whereNumber('id');
         Route::post('/{id}/hentikan', 'hentikan')->name('hentikan')->whereNumber('id');
         Route::get('/{id}/berkas', 'berkas')->name('berkas')->whereNumber('id');
+        Route::post('/{id}/berkas', 'unggahPersetujuan')->name('berkas.store')->whereNumber('id');
     });
     Route::prefix('hrd/gaji')->name('hrd.gaji.')->controller(GajiKaryawanController::class)->group(function () {
         Route::get('/', 'index')->name('index');
@@ -283,7 +284,6 @@ Route::middleware('brankas.hrd')->group(function () {
     Route::post('hrd/karyawan/{kode}/verifikasi-email', [SlipEmailController::class, 'kirimVerifikasi'])
         ->name('hrd.slip_email.kirim_verifikasi')->middleware('throttle:20,1');
     // Fase 7a: setelan cara bayar gaji (menentukan apakah gaji per orang terbuka ke keuangan).
-    Route::get('hrd/pembayaran-gaji', [PembayaranGajiController::class, 'index'])->name('hrd.pembayaran_gaji.index');
     Route::post('hrd/pembayaran-gaji/cara', [PembayaranGajiController::class, 'simpanCara'])->name('hrd.pembayaran_gaji.cara');
     // Fase 7b: HRD mengisi nominal tagihan BPJS asli (rekonsiliasi dengan hasil payroll).
     Route::get('hrd/tagihan-bpjs', [SetoranGajiController::class, 'tagihan'])->name('hrd.tagihan_bpjs.index');
@@ -322,6 +322,10 @@ Route::prefix('hrd/persetujuan-gaji')->name('hrd.persetujuan_gaji.')->controller
     Route::get('/{id}/bayar/{bayar}/rincian', 'rincianBayar')->name('rincian_bayar')->whereNumber(['id', 'bayar'])->middleware('hakakses:hrd-persetujuan-gaji,lihat');
     Route::get('/{id}/bayar/{bayar}/tanda-terima', 'tandaTerima')->name('tanda_terima')->whereNumber(['id', 'bayar'])->middleware('hakakses:hrd-persetujuan-gaji,lihat');
 });
+// Menu Pembayaran Gaji dipakai bersama HRD & keuangan: pintunya dijaga di controller (keuangan tanpa brankas).
+Route::get('hrd/pembayaran-gaji', [PembayaranGajiController::class, 'index'])->name('hrd.pembayaran_gaji.index');
+Route::get('hrd/pembayaran-gaji/{id}', [PersetujuanGajiController::class, 'pembayaran'])->name('hrd.pembayaran_gaji.show')->whereNumber('id')
+    ->middleware('hakakses:hrd-persetujuan-gaji,lihat');
 // ── Fase 7b: setoran PPh 21 & BPJS, putusan selisih tagihan BPJS (keuangan) ──
 Route::prefix('hrd/setoran-gaji')->name('hrd.setoran_gaji.')->controller(SetoranGajiController::class)->group(function () {
     Route::get('/', 'index')->name('index')->middleware('hakakses:hrd-persetujuan-gaji,lihat');

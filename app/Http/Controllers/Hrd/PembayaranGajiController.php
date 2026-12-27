@@ -10,7 +10,10 @@ use App\Models\Hrd\PembayaranGaji;
 use App\Models\Hrd\PengaturanHrd;
 use App\Services\Hrd\BayarGaji;
 use App\Services\Hrd\BrankasHrd;
+use App\Services\Hrd\BrankasTerkunci;
 use App\Services\Hrd\LaporanGaji;
+use App\Support\Akses;
+use App\Support\Instans;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -19,15 +22,32 @@ use Illuminate\View\View;
 /**
  * Sisi HRD pembayaran gaji (Fase 7a) — di balik brankas: setelan cara bayar, siapkan / tarik pembayaran,
  * unduh berkas transfer, cetak tanda terima gaji tunai. Pencatatan pembayaran oleh keuangan ada di PersetujuanGajiController.
+ * index() dipakai BERSAMA (di luar middleware brankas): keuangan melihat gelombang yang menunggu dicatat, sedangkan
+ * setelan cara bayar dan penyiapan gelombang hanya tampil bila brankas sesi ini terbuka.
  */
 class PembayaranGajiController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View|RedirectResponse
     {
+        abort_unless(Instans::modulHidup(BrankasHrd::MODUL), 404);
+        $user = $request->user();
+        $keuangan = Akses::boleh('hrd-persetujuan-gaji', 'lihat');
+        $brankas = BrankasHrd::terbuka();
+        $calonHrd = BrankasHrd::hakEksplisit($user) || BrankasHrd::pegangan($user) !== null;
+        abort_unless($keuangan || $brankas || $calonHrd, 403);
+        // HRD yang bukan keuangan tak punya apa-apa untuk dilihat di sini sebelum brankasnya dibuka.
+        if (! $brankas && (! $keuangan || $request->boolean('hrd'))) {
+            session()->put('hrd_tujuan', route('hrd.pembayaran_gaji.index'));
+
+            return redirect()->route('hrd.brankas.index')->with('error', (new BrankasTerkunci)->getMessage());
+        }
+
         return view('hrd.pembayaran-gaji.index', [
+            'keuangan' => $keuangan, 'brankas' => $brankas, 'calonHrd' => $calonHrd,
+            'menunggu' => $keuangan ? PembayaranGaji::with(['paket', 'penyiap'])->where('status', 'siap')->orderBy('id')->get() : collect(),
             'cara' => BayarGaji::cara(),
             'setelan' => PengaturanHrd::with('pengubah')->find(BayarGaji::KUNCI_CARA),
-            'log' => LogAkses::with('pengguna')->where('kejadian', 'pengaturan')->orderByDesc('dibuat_pada')->limit(20)->get(),
+            'log' => $brankas ? LogAkses::with('pengguna')->where('kejadian', 'pengaturan')->orderByDesc('dibuat_pada')->limit(20)->get() : collect(),
             'paket' => PaketGaji::with('pembayaran')->whereIn('status', PaketGaji::FINAL)->orderByDesc('periode')->limit(24)->get()
                 ->map(fn ($p) => ['paket' => $p, 'r' => BayarGaji::ringkasan($p)]),
         ]);

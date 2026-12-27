@@ -187,7 +187,9 @@ class PotongGajiTest extends TestCase
     {
         $svc = app(PinjamanKaryawanService::class);
         $isi = ['kode_karyawan' => 'K001', 'tanggal' => '2026-01-05', 'pokok' => '1200000', 'kode_coa_piutang' => '1.ZZ.1', 'posting_pencairan' => '0'];
-        $this->actingAs($this->ani)->get('/pinjaman-karyawan/buat')->assertOk()->assertSee('Berapa kali potong gaji');
+        // Penanda dropdown berpencarian hanya ada di halaman modul HRD.
+        $this->actingAs($this->ani)->get('/pinjaman-karyawan/buat')->assertOk()->assertSee('Berapa kali potong gaji')->assertSee('data-cari-dropdown', false);
+        $this->actingAs($this->ani)->get('/beranda')->assertOk()->assertDontSee('data-cari-dropdown', false);
         $this->actingAs($this->ani)->post('/pinjaman-karyawan', $isi + ['cara_bayar' => 'potong_gaji'])->assertSessionHasErrors(['kali_potong', 'mulai_potong']);
         $this->actingAs($this->ani)->post('/pinjaman-karyawan', $isi + ['cara_bayar' => 'tunai', 'termin' => [['nominal' => '1200000', 'jatuh_tempo' => '2026-01-20']]])->assertSessionHasNoErrors();
         $p = PinjamanKaryawan::sole();
