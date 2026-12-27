@@ -171,6 +171,9 @@ final class TugasSaya
             ['/hrd/pembayaran-gaji', Akses::boleh('hrd-persetujuan-gaji', 'ubah')
                 ? \App\Models\Hrd\PembayaranGaji::where('status', 'siap')->where('disiapkan_oleh', '!=', $user->id_pengguna)->count() : 0,
                 'gaji siap dibayar menunggu dicatat', $K],
+            // Cara B: gelombang yang dipilih keuangan menunggu dibuatkan berkasnya. Cara A: daftar gaji belum diserahkan.
+            ['/hrd/pembayaran-gaji', Akses::boleh('hrd-gaji', 'lihat') && \App\Services\Hrd\BrankasHrd::pegangan($user)?->jenis === 'anggota'
+                ? \App\Services\Hrd\BayarGaji::menungguHrd() : 0, 'pembayaran gaji menunggu HRD', $K],
             // HRD Fase 7b: setoran PPh 21 / BPJS siap disetor, dan selisih tagihan BPJS menunggu putusan.
             ['/hrd/setoran-gaji', Akses::boleh('hrd-persetujuan-gaji', 'ubah')
                 ? \App\Models\Hrd\SetoranGaji::where('status', 'siap')->count() : 0,

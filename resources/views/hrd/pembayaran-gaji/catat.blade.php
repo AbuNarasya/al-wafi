@@ -27,8 +27,8 @@
             @else
                 <p class="rounded bg-red-50 px-3 py-2 text-red-800">Tidak cocok: Utang Gaji di jurnal bersisa @rp($utangJurnal), sedangkan gaji yang belum dibayar @rp($bayar['sisa']). Periksa apakah ada jurnal gaji yang dibatalkan dari luar halaman ini.</p>
             @endif
-            @if ($paket->pembayaran->isEmpty())
-                <p class="text-gray-500">Menunggu HRD menyiapkan pembayaran.</p>
+            @if ($bayar['sisa'] > $bayar['disiapkan'] && ! $pilihan['orang'])
+                <p class="rounded bg-amber-50 px-3 py-2 text-amber-800">{{ $pilihan['cara'] === 'rincian' ? 'Menunggu HRD menyerahkan daftar gaji. Sesudah itu Anda bisa memilih siapa yang dibayar.' : 'Menunggu HRD memilih cara bayar gaji.' }}</p>
             @endif
         </div>
 
@@ -36,10 +36,10 @@
             <div id="gelombang-{{ $g->id }}" class="scroll-mt-20 space-y-3 rounded-xl border bg-white p-4 text-sm shadow-sm {{ $g->status === 'siap' ? 'border-amber-300' : 'border-gray-200' }}">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <h3 class="font-semibold text-gray-900">Gelombang {{ $g->gelombang }} · {{ \App\Models\Hrd\PembayaranGaji::METODE[$g->metode] }}
-                        <span class="ml-1 rounded-full px-2 py-0.5 text-xs font-normal {{ $g->status === 'siap' ? 'bg-amber-100 text-amber-800' : 'bg-green-100 text-green-800' }}">{{ \App\Models\Hrd\PembayaranGaji::STATUS[$g->status] }}</span></h3>
-                    <p>{{ $g->jumlah_orang }} orang · <b class="tabular-nums">@rp($g->total)</b></p>
+                        <span class="ml-1 rounded-full px-2 py-0.5 text-xs font-normal {{ $g->status === 'dibayar' ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-800' }}">{{ \App\Models\Hrd\PembayaranGaji::STATUS[$g->status] }}</span></h3>
+                    <p>{{ $g->jumlah_orang }} orang @if ($g->status !== 'diminta')· <b class="tabular-nums">@rp($g->total)</b>@endif</p>
                 </div>
-                <p class="text-xs text-gray-500">{{ \App\Models\Hrd\PembayaranGaji::CARA[$g->cara] }} · disiapkan {{ $g->penyiap?->nama ?? '—' }} {{ $g->disiapkan_pada?->format('d/m/Y H:i') }}</p>
+                <p class="text-xs text-gray-500">{{ \App\Models\Hrd\PembayaranGaji::CARA[$g->cara] }} @if ($g->dipilih_oleh)· dipilih {{ $g->pemilih?->nama ?? '—' }} {{ $g->created_at?->format('d/m/Y H:i') }}@endif @if ($g->penyiap)· {{ $g->cara === 'rincian' && $g->dipilih_oleh ? 'daftar dari' : 'disiapkan' }} {{ $g->penyiap->nama }}@endif</p>
                 @if ($g->cara === 'rincian' && $g->rincian)
                     <details @if ($g->status === 'siap') open @endif>
                         <summary class="cursor-pointer text-gray-700">Rincian per orang</summary>
@@ -65,6 +65,8 @@
                     @else
                         <a href="{{ route('hrd.persetujuan_gaji.tanda_terima', [$paket->id, $g->id]) }}" target="_blank" class="inline-block rounded-lg border border-gray-300 px-3 py-1.5 hover:bg-gray-50">Cetak tanda terima</a>
                     @endif
+                @elseif ($g->status === 'diminta')
+                    <p class="text-gray-600">Menunggu HRD menghitung nominal dan menyiapkan gelombang ini. Tombol Catat pembayaran muncul sesudahnya.</p>
                 @elseif ($g->metode === 'tunai')
                     <p class="text-gray-600">Rincian per orang dan tanda terimanya ada di HRD. Serahkan uangnya sebesar total di atas.</p>
                 @else
@@ -89,7 +91,7 @@
                         <div class="flex items-end">
                             <button @disabled($sendiriBayar) class="rounded-lg bg-green-700 px-4 py-2 font-semibold text-white hover:bg-green-800 disabled:opacity-40">Catat pembayaran</button>
                         </div>
-                        @if ($sendiriBayar)<p class="text-xs text-amber-700 md:col-span-3">Anda yang menyiapkan pembayaran ini — pencatatannya harus oleh orang lain.</p>@endif
+                        @if ($sendiriBayar)<p class="text-xs text-amber-700 md:col-span-3">Anda yang menyiapkan atau menyerahkan daftarnya — pencatatannya harus oleh orang lain.</p>@endif
                     </form>
                 @elseif ($g->status === 'dibayar')
                     <p class="text-gray-700">Dibayar {{ $g->tanggal_bayar?->format('d/m/Y') }} dari <b>{{ $g->rekening?->nama_rekening ?? $g->kode_coa_bank }}</b>
@@ -106,10 +108,17 @@
                         </details>
                     @endif
                 @endif
+                @if ($boleh && $g->bisaDibatalkanKeuangan())
+                    <form method="POST" action="{{ route('hrd.pembayaran_gaji.batal_pilih', [$paket->id, $g->id]) }}" data-confirm="Batalkan gelombang {{ $g->gelombang }}? Lakukan ini hanya bila uangnya belum ditransfer.">
+                        @csrf <button class="rounded-lg border border-red-300 px-3 py-1.5 text-red-700 hover:bg-red-50">Batalkan gelombang ini</button>
+                    </form>
+                @endif
             </div>
         @endforeach
 
-        @if ($perOrang)
+        @if ($pilihan['orang'])
+            @include('hrd.pembayaran-gaji._pilih', ['orang' => $pilihan['orang'], 'rupiah' => $pilihan['cara'] === 'rincian'])
+        @elseif ($perOrang)
             <details class="rounded-xl border border-gray-200 bg-white p-4 text-sm shadow-sm">
                 <summary class="cursor-pointer font-semibold text-gray-900">Status bayar per karyawan</summary>
                 <table class="mt-2 min-w-full divide-y divide-gray-100">

@@ -663,9 +663,10 @@ window.ketikRupiah = function (ev) {
 };
 
 /**
- * susunBayar — memilih siapa saja dan berapa di satu gelombang bayar gaji (hrd/pembayaran-gaji/show).
+ * susunBayar — memilih siapa saja dan berapa di satu gelombang bayar gaji (hrd/pembayaran-gaji/_pilih).
+ * Cara B memakai angka yang sama dalam PERSEN: bersih = 100, sisa = persen yang belum dipilih.
  * `data` = { idSlip: { bersih, sisa, rekening } } untuk yang masih bersisa. Bawaannya seluruh sisa; yang dikirim satu
- * isian JSON { idSlip: rupiah }. Batasnya diperiksa ulang di server (BayarGaji::siapkan).
+ * isian JSON { idSlip: rupiah }. Batasnya diperiksa ulang di server (BayarGaji::pilih).
  */
 window.susunBayar = function (data) {
     return {

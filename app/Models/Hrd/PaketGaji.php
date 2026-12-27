@@ -23,11 +23,13 @@ class PaketGaji extends Model
     public const FINAL = ['disetujui', 'sebagian', 'dibayar'];
 
     protected $fillable = ['periode', 'status', 'catatan', 'dibuat_oleh', 'dihitung_pada', 'ringkasan_jurnal',
-        'diajukan_oleh', 'diajukan_pada', 'diputus_oleh', 'diputus_pada', 'catatan_keuangan', 'journal_entry_id', 'riwayat'];
+        'diajukan_oleh', 'diajukan_pada', 'diputus_oleh', 'diputus_pada', 'catatan_keuangan', 'journal_entry_id', 'riwayat',
+        'daftar_bayar', 'diserahkan_oleh', 'diserahkan_pada'];
 
     protected $casts = [
         'periode' => 'date:Y-m-d', 'dihitung_pada' => 'datetime', 'diajukan_pada' => 'datetime', 'diputus_pada' => 'datetime',
         'ringkasan_jurnal' => 'array', 'riwayat' => 'array',
+        'daftar_bayar' => 'array', 'diserahkan_pada' => 'datetime',
     ];
 
     public function slip(): HasMany
@@ -50,12 +52,18 @@ class PaketGaji extends Model
         return $this->belongsTo(User::class, 'diputus_oleh', 'id_pengguna');
     }
 
+    /** Orang HRD yang menyerahkan daftar gaji bersih ke keuangan (cara A). */
+    public function penyerah(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'diserahkan_oleh', 'id_pengguna');
+    }
+
     public function jurnal(): BelongsTo
     {
         return $this->belongsTo(JournalEntry::class, 'journal_entry_id');
     }
 
-    /** Gelombang pembayaran yang masih berlaku (siap / dibayar). */
+    /** Gelombang pembayaran yang masih berlaku (diminta / siap / dibayar). */
     public function pembayaran(): HasMany
     {
         return $this->hasMany(PembayaranGaji::class, 'id_paket')->where('status', '!=', 'batal')->orderBy('gelombang');

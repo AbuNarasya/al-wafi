@@ -20,7 +20,7 @@ use Illuminate\Http\Response;
 use Illuminate\View\View;
 
 /**
- * Sisi HRD pembayaran gaji (Fase 7a) — di balik brankas: setelan cara bayar, siapkan / tarik pembayaran,
+ * Sisi HRD pembayaran gaji (Fase 7a) — di balik brankas: setelan cara bayar, serahkan daftar gaji, siapkan / tarik pembayaran,
  * unduh berkas transfer, cetak tanda terima gaji tunai. Pencatatan pembayaran oleh keuangan ada di PersetujuanGajiController.
  * index() dipakai BERSAMA (di luar middleware brankas): keuangan melihat gelombang yang menunggu dicatat, sedangkan
  * setelan cara bayar dan penyiapan gelombang hanya tampil bila brankas sesi ini terbuka.
@@ -44,7 +44,7 @@ class PembayaranGajiController extends Controller
 
         return view('hrd.pembayaran-gaji.index', [
             'keuangan' => $keuangan, 'brankas' => $brankas, 'calonHrd' => $calonHrd,
-            'menunggu' => $keuangan ? PembayaranGaji::with(['paket', 'penyiap'])->where('status', 'siap')->orderBy('id')->get() : collect(),
+            'menunggu' => $keuangan ? PembayaranGaji::with(['paket', 'penyiap', 'pemilih'])->whereIn('status', ['diminta', 'siap'])->orderByDesc('status')->orderBy('id')->get() : collect(),
             'cara' => BayarGaji::cara(),
             'setelan' => PengaturanHrd::with('pengubah')->find(BayarGaji::KUNCI_CARA),
             'log' => $brankas ? LogAkses::with('pengguna')->where('kejadian', 'pengaturan')->orderByDesc('dibuat_pada')->limit(20)->get() : collect(),
@@ -58,43 +58,41 @@ class PembayaranGajiController extends Controller
         $data = $request->validate(['cara' => ['required', 'in:'.implode(',', array_keys(PembayaranGaji::CARA))]]);
         $berubah = BayarGaji::aturCara($data['cara'], $request->user());
 
-        return back()->with('status', $berubah ? 'Cara bayar gaji diubah. Berlaku untuk pembayaran yang disiapkan sesudah ini.' : 'Cara bayar tidak berubah.');
+        return back()->with('status', $berubah ? 'Cara bayar gaji diubah. Berlaku untuk gelombang sesudah ini.' : 'Cara bayar tidak berubah.');
     }
 
-    /** Pembayaran satu paket: gelombang yang sudah ada, dan posisi tiap karyawan untuk menyusun gelombang berikutnya. */
+    /**
+     * Pembayaran satu paket dari sisi HRD: menyerahkan daftar gaji bersih (cara A) atau membuat berkas untuk gelombang
+     * yang dipilih keuangan (cara B). Siapa yang didahulukan ditentukan keuangan, bukan di sini.
+     */
     public function show(int $id): View|RedirectResponse
     {
-        $paket = PaketGaji::with(['pembayaran.rekening', 'pembayaran.penyiap'])->findOrFail($id);
+        $paket = PaketGaji::with(['pembayaran.rekening', 'pembayaran.penyiap', 'pembayaran.pemilih', 'pembayaran.orang', 'penyerah'])->findOrFail($id);
         if (! $paket->final()) {
-            return redirect()->route('hrd.penggajian.show', $paket->id)->with('error', 'Pembayaran baru bisa disiapkan setelah paket disetujui keuangan.');
+            return redirect()->route('hrd.penggajian.show', $paket->id)->with('error', 'Pembayaran baru bisa dimulai setelah paket disetujui keuangan.');
         }
+        $posisi = BayarGaji::posisi($paket);
 
         return view('hrd.pembayaran-gaji.show', [
-            'paket' => $paket, 'cara' => BayarGaji::cara(), 'r' => BayarGaji::ringkasan($paket),
-            'posisi' => BayarGaji::posisi($paket),
+            'paket' => $paket, 'cara' => BayarGaji::cara(), 'r' => BayarGaji::ringkasan($paket), 'posisi' => $posisi,
+            'basi' => BayarGaji::daftarBasi($paket, $posisi),
+            'permintaan' => $paket->pembayaran->where('status', 'diminta')->mapWithKeys(fn ($g) => [$g->id => BayarGaji::rupiahPermintaan($g, $posisi)]),
         ]);
     }
 
-    public function siapkan(Request $request, int $id): RedirectResponse
+    public function serahkan(Request $request, int $id): RedirectResponse
     {
-        // Satu isian JSON {id slip: rupiah}, bukan satu isian per orang: ratusan karyawan akan melewati max_input_vars.
-        $data = $request->validate([
-            'metode' => ['required', 'in:'.implode(',', array_keys(PembayaranGaji::METODE))],
-            'pilihan' => ['required', 'json'],
-        ], ['pilihan.required' => 'Centang dulu karyawan yang akan dibayar.']);
-        $pilihan = json_decode($data['pilihan'], true);
-        if (! is_array($pilihan) || ! $pilihan) {
-            return back()->with('error', 'Centang dulu karyawan yang akan dibayar.');
-        }
-        foreach ($pilihan as $slip => $n) {
-            if (! is_int($slip) || ! preg_match('/^\d{1,12}$/', is_scalar($n) ? (string) $n : '')) {
-                return back()->with('error', 'Nominal pembayaran harus berupa angka bulat.');
-            }
-            $pilihan[$slip] = (int) $n;
-        }
+        return $this->jalankan(fn () => BayarGaji::serahkan(PaketGaji::findOrFail($id), $request->user()), 'Daftar gaji diserahkan; keuangan sudah diberi tahu.');
+    }
 
-        return $this->jalankan(fn () => BayarGaji::siapkan(PaketGaji::findOrFail($id), $request->user(), $pilihan, $data['metode']),
-            'Pembayaran disiapkan; keuangan sudah diberi tahu.');
+    public function tarikDaftar(Request $request, int $id): RedirectResponse
+    {
+        return $this->jalankan(fn () => BayarGaji::tarikDaftar(PaketGaji::findOrFail($id), $request->user()), 'Daftar gaji ditarik dari keuangan.');
+    }
+
+    public function penuhi(Request $request, int $id, int $bayar): RedirectResponse
+    {
+        return $this->jalankan(fn () => BayarGaji::penuhi($this->gelombang($id, $bayar), $request->user()), 'Gelombang disiapkan; keuangan sudah diberi tahu.');
     }
 
     public function tarik(Request $request, int $id, int $bayar): RedirectResponse
@@ -106,7 +104,7 @@ class PembayaranGajiController extends Controller
     public function tandaTerima(int $id, int $bayar): View
     {
         $p = $this->gelombang($id, $bayar);
-        abort_unless($p->metode === 'tunai' && $p->status !== 'batal', 404);
+        abort_unless($p->metode === 'tunai' && in_array($p->status, ['siap', 'dibayar'], true), 404);
         $baris = BayarGaji::barisGelombang($p)['baris'];
         BrankasHrd::catatUnduh('Tanda terima gaji '.$p->paket->namaPeriode()." gelombang {$p->gelombang} — ".count($baris).' orang');
 

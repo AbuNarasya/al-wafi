@@ -273,9 +273,10 @@ final class JurnalGaji
             }
             app(PinjamanKaryawanService::class)->batalkanPotongGaji($paket->id);
             PotonganTerhubung::batalkan($paket);
-            // Pembayaran yang baru disiapkan HRD (belum dibayar) ikut ditarik — paket kembali Draf.
-            \App\Models\Hrd\PembayaranGaji::where("id_paket", $paket->id)->where("status", "siap")->update(["status" => "batal", "rincian" => null]);
+            // Gelombang yang baru dipilih / disiapkan (belum dibayar) ikut ditarik — paket kembali Draf.
+            \App\Models\Hrd\PembayaranGaji::where("id_paket", $paket->id)->whereIn("status", ["diminta", "siap"])->update(["status" => "batal", "rincian" => null]);
             $paket->fill(['status' => 'draf', 'ringkasan_jurnal' => null, 'journal_entry_id' => null, 'catatan_keuangan' => $alasan,
+                'daftar_bayar' => null, 'diserahkan_oleh' => null, 'diserahkan_pada' => null,
                 'diputus_oleh' => $oleh->id_pengguna, 'diputus_pada' => now()]);
             $paket->catat('dibatalkan', $oleh, $alasan);
             $paket->save();

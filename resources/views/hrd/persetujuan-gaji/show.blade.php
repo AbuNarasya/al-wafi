@@ -90,7 +90,7 @@
                     <h3 class="font-semibold text-gray-900">Pembayaran gaji bersih</h3>
                     <p class="text-gray-600">Sudah dibayar @rp($bayar['dibayar']) dari @rp($bayar['bersih']).
                         @if ($menunggu) <b class="text-amber-800">{{ $menunggu }} gelombang menunggu dicatat.</b>
-                        @elseif ($bayar['sisa'] > 0) Menunggu HRD menyiapkan pembayaran.
+                        @elseif ($bayar['sisa'] > 0) Pilih siapa yang dibayar di halaman pembayaran.
                         @else Lunas.
                         @endif</p>
                 </div>

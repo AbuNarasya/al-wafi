@@ -31,14 +31,15 @@
         @elseif ($paket->status === 'diajukan')
             <div class="rounded bg-blue-50 px-3 py-2 text-sm text-blue-800">Diajukan {{ $paket->diajukan_pada?->format('d/m/Y H:i') }} — menunggu persetujuan keuangan. Slip terkunci.</div>
         @elseif ($paket->final())
-            @php $bayar = \App\Services\Hrd\BayarGaji::ringkasan($paket); $menunggu = $paket->pembayaran->where('status', 'siap')->count(); @endphp
+            @php $bayar = \App\Services\Hrd\BayarGaji::ringkasan($paket); $menunggu = $paket->pembayaran->where('status', 'siap')->count(); $diminta = $paket->pembayaran->where('status', 'diminta')->count(); @endphp
             <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-green-200 bg-white p-4 text-sm shadow-sm">
                 <div class="space-y-1">
                     <p class="text-green-800">Disetujui keuangan {{ $paket->diputus_pada?->format('d/m/Y H:i') }}; jurnal gaji sudah diposting.</p>
                     <p class="text-gray-700">Lunas <b>{{ $bayar['orang']['lunas'] }}</b> orang · dibayar sebagian <b>{{ $bayar['orang']['sebagian'] }}</b> · belum <b>{{ $bayar['orang']['belum'] }}</b> · sisa @rp($bayar['sisa'])
-                        @if ($menunggu)<span class="block text-xs text-amber-700">{{ $menunggu }} gelombang menunggu dicatat keuangan.</span>@endif</p>
+                        @if ($menunggu)<span class="block text-xs text-amber-700">{{ $menunggu }} gelombang menunggu dicatat keuangan.</span>@endif
+                        @if ($diminta)<span class="block text-xs text-amber-700">{{ $diminta }} gelombang pilihan keuangan menunggu berkas dari HRD.</span>@endif</p>
                 </div>
-                <a href="{{ route('hrd.penggajian.bayar', $paket->id) }}" class="rounded-lg bg-brand px-3 py-2 font-semibold text-white hover:bg-brand-dark">{{ $paket->status === 'dibayar' ? 'Lihat pembayaran' : 'Bayar gaji' }}</a>
+                <a href="{{ route('hrd.penggajian.bayar', $paket->id) }}" class="rounded-lg bg-brand px-3 py-2 font-semibold text-white hover:bg-brand-dark">{{ $paket->status === 'dibayar' ? 'Lihat pembayaran' : 'Buka pembayaran' }}</a>
             </div>
         @endif
         @if ($usulanRapel)

@@ -50,13 +50,10 @@ class PersetujuanGajiController extends Controller
         ]);
     }
 
-    /**
-     * Status bayar per nama, TANPA nominal. Hanya bila semua gelombangnya cara rincian: pada cara berkas, nama ditambah
-     * total gelombang yang kecil sudah cukup untuk menebak gaji seseorang.
-     */
+    /** Status bayar per nama, TANPA nominal. */
     private function perOrang(PaketGaji $paket): array
     {
-        if (! $paket->final() || $paket->pembayaran->isEmpty() || $paket->pembayaran->contains('cara', 'berkas') || BayarGaji::cara() !== 'rincian') {
+        if (! $paket->final() || $paket->pembayaran->isEmpty()) {
             return [];
         }
         $status = BayarGaji::statusOrang($paket);
@@ -90,7 +87,7 @@ class PersetujuanGajiController extends Controller
     /** Halaman keuangan untuk mencatat gelombang yang disiapkan HRD — dibuka dari menu Pembayaran Gaji, tanpa brankas. */
     public function pembayaran(int $id): View|RedirectResponse
     {
-        $paket = PaketGaji::with(['pembayaran.penyiap', 'pembayaran.pembayar', 'pembayaran.rekening', 'pembayaran.jurnal'])->findOrFail($id);
+        $paket = PaketGaji::with(['penyerah', 'pembayaran.pemilih', 'pembayaran.penyiap', 'pembayaran.pembayar', 'pembayaran.rekening', 'pembayaran.jurnal'])->findOrFail($id);
         if (! $paket->final()) {
             return redirect()->route('hrd.persetujuan_gaji.show', $paket->id)->with('error', 'Paket ini belum disetujui, jadi belum ada pembayarannya.');
         }
@@ -101,7 +98,34 @@ class PersetujuanGajiController extends Controller
             'bayar' => BayarGaji::ringkasan($paket),
             'utangJurnal' => BayarGaji::sisaUtangJurnal($paket),
             'perOrang' => $this->perOrang($paket),
+            'pilihan' => BayarGaji::pilihan($paket),
         ]);
+    }
+
+    /** Keuangan menentukan siapa didahulukan dan berapa: rupiah (cara A) atau persen (cara B). */
+    public function pilih(Request $request, int $id): RedirectResponse
+    {
+        $data = $request->validate([
+            'metode' => ['required', 'in:'.implode(',', array_keys(PembayaranGaji::METODE))],
+            'pilihan' => ['required', 'json'],
+        ], ['pilihan.required' => 'Centang dulu karyawan yang akan dibayar.']);
+
+        return $this->putus(fn () => BayarGaji::pilih(PaketGaji::findOrFail($id), $request->user(), BayarGaji::bacaPilihan($data['pilihan']), $data['metode'])->paket,
+            BayarGaji::cara() === 'berkas' ? 'Pilihan dikirim ke HRD. Gelombangnya bisa dibayar setelah HRD membuat berkasnya.'
+            : 'Gelombang dibuat. Transfer sesuai daftarnya, lalu tekan Catat pembayaran.', 'hrd.pembayaran_gaji.show');
+    }
+
+    /** Keuangan membatalkan gelombang yang ia pilih sendiri dan belum dicatat. */
+    public function batalPilih(Request $request, int $id, int $bayar): RedirectResponse
+    {
+        $p = $this->gelombang($id, $bayar);
+        abort_unless($p->bisaDibatalkanKeuangan(), 422, 'Gelombang ini hanya bisa ditarik HRD.');
+
+        return $this->putus(function () use ($p, $request) {
+            BayarGaji::tarik($p, $request->user(), true);
+
+            return $p->paket;
+        }, 'Gelombang dibatalkan; karyawannya bisa dipilih lagi.', 'hrd.pembayaran_gaji.show');
     }
 
     public function bayar(Request $request, int $id, int $bayar): RedirectResponse
