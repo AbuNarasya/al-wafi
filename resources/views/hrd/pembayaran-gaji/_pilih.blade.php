@@ -80,6 +80,7 @@
                         <p x-show="isian === 'persen'" class="text-green-700">
                             <span x-show="! terpilih().length" class="text-sm text-gray-500">Centang dulu karyawannya di tabel.</span>
                             <span x-show="terpilih().length">@if ($rupiah)<b class="text-2xl tabular-nums">Rp <span x-text="fmtRupiah(total()) || '0'"></span></b> @endif <span class="{{ $rupiah ? 'text-sm' : 'text-2xl font-bold' }}"><span x-text="terpilih().length"></span> orang</span></span>
+                            <span x-show="terpilih().length" class="mt-0.5 block text-sm text-gray-700">Belum dibayar<span x-show="terpilih().length > 1"> (rata-rata)</span>: <b x-text="sisaPersen(false)"></b> · sesudah gelombang ini <b x-text="sisaPersen(true)"></b></span>
                         </p>
                     </div>
                     <div x-show="isian === 'ketik'" class="flex flex-wrap items-center gap-x-6 gap-y-2">

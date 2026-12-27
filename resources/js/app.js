@@ -687,6 +687,16 @@ window.susunBayar = function (data) {
         total() {
             return this.terpilih().reduce((t, id) => t + Number(this.nominal[id] || 0), 0);
         },
+        /** Sisa gaji yang dicentang dalam persen dari gaji bersihnya; `sesudah` = setelah gelombang ini. */
+        sisaPersen(sesudah) {
+            const t = this.terpilih();
+            const bersih = t.reduce((n, id) => n + data[id].bersih, 0);
+            const sisa = t.reduce((n, id) => n + (sesudah ? Math.max(0, data[id].sisa - Number(this.nominal[id] || 0)) : data[id].sisa), 0);
+            const p = bersih ? (sisa / bersih) * 100 : 0;
+
+            // Sisa beberapa rupiah jangan terbaca 0% seolah sudah lunas.
+            return p > 0 && p < 0.1 ? 'kurang dari 0,1%' : p.toLocaleString('id-ID', { maximumFractionDigits: 1 }) + '%';
+        },
         tanpaRekening() {
             return this.terpilih().filter((id) => ! data[id].rekening).length;
         },
