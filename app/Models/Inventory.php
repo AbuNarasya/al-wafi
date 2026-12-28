@@ -58,6 +58,7 @@ class Inventory extends Model
         'stok_masuk',
         'stok_keluar',
         'nilai_persediaan',
+        'kode_kelompok',
         'kode_coa',
         'kode_coa_beban',
         'kode_coa_selisih',
@@ -115,6 +116,12 @@ class Inventory extends Model
         return $this->harga_promo !== null && $this->promo_mulai !== null
             && $this->promo_mulai->lte($hari)
             && ($this->promo_selesai === null || $this->promo_selesai->gte($hari));
+    }
+
+    /** Penentu tiga akun di atas — kolom `kode_coa*` barang hanyalah salinannya. */
+    public function kelompok(): BelongsTo
+    {
+        return $this->belongsTo(KelompokAkunBarang::class, 'kode_kelompok', 'kode');
     }
 
     public function kategori(): BelongsTo

@@ -3,11 +3,11 @@
 namespace App\Services\Impor\Pemeta;
 
 use App\Models\BarcodePersediaan;
-use App\Models\CoaDetail;
 use App\Models\ImporBatch;
 use App\Models\Inventory;
 use App\Models\InvoiceDetail;
 use App\Models\KategoriBarang;
+use App\Models\KelompokAkunBarang;
 use App\Models\MerkBarang;
 use App\Models\MutasiPersediaan;
 use App\Models\PenerimaanBarangDetail;
@@ -79,28 +79,14 @@ class PemetaBarangToko implements Pemeta, PemetaBisaDibatalkan
 
     public function parameter(): array
     {
-        $akun = CoaDetail::where('status', 'aktif')->orderBy('kode_coa')->get(['kode_coa', 'nama_coa'])
-            ->mapWithKeys(fn ($c) => [$c->kode_coa => "{$c->kode_coa} — {$c->nama_coa}"])->all();
-
         return [
-            'kode_coa' => ['label' => 'Akun Persediaan', 'tipe' => 'pilih', 'opsi' => $akun, 'ket' => 'Aset — nilai barang di gudang/toko.'],
-            'kode_coa_beban' => ['label' => 'Akun Beban Pemakaian', 'tipe' => 'pilih', 'opsi' => $akun, 'ket' => 'Dipakai bila barang dipakai sendiri (bukan dijual).'],
-            'kode_coa_selisih' => ['label' => 'Akun Selisih Persediaan', 'tipe' => 'pilih', 'opsi' => $akun, 'ket' => 'Selisih opname, kehilangan, selisih harga invoice.'],
+            'kode_kelompok' => ['label' => 'Kelompok Akun Barang', 'tipe' => 'pilih', 'opsi' => KelompokAkunBarang::pilihan(), 'ket' => 'Menentukan akun pembukuan seluruh barang di berkas ini. Diatur di menu Kelompok Akun Barang.'],
         ];
     }
 
     public function periksaParameter(array $param): ?string
     {
-        foreach (['kode_coa' => 'Akun Persediaan', 'kode_coa_beban' => 'Akun Beban Pemakaian', 'kode_coa_selisih' => 'Akun Selisih Persediaan'] as $k => $label) {
-            if (trim($param[$k] ?? '') === '' || ! CoaDetail::find($param[$k])) {
-                return "{$label} belum dipilih.";
-            }
-        }
-        if (! str_starts_with((string) $param['kode_coa'], '1')) {
-            return 'Akun Persediaan harus akun aset (kelompok 1).';
-        }
-
-        return null;
+        return isset(KelompokAkunBarang::pilihan()[$param['kode_kelompok'] ?? '']) ? null : 'Kelompok Akun Barang belum dipilih.';
     }
 
     public function kolomUnik(): array
@@ -190,6 +176,7 @@ class PemetaBarangToko implements Pemeta, PemetaBisaDibatalkan
         $batch = $param['id_batch'] ?? null;
         $hitung = ['barang' => 0, 'barcode' => 0, 'kategori' => 0, 'merk' => 0];
         $nomor = $this->nomorTerakhir();
+        $akun = KelompokAkunBarang::findOrFail($param['kode_kelompok'])->kolomBarang();
         // Kode yang ditulis eksplisit di berkas tak boleh "disalip" kode otomatis baris lain.
         $eksplisit = array_flip(array_filter(array_map(fn ($b) => trim($b['kode_barang'] ?? ''), $baris)));
 
@@ -210,9 +197,7 @@ class PemetaBarangToko implements Pemeta, PemetaBisaDibatalkan
                 'harga_jual' => $hargaJual,
                 'stok_minimum' => trim($b['stok_minimum'] ?? '') === '' ? null : $this->angka($b['stok_minimum']),
                 'dijual_di_toko' => true,
-                'kode_coa' => $param['kode_coa'],
-                'kode_coa_beban' => $param['kode_coa_beban'],
-                'kode_coa_selisih' => $param['kode_coa_selisih'],
+                ...$akun,
                 'status' => 'aktif',
                 'id_batch' => $batch,
             ]);

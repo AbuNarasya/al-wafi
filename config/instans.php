@@ -86,7 +86,7 @@ return [
             // Layar persediaan sudah ada di grup WAFI MART — di instans ini tak perlu kembar di KEUANGAN.
             'menu_sembunyi' => [
                 'KEUANGAN|/inventory', 'KEUANGAN|/transfer-persediaan', 'KEUANGAN|/opname-persediaan',
-                'KEUANGAN|/lokasi-persediaan', 'KEUANGAN|/purchase-orders', 'KEUANGAN|/penerimaan-barang',
+                'KEUANGAN|/lokasi-persediaan', 'KEUANGAN|/kelompok-akun-barang', 'KEUANGAN|/purchase-orders', 'KEUANGAN|/penerimaan-barang',
                 'KEUANGAN|/reports/persediaan',
             ],
             'impor_mati' => ['santri-lama', 'kartu-santri'],

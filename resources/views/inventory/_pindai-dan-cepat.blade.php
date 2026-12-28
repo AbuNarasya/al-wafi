@@ -48,17 +48,11 @@
                     <label class="block" x-show="f.dijual_di_toko"><span class="text-xs text-gray-500">Harga jual (satuan dasar) *</span>
                         <input type="text" inputmode="numeric" :value="fmtRupiah(f.harga_jual)" @input="f.harga_jual = ketikRupiah($event)" class="w-full rounded-lg border-gray-300 text-right text-sm tabular-nums"></label>
                 </div>
-                <details class="rounded-lg border border-gray-200 px-3 py-2">
-                    <summary class="cursor-pointer text-xs text-gray-600">Akun (terisi otomatis dari barang lain — ubah bila perlu)</summary>
-                    <div class="mt-2 space-y-2">
-                        <label class="block"><span class="text-xs text-gray-500">Akun persediaan *</span>
-                            <x-search-cell name="'kode_coa'" model="f.kode_coa" options="pilihan.coa" placeholder="— pilih akun —" /></label>
-                        <label class="block"><span class="text-xs text-gray-500">Akun beban pemakaian *</span>
-                            <x-search-cell name="'kode_coa_beban'" model="f.kode_coa_beban" options="pilihan.coa" placeholder="— pilih akun —" /></label>
-                        <label class="block"><span class="text-xs text-gray-500">Akun selisih persediaan *</span>
-                            <x-search-cell name="'kode_coa_selisih'" model="f.kode_coa_selisih" options="pilihan.coa" placeholder="— pilih akun —" /></label>
-                    </div>
-                </details>
+                <label class="block"><span class="text-xs text-gray-500">Kelompok akun barang *</span>
+                    <select x-model="f.kode_kelompok" class="w-full rounded-lg border-gray-300 text-sm">
+                        <option value="">— pilih kelompok —</option>
+                        <template x-for="k in pilihan.kelompok" :key="k.v"><option :value="k.v" x-text="k.l" :selected="k.v === f.kode_kelompok"></option></template>
+                    </select></label>
                 <p class="text-xs text-gray-400">Satuan konversi (dus, pak), merk, promo, dan stok minimum bisa dilengkapi nanti di menu Inventory.</p>
                 <ul x-show="galat.length" x-cloak class="list-disc rounded-lg bg-red-50 py-2 pl-6 pr-3 text-xs text-red-700">
                     <template x-for="g in galat" :key="g"><li x-text="g"></li></template>
@@ -75,7 +69,7 @@
     <script>
         function inventoryCepat(url, pilihan) {
             const kosong = () => ({ nama_persediaan: '', satuan: 'pcs', kode_kategori: '', barcode: '', dijual_di_toko: !!pilihan.toko, harga_jual: '',
-                kode_coa: pilihan.bawaan.kode_coa || '', kode_coa_beban: pilihan.bawaan.kode_coa_beban || '', kode_coa_selisih: pilihan.bawaan.kode_coa_selisih || '' });
+                kode_kelompok: pilihan.bawaan || '' });
             return {
                 pilihan, terbuka: false, sibuk: false, galat: [], baris: null, f: kosong(),
                 buka(d) {

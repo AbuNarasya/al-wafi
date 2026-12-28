@@ -33,6 +33,7 @@ use Tests\TestCase;
 class DiskonPromoKasirTest extends TestCase
 {
     use RefreshDatabase;
+    use \Tests\Concerns\MembuatKelompokAkun;
 
     private User $kasir;
 
@@ -215,7 +216,7 @@ class DiskonPromoKasirTest extends TestCase
     {
         $admin = User::create(['username' => 'adm', 'nama' => 'Adm', 'password_hash' => 'x', 'kode_level' => 'L1', 'is_admin' => true])->fresh();
         $dasar = ['nama_persediaan' => 'Teh Kotak', 'satuan' => 'pcs', 'harga_perolehan' => '0', 'dijual_di_toko' => '1', 'harga_jual' => '4000',
-            'kode_coa' => '1.ZZDP.PRS', 'kode_coa_beban' => '5.ZZDP.HPP', 'kode_coa_selisih' => '5.ZZDP.SKS', 'status' => 'aktif'];
+            'kode_kelompok' => $this->kelompokAkun('1.ZZDP.PRS', '5.ZZDP.HPP', '5.ZZDP.SKS'), 'status' => 'aktif'];
 
         $this->actingAs($admin)->put(route('inventory.update', 'BRG0001'), [...$dasar, 'harga_promo' => '4500', 'promo_mulai' => '2026-10-01'])
             ->assertSessionHasErrors(['harga_promo' => 'Harga promo harus lebih murah dari harga jual.']);

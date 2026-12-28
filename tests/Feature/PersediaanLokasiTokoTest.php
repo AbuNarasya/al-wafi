@@ -34,6 +34,7 @@ use Tests\TestCase;
 class PersediaanLokasiTokoTest extends TestCase
 {
     use RefreshDatabase;
+    use \Tests\Concerns\MembuatKelompokAkun;
 
     private const GRP = 'ZZLK';
 
@@ -94,7 +95,7 @@ class PersediaanLokasiTokoTest extends TestCase
     {
         return [
             'nama_persediaan' => 'Teh Kotak', 'satuan' => 'pcs', 'harga_perolehan' => '3000',
-            'kode_coa' => self::PERSEDIAAN, 'kode_coa_beban' => self::BEBAN, 'kode_coa_selisih' => self::SELISIH,
+            'kode_kelompok' => $this->kelompokAkun(self::PERSEDIAAN, self::BEBAN, self::SELISIH),
             'status' => 'aktif', ...$tambahan,
         ];
     }
@@ -394,8 +395,8 @@ class PersediaanLokasiTokoTest extends TestCase
         $this->masuk('L001', '10', '30000', '2026-07-01', 'M-1');
         CoaDetail::create(['kode_coa' => '1.ZZLK.LAIN', 'nama_coa' => 'Persediaan Lain', 'kode_grup' => self::GRP, 'jenis_saldo' => 'debet']);
 
-        $this->actingAs($this->admin)->put(route('inventory.update', 'BRG0001'), $this->formBarang(['nama_persediaan' => 'Air Mineral', 'kode_coa' => '1.ZZLK.LAIN']))
-            ->assertSessionHasErrors('kode_coa');
+        $this->actingAs($this->admin)->put(route('inventory.update', 'BRG0001'), $this->formBarang(['nama_persediaan' => 'Air Mineral', 'kode_kelompok' => $this->kelompokAkun('1.ZZLK.LAIN', self::BEBAN, self::SELISIH)]))
+            ->assertSessionHasErrors('kode_kelompok');
         $this->actingAs($this->admin)->put(route('inventory.update', 'BRG0001'), $this->formBarang(['nama_persediaan' => 'Air Mineral', 'harga_perolehan' => '99999']))
             ->assertSessionHasNoErrors();
         $this->assertSame(['1.ZZLK.PRS', '3000.00'], [Inventory::find('BRG0001')->kode_coa, Inventory::find('BRG0001')->harga_perolehan]);

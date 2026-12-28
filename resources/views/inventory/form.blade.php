@@ -134,7 +134,7 @@
                         <input type="checkbox" name="konsinyasi" value="1" x-model="titip" class="rounded border-gray-300"> Barang titipan (konsinyasi)
                     </label>
                     <p class="mt-1 text-xs text-gray-600">Milik penitip: stok masuk lewat <b>Konsinyasi → Penerimaan Titipan</b> (bukan dibeli), dan hutang ke penitip
-                        baru timbul saat barangnya laku. Akun Persediaan di bawah otomatis diganti <b>Hutang Konsinyasi</b>.</p>
+                        baru timbul saat barangnya laku. Akun persediaannya otomatis <b>Hutang Konsinyasi</b>, apa pun kelompoknya.</p>
                     <div x-show="titip" x-cloak class="mt-3 grid gap-4 sm:grid-cols-2">
                         <x-field name="kode_vendor_penitip" label="Penitip (vendor)" :value="old('kode_vendor_penitip', $item->kode_vendor_penitip)" :options="$vendorOptions" />
                         <x-field name="harga_titip" label="Harga titip per satuan dasar (dibayar ke penitip)" type="number" step="0.01" min="0"
@@ -144,21 +144,8 @@
                 </div>
             @endif
 
-            <div class="rounded-lg border border-brand/30 bg-brand-soft/40 p-4">
-                <div class="mb-1 text-sm font-semibold text-gray-800">Akun Akuntansi</div>
-                <p class="mb-3 text-xs text-gray-600">
-                    Diisi <b>bagian keuangan</b>, sekali saja. Petugas gudang kelak hanya mencatat pemakaian &amp; opname
-                    berikut bagian yang memakainya — akun lawannya diambil dari sini, jadi mereka tak perlu memilih akun sama sekali.
-                </p>
-                <div class="grid gap-4 sm:grid-cols-3">
-                    <x-field name="kode_coa" label="Akun Persediaan" :value="old('kode_coa', $item->kode_coa)" :options="$coaOptions" required
-                             hint="Aset — nilai barang di gudang." />
-                    <x-field name="kode_coa_beban" label="Akun Beban Pemakaian" :value="old('kode_coa_beban', $item->kode_coa_beban)" :options="$coaOptions" required
-                             hint="Didebet saat barang dipakai atau terjual." />
-                    <x-field name="kode_coa_selisih" label="Akun Selisih Persediaan" :value="old('kode_coa_selisih', $item->kode_coa_selisih)" :options="$coaOptions" required
-                             hint="Dipakai saat opname menemukan selisih." />
-                </div>
-            </div>
+            <x-field name="kode_kelompok" label="Kelompok Akun Barang" :value="old('kode_kelompok', $item->kode_kelompok)" :options="$kelompokOptions" required
+                     hint="Menentukan pembukuan barang ini. Akunnya diatur bagian keuangan di menu Kelompok Akun Barang." />
 
             @unless ($item->exists)
                 <div class="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">

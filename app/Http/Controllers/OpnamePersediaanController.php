@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Exceptions\AppException;
 use App\Models\Bagian;
+use App\Models\BarcodePersediaan;
 use App\Models\KategoriBarang;
 use App\Models\LokasiPersediaan;
 use App\Models\OpnamePersediaan;
@@ -68,10 +69,11 @@ class OpnamePersediaanController extends Controller
 
     public function show(OpnamePersediaan $opname): View
     {
-        $opname->load(['details.persediaan', 'lokasi', 'kategori', 'bagian', 'pembuat', 'pengaju', 'penyetuju']);
+        $opname->load(['details.persediaan.satuanLain', 'lokasi', 'kategori', 'bagian', 'pembuat', 'pengaju', 'penyetuju']);
 
         return view('opname-persediaan.show', [
             'doc' => $opname,
+            'barcode' => $opname->status === 'draft' ? $this->petaBarcode($opname) : [],
             'baris' => $opname->details->sortBy(fn ($d) => $d->persediaan?->nama_persediaan)->values(),
             // Hitung buta: selama draft, petugas penghitung tak melihat stok tercatat —
             // angka yang terlihat menggoda untuk "dicocokkan" alih-alih dihitung.
@@ -81,9 +83,28 @@ class OpnamePersediaanController extends Controller
     }
 
     /**
+     * Barcode → barang di lembar ini, untuk kotak pindai (28 Des 2026). Ikut dikirim bersama halaman, bukan ditanyakan
+     * tiap pindaian: sinyal di gudang sering putus. `s`/`i` = satuan besar & isinya bila barcode itu milik dus/pak.
+     *
+     * @return array<string,array{k:string,s:?string,i:?float}>
+     */
+    private function petaBarcode(OpnamePersediaan $opname): array
+    {
+        $barang = $opname->details->pluck('persediaan')->filter()->keyBy('kode_persediaan');
+
+        return BarcodePersediaan::whereIn('kode_persediaan', $barang->keys())->get()->mapWithKeys(function ($b) use ($barang) {
+            $besar = $b->satuan
+                ? $barang[$b->kode_persediaan]->satuanLain->first(fn ($s) => mb_strtolower($s->satuan) === mb_strtolower($b->satuan)) : null;
+
+            return [$b->barcode => ['k' => $b->kode_persediaan, 's' => $besar?->satuan, 'i' => $besar ? (float) $besar->isi : null]];
+        })->all();
+    }
+
+    /**
      * Simpan hitungan. Dikirim sebagai SATU isian JSON (`hitungan`): toko dengan ribuan
      * barang akan melampaui batas `max_input_vars` PHP (1000) bila tiap barang satu isian,
-     * dan sisanya terbuang diam-diam.
+     * dan sisanya terbuang diam-diam. Layar hanya mengirim barang yang BERUBAH (28 Des 2026):
+     * dulu semua barang ikut, sehingga dua penghitung di lembar yang sama saling mengosongkan hitungan.
      */
     public function hitung(Request $request, OpnamePersediaan $opname): RedirectResponse
     {

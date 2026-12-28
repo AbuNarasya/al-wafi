@@ -20,6 +20,7 @@ use Tests\TestCase;
 class InventoryPindaiCepatTest extends TestCase
 {
     use RefreshDatabase;
+    use \Tests\Concerns\MembuatKelompokAkun;
 
     private User $admin;
 
@@ -39,6 +40,7 @@ class InventoryPindaiCepatTest extends TestCase
         HakAksesModul::create(['id_pengguna' => $this->kasir->id_pengguna, 'kode_modul' => 'cash-out', 'lihat' => true, 'buat' => true, 'ubah' => false, 'hapus' => false, 'menu' => true]);
         Akses::lupakan();
 
+        $this->kelompokAkun('1.ZZPC.PRS', '5.ZZPC.BBN', '5.ZZPC.SLS', true);
         $air = Inventory::create(['kode_persediaan' => 'BRG0001', 'nama_persediaan' => 'Air Mineral', 'satuan' => 'botol', 'harga_perolehan' => '0',
             'kode_coa' => '1.ZZPC.PRS', 'kode_coa_beban' => '5.ZZPC.BBN', 'kode_coa_selisih' => '5.ZZPC.SLS', 'status' => 'aktif']);
         $air->satuanLain()->create(['satuan' => 'Dus', 'isi' => 24]);
@@ -54,6 +56,43 @@ class InventoryPindaiCepatTest extends TestCase
             ->assertJson(['kode' => 'BRG0001', 'satuan' => 'Dus', 'satuan_dasar' => 'botol', 'isi' => 24]);
         $this->actingAs($this->kasir)->getJson(route('inventory.barcode', ['barcode' => '123']))->assertNotFound()
             ->assertJson(['message' => 'Barcode "123" belum terdaftar pada barang aktif.']);
+    }
+
+    public function test_formulir_barang_baru_memilih_kelompok_bukan_akun(): void
+    {
+        $this->actingAs($this->admin)->get(route('inventory.create'))->assertOk()->assertSee('Kelompok Uji 1')
+            ->assertDontSee('name="kode_coa"', false)->assertDontSee('name="kode_coa_selisih"', false);
+        $this->assertSame('UJI1', $this->actingAs($this->admin)->get(route('inventory.create'))->viewData('item')->kode_kelompok);
+        $isi = ['nama_persediaan' => 'Sabun', 'satuan' => 'pcs', 'harga_perolehan' => 0, 'status' => 'aktif'];
+        $this->actingAs($this->admin)->post(route('inventory.store'), $isi)->assertSessionHasErrors('kode_kelompok');
+        // Akun yang diselipkan ke kiriman diabaikan: hanya kelompok yang menentukan.
+        $this->actingAs($this->admin)->post(route('inventory.store'), [...$isi, 'kode_kelompok' => 'UJI1', 'kode_coa' => '5.ZZPC.BBN'])->assertSessionHasNoErrors();
+        $b = Inventory::where('nama_persediaan', 'Sabun')->sole();
+        $this->assertSame(['UJI1', '1.ZZPC.PRS', '5.ZZPC.BBN', '5.ZZPC.SLS'], [$b->kode_kelompok, $b->kode_coa, $b->kode_coa_beban, $b->kode_coa_selisih]);
+    }
+
+    public function test_lembar_opname_membawa_barcode_dan_hanya_menyentuh_yang_dikirim(): void
+    {
+        Inventory::create(['kode_persediaan' => 'BRG0002', 'nama_persediaan' => 'Roti', 'satuan' => 'pcs', 'harga_perolehan' => '0',
+            'kode_coa' => '1.ZZPC.PRS', 'kode_coa_beban' => '5.ZZPC.BBN', 'kode_coa_selisih' => '5.ZZPC.SLS', 'status' => 'aktif']);
+        $lokasi = array_key_first(\App\Models\LokasiPersediaan::pilihan());
+        $doc = app(\App\Services\Modules\OpnamePersediaanService::class)->buat(['tanggal' => '2026-12-28', 'kode_lokasi' => $lokasi, 'cakupan' => 'semua'], $this->admin->id_pengguna);
+
+        $peta = $this->actingAs($this->admin)->get(route('opname_persediaan.show', $doc->id_opname))->assertOk()->assertSee('Scan barcode')->viewData('barcode');
+        $this->assertSame(['k' => 'BRG0001', 's' => null, 'i' => null], $peta['0899100']);
+        $this->assertSame(['k' => 'BRG0001', 's' => 'Dus', 'i' => 24.0], $peta['0899124']);
+
+        // Dua penghitung bergantian: masing-masing hanya mengirim barang yang diubahnya. Tanpa perubahan pun tetap sah.
+        foreach (['{"BRG0001":"10"}', '{"BRG0002":"0"}', '{}'] as $kiriman) {
+            $this->actingAs($this->admin)->post(route('opname_persediaan.hitung', $doc->id_opname), ['hitungan' => $kiriman])->assertSessionHasNoErrors()->assertSessionHas('status');
+        }
+        $isi = $doc->details()->pluck('stok_fisik', 'kode_persediaan');
+        $this->assertEquals([10, 0], [(float) $isi['BRG0001'], (float) $isi['BRG0002']]);
+        $this->assertNotNull($isi['BRG0002']);
+
+        // Sesudah diajukan, kotak pindai hilang.
+        $doc->update(['status' => 'diajukan']);
+        $this->actingAs($this->admin)->get(route('opname_persediaan.show', $doc->id_opname))->assertOk()->assertDontSee('Scan barcode');
     }
 
     public function test_inventory_baru_dari_jendela_kecil(): void

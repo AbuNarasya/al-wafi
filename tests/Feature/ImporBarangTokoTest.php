@@ -35,6 +35,7 @@ use Tests\TestCase;
 class ImporBarangTokoTest extends TestCase
 {
     use RefreshDatabase;
+    use \Tests\Concerns\MembuatKelompokAkun;
 
     private const PERSEDIAAN = '1.ZZIB.PRS';
 
@@ -78,7 +79,7 @@ class ImporBarangTokoTest extends TestCase
 
     private function paramBarang(): array
     {
-        return ['kode_coa' => self::PERSEDIAAN, 'kode_coa_beban' => self::BEBAN, 'kode_coa_selisih' => self::SELISIH];
+        return ['kode_kelompok' => $this->kelompokAkun(self::PERSEDIAAN, self::BEBAN, self::SELISIH)];
     }
 
     private function paramStok(): array

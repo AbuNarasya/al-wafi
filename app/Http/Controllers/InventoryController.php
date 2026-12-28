@@ -5,9 +5,9 @@ namespace App\Http\Controllers;
 use App\Exceptions\AppException;
 use App\Models\Bagian;
 use App\Models\BarcodePersediaan;
-use App\Models\CoaDetail;
 use App\Models\Inventory;
 use App\Models\KategoriBarang;
+use App\Models\KelompokAkunBarang;
 use App\Models\LapisanPersediaan;
 use App\Models\LokasiPersediaan;
 use App\Models\MerkBarang;
@@ -26,8 +26,9 @@ use Illuminate\View\View;
  * Master Persediaan + dua pekerjaan gudang yang berjurnal (Pemakaian & Opname)
  * + kartu stok.
  *
- * PEMBAGIAN PERAN: yang ditetapkan BAGIAN KEUANGAN di master hanyalah AKUN —
- * akun persediaan, akun beban pemakaian, akun selisih opname. Petugas gudang
+ * PEMBAGIAN PERAN: AKUN (persediaan, beban pemakaian, selisih opname) ditetapkan
+ * BAGIAN KEUANGAN per kelompok di [[KelompokAkunBarang]]; formulir barang hanya
+ * memilih kelompoknya, akunnya disalin dari sana. Petugas gudang
  * menyebut barang, tanggal, jumlah, dan BAGIAN yang memakainya; ia tak pernah
  * diminta memilih akun.
  *
@@ -83,7 +84,7 @@ class InventoryController extends Controller
     public function create(): View
     {
         return view('inventory.form', [
-            'item' => new Inventory(['status' => 'aktif', 'stok_masuk' => 0, 'stok_keluar' => 0]),
+            'item' => new Inventory(['status' => 'aktif', 'stok_masuk' => 0, 'stok_keluar' => 0, 'kode_kelompok' => KelompokAkunBarang::kodeBawaan()]),
             ...$this->pilihanForm(),
         ]);
     }
@@ -122,17 +123,14 @@ class InventoryController extends Controller
 
     /**
      * "Inventory baru" dari jendela kecil di PO & Kas Keluar (30 Nov 2026): aturan validasi SAMA dengan formulir
-     * lengkap; akun yang tak diisi memakai pasangan akun yang paling sering dipakai barang aktif.
+     * lengkap; kelompok akun yang tak dipilih = kelompok bawaan.
      */
     public function simpanCepat(Request $request): JsonResponse
     {
-        $bawaan = self::akunBawaan();
         $request->merge([
             'status' => 'aktif',
             'harga_perolehan' => $request->input('harga_perolehan') ?: 0,
-            'kode_coa' => $request->input('kode_coa') ?: $bawaan['kode_coa'],
-            'kode_coa_beban' => $request->input('kode_coa_beban') ?: $bawaan['kode_coa_beban'],
-            'kode_coa_selisih' => $request->input('kode_coa_selisih') ?: $bawaan['kode_coa_selisih'],
+            'kode_kelompok' => $request->input('kode_kelompok') ?: KelompokAkunBarang::kodeBawaan(),
             'satuan_lain' => [],
         ]);
         // Galat validasi dijawab JSON di sini: bootstrap/app.php hanya merender JSON untuk api/*, selain itu redirect.
@@ -159,21 +157,10 @@ class InventoryController extends Controller
     {
         return [
             'kategori' => KategoriBarang::where('status', 'aktif')->orderBy('nama')->get(['kode', 'nama'])->map(fn ($k) => ['v' => $k->kode, 'l' => $k->nama])->all(),
-            'coa' => CoaDetail::where('status', 'aktif')->orderBy('kode_coa')->get(['kode_coa', 'nama_coa'])
-                ->map(fn ($c) => ['v' => $c->kode_coa, 'l' => "{$c->kode_coa} — {$c->nama_coa}"])->all(),
-            'bawaan' => self::akunBawaan(),
+            'kelompok' => collect(KelompokAkunBarang::pilihan())->map(fn ($nama, $kode) => ['v' => $kode, 'l' => $nama])->values()->all(),
+            'bawaan' => KelompokAkunBarang::kodeBawaan(),
             'toko' => \App\Support\Instans::adalah('wafimart'),
         ];
-    }
-
-    /** Pasangan akun persediaan/beban/selisih yang paling sering dipakai barang aktif. */
-    private static function akunBawaan(): array
-    {
-        $b = Inventory::where('status', 'aktif')->whereNotNull('kode_coa')->whereNotNull('kode_coa_beban')->whereNotNull('kode_coa_selisih')
-            ->selectRaw('kode_coa, kode_coa_beban, kode_coa_selisih, COUNT(*) AS n')
-            ->groupBy('kode_coa', 'kode_coa_beban', 'kode_coa_selisih')->orderByDesc('n')->first();
-
-        return ['kode_coa' => $b?->kode_coa, 'kode_coa_beban' => $b?->kode_coa_beban, 'kode_coa_selisih' => $b?->kode_coa_selisih];
     }
 
     public function edit(Inventory $inventory): View
@@ -195,7 +182,7 @@ class InventoryController extends Controller
         //  • harga perolehan adalah TURUNAN lapisan FIFO, bukan isian bebas (dipakai menilai kelebihan opname).
         if (\App\Models\MutasiPersediaan::where('kode_persediaan', $inventory->kode_persediaan)->exists()) {
             if ($data['kode_coa'] !== $inventory->kode_coa) {
-                throw ValidationException::withMessages(['kode_coa' => 'Barang ini sudah punya riwayat stok — Akun Persediaan tak bisa diganti. Buat barang baru bila memang perlu akun lain.']);
+                throw ValidationException::withMessages(['kode_kelompok' => 'Barang ini sudah punya riwayat stok, sedangkan kelompok itu memakai Akun Persediaan yang berbeda. Buat barang baru bila memang perlu kelompok lain.']);
             }
             unset($data['harga_perolehan']);
         }
@@ -328,10 +315,6 @@ class InventoryController extends Controller
             'dijual_di_toko' => $request->boolean('dijual_di_toko'),
             'konsinyasi' => $request->boolean('konsinyasi'),
         ]);
-        // Barang titipan: akun persediaannya selalu Hutang Konsinyasi (isian akun disembunyikan di formulir).
-        if ($request->boolean('konsinyasi') && ($akun = \App\Models\CompanySettings::query()->value('kode_coa_hutang_konsinyasi'))) {
-            $request->merge(['kode_coa' => $akun]);
-        }
 
         $data = $request->validate([
             'nama_persediaan' => ['required', 'string', 'max:255'],
@@ -347,9 +330,8 @@ class InventoryController extends Controller
             'harga_promo' => ['nullable', 'required_with:promo_mulai', 'numeric', 'min:0', 'lt:harga_jual'],
             'promo_mulai' => ['nullable', 'required_with:harga_promo', 'date'],
             'promo_selesai' => ['nullable', 'date', 'after_or_equal:promo_mulai'],
-            'kode_coa' => ['required', 'string', 'exists:coa_detail,kode_coa'],
-            'kode_coa_beban' => ['required', 'string', 'exists:coa_detail,kode_coa'],
-            'kode_coa_selisih' => ['required', 'string', 'exists:coa_detail,kode_coa'],
+            // Kelompok nonaktif tetap sah untuk barang yang memang sudah memakainya.
+            'kode_kelompok' => ['required', 'string', Rule::in(array_keys(KelompokAkunBarang::pilihan($item?->kode_kelompok)))],
             'status' => ['required', Rule::in(['aktif', 'nonaktif'])],
             'konsinyasi' => ['boolean'],
             'kode_vendor_penitip' => ['nullable', 'required_if:konsinyasi,true', 'string', 'exists:vendors,kode_vendor'],
@@ -364,6 +346,8 @@ class InventoryController extends Controller
             'barcode.*.barcode' => ['required', 'string', 'max:64', 'regex:/^\S+$/', 'distinct'],
             'barcode.*.satuan' => ['nullable', 'string', 'max:50'],
         ], [
+            'kode_kelompok.required' => 'Kelompok akun barang belum dipilih. Bila daftarnya kosong, minta keuangan mengisi menu Kelompok Akun Barang.',
+            'kode_kelompok.in' => 'Kelompok akun barang tidak ditemukan atau sudah nonaktif.',
             'harga_jual.required_if' => 'Barang yang dijual di toko wajib punya harga jual.',
             'harga_promo.lt' => 'Harga promo harus lebih murah dari harga jual.',
             'harga_promo.required_with' => 'Tanggal mulai promo diisi, tetapi harga promonya kosong.',
@@ -375,6 +359,8 @@ class InventoryController extends Controller
             'kode_vendor_penitip.required_if' => 'Barang titipan wajib menyebut penitipnya.',
             'harga_titip.required_if' => 'Barang titipan wajib punya harga titip.',
         ]);
+        // Akun disalin dari kelompoknya; barang titipan lalu ditimpa Hutang Konsinyasi oleh rapikanBarang().
+        $data = [...$data, ...KelompokAkunBarang::findOrFail($data['kode_kelompok'])->kolomBarang()];
         try {
             $data = (new \App\Services\Modules\KonsinyasiService)->rapikanBarang($data, $item);
         } catch (AppException $e) {
@@ -447,7 +433,7 @@ class InventoryController extends Controller
             ->orderBy('nama')->pluck('nama', 'kode')->all();
 
         return [
-            'coaOptions' => $this->coaOptions(),
+            'kelompokOptions' => ['' => '— pilih kelompok —'] + KelompokAkunBarang::pilihan($item?->kode_kelompok),
             'kategoriOptions' => ['' => '— tanpa kategori —'] + $aktifAtau(KategoriBarang::class, $item?->kode_kategori),
             'merkOptions' => ['' => '— tanpa merk —'] + $aktifAtau(MerkBarang::class, $item?->kode_merk),
             'vendorOptions' => ['' => '— pilih penitip —'] + \App\Models\Vendor::where(fn ($q) => $q->where('status', 'aktif')
@@ -464,12 +450,6 @@ class InventoryController extends Controller
             ->selectRaw('MAX(CAST(SUBSTRING(kode_persediaan FROM 4) AS INTEGER)) AS n')->value('n') + 1;
 
         return 'BRG'.str_pad((string) $n, 4, '0', STR_PAD_LEFT);
-    }
-
-    private function coaOptions(): array
-    {
-        return ['' => '— pilih akun —'] + CoaDetail::where('status', 'aktif')->orderBy('kode_coa')->get()
-            ->mapWithKeys(fn ($c) => [$c->kode_coa => "{$c->kode_coa} — {$c->nama_coa}"])->all();
     }
 
     private function bagianOptions(): array

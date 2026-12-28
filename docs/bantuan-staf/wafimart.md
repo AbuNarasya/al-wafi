@@ -223,7 +223,7 @@ kata kunci: tambah barang, barang baru, input barang, master barang, produk baru
 4. Isi Harga Perolehan Awal (acuan saat opname menemukan stok lebih).
 5. Di bagian Data Toko, centang "Dijual di toko" lalu isi Harga Jual. Isi Stok Minimum bila perlu.
 6. Tambahkan Satuan Konversi dan Barcode bila ada.
-7. Pilih Akun Persediaan, Akun Beban Pemakaian, dan Akun Selisih Persediaan.
+7. Pilih **Kelompok Akun Barang**. Kelompok bawaan sudah terpilih sendiri, jadi ganti hanya bila barang ini termasuk kelompok lain. Tidak perlu memilih akun.
 8. Simpan.
 Kode barang dibuat otomatis. Barang baru belum punya stok, stoknya masuk lewat Penerimaan Barang atau impor stok awal. Butuh hak Persediaan (Buat).
 
@@ -280,6 +280,16 @@ kata kunci: pemakaian barang, barang dipakai, mutasi, barang keluar, pakai sendi
 4. Tekan Simpan & Jurnalkan.
 Stok berkurang dan dibukukan ke Akun Beban Pemakaian barang itu. Butuh hak Persediaan (Ubah). Untuk menghitung ulang banyak barang sekaligus, lebih baik pakai Stok Opname.
 
+## Bagaimana cara mengatur akun akuntansi barang (Kelompok Akun Barang)?
+kata kunci: kelompok akun barang, akun barang, akun persediaan barang, akun selisih, akun beban pemakaian, setting akun barang, coa barang, ganti akun barang
+
+Akun barang diatur sekali per kelompok, bukan per barang.
+1. Buka WAFI MART › Setting Awal › Kelompok Akun Barang, lalu tekan + Tambah Kelompok atau Ubah.
+2. Isi Nama Kelompok, Akun Persediaan (akun aset), Akun Beban Pemakaian, dan Akun Selisih Persediaan.
+3. Centang **Kelompok bawaan** bila kelompok ini harus terpilih sendiri di barang baru. Selalu ada satu kelompok bawaan.
+4. Simpan.
+Mengubah akun kelompok langsung berlaku untuk semua barangnya, tetapi jurnal yang sudah terbit tidak berubah. Akun Persediaan tidak bisa diganti bila ada barangnya yang sudah punya riwayat stok, jadi buat kelompok baru untuk barang berikutnya. Barang titipan selalu memakai Hutang Konsinyasi sebagai akun persediaannya. Kelompok yang masih dipakai barang tidak bisa dihapus, tetapi bisa dinonaktifkan. Butuh hak Kelompok Akun Barang (Lihat, Buat, Ubah, Hapus).
+
 ## Bagaimana cara mengatur kategori dan merk barang?
 kata kunci: kategori barang, merk barang, merek, tambah kategori, kelompok barang, golongan barang, brand
 
@@ -301,7 +311,7 @@ kata kunci: impor barang, import barang, upload barang, excel barang, csv barang
 1. Buka WAFI MART › Impor Barang & Stok Awal. Jenis "Barang Toko (Wafi Mart)" sudah terpilih.
 2. Tekan Unduh Template CSV, lalu isi: nama, satuan, harga_jual (wajib), serta kode_barang, kategori, merk, barcode, harga_beli, stok_minimum, satuan_besar, isi_satuan_besar, harga_jual_satuan_besar, barcode_satuan_besar (tidak wajib).
 3. Simpan sebagai CSV.
-4. Pilih Akun Persediaan, Akun Beban Pemakaian, dan Akun Selisih Persediaan untuk seluruh berkas.
+4. Pilih Kelompok Akun Barang untuk seluruh berkas.
 5. Unggah berkas, lalu tekan Periksa Berkas. Perbaiki baris yang bermasalah.
 6. Tekan tombol Impor … Baris.
 Impor ini tidak mengisi stok, karena stok diisi lewat impor stok awal. Barang yang kode atau barcodenya sudah ada dilewati, jadi aman diulang. Beberapa barcode dipisah titik koma (;). Butuh hak Impor Data Awal (pindahan sistem) (Buat).
@@ -356,14 +366,16 @@ Transfer berstatus "Selisih — menunggu putusan" berarti barang yang tiba lebih
 Selisih harus diputus orang lain, bukan yang mencatat penerimaannya. Butuh hak Persetujuan Persediaan (putus selisih transfer, setujui opname) (Ubah).
 
 ## Bagaimana cara melakukan stok opname?
-kata kunci: stok opname, hitung stok, cek fisik, stock opname, inventarisasi, hitung barang, opname toko, lembar hitung
+kata kunci: stok opname, hitung stok, cek fisik, stock opname, inventarisasi, hitung barang, opname toko, lembar hitung, scan barcode opname, pindai barcode stok opname
 
 1. Buka WAFI MART › Stok Opname, lalu buat opname baru.
 2. Pilih tanggal, lokasi, kategori (bila hanya sebagian), dan cakupan: barang yang pernah ada di lokasi itu, atau semua barang aktif.
 3. Tekan Buat Lembar Hitung.
-4. Isi stok fisik hasil hitungan tiap barang. Bisa disimpan bertahap dengan Simpan Hitungan. Barang yang dikosongkan dianggap tidak dihitung.
-5. Bila ada selisih, pilih Bagian yang menanggung selisih.
-6. Tekan Simpan & Ajukan. Hitungan terkunci sampai diputus.
+4. Arahkan pemindai ke kotak **Scan barcode**, lalu scan. Barangnya langsung muncul dan kursor pindah ke isian Fisik. Ketik jumlahnya, lalu scan barang berikutnya (atau tekan Enter dulu). Tanpa pemindai, cari lewat kotak Cari nama / barcode.
+5. Tekan Simpan Hitungan secara berkala. Hitungan yang belum disimpan tertulis di kanan atas daftar. Isi 0 untuk barang yang habis, karena barang yang dikosongkan dianggap tidak dihitung.
+6. Bila ada selisih, pilih Bagian yang menanggung selisih.
+7. Tekan Simpan & Ajukan. Hitungan terkunci sampai diputus.
+Jumlah selalu dalam satuan dasar, walau yang di-scan barcode dus. Barang yang sama di dua tempat: isi jumlah totalnya. Beberapa orang boleh menghitung di lembar yang sama asal barangnya berbeda; hitungan masing-masing tidak saling menimpa. Pesan "Barcode … belum terdaftar" berarti barcode itu belum ada di data barang, atau barangnya tidak termasuk lembar ini.
 Stok tercatat dipotret saat angka tiap barang diisi, jadi penjualan sesudah barang itu dihitung tidak terbaca sebagai selisih. Hanya satu opname berjalan per lokasi. Butuh hak Stok Opname (hitung & ajukan) (Buat).
 
 ## Bagaimana menyetujui hasil stok opname?

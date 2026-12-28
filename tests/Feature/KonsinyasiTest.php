@@ -36,6 +36,7 @@ use Tests\TestCase;
 class KonsinyasiTest extends TestCase
 {
     use RefreshDatabase;
+    use \Tests\Concerns\MembuatKelompokAkun;
 
     private const HUTANG_KONS = '2.ZZKN.KNS';
 
@@ -80,7 +81,7 @@ class KonsinyasiTest extends TestCase
 
         $this->actingAs($this->admin)->post(route('inventory.store'), [
             'nama_persediaan' => 'Kue Lapis', 'satuan' => 'pcs', 'harga_perolehan' => 0, 'dijual_di_toko' => 1, 'harga_jual' => 6000,
-            'kode_coa' => '1.ZZKN.PRS', 'kode_coa_beban' => '5.ZZKN.BBN', 'kode_coa_selisih' => '5.ZZKN.SLS', 'status' => 'aktif',
+            'kode_kelompok' => $this->kelompokAkun('1.ZZKN.PRS', '5.ZZKN.BBN', '5.ZZKN.SLS'), 'status' => 'aktif',
             'konsinyasi' => 1, 'kode_vendor_penitip' => 'V001', 'harga_titip' => 4000,
         ])->assertSessionHasNoErrors();
 
@@ -93,7 +94,7 @@ class KonsinyasiTest extends TestCase
         // Barang titipan dari formulir: akun persediaan dipaksa Hutang Konsinyasi.
         $this->actingAs($this->admin)->post(route('inventory.store'), [
             'nama_persediaan' => 'Kue Lapis', 'satuan' => 'pcs', 'harga_perolehan' => 0, 'dijual_di_toko' => 1, 'harga_jual' => 6000,
-            'kode_coa' => '1.ZZKN.PRS', 'kode_coa_beban' => '5.ZZKN.BBN', 'kode_coa_selisih' => '5.ZZKN.SLS', 'status' => 'aktif',
+            'kode_kelompok' => $this->kelompokAkun('1.ZZKN.PRS', '5.ZZKN.BBN', '5.ZZKN.SLS'), 'status' => 'aktif',
             'konsinyasi' => 1, 'kode_vendor_penitip' => 'V001', 'harga_titip' => 4000,
         ])->assertSessionHasNoErrors();
         $kue = Inventory::where('nama_persediaan', 'Kue Lapis')->sole();
@@ -118,7 +119,7 @@ class KonsinyasiTest extends TestCase
         // Status titipan tak bisa dicabut selama berstok.
         $this->actingAs($this->admin)->put(route('inventory.update', $kue->kode_persediaan), [
             'nama_persediaan' => 'Kue Lapis', 'satuan' => 'pcs', 'harga_perolehan' => 0, 'dijual_di_toko' => 1, 'harga_jual' => 6000,
-            'kode_coa' => '1.ZZKN.PRS', 'kode_coa_beban' => '5.ZZKN.BBN', 'kode_coa_selisih' => '5.ZZKN.SLS', 'status' => 'aktif', 'konsinyasi' => 0,
+            'kode_kelompok' => $this->kelompokAkun('1.ZZKN.PRS', '5.ZZKN.BBN', '5.ZZKN.SLS'), 'status' => 'aktif', 'konsinyasi' => 0,
         ])->assertSessionHasErrors('konsinyasi');
 
         // Terjual 3 @6.000 → tutup shift: pendapatan bruto 18.000, D HPP / K Hutang Konsinyasi 12.000.

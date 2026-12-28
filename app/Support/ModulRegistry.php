@@ -71,6 +71,7 @@ final class ModulRegistry
 
         ['kode' => 'inventory', 'nama' => 'Persediaan', 'grup' => 'KEUANGAN', 'sub' => 'Aset & Persediaan'],
         ['kode' => 'lokasi-persediaan', 'nama' => 'Lokasi Persediaan (gudang / toko)', 'grup' => 'KEUANGAN', 'sub' => 'Aset & Persediaan'],
+        ['kode' => 'kelompok-akun-barang', 'nama' => 'Kelompok Akun Barang', 'grup' => 'KEUANGAN', 'sub' => 'Aset & Persediaan'],
         ['kode' => 'kategori-barang', 'nama' => 'Kategori Barang', 'grup' => 'KEUANGAN', 'sub' => 'Aset & Persediaan'],
         ['kode' => 'merk-barang', 'nama' => 'Merk Barang', 'grup' => 'KEUANGAN', 'sub' => 'Aset & Persediaan'],
         // buat = kirim, ubah = terima di tujuan, hapus = batalkan kiriman yang belum diterima.

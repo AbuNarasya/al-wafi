@@ -551,6 +551,7 @@ Route::middleware('auth')->group(function () {
     // Wafi Mart tahap 1a: tempat stok, pengelompok barang toko.
     crudModul('lokasi-persediaan', LokasiPersediaanController::class, 'lokasi');
     crudModul('kategori-barang', SimpleMasterController::class, 'id');
+    crudModul('kelompok-akun-barang', \App\Http\Controllers\KelompokAkunBarangController::class, 'kelompok');
     crudModul('merk-barang', SimpleMasterController::class, 'id');
     // Wafi Mart tahap 1c: transfer antar lokasi (kirim → terima → putus selisih).
     Route::prefix('transfer-persediaan')->name('transfer_persediaan.')->group(function () {

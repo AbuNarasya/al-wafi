@@ -85,6 +85,7 @@ final class Navigation
         ['url' => '/inventory', 'label' => 'Persediaan', 'group' => 'KEUANGAN', 'sub' => 'Aset & Persediaan', 'modul' => 'inventory'],
         ['url' => '/transfer-persediaan', 'label' => 'Transfer Antar Lokasi', 'group' => 'KEUANGAN', 'sub' => 'Aset & Persediaan', 'modul' => 'transfer-persediaan'],
         ['url' => '/opname-persediaan', 'label' => 'Stok Opname', 'group' => 'KEUANGAN', 'sub' => 'Aset & Persediaan', 'modul' => 'opname-persediaan'],
+        ['url' => '/kelompok-akun-barang', 'label' => 'Kelompok Akun Barang', 'group' => 'KEUANGAN', 'sub' => 'Aset & Persediaan', 'modul' => 'kelompok-akun-barang'],
         ['url' => '/lokasi-persediaan', 'label' => 'Lokasi Persediaan', 'group' => 'KEUANGAN', 'sub' => 'Aset & Persediaan', 'modul' => 'lokasi-persediaan'],
         ['url' => '/asset-categories', 'label' => 'Kategori Aset', 'group' => 'KEUANGAN', 'sub' => 'Aset & Persediaan', 'modul' => 'asset-categories'],
         ['url' => '/assets', 'label' => 'Aset Tetap', 'group' => 'KEUANGAN', 'sub' => 'Aset & Persediaan', 'modul' => 'assets'],
@@ -170,6 +171,7 @@ final class Navigation
         // activeItem). Bukunya tetap satu: laporan di sini hanya tersaring unit Wafi Mart
         // (`company_settings.kode_unit_wafimart`); neraca terpisah baru ada di instans sendiri.
         ['url' => '/lokasi-persediaan', 'label' => 'Toko & Gudang (Lokasi)', 'group' => 'WAFI MART', 'sub' => 'Setting Awal', 'modul' => 'lokasi-persediaan'],
+        ['url' => '/kelompok-akun-barang', 'label' => 'Kelompok Akun Barang', 'group' => 'WAFI MART', 'sub' => 'Setting Awal', 'modul' => 'kelompok-akun-barang'],
         ['url' => '/kategori-barang', 'label' => 'Kategori Barang', 'group' => 'WAFI MART', 'sub' => 'Setting Awal', 'modul' => 'kategori-barang'],
         ['url' => '/merk-barang', 'label' => 'Merk Barang', 'group' => 'WAFI MART', 'sub' => 'Setting Awal', 'modul' => 'merk-barang'],
         ['url' => '/impor-data-awal', 'href' => '/impor-data-awal?jenis=barang-toko', 'label' => 'Impor Barang & Stok Awal', 'group' => 'WAFI MART', 'sub' => 'Setting Awal', 'modul' => 'impor-data-awal'],
