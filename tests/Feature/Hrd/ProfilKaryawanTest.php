@@ -86,6 +86,36 @@ class ProfilKaryawanTest extends TestCase
         $this->assertContains($kode, [403, 404]);
     }
 
+    public function test_karyawan_aktif_dan_nonaktif_berdaftar_terpisah(): void
+    {
+        $k = Karyawan::find('K002');
+        ProfilKaryawan::keluar($k, ['tanggal_keluar' => '2026-12-20', 'alasan' => 'pensiun', 'catatan' => null, 'periksa' => []], $this->hrd);
+        $petugas = $this->pengguna('petugas', 'karyawan');
+
+        $this->actingAs($petugas)->get('/karyawan')->assertOk()->assertSee('Ahmad Fauzi')->assertDontSee('Budi Santoso');
+        // Tanpa hak profil, alasan berhenti tak tampil.
+        $this->get('/karyawan/nonaktif')->assertOk()->assertSee('Budi Santoso')->assertSee('20/12/2026')
+            ->assertDontSee('Ahmad Fauzi')->assertDontSee('Pensiun');
+        $this->assertSame('/karyawan/nonaktif', \App\Support\Navigation::activeUrl());
+
+        // Mengaktifkan kembali memindahkannya ke daftar aktif.
+        $this->put('/karyawan/K002', ['nama' => 'Budi Santoso', 'status' => 'nonaktif'])->assertRedirect(route('karyawan.nonaktif'));
+        $this->put('/karyawan/K002', ['nama' => 'Budi Santoso', 'status' => 'aktif'])->assertRedirect(route('karyawan.index'));
+        $this->get('/karyawan')->assertSee('Budi Santoso');
+
+        ProfilKaryawan::keluar($k->fresh(), ['tanggal_keluar' => '2026-12-20', 'alasan' => 'pensiun', 'catatan' => null, 'periksa' => []], $this->hrd);
+        HakAksesModul::create(['id_pengguna' => $petugas->id_pengguna, 'kode_modul' => 'hrd-kepegawaian', 'lihat' => true, 'buat' => false, 'ubah' => false, 'hapus' => false, 'menu' => true]);
+        Akses::lupakan();
+        $this->get('/karyawan/nonaktif')->assertOk()->assertSee('Pensiun')->assertSee('>Profil<', false);
+        $this->actingAs($this->pengguna('asing', 'hrd-absensi'))->get('/karyawan/nonaktif')->assertForbidden();
+
+        // Saklar HRD mati: satu daftar seperti semula.
+        config(['hrd.aktif' => false]);
+        Akses::lupakan();
+        $this->actingAs($petugas)->get('/karyawan')->assertOk()->assertSee('Budi Santoso')->assertSee('Ahmad Fauzi');
+        $this->get('/karyawan/nonaktif')->assertNotFound();
+    }
+
     // ── Biodata & daftar ──────────────────────────────────────────────
 
     public function test_biodata_tersimpan_dan_riwayat_tanpa_isinya(): void

@@ -428,7 +428,8 @@ final class Navigation
         }
 
         // HRD Fase 2: Karyawan & Pinjaman Karyawan "pindah rumah" ke grup HRD — kode hak & URL tetap.
-        // Keduanya mengapit Kontrak Karyawan di sub Karyawan.
+        // Keduanya mengapit Kontrak Karyawan di sub Karyawan. Karyawan dipecah dua daftar (aktif / nonaktif)
+        // seperti Santri Aktif & Santri Keluar; modul haknya tetap satu, `karyawan`.
         $pindah = [];
         foreach (self::ITEMS as $n) {
             if (in_array($n['modul'] ?? null, ModulRegistry::PINDAH_KE_HRD, true)) {
@@ -441,7 +442,9 @@ final class Navigation
                 continue;
             }
             $items = $n['url'] === '/hrd/kontrak'
-                ? [...$items, $pindah['/karyawan'], $n, $pindah['/pinjaman-karyawan']]
+                ? [...$items, ['label' => 'Karyawan Aktif'] + $pindah['/karyawan'],
+                    ['url' => '/karyawan/nonaktif', 'label' => 'Karyawan Nonaktif'] + $pindah['/karyawan'],
+                    $n, $pindah['/pinjaman-karyawan']]
                 : [...$items, $n];
         }
 

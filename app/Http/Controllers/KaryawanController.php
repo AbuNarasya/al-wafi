@@ -27,11 +27,24 @@ use Illuminate\View\View;
  */
 class KaryawanController extends Controller
 {
+    /** HRD aktif: hanya karyawan aktif (yang nonaktif berdaftar sendiri). HRD mati: seluruhnya seperti semula. */
     public function index(): View
     {
+        $hrd = (bool) config('hrd.aktif');
+
         return view('karyawan.index', [
-            'rows' => Karyawan::with(['bagian', 'unitBisnis'])->orderBy('nama')->get(),
-            'hrd' => (bool) config('hrd.aktif'),
+            'rows' => Karyawan::with(['bagian', 'unitBisnis'])->when($hrd, fn ($q) => $q->where('status', 'aktif'))->orderBy('nama')->get(),
+            'hrd' => $hrd,
+        ]);
+    }
+
+    public function nonaktif(): View
+    {
+        abort_unless(config('hrd.aktif'), 404);
+
+        return view('karyawan.nonaktif', [
+            'rows' => Karyawan::with(['bagian', 'catatanKeluar'])->where('status', '!=', 'aktif')
+                ->orderByRaw('tanggal_keluar DESC NULLS LAST')->orderBy('nama')->get(),
         ]);
     }
 
@@ -59,7 +72,7 @@ class KaryawanController extends Controller
         $row = Karyawan::findOrFail($kode);
         DataKaryawan::simpan($row, $this->validasi($request, false), $this->rahasia($request), $request->user());
 
-        return redirect()->route('karyawan.index')->with('status', 'Karyawan diperbarui.');
+        return redirect()->route($row->refresh()->ruteDaftar())->with('status', 'Karyawan diperbarui.');
     }
 
     public function destroy(string $kode): RedirectResponse
@@ -82,7 +95,7 @@ class KaryawanController extends Controller
         $row->delete();
         \Illuminate\Support\Facades\Storage::disk('local')->delete($berkas);
 
-        return redirect()->route('karyawan.index')->with('status', 'Karyawan dihapus.');
+        return redirect()->route($row->ruteDaftar())->with('status', 'Karyawan dihapus.');
     }
 
     // ── Impor massal (HRD Fase 2) ───────────────────────────────────────

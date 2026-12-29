@@ -40,7 +40,7 @@
         $inputBerkas = 'w-full rounded-lg border border-gray-300 px-3 py-2 text-sm';
     @endphp
     <div class="mx-auto max-w-5xl space-y-4">
-        <a href="{{ route('karyawan.index') }}" class="inline-block text-sm text-gray-500 hover:text-gray-700">&larr; Karyawan</a>
+        <a href="{{ route($k->ruteDaftar()) }}" class="inline-block text-sm text-gray-500 hover:text-gray-700">&larr; {{ $k->status === 'aktif' ? 'Karyawan Aktif' : 'Karyawan Nonaktif' }}</a>
 
         <div class="{{ $kartu }} flex flex-wrap items-start justify-between gap-3">
             <div>

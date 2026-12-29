@@ -8,7 +8,7 @@
         $kolomRahasia = 'mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand focus:ring-brand';
     @endphp
     <div class="mx-auto {{ $hrd ? 'max-w-3xl' : 'max-w-lg' }} space-y-4">
-        <a href="{{ route('karyawan.index') }}" class="inline-block text-sm text-gray-500 hover:text-gray-700">&larr; Kembali</a>
+        <a href="{{ route($row->ruteDaftar()) }}" class="inline-block text-sm text-gray-500 hover:text-gray-700">&larr; Kembali</a>
         @if ($hrd && ! $baru && \App\Support\Akses::boleh('hrd-kepegawaian', 'lihat'))
             <a href="{{ route('hrd.profil.show', $row->kode) }}" class="ml-4 inline-block text-sm font-medium text-brand hover:underline">Buka profil lengkap</a>
         @endif
@@ -102,7 +102,7 @@
             @endif
 
             <div class="flex items-center justify-end gap-2 border-t border-gray-100 pt-4">
-                <a href="{{ route('karyawan.index') }}" class="rounded-lg border border-gray-300 px-4 py-2 text-sm hover:bg-gray-50">Batal</a>
+                <a href="{{ route($row->ruteDaftar()) }}" class="rounded-lg border border-gray-300 px-4 py-2 text-sm hover:bg-gray-50">Batal</a>
                 <button class="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark">{{ $baru ? 'Simpan' : 'Perbarui' }}</button>
             </div>
         </form>

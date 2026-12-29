@@ -1,13 +1,14 @@
 @extends('layouts.app')
 
-@section('title', 'Data Karyawan')
+@section('title', $hrd ? 'Karyawan Aktif' : 'Data Karyawan')
 
 @section('content')
     @php $kolom = $hrd ? 8 : 6; @endphp
     <div x-data="rowFilter" x-cloak>
     <p class="mb-3 text-sm text-gray-500">
         @if ($hrd)
-            Data pegawai. NIK KTP, NPWP &amp; rekening gaji tersimpan terenkripsi di brankas HRD dan hanya tampil di layar ubah saat brankas terbuka.
+            {{ $rows->count() }} karyawan aktif. Yang sudah berhenti ada di
+            <a href="{{ route('karyawan.nonaktif') }}" class="text-brand hover:underline">Karyawan Nonaktif</a>. NIK KTP, NPWP &amp; rekening gaji tersimpan terenkripsi di brankas HRD dan hanya tampil di layar ubah saat brankas terbuka.
         @else
             Master karyawan ringkas — dipakai modul Pinjaman Karyawan. Bagian di sini menentukan
             bagian mana yang memikul beban gajinya saat cicilan dipotong dari gaji.

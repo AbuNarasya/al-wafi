@@ -669,6 +669,7 @@ Route::middleware('auth')->group(function () {
     Route::prefix('karyawan')->name('karyawan.')->group(function () {
         $k = KaryawanController::class;
         Route::get('/', [$k, 'index'])->name('index')->middleware('hakakses:karyawan,lihat');
+        Route::get('/nonaktif', [$k, 'nonaktif'])->name('nonaktif')->middleware('hakakses:karyawan,lihat');
         Route::get('/create', [$k, 'create'])->name('create')->middleware('hakakses:karyawan,buat');
         Route::post('/', [$k, 'store'])->name('store')->middleware('hakakses:karyawan,buat');
         // HRD Fase 2 — impor massal (404 selama HRD_AKTIF mati).

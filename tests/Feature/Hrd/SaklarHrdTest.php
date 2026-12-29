@@ -45,7 +45,7 @@ class SaklarHrdTest extends TestCase
         $label = array_map(fn ($n) => $n['sub'].' › '.$n['label'], $hrd);
         // Tiap menu HRD punya sub yang terdaftar — sub asing membuat menunya hilang dari sidebar tanpa galat.
         $this->assertSame(['Pengaturan', 'Rekrutmen', 'Karyawan', 'Payroll', 'Administrasi'], array_values(array_unique(array_column($hrd, 'sub'))));
-        $this->assertSame(['/karyawan', '/hrd/kontrak', '/pinjaman-karyawan', '/hrd/piutang', '/hrd/potongan', '/hrd/penundaan'], array_slice(array_column(array_filter($hrd, fn ($n) => $n['sub'] === 'Karyawan'), 'url'), 0, 6));
+        $this->assertSame(['/karyawan', '/karyawan/nonaktif', '/hrd/kontrak', '/pinjaman-karyawan', '/hrd/piutang', '/hrd/potongan', '/hrd/penundaan'], array_slice(array_column(array_filter($hrd, fn ($n) => $n['sub'] === 'Karyawan'), 'url'), 0, 7));
         $subModul = array_column(array_filter(\App\Support\ModulRegistry::aktif(), fn ($m) => $m['grup'] === 'HRD'), 'sub', 'kode');
         $this->assertSame([], array_diff($subModul, \App\Support\ModulRegistry::SUB_ORDER['HRD']));
         $this->assertCount(16, $subModul);

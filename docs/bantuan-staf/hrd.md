@@ -3,7 +3,16 @@ Panduan grup menu **HRD**: brankas gaji, data kepegawaian, gaji, PPh 21, BPJS, p
 ## Di mana menu Data Karyawan dan Pinjaman Karyawan setelah modul HRD aktif?
 kata kunci: menu karyawan pindah, menu karyawan hilang, pinjaman karyawan di mana, data karyawan, data pegawai, menu HRD
 
-Selama modul HRD aktif, keduanya berada di grup HRD: **HRD › Karyawan › Data Karyawan** dan **HRD › Karyawan › Pinjaman Karyawan**. Sebelumnya menu Karyawan ada di SETTING AWAL dan Pinjaman Karyawan di KEUANGAN. Yang berpindah hanya menunya; data dan haknya tetap sama (hak Data Karyawan dan hak Pinjaman Karyawan). Bila panduan lain masih menyebut letak lama, cari menunya di grup HRD.
+Selama modul HRD aktif, keduanya berada di grup HRD: **HRD › Karyawan › Karyawan Aktif** dan **HRD › Karyawan › Pinjaman Karyawan**. Sebelumnya menu Karyawan ada di SETTING AWAL dan Pinjaman Karyawan di KEUANGAN. Yang berpindah hanya menunya; data dan haknya tetap sama (hak Data Karyawan dan hak Pinjaman Karyawan). Bila panduan lain masih menyebut letak lama, cari menunya di grup HRD.
+
+## Di mana melihat data karyawan yang sudah berhenti atau nonaktif?
+kata kunci: karyawan nonaktif, karyawan tidak aktif, mantan karyawan, pegawai lama, arsip karyawan, karyawan berhenti, alasan berhenti, karyawan aktif
+
+Karyawan dipisah menjadi dua menu, seperti Santri Aktif dan Santri Keluar:
+- **HRD › Karyawan › Karyawan Aktif**: hanya yang masih bekerja. Tambah karyawan dan impor dari Excel ada di sini.
+- **HRD › Karyawan › Karyawan Nonaktif**: yang sudah berhenti, dengan tanggal masuk dan keluar. Yang terakhir keluar ada di atas.
+
+Karyawan berpindah daftar sendiri saat statusnya berubah: lewat tab **Karyawan Keluar** di Profil, atau isian **Status** di tombol **Ubah**. Butuh hak Data Karyawan (Lihat). Kolom **Alasan** hanya tampil bagi yang punya hak Profil Karyawan, Jabatan & Kontrak (HRD).
 
 ## Di mana letak tiap menu HRD?
 kata kunci: daftar menu HRD, sub grup HRD, cari menu HRD, pengaturan HRD, payroll, administrasi HRD, rekrutmen
@@ -11,7 +20,7 @@ kata kunci: daftar menu HRD, sub grup HRD, cari menu HRD, pengaturan HRD, payrol
 Grup HRD dibagi lima. Menu yang tampil hanya yang haknya Anda miliki.
 - **Pengaturan**: Pola Kerja & Hari Libur, Aturan Absensi, Aturan Pajak, Aturan BPJS, Komponen Gaji, Jabatan.
 - **Rekrutmen**: Lowongan & Pelamar, Persetujuan Lowongan, Penilaian Pelamar.
-- **Karyawan**: Data Karyawan, Kontrak Karyawan, Pinjaman Karyawan, Piutang Karyawan Lain, Potongan Gaji Karyawan, Penundaan Potong Gaji, Daycare, BPJS Karyawan.
+- **Karyawan**: Karyawan Aktif, Karyawan Nonaktif, Kontrak Karyawan, Pinjaman Karyawan, Piutang Karyawan Lain, Potongan Gaji Karyawan, Penundaan Potong Gaji, Daycare, BPJS Karyawan.
 - **Payroll**: Gaji Karyawan, Templat Gaji, Pengalihan Tunjangan, Proses Gaji, Persetujuan Gaji, Pembayaran Gaji, Tagihan BPJS, Setoran PPh 21 & BPJS, Simulasi PPh 21, Laporan Gaji, Akun Penggajian, Brankas Gaji.
 - **Administrasi**: Absensi Karyawan, Izin & Cuti, Persetujuan Izin.
 
@@ -88,7 +97,7 @@ Izin berakhir sendiri sesuai lamanya, bisa dicabut lebih cepat dengan **Cabut**,
 ## Bagaimana mengisi data kepegawaian, NPWP, dan rekening karyawan?
 kata kunci: NIK KTP, data kepegawaian, tanggal masuk, golongan, status PTKP, nomor BPJS, NPWP, rekening karyawan, rekening gaji, karyawan keluar
 
-1. Buka **HRD › Karyawan › Data Karyawan**, lalu ubah atau tambah karyawannya.
+1. Buka **HRD › Karyawan › Karyawan Aktif**, lalu ubah atau tambah karyawannya.
 2. Isi **Kepegawaian**: tanggal masuk dan keluar, status kepegawaian, golongan, unit bisnis, jenis kelamin, status PTKP, dan nomor BPJS.
 3. NIK KTP, NPWP, rekening, dan email slip berada di bagian bertanda **rahasia · brankas**. Bagian itu hanya tampil dan bisa diubah saat brankas Anda terbuka; bila terkunci, tekan **Buka brankas**.
 
@@ -97,7 +106,7 @@ Yang wajib lengkap supaya gajinya bisa diproses: **Bagian** (untuk jurnal beban)
 ## Bagaimana mengimpor data karyawan dari Excel?
 kata kunci: impor karyawan, unggah data pegawai, CSV karyawan, template karyawan, import excel karyawan, data massal
 
-1. Buka **HRD › Karyawan › Data Karyawan**, tekan **Impor dari Excel**.
+1. Buka **HRD › Karyawan › Karyawan Aktif**, tekan **Impor dari Excel**.
 2. Tekan **Unduh template CSV**, isi di Excel, lalu simpan sebagai CSV.
 3. Unggah berkasnya, tekan **Pratinjau**, dan periksa hasil tiap baris: Baru, Diperbarui, Tak berubah, atau Bermasalah.
 4. Tekan **Impor … baris**. Sebelum tombol ini ditekan, belum ada yang tersimpan.
@@ -202,7 +211,7 @@ kata kunci: gagal ajukan gaji, peringatan slip, tanda seru slip, akun penggajian
 
 Biasanya karena masih ada peringatan pada slip:
 - **Belum ada gaji tetap yang berlaku** → tetapkan di **HRD › Payroll › Gaji Karyawan**.
-- **Status PTKP kosong** atau **Bagian kosong** → lengkapi di **HRD › Karyawan › Data Karyawan**.
+- **Status PTKP kosong** atau **Bagian kosong** → lengkapi di **HRD › Karyawan › Karyawan Aktif**.
 - **Dasar upah BPJS nol** → periksa komponen bertanda Dasar BPJS, atau isi dasar upah pengganti di **HRD › Karyawan › BPJS Karyawan**.
 - **Belum ada aturan BPJS** → tambahkan di **HRD › Pengaturan › Aturan BPJS**.
 - **Gaji bersih negatif** → kurangi cicilan pinjaman atau potongan bulan itu.
@@ -244,7 +253,7 @@ Bulan yang disetujui tidak dipotong dan pelunasannya mundur satu bulan. Bulan be
 ## Bagaimana memotong tagihan anak karyawan (daftar ulang, uang pangkal, SPP) dari gaji?
 kata kunci: potong gaji daftar ulang, potong gaji SPP anak, potong gaji uang pangkal, persetujuan belum diunggah, unggah surat persetujuan, daftar ulang anak karyawan, anak guru sekolah di sini, cicil daftar ulang, potongan kewajiban anak, hentikan potong gaji
 
-1. Pastikan anaknya sudah ditautkan ke data santri di **HRD › Karyawan › Data Karyawan**, tombol **Profil**, tab **Keluarga**, isian **Santri di Sini**.
+1. Pastikan anaknya sudah ditautkan ke data santri di **HRD › Karyawan › Karyawan Aktif**, tombol **Profil**, tab **Keluarga**, isian **Santri di Sini**.
 2. Buka **HRD › Karyawan › Potongan Gaji Karyawan**. Tagihan yang belum lunas tampil di bagian **Tagihan anak karyawan, belum diatur**. Biaya registrasi tidak ikut.
 3. Tekan nama anaknya, isi jumlah yang dipotong, berapa kali potong gaji (1 = sekaligus), dan mulai gaji bulan apa. Lampirkan persetujuan karyawan bila ada; surat yang menyusul diunggah lewat **Unggah persetujuan** di bagian **Tagihan anak yang dipotong dari gaji**.
 4. Tekan **Simpan rencana**. Potongannya masuk ke slip saat paket gaji dibuat atau dihitung ulang.
@@ -328,7 +337,7 @@ Keuangan yang menentukan siapa didahulukan dan berapa yang dibayar. HRD memilih 
 2. HRD membuka paketnya, menekan **Buka pembayaran**, lalu **Siapkan** pada gelombang itu dan **Unduh berkas transfer (CSV)**. Susunan CSV masih umum, jadi mungkin perlu disesuaikan dengan format bank.
 3. Setelah berkasnya diunggah ke internet banking, keuangan menekan **Catat pembayaran**.
 
-Aplikasi tidak mentransfer uang sendiri. Karyawan yang rekeningnya belum lengkap hanya bisa dibayar tunai. Bila rekeningnya baru dilengkapi di **HRD › Karyawan › Data Karyawan**, pada cara A HRD menekan **Perbarui daftar**. Orang yang menyerahkan daftar atau menyiapkan gelombang tidak boleh mencatat pembayarannya. HRD butuh hak Brankas & Data Gaji (HRD); keuangan butuh hak Persetujuan Gaji & Akun Penggajian (HRD).
+Aplikasi tidak mentransfer uang sendiri. Karyawan yang rekeningnya belum lengkap hanya bisa dibayar tunai. Bila rekeningnya baru dilengkapi di **HRD › Karyawan › Karyawan Aktif**, pada cara A HRD menekan **Perbarui daftar**. Orang yang menyerahkan daftar atau menyiapkan gelombang tidak boleh mencatat pembayarannya. HRD butuh hak Brankas & Data Gaji (HRD); keuangan butuh hak Persetujuan Gaji & Akun Penggajian (HRD).
 
 ## Kenapa isi menu Pembayaran Gaji berbeda antara HRD dan keuangan?
 kata kunci: pembayaran gaji tidak terlihat, gelombang tidak muncul, admin tidak bisa bayar gaji, brankas terkunci pembayaran gaji, menunggu dibayar, tempat keuangan bayar gaji, menunggu HRD menyerahkan daftar gaji
@@ -392,7 +401,7 @@ kata kunci: slip gaji, kirim slip email, cetak slip, PDF slip, sandi slip gaji, 
 **Cetak:** buka paketnya di **HRD › Payroll › Proses Gaji**, tekan **Cetak semua slip** atau **PDF semua slip**. Untuk satu orang, buka slipnya. Slip yang belum disetujui keuangan bercap DRAF.
 
 **Kirim lewat email:**
-1. Isi email karyawan di **HRD › Karyawan › Data Karyawan** (brankas terbuka), simpan, lalu tekan **Kirim tautan verifikasi**.
+1. Isi email karyawan di **HRD › Karyawan › Karyawan Aktif** (brankas terbuka), simpan, lalu tekan **Kirim tautan verifikasi**.
 2. Karyawan membuka tautannya dalam 7 hari dan membuat sandi PDF sendiri, minimal 6 karakter.
 3. Setelah paket disetujui, tekan **Kirim slip lewat email** di halaman paket, lalu kirim. Jangan tutup halamannya sampai selesai.
 
@@ -408,19 +417,19 @@ Paket yang belum disetujui keuangan angkanya masih bisa berubah. Setiap unduhan 
 ## Bagaimana mengisi profil lengkap karyawan: biodata, keluarga, pendidikan, dan dokumen?
 kata kunci: profil karyawan, biodata karyawan, alamat karyawan, keluarga karyawan, anak karyawan, sambungkan karyawan dengan santri, tautkan anak karyawan, ijazah, dokumen karyawan, KTP karyawan, kontak darurat
 
-1. Buka **HRD › Karyawan › Data Karyawan**, lalu tekan **Profil** pada baris karyawannya.
+1. Buka **HRD › Karyawan › Karyawan Aktif**, lalu tekan **Profil** pada baris karyawannya.
 2. Pilih tab: **Biodata**, **Keluarga**, **Pendidikan**, **Jabatan**, **Kontrak**, **Dokumen**, atau **Karyawan Keluar**.
 3. Isi formulir di bawah daftar, lalu tekan **Simpan**. Untuk mengubah baris yang sudah ada, tekan **Ubah**.
 
 Anak karyawan yang bersekolah di sini sebaiknya ditautkan di tab Keluarga: pilih **Hubungan** anak, lalu cari dan pilih santrinya di **Santri di Sini**. Isian **Nama** terisi sendiri sama dengan nama santri itu. Di tab Pendidikan, isi **Diakui Mulai** bila ijazahnya menjadi dasar tunjangan pendidikan. Berkas dokumen berupa PDF atau gambar, dan setiap kali dibuka tercatat siapa yang membukanya.
 
-NIK KTP tidak ada di profil. Isiannya di **HRD › Karyawan › Data Karyawan**, tombol **Ubah**, dan hanya tampil saat brankas gaji terbuka. Butuh hak Profil Karyawan, Jabatan & Kontrak (HRD). Hak Data Karyawan saja tidak membuka profil.
+NIK KTP tidak ada di profil. Isiannya di **HRD › Karyawan › Karyawan Aktif**, tombol **Ubah**, dan hanya tampil saat brankas gaji terbuka. Butuh hak Profil Karyawan, Jabatan & Kontrak (HRD). Hak Data Karyawan saja tidak membuka profil.
 
 ## Bagaimana mengatur jabatan struktural dan fungsional, termasuk rangkap jabatan?
 kata kunci: jabatan struktural, jabatan fungsional, rangkap jabatan, kepala sekolah, wali kelas, SK jabatan, master jabatan, tambah jabatan
 
 1. Daftarkan jabatannya di **HRD › Pengaturan › Jabatan**: nama, jenis (struktural atau fungsional), lalu tekan **Simpan**.
-2. Buka **HRD › Karyawan › Data Karyawan**, tekan **Profil**, lalu tab **Jabatan**.
+2. Buka **HRD › Karyawan › Karyawan Aktif**, tekan **Profil**, lalu tab **Jabatan**.
 3. Pilih jabatan, isi tanggal mulai dan nomor SK, lalu tekan **Simpan**. Kosongkan tanggal selesai selama masih dipangku.
 
 Satu karyawan boleh merangkap beberapa jabatan yang berbeda. Jabatan yang sama tidak bisa dicatat dua kali pada masa yang sama. Saat jabatan berakhir, isi tanggal selesainya dan jangan dihapus, supaya riwayatnya tetap ada. Jabatan yang pernah dipangku hanya bisa dinonaktifkan. Butuh hak Profil Karyawan, Jabatan & Kontrak (HRD).
@@ -428,7 +437,7 @@ Satu karyawan boleh merangkap beberapa jabatan yang berbeda. Jabatan yang sama t
 ## Bagaimana mencatat kontrak karyawan dan mengetahui kontrak yang akan habis?
 kata kunci: kontrak kerja, PKWT, kontrak habis, perpanjang kontrak, masa percobaan, pengingat kontrak, honorer
 
-1. Buka **HRD › Karyawan › Data Karyawan**, tekan **Profil**, lalu tab **Kontrak**.
+1. Buka **HRD › Karyawan › Karyawan Aktif**, tekan **Profil**, lalu tab **Kontrak**.
 2. Isi nomor, jenis, tanggal mulai dan selesai, lampirkan berkasnya bila ada, lalu tekan **Simpan**.
 3. Untuk memperpanjang, tambahkan kontrak baru. Kontrak lama tidak perlu diubah.
 
@@ -437,7 +446,7 @@ Semua kontrak yang berjalan tampil di **HRD › Karyawan › Kontrak Karyawan**,
 ## Bagaimana mencatat karyawan yang keluar atau berhenti?
 kata kunci: karyawan keluar, resign, mengundurkan diri, pensiun, berhenti kerja, nonaktifkan karyawan, gaji terakhir
 
-1. Buka **HRD › Karyawan › Data Karyawan**, tekan **Profil**, lalu tab **Karyawan Keluar**.
+1. Buka **HRD › Karyawan › Karyawan Aktif**, tekan **Profil**, lalu tab **Karyawan Keluar**.
 2. Periksa bagian **Yang perlu diselesaikan**: pinjaman berjalan, akun login, dan jabatan yang masih berlaku.
 3. Isi tanggal keluar dan alasan, centang daftar periksa yang sudah beres, lalu tekan **Simpan**.
 

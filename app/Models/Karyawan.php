@@ -103,4 +103,16 @@ class Karyawan extends Model
     {
         return $this->hasMany(RiwayatKaryawan::class, 'kode_karyawan', 'kode');
     }
+
+    /** Alasan & daftar periksa saat berhenti (kosong bila dinonaktifkan tanpa lewat tab Karyawan Keluar). */
+    public function catatanKeluar(): HasOne
+    {
+        return $this->hasOne(Hrd\KaryawanKeluar::class, 'kode_karyawan', 'kode');
+    }
+
+    /** Nama rute daftar tempat karyawan ini berada: aktif atau nonaktif (dipisah hanya saat HRD aktif). */
+    public function ruteDaftar(): string
+    {
+        return config('hrd.aktif') && ($this->status ?? 'aktif') !== 'aktif' ? 'karyawan.nonaktif' : 'karyawan.index';
+    }
 }
