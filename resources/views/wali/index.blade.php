@@ -8,6 +8,8 @@
     <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
         <x-filter-bar placeholder="Cari nama / telepon…" />
         <div class="flex flex-wrap items-center gap-2">
+            {{-- Membawa pencarian server (q); saringan per kolom di tabel hanya di browser, jadi tak ikut. --}}
+            <x-unduh :url="route('wali.unduh').'?'.http_build_query(array_filter(['q' => $q]))" />
             {{-- Selalu tampil: saklar Aktif/Nonaktif kampanye ada di halaman itu. --}}
             <a href="{{ route('wali.verifikasi') }}" class="rounded-lg border border-gray-300 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50">Verifikasi Data Wali</a>
             <a href="{{ route('wali.kesiapan_portal') }}" class="rounded-lg border border-gray-300 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50">Kesiapan Portal Wali</a>

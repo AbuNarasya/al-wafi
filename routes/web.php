@@ -271,6 +271,9 @@ Route::prefix('api/ise/v1')->middleware([\App\Http\Middleware\TokenIse::class, '
     Route::post('/kartu/tangguhkan', [$c, 'tangguhkanKartu'])->name('api.ise.kartu_tangguhkan');
     Route::get('/kartu/penangguhan', [$c, 'penangguhanKartu'])->name('api.ise.kartu_penangguhan');
 });
+// Data wali santri untuk ISE (29 Des 2026) — baca saja, kunci terpisah (ISE_KUNCI_WALSAN). Mati (404) bila kosong.
+Route::get('api/ise/v1/walsan', [\App\Http\Controllers\Api\IseController::class, 'walsan'])
+    ->name('api.ise.walsan')->middleware([\App\Http\Middleware\TokenIse::class.':walsan', 'throttle:60,1']);
 // Notifikasi DOKU — tanpa sesi & dikecualikan dari CSRF (bootstrap/app.php). Alamat ini dipasang di Back Office DOKU.
 Route::post('/doku/notifikasi', \App\Http\Controllers\DokuNotifikasiController::class)
     ->name('doku.notifikasi')->middleware('throttle:120,1');
@@ -1788,6 +1791,7 @@ Route::middleware('auth')->group(function () {
     Route::prefix('datawali')->name('wali.')->group(function () {
         $w = WaliController::class;
         Route::get('/', [$w, 'index'])->name('index')->middleware('hakakses:wali,lihat');
+        Route::get('/unduh', [$w, 'unduh'])->name('unduh')->middleware('hakakses:wali,lihat');
         Route::get('/kesiapan-portal', [$w, 'kesiapanPortal'])->name('kesiapan_portal')->middleware('hakakses:wali,lihat');
         // Verifikasi data lewat link WhatsApp (LinkVerifikasi).
         $v = \App\Http\Controllers\WaliVerifikasiController::class;

@@ -74,6 +74,10 @@ return [
     'ise' => [
         'token' => env('ISE_TOKEN'),
         'ip' => env('ISE_IP'),
+        // Data wali santri untuk ISE (migrasi saldo MyWafi, 29 Des 2026) — kunci terpisah, kosong = pintunya mati.
+        // Pasang & cabut lewat deploy/kunci-walsan-ise.sh.
+        'kunci_walsan' => env('ISE_KUNCI_WALSAN'),
+        'ip_walsan' => env('ISE_IP_WALSAN'),
 
         // API My Al Wafi (keputusan user 13–14 Nov 2026): portal wali MEMBACA LANGSUNG histori ISE (tanpa disimpan),
         // ERP MENGIRIM biodata santri. Kunci hanya di .env server — tak pernah ke browser. Lihat App\Services\PortalWali\HistoriIse.
