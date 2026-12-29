@@ -80,6 +80,8 @@ return [
         'url' => env('ISE_URL', 'https://my.al-wafi.sch.id/api/all'),
         'kunci_baca' => env('ISE_KUNCI_BACA'),
         'kunci_ubah' => env('ISE_KUNCI_UBAH'),
+        // Kunci baca saldo dompet Legacy (29 Des 2026), terpisah dari kunci baca histori. Lihat App\Services\Ise\SaldoLegacy.
+        'kunci_dompet' => env('ISE_KUNCI_DOMPET'),
         // Menu akademik portal: mati | uji (hanya keluarga bertanda akun uji) | semua.
         'histori' => env('ISE_HISTORI', 'mati'),
         // Pengiriman biodata ERP → ISE: mati | uji (hanya santri bernama berawalan "UJI") | semua.
