@@ -905,6 +905,11 @@ kata kunci: absensi asrama, kehadiran asrama, ise, absen asrama, data absen, san
 
 Buka **KEPENDIDIKAN › Absensi dan Perizinan › Absensi Asrama (ISE)**. Isinya catatan absen asrama yang dikirim aplikasi ISE ke ERP, yang juga tampil di portal wali. Satu tanggal memuat absen pukul 00.00 sampai 23.59 WIB, jadi absen Magrib dan Isya masuk hari itu juga. Ada daftar santri dari kiriman ISE yang tidak cocok dengan santri ERP — betulkan NIS-nya di ISE atau ERP, dan kiriman berikutnya otomatis tercocok — serta log kiriman. Bila tertulis pintu penerima ISE belum aktif, hubungi admin aplikasi. Butuh hak Absensi Asrama dari ISE (Lihat).
 
+## Data wali apa yang bisa dibaca aplikasi ISE dari ERP?
+kata kunci: api walsan, api wali santri, api key ise, kunci api ise, id wali, sinkron saldo wali, migrasi saldo mywafi
+
+Untuk mencocokkan saldo dompet wali MyWafi yang akan dipindah ke ERP, ISE dapat membaca **ID wali**, **nama wali** (kontak utama keluarga), dan **anaknya** (ID ERP, NIS, nama). Nomor HP, email, alamat, saldo, dan tagihan tidak dikirim. Aksesnya hanya membaca, memakai kunci tersendiri, dan mati selama kunci belum dipasang. Kunci tidak diatur dari layar: pemasangan dan pencabutannya dilakukan admin aplikasi di server.
+
 ## Bagaimana mencatat kunjungan santri ke klinik?
 kata kunci: klinik, catat kunjungan, santri sakit, berobat, uks, tap kartu klinik, keluhan, rujuk rumah sakit, observasi uks, beri obat, obat dari stok
 

@@ -6,6 +6,7 @@ use App\Exceptions\AppException;
 use App\Http\Controllers\Controller;
 use App\Models\PenangguhanKartu;
 use App\Models\Santri;
+use App\Models\Wali;
 use App\Services\Modules\AbsensiAsramaService;
 use App\Services\Modules\PenangguhanKartuService;
 use Illuminate\Http\JsonResponse;
@@ -65,6 +66,39 @@ class IseController extends Controller
             'id_penangguhan' => $p->id, 'id_erp' => $santri->id, 'nama' => $santri->nama,
             'mulai' => $p->mulai->toIso8601String(), 'sampai' => $p->sampai->toIso8601String(),
         ], $baru ? 201 : 200);
+    }
+
+    /** Santri yang pernah/masih bersekolah: saldo dompet lama bisa masih milik keluarga alumni atau santri keluar. */
+    private const STATUS_WALSAN = ['aktif', 'alumni', 'keluar'];
+
+    /**
+     * Daftar wali santri untuk pencocokan saldo dompet wali MyWafi → ERP (keputusan user 29 Des 2026).
+     * SENGAJA hanya id, nama wali, dan anaknya — jangan menambah HP, email, atau data lain tanpa keputusan user.
+     * Satu wali = satu keluarga. Spesifikasi: docs/integrasi-ise-walsan.md.
+     */
+    public function walsan(Request $request): JsonResponse
+    {
+        $v = Validator::make($request->query(), [
+            'page' => ['nullable', 'integer', 'min:1'],
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:1000'],
+        ]);
+        if ($v->fails()) {
+            return response()->json(['message' => $v->errors()->first()], 422);
+        }
+        $anak = fn ($q) => $q->whereIn('status', self::STATUS_WALSAN);
+        $hal = Wali::query()->select('id', 'nama')->whereHas('santri', $anak)
+            ->with(['santri' => fn ($q) => $anak($q)->select('id', 'id_wali', 'nis', 'nama')->orderBy('id')])
+            ->orderBy('id')->paginate((int) ($v->validated()['per_page'] ?? 100));
+
+        return response()->json([
+            'data' => $hal->getCollection()->map(fn (Wali $w) => [
+                'id_wali' => $w->id,
+                'nama' => $w->nama,
+                'anak' => $w->santri->map(fn (Santri $s) => ['id_erp' => $s->id, 'nis' => $s->nis, 'nama' => $s->nama])->values(),
+            ])->values(),
+            'meta' => ['current_page' => $hal->currentPage(), 'per_page' => $hal->perPage(),
+                'total' => $hal->total(), 'last_page' => $hal->lastPage()],
+        ]);
     }
 
     /** Daftar penangguhan yang sedang berlaku — untuk ISE bila kelak mesin absen ikut menolak kartu yang ditangguhkan. */
