@@ -250,6 +250,15 @@ kata kunci: data wali, tambah wali, ubah wali, keluarga santri, orang tua, nomor
 
 Aturan ini sama dengan portal wali, tempat wali juga bisa memilih atau mengganti penanggung jawabnya sendiri lewat menu Data Wali (staf pemegang hak ubah santri menerima kabar setiap kali diganti). Karena itu, saat mengubah data keluarga lama yang belum lengkap, sistem akan meminta nama ibu/ayah atau email kontak utama yang masih kosong. Pesan "Nomor ... sudah dipakai wali ..." berarti keluarga itu sudah ada — bila kakak-adik, pakai data wali itu. Wali yang masih menaungi santri tidak bisa dihapus; nonaktifkan saja. Email dipakai wali untuk masuk portal. Butuh hak Wali / Keluarga Santri (Buat atau Ubah).
 
+## Bagaimana mengunduh daftar wali beserta ID wali dan anaknya?
+kata kunci: unduh wali, excel wali, export wali, id wali, id erp wali, id erp anak, daftar wali santri, saldo mywafi, cocokkan saldo wali
+
+1. Buka **DATA SISWA/SANTRI › Wali / Keluarga**.
+2. Bila hanya perlu sebagian, cari dulu nama atau teleponnya; hasil pencarian itu yang terunduh.
+3. Di baris **Unduh**, tekan **Excel** (atau **CSV** / **PDF**). Tombol **Kolom** untuk memilih kolom tertentu saja.
+
+Isinya satu baris per keluarga: **ID Wali**, **Nama Wali** (kontak utama), **Anak**, **ID ERP Anak**, dan **NIS Anak**. Anak yang aktif, alumni, dan sudah keluar ikut; calon santri tidak. Nomor HP dan email tidak ikut. Saringan per kolom di kepala tabel tidak memengaruhi unduhan. Untuk mencocokkan saldo dompet MyWafi, pakai **ID ERP Anak**, bukan nama wali, karena kontak utama di ERP bisa ibu sedangkan di MyWafi ayah. Butuh hak Wali / Keluarga Santri (Lihat).
+
 ## Bagaimana mengirim link verifikasi data wali lewat WhatsApp?
 kata kunci: verifikasi data wali, link verifikasi, kirim link wa, whatsapp wali, salin pesan, buat link, verifikasi keluarga
 

@@ -1788,6 +1788,7 @@ Route::middleware('auth')->group(function () {
     Route::prefix('datawali')->name('wali.')->group(function () {
         $w = WaliController::class;
         Route::get('/', [$w, 'index'])->name('index')->middleware('hakakses:wali,lihat');
+        Route::get('/unduh', [$w, 'unduh'])->name('unduh')->middleware('hakakses:wali,lihat');
         Route::get('/kesiapan-portal', [$w, 'kesiapanPortal'])->name('kesiapan_portal')->middleware('hakakses:wali,lihat');
         // Verifikasi data lewat link WhatsApp (LinkVerifikasi).
         $v = \App\Http\Controllers\WaliVerifikasiController::class;

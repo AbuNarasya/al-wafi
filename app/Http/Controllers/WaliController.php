@@ -6,6 +6,7 @@ use App\Exceptions\AppException;
 use App\Http\Requests\WaliRequest;
 use App\Services\Modules\KesiapanPortalWaliService;
 use App\Services\Modules\WaliService;
+use App\Support\Export\Exporter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -26,6 +27,15 @@ class WaliController extends Controller
             'rows' => $this->service->list($q !== '' ? $q : null),
             'q' => $q,
         ]);
+    }
+
+    /** Unduh daftar wali beserta ID & anaknya; pencarian yang aktif ikut. */
+    public function unduh(Request $request)
+    {
+        $q = trim((string) $request->query('q', ''));
+
+        return Exporter::download((string) $request->query('format', 'xlsx'), 'wali_santri', 'Wali / Keluarga Santri',
+            $this->service->barisUnduhan($q !== '' ? $q : null));
     }
 
     public function create(): View

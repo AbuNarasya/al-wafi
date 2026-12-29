@@ -49,6 +49,28 @@ class WaliService
             ->get();
     }
 
+    /** Anak yang ikut di unduhan: alumni & santri keluar ikut (dompet lamanya bisa masih bersaldo), calon tidak. */
+    private const STATUS_ANAK_UNDUHAN = ['aktif', 'alumni', 'keluar'];
+
+    /**
+     * Baris unduhan daftar wali (29 Des 2026) — satu baris per keluarga. Berbeda dari unduhan santri, ID-nya SENGAJA
+     * ikut: berkas ini dipakai mencocokkan saldo dompet MyWafi dengan wali di ERP. Kontak keluarga sengaja tidak ikut.
+     *
+     * @return array<int,array<string,scalar|null>>
+     */
+    public function barisUnduhan(?string $q = null): array
+    {
+        return $this->list($q)
+            ->map(fn (Wali $w) => [$w, $w->santri->whereIn('status', self::STATUS_ANAK_UNDUHAN)])
+            ->filter(fn ($b) => $b[1]->isNotEmpty())->values()
+            ->map(fn ($b, $i) => [
+                'No' => $i + 1, 'ID Wali' => $b[0]->id, 'Nama Wali' => $b[0]->nama,
+                'Anak' => $b[1]->pluck('nama')->implode(', '),
+                'ID ERP Anak' => $b[1]->pluck('id')->implode(', '),
+                'NIS Anak' => $b[1]->map(fn ($s) => $s->nis ?: '-')->implode(', '),
+            ])->all();
+    }
+
     public function get(int $id): Wali
     {
         $row = Wali::with(['santri' => fn ($q) => $q->orderBy('nama')])->find($id);
