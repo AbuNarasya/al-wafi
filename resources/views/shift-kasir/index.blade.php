@@ -5,21 +5,49 @@
 @section('content')
     @php $rp = fn ($v) => 'Rp '.number_format((float) $v, 0, ',', '.'); @endphp
 
-    @if ($menunggu || $terbuka)
-        <div class="mb-4 flex flex-wrap gap-2 text-sm">
-            @if ($menunggu)
-                <a href="{{ route('shift_kasir.index', ['status' => 'tutup']) }}" class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-amber-800 hover:bg-amber-100">
-                    <b>{{ $menunggu }}</b> shift ditutup, setorannya belum diterima
-                </a>
-            @endif
-            @if ($terbuka)
-                <a href="{{ route('shift_kasir.index', ['status' => 'buka']) }}" class="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-red-700 hover:bg-red-100">
-                    <b>{{ $terbuka }}</b> shift dari hari sebelumnya masih terbuka — jurnal HPP-nya belum terbit
-                </a>
-            @endif
+    {{-- Tidak mengikuti saringan di bawahnya: semua setoran yang belum selesai, kapan pun shift-nya. --}}
+    @if ($belumSelesai->isEmpty())
+        <div class="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">Semua setoran kasir sudah diterima.</div>
+    @else
+        <div class="mb-6 overflow-hidden rounded-xl border border-amber-300 bg-white shadow-sm">
+            <div class="border-b border-amber-200 bg-amber-50 px-4 py-2.5">
+                <div class="text-sm font-semibold text-amber-900">Setoran belum selesai ({{ $belumSelesai->count() }})</div>
+                <div class="text-xs text-amber-800">Semua tanggal dan semua toko, dari yang paling lama.</div>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200 text-sm">
+                    <thead class="sticky top-0 bg-gray-50 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
+                        <tr><th class="px-4 py-2">Shift</th><th class="px-4 py-2">Toko</th><th class="px-4 py-2">Kasir</th><th class="px-4 py-2">Dibuka</th><th class="px-4 py-2">Ditutup</th><th class="px-4 py-2 text-right">Uang Disetor</th><th class="px-4 py-2">Yang Belum</th><th class="px-4 py-2"><span class="sr-only">Tindakan</span></th></tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100">
+                        @foreach ($belumSelesai as $r)
+                            @php $terbuka = $r->status === 'buka'; @endphp
+                            <tr class="hover:bg-gray-50">
+                                <td class="px-4 py-2 whitespace-nowrap font-mono font-medium text-gray-800">{{ $r->nomor }}</td>
+                                <td class="px-4 py-2">{{ $r->lokasi?->nama }}</td>
+                                <td class="px-4 py-2">{{ $r->kasir?->nama }}</td>
+                                <td class="px-4 py-2 whitespace-nowrap">{{ $r->dibuka_pada->format('d/m/Y H:i') }}</td>
+                                <td class="px-4 py-2 whitespace-nowrap">{{ $r->ditutup_pada?->format('d/m/Y H:i') ?? '—' }}</td>
+                                <td class="px-4 py-2 text-right tabular-nums">{{ $terbuka ? '—' : $rp(max(0, (float) $r->uang_dihitung - (float) $r->modal_awal)) }}</td>
+                                <td class="px-4 py-2">
+                                    @if ($terbuka)
+                                        <span class="rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-red-700">Shift belum ditutup</span>
+                                    @else
+                                        <span class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-amber-800">Setoran belum diterima</span>
+                                    @endif
+                                </td>
+                                <td class="px-4 py-2 text-right whitespace-nowrap">
+                                    <a href="{{ route('shift_kasir.show', $r->id_shift) }}" class="inline-block rounded-lg bg-brand px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-dark">{{ ! $bolehUbah ? 'Lihat' : ($terbuka ? 'Tutup Shift' : 'Terima Setoran') }}</a>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
         </div>
     @endif
 
+    <h2 class="mb-2 text-sm font-semibold text-gray-800">Riwayat shift</h2>
     <form method="GET" class="mb-4 flex flex-wrap items-end gap-2 text-sm">
         <div><label class="mb-1 block text-xs text-gray-500">Dari</label><input type="date" name="dari" value="{{ $filter['dari'] }}" class="rounded-lg border-gray-300 text-sm"></div>
         <div><label class="mb-1 block text-xs text-gray-500">Sampai</label><input type="date" name="sampai" value="{{ $filter['sampai'] }}" class="rounded-lg border-gray-300 text-sm"></div>

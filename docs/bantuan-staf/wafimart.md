@@ -170,10 +170,10 @@ Laporan tutup shift tampil otomatis setelah Anda menutup shift dan bisa dicetak.
 Serahkan uang setoran beserta laporan ini ke penerima setoran. Setoran baru tercatat setelah penerima mengonfirmasinya.
 
 ## Bagaimana pengawas menerima setoran dari kasir?
-kata kunci: terima setoran, serah terima, setoran kasir, setor uang laci, uang shift, terima uang kasir, belum diterima
+kata kunci: terima setoran, serah terima, setoran kasir, setor uang laci, uang shift, terima uang kasir, belum diterima, setoran belum selesai, daftar setoran
 
-1. Buka WAFI MART › Shift Kasir & Setoran. Di atas tampil berapa shift yang "ditutup, setorannya belum diterima".
-2. Pilih nomor shift yang berstatus "Ditutup — menunggu serah terima".
+1. Buka WAFI MART › Shift Kasir & Setoran. Di bagian paling atas ada daftar **Setoran belum selesai**: semua tanggal dan semua toko, tidak mengikuti saringan di bawahnya.
+2. Pada baris bertanda "Setoran belum diterima", tekan **Terima Setoran** untuk membuka shift-nya.
 3. Hitung uang setoran yang diserahkan kasir.
 4. Pilih kas atau rekening tujuan, lalu tekan Terima Setoran dan konfirmasi.
 Jumlah setoran = uang dihitung − modal awal, karena modal tetap di laci toko. Setoran harus diterima orang lain, bukan kasir shift itu. Kas tujuan harus rekening kas/bank yang aktif dan tidak boleh sama dengan kas laci toko. Butuh hak Shift Kasir & Setoran (Ubah).
@@ -181,8 +181,8 @@ Jumlah setoran = uang dihitung − modal awal, karena modal tetap di laci toko. 
 ## Kasir lupa menutup shift, bagaimana cara menutupnya?
 kata kunci: lupa tutup shift, shift masih terbuka, tutup paksa, shift kemarin, kasir pulang, shift menggantung, tutup shift pengawas
 
-1. Buka WAFI MART › Shift Kasir & Setoran. Shift dari hari sebelumnya yang masih terbuka ditandai merah di atas.
-2. Pilih shift tersebut.
+1. Buka WAFI MART › Shift Kasir & Setoran. Shift dari hari sebelumnya yang masih terbuka tampil di daftar **Setoran belum selesai** dengan tanda merah "Shift belum ditutup".
+2. Tekan **Tutup Shift** di baris itu untuk membuka shift-nya.
 3. Di kotak "Tutup shift atas nama pengawas", isi Uang di laci (hasil hitungan pengawas) dan Alasan (mis. kasir pulang tanpa menutup shift).
 4. Tekan Tutup Shift dan konfirmasi.
 Shift lalu tercatat ditutup dan dibukukan, dan setorannya bisa diterima seperti biasa. Shift yang dibiarkan terbuka membuat pembukuan harga pokoknya belum terbit. Butuh hak Shift Kasir & Setoran (Ubah).
@@ -190,7 +190,7 @@ Shift lalu tercatat ditutup dan dibukukan, dan setorannya bisa diterima seperti 
 ## Apa yang ditampilkan di menu Shift Kasir & Setoran?
 kata kunci: rekap shift, rekap harian, omzet harian, laba kotor, daftar shift, pengawas kasir, monitoring kasir, rekap kasir
 
-WAFI MART › Shift Kasir & Setoran adalah layar pengawas kasir. Saring dengan tanggal Dari–Sampai, toko, dan status, lalu tekan Tampilkan.
+WAFI MART › Shift Kasir & Setoran adalah layar pengawas kasir. Paling atas ada daftar **Setoran belum selesai** (selalu lengkap, tanpa saringan). Di bawahnya ada Riwayat shift: saring dengan tanggal Dari–Sampai, toko, dan status, lalu tekan Tampilkan.
 - Rekap harian per toko: jumlah shift, struk, Omzet, Laba Kotor, Selisih Kas, dan status setoran ("… belum diterima" atau "Lengkap"). Omzet sudah dikurangi retur.
 - Daftar shift: nomor shift, toko, kasir, waktu buka, penjualan, selisih, dan status (Buka, Ditutup — menunggu serah terima, Sudah diserahkan).
 Klik nomor shift untuk melihat rincian struk dan retur, membatalkan struk, menutup shift yang terlupa, atau menerima setoran. Tombol "Rekap per pelanggan" membuka rekap belanja per pelanggan untuk rentang tanggal yang dipilih. Melihat butuh hak Shift Kasir & Setoran (Lihat). Tindakan butuh hak yang sama (Ubah).
@@ -542,8 +542,9 @@ Tugas Saya tampil di Beranda dan lonceng. Isinya pekerjaan yang menunggu Anda se
 - Pencairan dari Al Wafi belum dicatat diterima (hak Penerimaan Pencairan dari Al Wafi (Buat)).
 - Tanggal rekonsiliasi kartu perlu diputus (hak Rekonsiliasi Belanja Kartu Santri (Ubah)).
 - Invoice vendor mendekati atau lewat jatuh tempo (hak Invoice Vendor).
+- Setoran shift kasir menunggu diterima, dan shift kasir hari sebelumnya yang belum ditutup (hak Shift Kasir & Setoran (Ubah)).
 - Persetujuan yang menunggu Anda.
-Klik tugasnya untuk langsung membuka menu terkait. Shift yang setorannya belum diterima dan shift kemarin yang masih terbuka tidak masuk Tugas Saya. Tanda pengingatnya ada di bagian atas WAFI MART › Shift Kasir & Setoran.
+Klik tugasnya untuk langsung membuka menu terkait. Untuk setoran dan shift yang belum ditutup, daftarnya ada di kotak **Setoran belum selesai** di bagian atas WAFI MART › Shift Kasir & Setoran.
 
 ## Pengaturan apa saja yang khas Wafi Mart dan di mana mengaturnya?
 kata kunci: pengaturan wafi mart, setting toko, akun hutang mitra, akun barang diterima belum ditagih, piutang al wafi, konfigurasi toko, setting awal

@@ -111,7 +111,7 @@ class ShiftKasirTest extends TestCase
         (new KasirService)->tutupShift($shift->id_shift, null, 128000, null, $this->kasir->id_pengguna);
 
         $this->actingAs($this->pengawas)->get(route('shift_kasir.index'))->assertOk()
-            ->assertSee('1</b> shift ditutup, setorannya belum diterima', false)
+            ->assertSee('Setoran belum selesai (1)')
             ->assertSee('Koperasi Banat')->assertSee('Rp 28.000')->assertSee('Rp 7.000');   // omzet & laba kotor (28.000 − 7×3.000)
 
         $this->actingAs($this->pengawas)->get(route('shift_kasir.show', $shift->id_shift))->assertOk()->assertSee('Terima setoran Rp 28.000');
@@ -123,6 +123,25 @@ class ShiftKasirTest extends TestCase
 
         // Pengawas boleh membuka laporan shift walau tak punya hak kasir.
         $this->actingAs($this->pengawas)->get(route('pos.laporan', $shift->id_shift))->assertOk()->assertSee('Setoran diterima Pengawas');
+    }
+
+    public function test_setoran_belum_selesai_tampil_walau_di_luar_saringan(): void
+    {
+        $lama = $this->shiftBerjualan();
+        (new KasirService)->tutupShift($lama->id_shift, null, 128000, null, $this->kasir->id_pengguna);
+        $lama->refresh()->forceFill(['dibuka_pada' => now()->subDays(60)])->save();
+        $lupa = ShiftKasir::create(['nomor' => 'SK-LUPA', 'kode_lokasi' => 'L002', 'id_kasir' => $this->kasir->id_pengguna,
+            'dibuka_pada' => now()->subDays(40), 'modal_awal' => 0, 'status' => 'buka']);
+        $url = route('shift_kasir.index', ['status' => 'diserahkan', 'lokasi' => 'TIDAK-ADA']);
+
+        $this->actingAs($this->pengawas)->get($url)->assertOk()
+            ->assertSee('Setoran belum selesai (2)')
+            ->assertSeeInOrder([$lama->nomor, 'Rp 28.000', 'Terima Setoran', $lupa->nomor, 'Shift belum ditutup', 'Tutup Shift']);
+
+        // Shift hari ini yang masih berjalan bukan tunggakan.
+        $lupa->forceFill(['dibuka_pada' => now()])->save();
+        $lama->forceFill(['status' => 'diserahkan'])->save();
+        $this->get($url)->assertOk()->assertSee('Semua setoran kasir sudah diterima.')->assertDontSee('SK-LUPA');
     }
 
     public function test_pengawas_membatalkan_struk_dan_kasir_tidak_bisa(): void

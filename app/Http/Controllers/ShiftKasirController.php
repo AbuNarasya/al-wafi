@@ -70,8 +70,12 @@ class ShiftKasirController extends Controller
                 ->orderByDesc('dibuka_pada')->paginate(30)->withQueryString(),
             'filter' => compact('dari', 'sampai', 'lokasi', 'status'),
             'lokasiOptions' => LokasiPersediaan::where('jenis', 'toko')->orderBy('urutan')->pluck('nama', 'kode')->all(),
-            'menunggu' => ShiftKasir::where('status', 'tutup')->count(),
-            'terbuka' => ShiftKasir::where('status', 'buka')->whereDate('dibuka_pada', '<', now()->toDateString())->count(),
+            // SENGAJA lepas dari saringan: setoran lama yang tertinggal di luar rentang tanggal justru yang paling perlu terlihat.
+            'belumSelesai' => ShiftKasir::with(['lokasi', 'kasir'])
+                ->where(fn ($q) => $q->where('status', 'tutup')
+                    ->orWhere(fn ($q) => $q->where('status', 'buka')->whereDate('dibuka_pada', '<', now()->toDateString())))
+                ->orderBy('dibuka_pada')->orderBy('id_shift')->get(),
+            'bolehUbah' => \App\Support\Akses::boleh('shift-kasir', 'ubah'),
         ]);
     }
 
