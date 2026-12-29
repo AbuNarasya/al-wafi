@@ -104,7 +104,7 @@ kata kunci: NIK KTP, data kepegawaian, tanggal masuk, golongan, status PTKP, nom
 Yang wajib lengkap supaya gajinya bisa diproses: **Bagian** (untuk jurnal beban), **Status PTKP** (untuk PPh 21), dan rekening (untuk pembayaran). Riwayat mencatat bahwa isian rahasia pernah diubah, tanpa nilainya. Butuh hak Data Karyawan (Ubah).
 
 ## Bagaimana mengimpor data karyawan dari Excel?
-kata kunci: impor karyawan, unggah data pegawai, CSV karyawan, template karyawan, import excel karyawan, data massal
+kata kunci: impor kontrak karyawan, impor alasan berhenti, impor karyawan, unggah data pegawai, CSV karyawan, template karyawan, import excel karyawan, data massal
 
 1. Buka **HRD › Karyawan › Karyawan Aktif**, tekan **Impor dari Excel**.
 2. Tekan **Unduh template CSV**, isi di Excel, lalu simpan sebagai CSV.
@@ -112,6 +112,8 @@ kata kunci: impor karyawan, unggah data pegawai, CSV karyawan, template karyawan
 4. Tekan **Impor … baris**. Sebelum tombol ini ditekan, belum ada yang tersimpan.
 
 Kode yang sudah ada diperbarui, kode yang belum ada menjadi karyawan baru. **Sel kosong tidak mengosongkan** isian lama. Kolom NIK KTP, NPWP, dan rekening hanya diterima saat brankas Anda terbuka. Ketik NIK sebagai teks di Excel supaya 16 angkanya tidak berubah. Butuh hak Data Karyawan (Buat dan Ubah).
+
+**Alasan berhenti** diisi di kolom `alasan_keluar` dan `catatan_keluar`, hanya untuk karyawan nonaktif atau yang punya tanggal keluar. **Kontrak** diisi di kolom `kontrak_nomor`, `kontrak_jenis`, `kontrak_mulai`, dan `kontrak_selesai`. Satu baris berisi satu kontrak: tanggal mulai yang sudah ada diperbarui, tanggal mulai lain ditambahkan sebagai kontrak baru. Nomor yang dikosongkan ditulis "Belum dicatat". Kolom-kolom ini butuh tambahan hak Profil Karyawan, Jabatan & Kontrak (HRD) (Buat dan Ubah).
 
 ## Bagaimana menambah komponen gaji seperti tunjangan, lembur, atau potongan?
 kata kunci: komponen gaji, tunjangan, lembur, insentif, THR, bonus, potongan gaji, cara hitung, kena PPh, dasar BPJS

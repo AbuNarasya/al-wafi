@@ -5,10 +5,13 @@ namespace App\Services\Hrd;
 use App\Exceptions\AppException;
 use App\Models\Bagian;
 use App\Models\BusinessUnit;
+use App\Models\Hrd\KaryawanKeluar;
 use App\Models\Hrd\KaryawanRahasia;
+use App\Models\Hrd\Kontrak;
 use App\Models\Karyawan;
 use App\Models\User;
 use App\Services\Impor\ImporSaldoAwal;
+use App\Support\Akses;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
@@ -23,6 +26,8 @@ use Throwable;
  *  - Kode sudah ada → baris MEMPERBARUI; SEL KOSONG = tidak diubah (bukan dikosongkan).
  *  - Kode baru → karyawan baru (nama wajib).
  *  - Kolom rekening & NPWP hanya diterima bila brankas HRD sedang terbuka.
+ *  - Kolom kontrak & alasan keluar (KOLOM_PROFIL) milik profil kepegawaian: butuh hak `hrd-kepegawaian`.
+ *    Satu baris = satu kontrak; kontrak dengan tanggal mulai sama diperbarui, selain itu ditambahkan.
  * Semua perubahan lewat DataKaryawan::simpan(sumber 'impor') → tercatat di riwayat.
  *
  * Isi berkas di antara pratinjau dan impor disimpan TERENKRIPSI: dengan kunci data brankas bila memuat
@@ -33,6 +38,12 @@ final class ImporKaryawan
     public const SESI = 'hrd_impor_karyawan';
 
     private const FOLDER = 'hrd-impor';
+
+    /** Kolom yang isinya masuk ke profil kepegawaian, bukan ke data dasar karyawan. */
+    private const KOLOM_PROFIL = ['alasan_keluar', 'catatan_keluar', 'kontrak_nomor', 'kontrak_jenis', 'kontrak_mulai', 'kontrak_selesai'];
+
+    /** Nomor kontrak wajib di tabelnya; yang tak diketahui saat impor diberi tanda ini. */
+    public const TANPA_NOMOR = 'Belum dicatat';
 
     /** @return array<string,array{wajib:bool,contoh:string,ket:string}> */
     public static function kolom(): array
@@ -52,6 +63,12 @@ final class ImporKaryawan
             'status_ptkp' => ['wajib' => false, 'contoh' => 'K/1', 'ket' => implode(' ', Karyawan::STATUS_PTKP).'.'],
             'no_bpjs_kesehatan' => ['wajib' => false, 'contoh' => '0001234567890', 'ket' => 'Ketik sebagai teks di Excel supaya nol di depan tak hilang.'],
             'no_bpjs_ketenagakerjaan' => ['wajib' => false, 'contoh' => '12345678901', 'ket' => ''],
+            'alasan_keluar' => ['wajib' => false, 'contoh' => '', 'ket' => 'Untuk yang sudah berhenti: '.implode(' / ', KaryawanKeluar::ALASAN).'.'],
+            'catatan_keluar' => ['wajib' => false, 'contoh' => '', 'ket' => 'Penjelasan alasan berhenti.'],
+            'kontrak_nomor' => ['wajib' => false, 'contoh' => '', 'ket' => 'Nomor surat perjanjian. Kosong → "'.self::TANPA_NOMOR.'".'],
+            'kontrak_jenis' => ['wajib' => false, 'contoh' => '', 'ket' => implode(' / ', array_keys(Kontrak::JENIS)).'. Kosong → mengikuti status kepegawaian.'],
+            'kontrak_mulai' => ['wajib' => false, 'contoh' => '', 'ket' => 'Kontrak dengan tanggal mulai sama diperbarui; tanggal lain menjadi kontrak baru.'],
+            'kontrak_selesai' => ['wajib' => false, 'contoh' => '', 'ket' => 'Wajib untuk kontrak baru, kecuali jenisnya tetap.'],
             'nik_ktp' => ['wajib' => false, 'contoh' => '', 'ket' => 'RAHASIA — 16 angka, ketik sebagai teks di Excel supaya angkanya tak berubah.'],
             'npwp' => ['wajib' => false, 'contoh' => '', 'ket' => 'RAHASIA — hanya diterima saat brankas HRD terbuka.'],
             'nama_bank' => ['wajib' => false, 'contoh' => '', 'ket' => 'RAHASIA.'],
@@ -82,7 +99,10 @@ final class ImporKaryawan
     {
         self::buang();
         $rows = (new ImporSaldoAwal)->baca($path);
-        $rahasia = self::adaRahasia($rows);
+        if (self::adaIsi($rows, self::KOLOM_PROFIL) && ! (Akses::boleh('hrd-kepegawaian', 'buat') && Akses::boleh('hrd-kepegawaian', 'ubah'))) {
+            return ['galat' => 'Berkas memuat kontrak atau alasan keluar. Mengimpornya butuh hak Profil Karyawan, Jabatan & Kontrak (HRD) (Buat dan Ubah). Kosongkan kolom itu, atau mintalah haknya.'];
+        }
+        $rahasia = self::adaIsi($rows, array_keys(KaryawanRahasia::KOLOM));
         if ($rahasia && ! BrankasHrd::terbuka()) {
             return ['galat' => 'Berkas memuat kolom rekening / NPWP yang terisi, sedangkan brankas gaji Anda terkunci. Buka brankas dulu, atau kosongkan kolom rahasianya.'];
         }
@@ -121,8 +141,7 @@ final class ImporKaryawan
                 if (! in_array($b['status'], ['baru', 'ubah'], true)) {
                     continue;
                 }
-                $k = $b['status'] === 'baru' ? null : Karyawan::findOrFail($b['kode']);
-                DataKaryawan::simpan($k, $b['data'], $b['rahasia'] ?: null, $oleh, 'impor');
+                self::simpanBaris($b, $oleh);
                 $n[$b['status']]++;
             }
 
@@ -131,6 +150,19 @@ final class ImporKaryawan
         self::buang();
 
         return $n;
+    }
+
+    /** Simpan satu baris hasil periksa() yang berstatus baru / ubah. @param array<string,mixed> $b */
+    public static function simpanBaris(array $b, ?User $oleh): void
+    {
+        $k = $b['status'] === 'baru' ? null : Karyawan::findOrFail($b['kode']);
+        $k = DataKaryawan::simpan($k, $b['data'], $b['rahasia'] ?: null, $oleh, 'impor');
+        if ($b['kontrak']) {
+            ProfilKaryawan::imporKontrak($k, $b['kontrak'], $oleh);
+        }
+        if ($b['keluar']) {
+            ProfilKaryawan::imporAlasanKeluar($k, $b['keluar'], $oleh);
+        }
     }
 
     public static function buang(): void
@@ -158,11 +190,14 @@ final class ImporKaryawan
         return json_decode($json, true);
     }
 
-    /** @param list<array<string,string>> $rows */
-    private static function adaRahasia(array $rows): bool
+    /**
+     * @param  list<array<string,string>>  $rows
+     * @param  list<string>  $kolom
+     */
+    private static function adaIsi(array $rows, array $kolom): bool
     {
         foreach ($rows as $r) {
-            foreach (array_keys(KaryawanRahasia::KOLOM) as $c) {
+            foreach ($kolom as $c) {
                 if (trim((string) ($r[$c] ?? '')) !== '') {
                     return true;
                 }
@@ -185,6 +220,8 @@ final class ImporKaryawan
         $bagian = self::peta(Bagian::query()->get(['kode_bagian', 'nama_bagian']), 'kode_bagian', 'nama_bagian');
         $unit = self::peta(BusinessUnit::query()->get(['kode_unit', 'nama_unit']), 'kode_unit', 'nama_unit');
         $ada = Karyawan::query()->get()->keyBy('kode');
+        $kontrakAda = Kontrak::query()->get()->groupBy('kode_karyawan');
+        $keluarAda = KaryawanKeluar::query()->get()->keyBy('kode_karyawan');
         $dilihat = [];
         $baris = [];
 
@@ -263,6 +300,23 @@ final class ImporKaryawan
                 $masalah[] = 'tanggal_keluar sebelum tanggal_masuk';
             }
 
+            $kontrakLama = null;
+            $kontrak = self::bacaKontrak($isi, $kontrakAda->get($kode), $data['status_kepegawaian'] ?? $k?->status_kepegawaian, $masalah, $kontrakLama);
+            $keluarLama = $keluarAda->get($kode);
+            $keluarBaru = [];
+            if ($isi('alasan_keluar') !== '') {
+                ($v = self::cocokPilihan($isi('alasan_keluar'), KaryawanKeluar::ALASAN)) ? $keluarBaru['alasan'] = $v : $masalah[] = 'alasan_keluar tidak dikenal';
+            }
+            if ($isi('catatan_keluar') !== '') {
+                mb_strlen($isi('catatan_keluar')) > 1000 ? $masalah[] = 'catatan_keluar lebih dari 1000 karakter' : $keluarBaru['catatan'] = $isi('catatan_keluar');
+            }
+            if (isset($keluarBaru['catatan']) && ! isset($keluarBaru['alasan']) && ! $keluarLama && $isi('alasan_keluar') === '') {
+                $masalah[] = 'catatan_keluar butuh alasan_keluar';
+            }
+            if ($keluarBaru && ($data['status'] ?? $k?->status) === 'aktif' && ! $keluar) {
+                $masalah[] = 'alasan_keluar hanya untuk yang nonaktif atau punya tanggal_keluar';
+            }
+
             $berubah = [];
             if (! $masalah && $k) {
                 foreach ($data as $c => $v) {
@@ -272,6 +326,17 @@ final class ImporKaryawan
                 }
                 $berubah = array_merge($berubah, array_keys($rahasia)); // nilai lama rahasia tak dibuka di pratinjau
             }
+            $berubah = array_map(fn ($c) => DataKaryawan::label($c), $berubah);
+            if ($kontrak && (! $kontrakLama || (clone $kontrakLama)->fill($kontrak)->isDirty())) {
+                $berubah[] = $kontrakLama ? 'Kontrak' : 'Kontrak baru';
+            } else {
+                $kontrak = [];
+            }
+            if ($keluarBaru && (! $keluarLama || (clone $keluarLama)->fill($keluarBaru)->isDirty())) {
+                $berubah[] = 'Alasan keluar';
+            } else {
+                $keluarBaru = [];
+            }
 
             $baris[] = [
                 'nomor' => $nomor,
@@ -279,15 +344,62 @@ final class ImporKaryawan
                 'nama' => $data['nama'] ?? $k?->nama ?? '',
                 'status' => $masalah ? 'masalah' : (! $k ? 'baru' : ($berubah ? 'ubah' : 'sama')),
                 'alasan' => implode('; ', $masalah),
-                'berubah' => array_map(fn ($c) => DataKaryawan::label($c), $berubah),
+                'berubah' => $berubah,
                 'data' => $data,
                 'rahasia' => $rahasia,
+                'kontrak' => $kontrak,
+                'keluar' => $keluarBaru,
             ];
         }
 
         $jumlah = array_count_values(array_column($baris, 'status')) + ['baru' => 0, 'ubah' => 0, 'sama' => 0, 'masalah' => 0];
 
         return ['kolom_hilang' => $hilang, 'kolom_asing' => $asing, 'baris' => $baris, 'jumlah' => $jumlah];
+    }
+
+    /**
+     * Isian kontrak satu baris. $lama diisi kontrak bertanggal mulai sama (yang akan diperbarui), bila ada.
+     *
+     * @param  \Closure(string):string  $isi
+     * @param  list<string>  $masalah
+     * @return array<string,?string>
+     */
+    private static function bacaKontrak(\Closure $isi, ?\Illuminate\Support\Collection $ada, ?string $kepegawaian, array &$masalah, ?Kontrak &$lama): array
+    {
+        $mulai = $isi('kontrak_mulai');
+        if ($mulai === '') {
+            if ($isi('kontrak_nomor').$isi('kontrak_jenis').$isi('kontrak_selesai') !== '') {
+                $masalah[] = 'kontrak_mulai kosong';
+            }
+
+            return [];
+        }
+        $jumlah = count($masalah);
+        $d = ['mulai' => self::tanggal($mulai)];
+        if (! $d['mulai']) {
+            $masalah[] = "kontrak_mulai \"{$mulai}\" bukan tanggal";
+        }
+        $lama = $ada?->first(fn ($r) => $r->mulai->format('Y-m-d') === $d['mulai']);
+        if ($isi('kontrak_nomor') !== '') {
+            mb_strlen($isi('kontrak_nomor')) > 100 ? $masalah[] = 'kontrak_nomor lebih dari 100 karakter' : $d['nomor'] = $isi('kontrak_nomor');
+        } elseif (! $lama) {
+            $d['nomor'] = self::TANPA_NOMOR;
+        }
+        if ($isi('kontrak_jenis') !== '') {
+            ($v = self::cocokPilihan($isi('kontrak_jenis'), Kontrak::JENIS)) ? $d['jenis'] = $v : $masalah[] = 'kontrak_jenis tidak dikenal';
+        } elseif (! $lama) {
+            $d['jenis'] = isset(Kontrak::JENIS[$kepegawaian]) ? $kepegawaian : 'pkwt'; // status "kontrak" = PKWT
+        }
+        if ($isi('kontrak_selesai') !== '') {
+            ($v = self::tanggal($isi('kontrak_selesai'))) ? $d['selesai'] = $v : $masalah[] = "kontrak_selesai \"{$isi('kontrak_selesai')}\" bukan tanggal";
+        } elseif (! $lama && ($d['jenis'] ?? null) !== 'tetap') {
+            $masalah[] = 'kontrak_selesai kosong';
+        }
+        if ($d['mulai'] && isset($d['selesai']) && $d['selesai'] < $d['mulai']) {
+            $masalah[] = 'kontrak_selesai sebelum kontrak_mulai';
+        }
+
+        return count($masalah) === $jumlah ? $d : [];
     }
 
     /** @return array<string,string> kode & nama (huruf kecil) → kode */

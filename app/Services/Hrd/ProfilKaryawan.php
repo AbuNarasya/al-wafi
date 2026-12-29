@@ -125,6 +125,26 @@ final class ProfilKaryawan
         }
     }
 
+    // ── Impor massal (dipanggil ImporKaryawan sesudah barisnya diperiksa) ──
+
+    /** Kontrak bertanggal mulai sama diperbarui, selain itu ditambahkan. @param array<string,?string> $data */
+    public static function imporKontrak(Karyawan $k, array $data, ?User $oleh): void
+    {
+        DB::transaction(function () use ($k, $data, $oleh) {
+            $r = Kontrak::where('kode_karyawan', $k->kode)->whereDate('mulai', $data['mulai'])->orderBy('id')->first();
+            $lama = $r ? self::ringkas('kontrak', $r) : null;
+            $r ??= new Kontrak(['kode_karyawan' => $k->kode]);
+            $r->fill($data)->save();
+            self::catat($k, 'kontrak', $lama, self::ringkas('kontrak', $r->refresh()), $oleh, 'impor');
+        });
+    }
+
+    /** Hanya alasan & catatannya; tanggal keluar dan status sudah disimpan lewat DataKaryawan. @param array{alasan?:string,catatan?:string} $data */
+    public static function imporAlasanKeluar(Karyawan $k, array $data, ?User $oleh): void
+    {
+        KaryawanKeluar::updateOrCreate(['kode_karyawan' => $k->kode], $data + ['dicatat_oleh' => $oleh?->id_pengguna]);
+    }
+
     // ── Karyawan keluar ───────────────────────────────────────────────
 
     /** @param array{tanggal_keluar:string,alasan:string,catatan:?string,periksa:array<string,bool>} $data */
@@ -216,9 +236,9 @@ final class ProfilKaryawan
         };
     }
 
-    private static function catat(Karyawan $k, string $bagian, ?string $lama, ?string $baru, ?User $oleh): void
+    private static function catat(Karyawan $k, string $bagian, ?string $lama, ?string $baru, ?User $oleh, string $sumber = 'profil'): void
     {
-        RiwayatKaryawan::create(['kode_karyawan' => $k->kode, 'id_pengguna' => $oleh?->id_pengguna, 'sumber' => 'profil',
+        RiwayatKaryawan::create(['kode_karyawan' => $k->kode, 'id_pengguna' => $oleh?->id_pengguna, 'sumber' => $sumber,
             'kolom' => "profil:{$bagian}", 'nilai_lama' => $lama, 'nilai_baru' => $baru ?? 'dihapus', 'rahasia' => false, 'dibuat_pada' => now()]);
     }
 }

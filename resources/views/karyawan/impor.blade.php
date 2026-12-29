@@ -21,6 +21,7 @@
                     <li>Kode yang <b>belum ada</b> → karyawan baru; nama wajib diisi.</li>
                     <li>Kolom NPWP &amp; rekening hanya diterima saat brankas gaji Anda terbuka
                         @if ($terbuka)<span class="font-medium text-emerald-700">(sekarang terbuka)</span>@else<span class="font-medium text-amber-700">(sekarang terkunci — kosongkan kolom itu, atau buka brankas dulu)</span>@endif.</li>
+                    <li>Kolom <b>kontrak</b> &amp; <b>alasan keluar</b> butuh hak Profil Karyawan, Jabatan &amp; Kontrak (HRD). Satu baris berisi satu kontrak: tanggal mulai yang sama diperbarui, tanggal lain menjadi kontrak baru.</li>
                     <li>Hasilnya dipratinjau dulu; belum ada yang tersimpan sebelum Anda menekan <b>Impor</b>.</li>
                 </ul>
                 <details class="text-sm">

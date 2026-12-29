@@ -279,6 +279,52 @@ class DataKepegawaianTest extends TestCase
         $this->assertStringStartsWith('hrd1:', DB::table('hrd_karyawan_rahasia')->where('kode_karyawan', 'K010')->value('no_rekening'));
     }
 
+    public function test_impor_kontrak_dan_alasan_keluar(): void
+    {
+        $admin = $this->pengguna('admin');
+        Karyawan::create(['kode' => 'K001', 'nama' => 'Ahmad', 'status' => 'aktif', 'status_kepegawaian' => 'kontrak']);
+        $lama = \App\Models\Hrd\Kontrak::create(['kode_karyawan' => 'K001', 'nomor' => 'SPK-1', 'jenis' => 'percobaan', 'mulai' => '2025-07-01', 'selesai' => '2025-12-31']);
+        foreach (['K002', 'K003', 'K004'] as $kode) {
+            Karyawan::create(['kode' => $kode, 'nama' => $kode, 'status' => $kode === 'K003' ? 'aktif' : 'nonaktif']);
+        }
+        $isi = "kode,nama,alasan_keluar,catatan_keluar,kontrak_nomor,kontrak_mulai,kontrak_selesai\n"
+            ."K001,,,,,2025-07-01,30/06/2026\n"            // mulai sama: selesai berubah, nomor & jenis tetap
+            ."K002,,Kontrak habis,Tidak diperpanjang,,,\n"
+            ."K003,,pensiun,,,,\n"                         // masih aktif → masalah
+            ."K004,,bosan,,,2026-01-01,2025-01-01\n"       // alasan asing & tanggal terbalik → masalah
+            ."K005,Baru,,,,2026-07-01,2027-06-30\n"        // karyawan baru berikut kontraknya
+            ."K006,Kosong,,,,2026-07-01,\n";               // tanpa tanggal selesai → masalah
+
+        $impor = function () use ($admin, $isi) {
+            $this->actingAs($admin)->post('/karyawan/impor', ['berkas' => $this->csv($isi)])->assertRedirect(route('karyawan.impor'));
+
+            return $this->get('/karyawan/impor')->assertOk();
+        };
+        $impor()->assertSee('Baru: 1')->assertSee('Diperbarui: 2')->assertSee('Bermasalah: 3')->assertSee('Mengubah: Alasan keluar')
+            ->assertSee('alasan_keluar hanya untuk yang nonaktif')->assertSee('kontrak_selesai sebelum kontrak_mulai; alasan_keluar tidak dikenal')->assertSee('kontrak_selesai kosong');
+        $this->post('/karyawan/impor/jalankan')->assertRedirect(route('karyawan.index'));
+
+        $lama->refresh();
+        $this->assertSame(['SPK-1', 'percobaan', '2026-06-30'], [$lama->nomor, $lama->jenis, $lama->selesai->format('Y-m-d')]);
+        $baru = \App\Models\Hrd\Kontrak::where('kode_karyawan', 'K005')->sole();
+        $this->assertSame(['Belum dicatat', 'pkwt', '2027-06-30'], [$baru->nomor, $baru->jenis, $baru->selesai->format('Y-m-d')]);
+        $keluar = \App\Models\Hrd\KaryawanKeluar::sole();
+        $this->assertSame(['K002', 'kontrak_habis', 'Tidak diperpanjang'], [$keluar->kode_karyawan, $keluar->alasan, $keluar->catatan]);
+        $this->get('/hrd/karyawan/K002/profil?tab=keluar')->assertOk()->assertSee('Tidak diperpanjang');
+        $this->assertSame(2, RiwayatKaryawan::where('kolom', 'profil:kontrak')->where('sumber', 'impor')->count());
+
+        // Berkas yang sama diulang: tak ada yang ganda.
+        $impor()->assertSee('Tak berubah: 3')->assertSee('Diperbarui: 0');
+        $this->post('/karyawan/impor/batal');
+
+        // Hak Data Karyawan saja tak cukup untuk kolom profil.
+        $petugas = User::create(['username' => 'petugas', 'nama' => 'Petugas', 'password_hash' => 'x', 'kode_level' => 'L1', 'is_admin' => false, 'status' => 'aktif'])->fresh();
+        HakAksesModul::create(['id_pengguna' => $petugas->id_pengguna, 'kode_modul' => 'karyawan', 'lihat' => true, 'buat' => true, 'ubah' => true, 'hapus' => false, 'menu' => true]);
+        Akses::lupakan();
+        $this->actingAs($petugas)->post('/karyawan/impor', ['berkas' => $this->csv($isi)])->assertSessionHas('error');
+        $this->assertNull(session(\App\Services\Hrd\ImporKaryawan::SESI));
+    }
+
     // ── Ganti kode cadangan & rotasi ──────────────────────────────────
 
     public function test_ganti_kode_cadangan_membatalkan_kode_lama(): void
