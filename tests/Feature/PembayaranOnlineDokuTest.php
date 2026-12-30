@@ -243,12 +243,16 @@ class PembayaranOnlineDokuTest extends TestCase
     {
         CoaDetail::create(['kode_coa' => '1.ZZMT.9', 'nama_coa' => 'DOKU Baru', 'kode_grup' => self::GRP, 'jenis_saldo' => 'debet']);
         CoaDetail::create(['kode_coa' => '2.ZZMT.9', 'nama_coa' => 'Titipan VA Baru', 'kode_grup' => self::GRP, 'jenis_saldo' => 'kredit']);
-        BankAccount::create(['kode_coa' => '1.ZZMT.9', 'nama_rekening' => 'DOKU Baru', 'jenis_rekening' => 'bank',
-            'nama_bank' => 'DOKU', 'status' => 'aktif']);
         $staf = User::where('username', 'zzmt_keu')->sole();
         CompanySettings::create(['id' => 1, 'nama_perusahaan' => 'Al Wafi', 'periode_awal_pembukuan' => '2026-01-01']);
 
-        // Akun kewajiban saja untuk titipan biaya; rekening harus rekening bank aktif.
+        // Akun penampung = akun aset yang BUKAN rekening (keputusan user 30 Des 2026): rekening bank tak ditawarkan & ditolak.
+        $opsi = $this->actingAs($staf)->get(route('pg_doku.edit'))->assertOk()->assertSee('Akun penampungnya masih sebuah rekening')->viewData('penampung');
+        $this->assertArrayHasKey('1.ZZMT.9', $opsi);
+        $this->assertArrayNotHasKey(self::REK, $opsi);
+        $this->actingAs($staf)->put(route('pg_doku.simpan'), ['kode_coa_doku' => self::REK])->assertSessionHasErrors('kode_coa_doku');
+
+        // Akun kewajiban saja untuk titipan biaya; penampung harus akun aset.
         $this->actingAs($staf)->put(route('pg_doku.simpan'), ['kode_coa_doku' => '4.ZZMT.1',
             'kode_coa_titipan_biaya_va' => '1.ZZMT.9'])->assertSessionHasErrors(['kode_coa_doku', 'kode_coa_titipan_biaya_va']);
         $this->actingAs($staf)->put(route('pg_doku.simpan'), ['kode_coa_doku' => '1.ZZMT.9',
@@ -267,8 +271,13 @@ class PembayaranOnlineDokuTest extends TestCase
         $this->assertEqualsWithDelta(-4440, $this->saldoAkun('2.ZZMT.9'), 0.001);
         $this->assertTrue(\App\Models\ActivityLog::where('ref_jenis', 'CompanySettings')->exists(), 'perubahan akun berjejak');
 
-        // Rekening dinonaktifkan → VA tak siap (pilihan hilang dari portal), tak salah catat.
-        BankAccount::whereKey('1.ZZMT.9')->update(['status' => 'nonaktif']);
+        // Sudah jadi penampung → tak bisa didaftarkan sebagai kas/rekening; peringatannya hilang.
+        $this->actingAs($staf)->get(route('pg_doku.edit'))->assertDontSee('Akun penampungnya masih sebuah rekening');
+        $this->actingAs($staf)->post(route('bank_accounts.store'), ['kode_coa' => '1.ZZMT.9', 'nama_rekening' => 'DOKU',
+            'jenis_rekening' => 'bank', 'status' => 'aktif'])->assertSessionHasErrors('kode_coa');
+
+        // Akunnya dinonaktifkan → VA tak siap (pilihan hilang dari portal), tak salah catat.
+        CoaDetail::whereKey('1.ZZMT.9')->update(['status' => 'nonaktif']);
         $this->assertFalse(PembayaranOnline::siap());
 
         // Dikosongkan → kembali ke pengaturan server.
@@ -686,6 +695,35 @@ class PembayaranOnlineDokuTest extends TestCase
         }
 
         return $p;
+    }
+
+    public function test_rekening_pencairan_doku_mengisi_pratinjau_settlement(): void
+    {
+        $staf = $this->siapkanSettlement();
+        CoaDetail::create(['kode_coa' => '1.ZZMT.9', 'nama_coa' => 'DOKU Transit', 'kode_grup' => self::GRP, 'jenis_saldo' => 'debet']);
+        $this->actingAs($staf)->put(route('pg_doku.simpan'), ['kode_coa_doku' => '1.ZZMT.9', 'kode_coa_pencairan_doku' => '1.ZZMT.9'])
+            ->assertSessionHasErrors('kode_coa_pencairan_doku');
+        $this->actingAs($staf)->put(route('pg_doku.simpan'), ['kode_coa_doku' => '1.ZZMT.9', 'kode_coa_pencairan_doku' => self::BSI,
+            'kode_coa_selisih_biaya_va' => self::SELISIH])->assertSessionHasNoErrors();
+        $a = $this->lunasIsiDompet(100000);
+        $this->imporSettlement($staf, $this->laporan([[$a->order_id, 105000, 4440]]), false)->assertViewHas('bawaanTujuan', self::BSI);
+    }
+
+    /** Penampung DOKU diganti sebelum dana cair: satu batch mengosongkan akun lama dan akun baru sekaligus. */
+    public function test_settlement_mengosongkan_akun_asal_tiap_pembayaran(): void
+    {
+        $staf = $this->siapkanSettlement();
+        $a = $this->lunasIsiDompet(100000);
+        CoaDetail::create(['kode_coa' => '1.ZZMT.9', 'nama_coa' => 'DOKU Transit', 'kode_grup' => self::GRP, 'jenis_saldo' => 'debet']);
+        CompanySettings::whereKey(1)->update(['kode_coa_doku' => '1.ZZMT.9']);
+        $b = $this->lunasIsiDompet(300000);
+        $this->assertEqualsWithDelta(305000, $this->saldoAkun('1.ZZMT.9'), 0.001);
+
+        $this->imporSettlement($staf, $this->laporan([[$a->order_id, 105000, 4440], [$b->order_id, 305000, 4440]]))->assertSee('DOKU Transit');
+
+        $this->assertEqualsWithDelta(0, $this->saldoAkun(self::REK), 0.001);
+        $this->assertEqualsWithDelta(0, $this->saldoAkun('1.ZZMT.9'), 0.001);
+        $this->assertEqualsWithDelta(401120, $this->saldoAkun(self::BSI), 0.001);
     }
 
     public function test_settlement_membukukan_fee_aktual_dan_selisih(): void

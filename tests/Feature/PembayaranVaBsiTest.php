@@ -92,7 +92,8 @@ class PembayaranVaBsiTest extends TestCase
             [DompetPolicy::COA_TITIPAN['wali'], 'Titipan Wali', 'kredit']] as [$k, $n, $s]) {
             CoaDetail::create(['kode_coa' => $k, 'nama_coa' => $n, 'kode_grup' => 'ZZBS', 'jenis_saldo' => $s]);
         }
-        foreach ([[self::PENAMPUNG, 'VA BSI dalam proses'], [self::BANK, 'Bank BSI']] as [$k, $n]) {
+        // PENAMPUNG sengaja TIDAK didaftarkan: ia uang dalam perjalanan, bukan rekening (30 Des 2026).
+        foreach ([[self::BANK, 'Bank BSI']] as [$k, $n]) {
             BankAccount::create(['kode_coa' => $k, 'nama_rekening' => $n, 'jenis_rekening' => 'bank', 'nama_bank' => 'BSI', 'status' => 'aktif']);
         }
         TipeBiaya::firstOrCreate(['kode' => 'registrasi'], ['nama' => 'Registrasi', 'perilaku' => 'registrasi', 'urutan' => 1, 'bawaan' => true, 'status' => 'aktif']);
@@ -558,6 +559,111 @@ class PembayaranVaBsiTest extends TestCase
         $this->assertNull($a->fresh()->id_settlement);
     }
 
+    /** Penampung diganti di tengah jalan: tiap pembayaran dikosongkan dari akun tempat ia dulu dicatat. */
+    public function test_pencairan_sesudah_akun_penampung_diganti_mengosongkan_akun_asalnya(): void
+    {
+        $lama = $this->lunas(100000);
+        CoaDetail::create(['kode_coa' => '1.ZZBS.7', 'nama_coa' => 'VA BSI Baru', 'kode_grup' => 'ZZBS', 'jenis_saldo' => 'debet']);
+        $this->actingAs($this->admin)->put(route('pg_bsi.simpan'), ['kode_coa_penampung' => '1.ZZBS.7', 'kode_coa_selisih' => self::SELISIH,
+            'awalan_va' => '88', 'panjang_va' => 12])->assertSessionHasNoErrors();
+        $baru = $this->lunas(200000);
+        $this->assertSame([103000.0, 203000.0], $this->saldo(self::PENAMPUNG, '1.ZZBS.7'));
+
+        $this->actingAs($this->admin)->post(route('pencairan_bsi.simpan'), ['transaksi' => [$lama->id, $baru->id], 'dana_masuk' => 306000,
+            'tanggal_cair' => now()->toDateString(), 'kode_rekening_tujuan' => self::BANK, 'catatan' => 'uji'])->assertSessionMissing('error');
+        $this->assertSame([0.0, 0.0, 306000.0], $this->saldo(self::PENAMPUNG, '1.ZZBS.7', self::BANK));
+    }
+
+    /** Rekening pencairan ditetapkan sekali di pengaturan, lalu terisi sendiri di layar settlement. */
+    public function test_rekening_pencairan_dari_pengaturan_mengisi_layar_settlement(): void
+    {
+        $this->lunas(100000);
+        $this->actingAs($this->admin)->get(route('pencairan_bsi.index'))->assertOk()->assertViewHas('bawaanTujuan', null);
+
+        $isi = ['kode_coa_penampung' => self::PENAMPUNG, 'awalan_va' => '88', 'panjang_va' => 12];
+        // Hanya kas/rekening terdaftar yang aktif; akun penampung bukan salah satunya.
+        $this->put(route('pg_bsi.simpan'), $isi + ['kode_coa_pencairan' => self::PENAMPUNG])->assertSessionHasErrors('kode_coa_pencairan');
+        $this->put(route('pg_bsi.simpan'), $isi + ['kode_coa_pencairan' => self::BANK])->assertSessionHasNoErrors();
+        $this->get(route('pg_bsi.edit'))->assertOk()->assertSee('Rekening pencairan (kas/bank)');
+        $this->get(route('pencairan_bsi.index'))->assertOk()->assertViewHas('bawaanTujuan', self::BANK);
+
+        BankAccount::whereKey(self::BANK)->update(['status' => 'nonaktif']);
+        $this->get(route('pencairan_bsi.index'))->assertOk()->assertViewHas('bawaanTujuan', null);
+    }
+
+    public function test_rekening_koran_dari_bank_lain_diperingatkan(): void
+    {
+        CoaDetail::create(['kode_coa' => '1.1.01.004', 'nama_coa' => 'BSI SPP', 'kode_grup' => 'ZZBS', 'jenis_saldo' => 'debet']);
+        BankAccount::create(['kode_coa' => '1.1.01.004', 'nama_rekening' => 'BSI SPP', 'jenis_rekening' => 'bank', 'nama_bank' => 'BSI', 'status' => 'aktif']);
+        PengaturanVaBsi::kini()->update(['kode_coa_pencairan' => '1.1.01.004']);
+        $t = $this->lunas(100000);
+        $kirim = fn () => $this->actingAs($this->admin)->post(route('pencairan_bsi.pratinjau'), ['berkas' => $this->koran([
+            [now()->addDay()->format('Y-m-d').' 23:15:03', 'FT26999AAAAA\\N10', "MB - BPI 3513{$t->nomor_va} Trf Dari - IBU A", 10000000, 'CR'],
+        ])])->assertOk();
+        $nomor = $kirim()->assertDontSee('bukan dari Rekening pencairan')->viewData('koran')['rekening'];
+
+        BankAccount::whereKey(self::BANK)->update(['no_rekening' => $nomor]);
+        $kirim()->assertSee('bukan dari Rekening pencairan')->assertViewHas('bawaanTujuan', self::BANK);
+    }
+
+    /** Pilihan penampung hanya dari grup Money In Transit; setelan yang sedang dipakai di luar grup tetap termuat. */
+    public function test_pilihan_penampung_hanya_grup_money_in_transit(): void
+    {
+        $penampung = fn () => $this->actingAs($this->admin)->get(route('pg_bsi.edit'))->assertOk()->viewData('penampung');
+        $this->assertArrayHasKey('1.ZZBS.2', $penampung(), 'belum ada grupnya: semua akun aset non-rekening');
+
+        CoaGroup::create(['kode_grup' => 'ZZMIT', 'nama_grup' => 'Money In Transit']);
+        CoaDetail::create(['kode_coa' => '1.ZZMIT.1', 'nama_coa' => 'VA BSI', 'kode_grup' => 'ZZMIT', 'jenis_saldo' => 'debet']);
+        $this->assertSame([self::PENAMPUNG, '1.ZZMIT.1'], array_keys($penampung()));
+        $this->put(route('pg_bsi.simpan'), ['kode_coa_penampung' => '1.ZZBS.2'])->assertSessionHasErrors('kode_coa_penampung');
+        $this->put(route('pg_bsi.simpan'), ['kode_coa_penampung' => '1.ZZMIT.1'])->assertSessionHasNoErrors();
+        $this->assertSame(['1.ZZMIT.1'], array_keys($penampung()));
+    }
+
+    /** Setelan lama menunjuk rekening bank: VA tetap jalan dan isian lain tetap bisa disimpan, tetapi layar memperingatkan. */
+    public function test_penampung_lama_yang_masih_rekening_tetap_jalan_dengan_peringatan(): void
+    {
+        BankAccount::create(['kode_coa' => self::PENAMPUNG, 'nama_rekening' => 'BSI Lama', 'jenis_rekening' => 'bank', 'nama_bank' => 'BSI', 'status' => 'aktif']);
+        $this->assertTrue(PembayaranOnline::siap('bsi'));
+        $layar = $this->actingAs($this->admin)->get(route('pg_bsi.edit'))->assertOk()->assertSee('Akun penampungnya masih sebuah rekening');
+        $this->assertStringContainsString('perlu diganti', $layar->viewData('penampung')[self::PENAMPUNG]);
+        $this->assertArrayNotHasKey(self::BANK, $layar->viewData('penampung'));
+
+        $isi = ['awalan_va' => '88', 'panjang_va' => 12];
+        $this->actingAs($this->admin)->put(route('pg_bsi.simpan'), $isi + ['kode_coa_penampung' => self::PENAMPUNG])->assertSessionHasNoErrors();
+        $this->actingAs($this->admin)->put(route('pg_bsi.simpan'), $isi + ['kode_coa_penampung' => self::BANK])->assertSessionHasErrors('kode_coa_penampung');
+        $this->lunas(100000);
+        $this->assertSame([103000.0], $this->saldo(self::PENAMPUNG));
+    }
+
+    /** Penampung bukan kas, tetapi tetap milik unit neraca pusat; petugas tak bisa mencatat setoran ke sana. */
+    public function test_penampung_di_unit_neraca_dan_tertutup_untuk_petugas(): void
+    {
+        BusinessUnit::create(['kode_unit' => 'YYS', 'nama_unit' => 'Yayasan', 'status' => 'aktif']);
+        \App\Models\CompanySettings::create(['id' => 1, 'nama_perusahaan' => 'Uji', 'periode_awal_pembukuan' => '2026-01-01', 'kode_unit_neraca' => 'YYS']);
+        \App\Services\Ledger\PostingService::lupakanKonteksNeraca();
+        $this->lunas(100000);
+        $this->assertSame('YYS', JournalLine::where('kode_coa', self::PENAMPUNG)->sole()->kode_unit);
+
+        $this->expectException(\App\Exceptions\AppException::class);
+        (new \App\Services\Modules\DompetService)->topUp(['id_wali' => $this->wali->id, 'kode_rekening' => self::PENAMPUNG,
+            'nominal' => 1000, 'tanggal' => now()->toDateString()], $this->admin->id_pengguna);
+    }
+
+    /** Migrasi mengisi akun asal pembayaran yang sudah ada: dari mutasi dompetnya, atau dari jurnalnya (donasi). */
+    public function test_migrasi_mengisi_akun_asal_pembayaran_lama(): void
+    {
+        $a = $this->lunas(100000);
+        $b = $this->lunas(200000);
+        DB::table('journal_entries')->where('id', $b->mutasi->journal_entry_id)->update(['referensi' => $b->order_id]);
+        $b->update(['id_mutasi' => null]);
+
+        $m = require database_path('migrations/2025_01_10_000165_akun_penampung_va_bukan_rekening.php');
+        $m->down();
+        $m->up();
+        $this->assertSame([self::PENAMPUNG, self::PENAMPUNG], [$a->fresh()->kode_coa_penampung, $b->fresh()->kode_coa_penampung]);
+    }
+
     public function test_pencairan_menolak_dana_melebihi_total(): void
     {
         $t = $this->isiDompet();
@@ -741,7 +847,7 @@ class PembayaranVaBsiTest extends TestCase
     {
         PengaturanVaBsi::query()->delete();
         DB::table('tarif_va_bsi')->delete();
-        $this->actingAs($this->admin)->get(route('pg_bsi.edit'))->assertOk()->assertSee('Rekening penampung VA BSI, Panjang nomor VA, Biaya layanan VA BSI')
+        $this->actingAs($this->admin)->get(route('pg_bsi.edit'))->assertOk()->assertSee('Akun penampung VA BSI, Panjang nomor VA, Biaya layanan VA BSI')
             ->assertSee(route('bsi.notifikasi'))->assertDontSee('rahasia-uji');
         $this->assertFalse(PembayaranOnline::siap('bsi'));
 

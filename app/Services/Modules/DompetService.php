@@ -83,7 +83,7 @@ class DompetService
     public function topUpGateway(array $d): MutasiDompet
     {
         $dompet = $this->ambilDompetWali($d['id_wali']);
-        $this->assertRekening($d['kode_rekening']);
+        \App\Services\PembayaranOnline\AkunTransit::pastikan($d['kode_rekening']);
         $nominal = Money::of($d['nominal']);
         if (Money::lte($nominal, '0')) {
             throw new AppException(422, __('Nominal top-up harus lebih dari nol.'));

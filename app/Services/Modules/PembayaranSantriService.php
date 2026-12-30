@@ -314,7 +314,7 @@ class PembayaranSantriService
         if (Money::lte($nominal, '0') || Money::isNegative($sisaBaru)) {
             throw new AppException(422, "Nominal {$nominal} tidak sah untuk sisa tagihan {$tagihan->sisa}.");
         }
-        $this->assertRekeningAda($d['kode_rekening']);
+        \App\Services\PembayaranOnline\AkunTransit::pastikan($d['kode_rekening']);
 
         return DB::transaction(function () use ($tagihan, $d, $nominal, $sisaBaru) {
             $jenis = $tagihan->jenis;

@@ -24,7 +24,7 @@
         <div class="mb-4 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
             <b>Potongan DOKU berubah?</b> {{ $bt['jumlah'] }} transaksi (sejak {{ \Illuminate\Support\Carbon::parse($bt['sejak'])->format('d/m/Y') }})
             dipotong DOKU Rp {{ number_format((float) $bt['fee'], 0, ',', '.') }}, sedangkan tarif di ERP Rp {{ number_format((float) $bt['dijurnal'], 0, ',', '.') }}.
-            Selisihnya dikoreksi otomatis di jurnal settlement ini. Supaya saldo Rekening DOKU tetap sama dengan DOKU,
+            Selisihnya dikoreksi otomatis di jurnal settlement ini. Supaya saldo akun penampung DOKU tetap sama dengan DOKU,
             @if (\App\Support\Akses::boleh('pg-doku', 'ubah'))
                 <a href="{{ route('pg_doku.edit', ['potongan' => (int) $bt['fee']]) }}#potongan-doku" class="font-semibold underline">perbarui tarif potongan</a>.
             @else
@@ -73,7 +73,10 @@
                 <x-field name="kode_rekening_tujuan" label="Rekening bank penerima dana" :value="$bawaanTujuan" :options="['' => '— pilih —'] + $opsiRekening" required />
                 <div class="rounded-lg bg-gray-50 px-3 py-2 text-xs text-gray-600">
                     Jurnal: D rekening penerima @rp($cek['total']['cair'])@if ($cek['total']['biaya'] > 0) · D Titipan Biaya Admin @rp($cek['total']['biaya'])@endif
-                    · K Rekening DOKU ({{ $rekeningDoku }}) @rp($cek['total']['rekening']) · selisih @rp($cek['total']['selisih']) ke Pendapatan Selisih.
+                    @foreach ($cek['per_akun'] as $kode => $n)
+                        · K {{ $namaAkun[$kode] ?? $kode }} @rp($n)
+                    @endforeach
+                    · selisih @rp($cek['total']['selisih']) ke Pendapatan Selisih.
                     Tanggal jurnal = Pay Out Date ({{ \Illuminate\Support\Carbon::parse($cek['tanggal_cair'])->format('d/m/Y') }}).
                 </div>
             </div>

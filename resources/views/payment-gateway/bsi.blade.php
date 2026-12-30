@@ -15,6 +15,13 @@
             tidak tampil di sini.
         </p>
 
+        @if ($masihRekening)
+            <div class="rounded-xl bg-amber-50 px-5 py-4 text-sm text-amber-900 ring-1 ring-amber-200">
+                <b>Akun penampungnya masih sebuah rekening.</b> VA tetap bisa dibayar, tetapi uang yang belum cair ikut terhitung sebagai saldo rekening itu.
+                Ganti di kotak <b>Akun & batas bayar</b> dengan akun uang dalam perjalanan dari Chart of Account.
+            </div>
+        @endif
+
         <div class="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
             <h2 class="text-base font-semibold text-gray-900">Status</h2>
             <dl class="mt-3 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
@@ -45,9 +52,12 @@
 
             <section class="space-y-4">
                 <h2 class="text-base font-semibold text-gray-900">Akun & batas bayar</h2>
-                <x-field name="kode_coa_penampung" label="Rekening penampung VA BSI" :value="$p->kode_coa_penampung"
-                         :options="['' => '— belum dipilih —'] + $rekening"
-                         hint="Menampung uang VA yang sudah lunas tetapi belum cair ke bank. Buat rekening tersendiri, jangan memakai Bank BSI langsung." />
+                <x-field name="kode_coa_penampung" label="Akun penampung VA BSI" :value="$p->kode_coa_penampung"
+                         :options="['' => '— belum dipilih —'] + $penampung"
+                         hint="Uang VA yang sudah dibayar tetapi belum cair ke bank. Pilihannya akun di grup Money In Transit pada Chart of Account." />
+                <x-field name="kode_coa_pencairan" label="Rekening pencairan (kas/bank)" :value="$p->kode_coa_pencairan"
+                         :options="['' => '— belum dipilih —'] + $pencairan"
+                         hint="Kas/rekening tempat dana VA dicairkan. Terisi otomatis di layar settlement. Kosong = mengikuti settlement terakhir." />
                 <x-field name="kode_coa_titipan_biaya" label="Akun Titipan Biaya Admin VA" :value="$p->kode_coa_titipan_biaya"
                          :options="['' => '— sama dengan DOKU —'] + $kewajiban" />
                 <x-field name="kode_coa_selisih" label="Akun Pendapatan Selisih Biaya Layanan" :value="$p->kode_coa_selisih"

@@ -15,6 +15,13 @@
             tersimpan di server dan tidak tampil di sini.
         </p>
 
+        @if ($masihRekening)
+            <div class="rounded-xl bg-amber-50 px-5 py-4 text-sm text-amber-900 ring-1 ring-amber-200">
+                <b>Akun penampungnya masih sebuah rekening.</b> VA tetap bisa dibayar, tetapi uang yang belum cair ikut terhitung sebagai saldo rekening itu.
+                Ganti di kotak <b>Akun & batas bayar</b> dengan akun uang dalam perjalanan dari Chart of Account.
+            </div>
+        @endif
+
         {{-- Status --}}
         <div class="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
             <h2 class="text-base font-semibold text-gray-900">Status</h2>
@@ -22,7 +29,7 @@
                 <div class="flex justify-between gap-3"><dt class="text-gray-500">Kunci DOKU di server</dt>
                     <dd><span class="{{ $status['kunci'] ? $ya : $tidak }}">{{ $status['kunci'] ? 'Terpasang' : 'Belum' }}</span>
                         <span class="text-xs text-gray-500">{{ $status['produksi'] ? 'Produksi' : 'Sandbox' }}</span></dd></div>
-                <div class="flex justify-between gap-3"><dt class="text-gray-500">Akun & rekening siap</dt>
+                <div class="flex justify-between gap-3"><dt class="text-gray-500">Akun siap</dt>
                     <dd><span class="{{ $status['siap'] ? $ya : $tidak }}">{{ $status['siap'] ? 'Siap' : 'Belum' }}</span></dd></div>
                 <div class="flex justify-between gap-3"><dt class="text-gray-500">Bayar online di portal</dt>
                     <dd><span class="{{ $status['tersedia'] ? $ya : $tidak }}">{{ $status['tersedia'] ? 'Nyala' : 'Mati' }}</span></dd></div>
@@ -46,8 +53,12 @@
         <form method="POST" action="{{ route('pg_doku.simpan') }}" class="space-y-4 rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
             @csrf @method('PUT')
             <h2 class="text-base font-semibold text-gray-900">Akun & batas bayar</h2>
-            <x-field name="kode_coa_doku" label="Rekening DOKU (penampung uang VA)" :value="$s->kode_coa_doku"
-                     :options="['' => '— ikut pengaturan server ('.$bawaanRekening.') —'] + $rekening" />
+            <x-field name="kode_coa_doku" label="Akun penampung DOKU" :value="$s->kode_coa_doku"
+                     :options="['' => '— ikut pengaturan server ('.$bawaanRekening.') —'] + $penampung"
+                     hint="Uang VA yang sudah dibayar tetapi belum cair ke bank. Pilihannya akun di grup Money In Transit pada Chart of Account." />
+            <x-field name="kode_coa_pencairan_doku" label="Rekening pencairan (kas/bank)" :value="$s->kode_coa_pencairan_doku"
+                     :options="['' => '— belum dipilih —'] + $pencairan"
+                     hint="Kas/rekening tempat dana VA dicairkan. Terisi otomatis di layar settlement. Kosong = mengikuti settlement terakhir." />
             <x-field name="kode_coa_titipan_biaya_va" label="Akun Titipan Biaya Admin VA" :value="$s->kode_coa_titipan_biaya_va"
                      :options="['' => '— ikut pengaturan server ('.$bawaanBiaya.') —'] + $kewajiban" />
             <x-field name="kode_coa_selisih_biaya_va" label="Akun Pendapatan Selisih Biaya Layanan" :value="$s->kode_coa_selisih_biaya_va"
@@ -89,12 +100,12 @@
             <h2 class="text-base font-semibold text-gray-900">Potongan DOKU per transaksi VA</h2>
             <p class="mt-1 text-sm text-gray-500">
                 Fee yang langsung dipotong DOKU setiap VA lunas (saat ini sama untuk semua bank). Dijurnal seketika saat VA lunas, jadi
-                saldo Rekening DOKU di ERP sama dengan <b>Ready to Settle</b> di dashboard DOKU. Lupa memperbarui saat DOKU mengubah tarif?
+                saldo akun penampung DOKU di ERP sama dengan <b>Ready to Settle</b> di dashboard DOKU. Lupa memperbarui saat DOKU mengubah tarif?
                 Selisihnya dikoreksi otomatis saat mengimpor Settlement DOKU, dan Anda diberi peringatan.
             </p>
             @if ($potongan['berlaku'] === null)
                 <div class="mt-4 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-200">
-                    Belum diisi: potongan DOKU baru dijurnal saat settlement diimpor, sehingga saldo Rekening DOKU di ERP lebih besar dari saldo di DOKU sampai dana cair.
+                    Belum diisi: potongan DOKU baru dijurnal saat settlement diimpor, sehingga saldo akun penampung DOKU di ERP lebih besar dari saldo di DOKU sampai dana cair.
                 </div>
             @else
                 <div class="mt-4 rounded-lg bg-gray-50 px-4 py-3 text-sm">Berlaku sekarang: <b>@rp($potongan['berlaku'])</b> per transaksi VA</div>

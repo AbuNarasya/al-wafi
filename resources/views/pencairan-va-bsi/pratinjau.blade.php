@@ -21,6 +21,12 @@
         </div>
     </div>
 
+    @if ($bedaPengaturan)
+        <div class="mb-4 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+            <b>Rekening koran ini bukan dari Rekening pencairan di pengaturan.</b> Pastikan berkasnya benar. Bila Maja memang mencairkan
+            ke rekening ini, perbarui di KEUANGAN › Pengaturan Payment Gateway › BSI.
+        </div>
+    @endif
     @if ($cek['beda'] > 0)
         <div class="mb-4 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
             <b>Potongan Maja berubah?</b> {{ $cek['beda'] }} transaksi dipotong berbeda dari tarif di pengaturan. Yang dibukukan tetap uang yang

@@ -323,7 +323,7 @@ class AsistenWaliTest extends TestCase
             'judul' => 'Bagaimana mengubah biaya payment gateway (biaya Virtual Account DOKU)?']);
         $this->assertTrue(DB::table('artikel_bantuan')->where('audiens', 'wali')->exists());
         $this->assertNotEmpty(AsistenWali::cariArtikel('bagaimana cara ubah coa payment gateway', 4, 'staf')
-            ->where('judul', 'Bagaimana mengganti akun (COA) Rekening DOKU?'));
+            ->where('judul', 'Bagaimana mengganti akun (COA) penampung DOKU?'));
 
         // Dijalankan ulang (rilis berikutnya) = diperbarui, tak berlipat.
         $jumlah = DB::table('artikel_bantuan')->count();

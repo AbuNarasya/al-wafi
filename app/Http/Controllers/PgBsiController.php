@@ -3,9 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Exceptions\AppException;
-use App\Models\BankAccount;
 use App\Models\CoaDetail;
 use App\Models\PengaturanVaBsi;
+use App\Services\Ledger\PostingService;
+use App\Services\PembayaranOnline\AkunTransit;
 use App\Services\PembayaranOnline\KlienMaja;
 use App\Services\PembayaranOnline\PembayaranOnline;
 use App\Services\PembayaranOnline\TarifVaBsi;
@@ -29,8 +30,9 @@ class PgBsiController extends Controller
 
         return view('payment-gateway.bsi', [
             'p' => PengaturanVaBsi::kini(),
-            'rekening' => BankAccount::where('status', 'aktif')->where('kode_coa', '!=', PembayaranOnline::kodeRekening())->orderBy('kode_coa')->get()
-                ->mapWithKeys(fn ($b) => [$b->kode_coa => "{$b->kode_coa} — {$b->nama_rekening}"])->all(),
+            'penampung' => AkunTransit::pilihan(PembayaranOnline::kodeRekening(), PengaturanVaBsi::kini()->kode_coa_penampung),
+            'pencairan' => AkunTransit::pilihanPencairan(),
+            'masihRekening' => AkunTransit::masihRekening(PengaturanVaBsi::kini()->kode_coa_penampung),
             'kewajiban' => $akun(CoaDetail::where('kode_coa', 'like', '2%')),
             'pendapatan' => $akun(CoaDetail::where('kode_coa', 'not like', '1%')->where('kode_coa', 'not like', '2%')->where('kode_coa', 'not like', '3%')),
             'kurang' => PembayaranOnline::kurangBsi(),
@@ -44,8 +46,10 @@ class PgBsiController extends Controller
     public function simpan(Request $request): RedirectResponse
     {
         $d = $request->validate([
-            'kode_coa_penampung' => ['nullable', 'string', Rule::exists('bank_accounts', 'kode_coa')->where('status', 'aktif'),
-                Rule::notIn([PembayaranOnline::kodeRekening()])],
+            // Setelan lama (rekening bank) boleh ikut tersimpan selama belum diganti — jangan menahan isian lain.
+            'kode_coa_penampung' => ['nullable', 'string', Rule::notIn([PembayaranOnline::kodeRekening()]),
+                Rule::in(array_keys(AkunTransit::pilihan(null, PengaturanVaBsi::kini()->kode_coa_penampung)))],
+            'kode_coa_pencairan' => ['nullable', 'string', Rule::exists('bank_accounts', 'kode_coa')->where('status', 'aktif'), 'different:kode_coa_penampung'],
             'kode_coa_titipan_biaya' => ['nullable', 'string', 'starts_with:2', 'exists:coa_detail,kode_coa'],
             'kode_coa_selisih' => ['nullable', 'string', 'exists:coa_detail,kode_coa'],
             'menit_kedaluwarsa' => ['nullable', 'integer', 'min:'.PembayaranOnline::MENIT_BATAS_MIN, 'max:'.PembayaranOnline::MENIT_BATAS_MAKS],
@@ -54,7 +58,10 @@ class PgBsiController extends Controller
             'awalan_tampil' => ['nullable', 'digits_between:1,12'],
             'petunjuk_bayar' => ['nullable', 'string', 'max:2000'],
         ], [
-            'kode_coa_penampung.not_in' => 'Rekening penampung VA BSI harus berbeda dari Rekening DOKU.',
+            'kode_coa_penampung.not_in' => 'Akun penampung VA BSI harus berbeda dari akun penampung DOKU.',
+            'kode_coa_pencairan.exists' => 'Rekening pencairan harus kas/rekening aktif di Kas & Rekening.',
+            'kode_coa_pencairan.different' => 'Rekening pencairan harus berbeda dari akun penampung.',
+            'kode_coa_penampung.in' => 'Akun penampung harus akun aset aktif yang bukan kas/rekening.',
             'menit_kedaluwarsa.min' => 'Batas bayar VA paling cepat '.PembayaranOnline::MENIT_BATAS_MIN.' menit.',
             'menit_kedaluwarsa.max' => 'Batas bayar VA paling lama 7 hari ('.PembayaranOnline::MENIT_BATAS_MAKS.' menit).',
             'awalan_va.digits_between' => 'Awalan nomor VA hanya angka, paling banyak 12.',
@@ -66,6 +73,7 @@ class PgBsiController extends Controller
         }
         $d = array_map(fn ($v) => $v === '' ? null : $v, $d);
         PengaturanVaBsi::kini()->fill($d)->save();
+        PostingService::lupakanKonteksNeraca();
 
         return redirect()->route('pg_bsi.edit')->with('status', 'Pengaturan VA BSI disimpan. Berlaku untuk VA yang terbit sesudah ini.');
     }

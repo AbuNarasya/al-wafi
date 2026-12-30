@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Exceptions\AppException;
 use App\Models\BankAccount;
+use App\Models\CoaDetail;
 use App\Models\SettlementGateway as Batch;
+use App\Services\PembayaranOnline\AkunTransit;
 use App\Services\PembayaranOnline\PembayaranOnline;
 use App\Services\PembayaranOnline\SettlementGateway;
 use Illuminate\Http\RedirectResponse;
@@ -28,7 +30,6 @@ class SettlementDokuController extends Controller
             'belum' => $belum,
             // Total − potongan yang sudah dijurnal saat lunas = yang semestinya tampil sebagai Ready to Settle di DOKU.
             'totalBelum' => SettlementGateway::saldoDitahan(),
-            'rekeningDoku' => PembayaranOnline::kodeRekening(),
             'opsiRekening' => $this->opsiRekening(),
         ]);
     }
@@ -46,10 +47,12 @@ class SettlementDokuController extends Controller
         Cache::put("settlement-doku:{$token}", ['laporan' => $laporan, 'berkas' => $request->file('berkas')->getClientOriginalName(),
             'oleh' => $request->user()->id_pengguna], now()->addHour());
 
+        $cek = SettlementGateway::periksa($laporan);
+
         return view('settlement-doku.pratinjau', [
-            'token' => $token, 'laporan' => $laporan, 'cek' => SettlementGateway::periksa($laporan),
-            'opsiRekening' => $this->opsiRekening(), 'rekeningDoku' => PembayaranOnline::kodeRekening(),
-            'bawaanTujuan' => Batch::where('kanal', 'doku')->where('status', 'aktif')->latest('id')->value('kode_rekening_tujuan'),
+            'token' => $token, 'laporan' => $laporan, 'cek' => $cek,
+            'opsiRekening' => $this->opsiRekening(), 'namaAkun' => CoaDetail::whereIn('kode_coa', array_keys($cek['per_akun']))->pluck('nama_coa', 'kode_coa'),
+            'bawaanTujuan' => AkunTransit::bawaanPencairan('doku'),
         ]);
     }
 
@@ -83,7 +86,7 @@ class SettlementDokuController extends Controller
         return back()->with('status', 'Settlement dibatalkan; jurnalnya dibalik dan transaksinya bisa diimpor ulang.');
     }
 
-    /** @return array<string,string> rekening bank aktif selain Rekening DOKU */
+    /** @return array<string,string> rekening bank aktif selain penampung DOKU (setelan lama) */
     private function opsiRekening(): array
     {
         $doku = PembayaranOnline::kodeRekening();

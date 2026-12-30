@@ -94,7 +94,7 @@ final class PostingService
 
     /**
      * Akun-akun NERACA yang unitnya dipaksa ke unit penampung: seluruh
-     * liabilitas (awalan "2") dan setiap rekening kas/bank.
+     * liabilitas (awalan "2"), setiap rekening kas/bank, dan akun penampung VA.
      *
      * Dihitung sekali per proses — daftar rekening kas jarang berubah, dan
      * postJournal dipanggil berkali-kali dalam satu permintaan.
@@ -108,7 +108,8 @@ final class PostingService
     {
         return self::$konteksNeraca ??= [
             'unit' => CompanySettings::query()->value('kode_unit_neraca'),
-            'kas' => array_fill_keys(BankAccount::pluck('kode_coa')->all(), true),
+            // Akun penampung VA bukan kas, tetapi sama-sama milik neraca pusat, bukan unit kegiatan.
+            'kas' => array_fill_keys([...BankAccount::pluck('kode_coa')->all(), ...\App\Services\PembayaranOnline\AkunTransit::semua()], true),
         ];
     }
 

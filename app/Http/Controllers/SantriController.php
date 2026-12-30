@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Exceptions\AppException;
 use App\Models\BankAccount;
+use App\Models\CoaDetail;
 use App\Models\Gelombang;
 use App\Models\JadwalPerubahanSantri;
 use App\Models\JalurNonaktif;
@@ -744,7 +745,9 @@ class SantriController extends Controller
             'santri' => $santri,
             // Nama rekening tujuan tiap pembayaran — itulah rekening koran yang
             // harus dibuka untuk mencocokkannya. NAMA, bukan kode COA.
-            'namaRekening' => BankAccount::pluck('nama_rekening', 'kode_coa')->all(),
+            // Pembayaran VA dicatat di akun penampung, yang bukan rekening — namanya diambil dari COA.
+            'namaRekening' => BankAccount::pluck('nama_rekening', 'kode_coa')->all()
+                + CoaDetail::whereIn('kode_coa', \App\Models\PembayaranSantri::where('id_santri', $santri->id)->select('kode_rekening'))->pluck('nama_coa', 'kode_coa')->all(),
             'labelStatus' => Tahap::labelStatus($santri->status),
             'transisi' => Tahap::TRANSISI[$santri->status] ?? [],
             'bisaTagih' => $bisa,

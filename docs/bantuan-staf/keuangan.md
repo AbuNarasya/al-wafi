@@ -75,7 +75,7 @@ kata kunci: kas dan rekening, tambah rekening, rekening bank, kas kecil, akun ka
 3. Pilih **Akun COA (Kas/Bank)**, isi **Nama Rekening**, pilih **Jenis** (Tunai (Kas) atau Bank), lalu isi **Nama Bank** dan **No. Rekening** bila bank.
 4. Simpan.
 
-Hanya rekening yang terdaftar di sini yang bisa dipilih sebagai sumber/tujuan di Kas Masuk, Kas Keluar, dan Pindah Buku, dan yang dikenali sebagai kas di Laporan Arus Kas. Rekening yang sudah dipakai transaksi tidak bisa dihapus — ubah statusnya menjadi Nonaktif. Butuh hak Kas & Rekening.
+Hanya rekening yang terdaftar di sini yang bisa dipilih sebagai sumber/tujuan di Kas Masuk, Kas Keluar, dan Pindah Buku, dan yang dikenali sebagai kas di Laporan Arus Kas. Akun penampung VA DOKU dan VA BSI jangan didaftarkan di sini, karena isinya uang yang belum sampai di bank. Rekening yang sudah dipakai transaksi tidak bisa dihapus — ubah statusnya menjadi Nonaktif. Butuh hak Kas & Rekening.
 
 ## Bagaimana memilih rekening bank yang tampil di Portal Wali?
 kata kunci: rekening portal wali, rekening transfer wali, nomor rekening di portal, tujuan transfer wali, atas nama rekening, tampil di portal

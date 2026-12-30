@@ -50,6 +50,7 @@ class CompanySettings extends Model
         'kode_coa_saldo_pelanggan',
         // Pembayaran online DOKU (16 Des 2026): kosong = pengaturan server.
         'kode_coa_doku',
+        'kode_coa_pencairan_doku',
         'kode_coa_titipan_biaya_va',
         'kode_coa_selisih_biaya_va',
         'menit_kedaluwarsa_va',

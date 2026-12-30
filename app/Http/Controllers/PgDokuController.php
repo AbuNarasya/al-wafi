@@ -3,9 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Exceptions\AppException;
-use App\Models\BankAccount;
 use App\Models\CoaDetail;
 use App\Models\CompanySettings;
+use App\Models\PengaturanVaBsi;
+use App\Services\Ledger\PostingService;
+use App\Services\PembayaranOnline\AkunTransit;
 use App\Services\PembayaranOnline\KlienDoku;
 use App\Services\PembayaranOnline\PembayaranOnline;
 use App\Services\PembayaranOnline\TarifPotonganDoku;
@@ -30,8 +32,9 @@ class PgDokuController extends Controller
 
         return view('payment-gateway.doku', [
             's' => $s,
-            'rekening' => BankAccount::where('status', 'aktif')->orderBy('kode_coa')->get()
-                ->mapWithKeys(fn ($b) => [$b->kode_coa => "{$b->kode_coa} — {$b->nama_rekening}"])->all(),
+            'penampung' => AkunTransit::pilihan(PengaturanVaBsi::kini()->kode_coa_penampung, $s->kode_coa_doku),
+            'pencairan' => AkunTransit::pilihanPencairan(),
+            'masihRekening' => AkunTransit::masihRekening(PembayaranOnline::kodeRekening()),
             'kewajiban' => $akun(CoaDetail::where('status', 'aktif')->where('kode_coa', 'like', '2%')),
             // Akun laba rugi (bukan aset/kewajiban/ekuitas) untuk selisih biaya layanan.
             'pendapatan' => $akun(CoaDetail::where('status', 'aktif')->where('kode_coa', 'not like', '1%')
@@ -58,12 +61,19 @@ class PgDokuController extends Controller
     public function simpan(Request $request): RedirectResponse
     {
         $d = $request->validate([
-            'kode_coa_doku' => ['nullable', 'string', Rule::exists('bank_accounts', 'kode_coa')->where('status', 'aktif')],
+            // Setelan lama (rekening bank) boleh ikut tersimpan selama belum diganti — jangan menahan isian lain.
+            'kode_coa_doku' => ['nullable', 'string', Rule::notIn(array_filter([PengaturanVaBsi::kini()->kode_coa_penampung])),
+                Rule::in(array_keys(AkunTransit::pilihan(null, CompanySettings::whereKey(1)->value('kode_coa_doku'))))],
+            'kode_coa_pencairan_doku' => ['nullable', 'string', Rule::exists('bank_accounts', 'kode_coa')->where('status', 'aktif'), 'different:kode_coa_doku'],
             'kode_coa_titipan_biaya_va' => ['nullable', 'string', 'starts_with:2', 'exists:coa_detail,kode_coa'],
             // Pendapatan selisih biaya layanan VA (biaya dipungut − fee aktual DOKU di laporan settlement).
             'kode_coa_selisih_biaya_va' => ['nullable', 'string', 'exists:coa_detail,kode_coa'],
             'menit_kedaluwarsa_va' => ['nullable', 'integer', 'min:'.PembayaranOnline::MENIT_BATAS_MIN, 'max:'.PembayaranOnline::MENIT_BATAS_MAKS],
         ], [
+            'kode_coa_doku.not_in' => 'Akun penampung DOKU harus berbeda dari akun penampung VA BSI.',
+            'kode_coa_pencairan_doku.exists' => 'Rekening pencairan harus kas/rekening aktif di Kas & Rekening.',
+            'kode_coa_pencairan_doku.different' => 'Rekening pencairan harus berbeda dari akun penampung.',
+            'kode_coa_doku.in' => 'Akun penampung harus akun aset aktif yang bukan kas/rekening.',
             'menit_kedaluwarsa_va.min' => 'Batas bayar VA paling cepat '.PembayaranOnline::MENIT_BATAS_MIN.' menit.',
             'menit_kedaluwarsa_va.max' => 'Batas bayar VA paling lama 7 hari ('.PembayaranOnline::MENIT_BATAS_MAKS.' menit).',
         ]);
@@ -77,6 +87,7 @@ class PgDokuController extends Controller
         }
         // Model mencatat jejak perubahan (MencatatJejak) — siapa mengganti akun / batas bayar.
         $s->update($d);
+        PostingService::lupakanKonteksNeraca();
 
         return redirect()->route('pg_doku.edit')->with('status', 'Pengaturan DOKU disimpan. Berlaku untuk VA yang terbit sesudah ini.');
     }

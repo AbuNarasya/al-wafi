@@ -4,7 +4,6 @@ namespace App\Services\PembayaranOnline;
 
 use App\Exceptions\AppException;
 use App\Exceptions\VaMasihAktif;
-use App\Models\BankAccount;
 use App\Models\CoaDetail;
 use App\Models\CompanySettings;
 use App\Models\PengaturanVaBsi;
@@ -91,7 +90,7 @@ class PembayaranOnline
         return $penyedia === 'bsi' ? Money::of(TarifVaBsi::berlaku(TarifVaBsi::BIAYA) ?? '0') : TarifVa::berlaku();
     }
 
-    /** Kunci terpasang + rekening & akun biaya ada. Bila tidak, tombol bayar online tak ditampilkan. */
+    /** Kunci terpasang + akun penampung & akun biaya ada. Bila tidak, tombol bayar online tak ditampilkan. */
     public static function siap(string $penyedia = 'doku'): bool
     {
         if ($penyedia === 'bsi') {
@@ -100,20 +99,18 @@ class PembayaranOnline
         if (! KlienDoku::siap()) {
             return false;
         }
-        $rek = BankAccount::find(self::kodeRekening());
 
-        return $rek && $rek->status === 'aktif' && CoaDetail::whereKey(self::akunBiaya())->exists();
+        return AkunTransit::sah(self::kodeRekening()) && CoaDetail::whereKey(self::akunBiaya())->exists();
     }
 
     /** @return list<string> yang masih harus dilengkapi sebelum VA BSI bisa dipakai — ditampilkan di layar BSI */
     public static function kurangBsi(): array
     {
         $p = PengaturanVaBsi::kini();
-        $rek = $p->kode_coa_penampung ? BankAccount::find($p->kode_coa_penampung) : null;
 
         return array_values(array_filter([
             KlienMaja::siap() ? null : 'Kunci Maja di server',
-            $rek && $rek->status === 'aktif' ? null : 'Rekening penampung VA BSI',
+            AkunTransit::sah($p->kode_coa_penampung) ? null : 'Akun penampung VA BSI',
             $p->panjang_va ? null : 'Panjang nomor VA',
             TarifVaBsi::berlaku(TarifVaBsi::BIAYA) !== null ? null : 'Biaya layanan VA BSI (isi 0 bila gratis)',
             CoaDetail::whereKey(self::akunBiaya('bsi'))->exists() ? null : 'Akun Titipan Biaya Admin VA',
@@ -121,7 +118,8 @@ class PembayaranOnline
     }
 
     /**
-     * Rekening DOKU (penampung VA): pilihan di layar DOKU; kosong = `.env` / bawaan.
+     * Akun penampung VA (uang dalam perjalanan, bukan rekening — lihat AkunTransit): pilihan di layar DOKU / BSI;
+     * DOKU kosong = `.env` / bawaan.
      * Dibaca saat dipakai — mengganti akun di layar langsung berlaku untuk pembukuan berikutnya.
      */
     public static function kodeRekening(string $penyedia = 'doku'): string
@@ -627,6 +625,8 @@ class PembayaranOnline
             'penyedia' => $t->penyedia,
             'pencatat' => ['id' => $t->id_wali, 'peran' => $t->peran],
         ];
+        // Diingat per pembayaran: settlement mengosongkan akun INI walau setelannya kelak diganti.
+        $t->kode_coa_penampung = $umum['kode_rekening'];
         $biaya = Money::of($t->biaya);
         // Potongan DOKU (21 Des 2026): dijurnal seketika bila tarifnya diisi & akun selisih dipilih — sekali per
         // transaksi, ikut jurnal pertama bersama biaya. Null = cara titipan (fee dibukukan saat settlement).

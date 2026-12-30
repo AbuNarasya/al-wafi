@@ -4,7 +4,7 @@
 
 @section('content')
     <p class="mb-4 text-sm text-gray-500">
-        Saat VA lunas, Rekening DOKU dicatat sebesar yang diterima DOKU dikurangi <b>potongan DOKU</b> (tarifnya di
+        Saat VA lunas, akun penampung DOKU dicatat sebesar yang diterima DOKU dikurangi <b>potongan DOKU</b> (tarifnya di
         KEUANGAN › Pengaturan Payment Gateway › DOKU), sama seperti saldo di dashboard DOKU. Saat DOKU mencairkan dana ke bank,
         unggah <b>laporan settlement (XLSX)</b> dari DOKU Dashboard › Finance › Settlement: bila fee di laporan berbeda dari
         potongan yang sudah dijurnal, selisihnya dikoreksi otomatis, satu jurnal per batch.

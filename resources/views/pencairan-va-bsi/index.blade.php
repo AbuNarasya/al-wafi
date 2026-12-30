@@ -5,7 +5,7 @@
 @section('content')
     @php $bolehBuat = \App\Support\Akses::boleh('book-transfer', 'buat'); $lama = array_map('intval', (array) old('transaksi', [])); @endphp
     <p class="mb-4 text-sm text-gray-500">
-        VA BSI yang lunas dicatat di rekening penampung. Maja mencairkannya otomatis setiap malam, satu per satu, sudah dipotong biayanya.
+        VA BSI yang lunas dicatat di akun penampung. Maja mencairkannya otomatis setiap malam, satu per satu, sudah dipotong biayanya.
         Unggah rekening koran BSI untuk memindahkannya ke bank.
     </p>
 

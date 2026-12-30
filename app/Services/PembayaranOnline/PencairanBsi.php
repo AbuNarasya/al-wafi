@@ -39,21 +39,19 @@ final class PencairanBsi
             ->whereNull('id_settlement')->orderBy('dibayar_pada')->orderBy('id')->get();
     }
 
-    /** Rekening penampung, setelah memastikan rekening penerimanya sah. */
-    private static function penampung(string $rekeningTujuan): string
+    /** Penampung sudah dipilih dan rekening penerimanya sah. */
+    private static function pastikanTujuan(string $rekeningTujuan): void
     {
         $penampung = PembayaranOnline::kodeRekening('bsi');
         if ($penampung === '') {
-            throw new AppException(422, 'Rekening penampung VA BSI belum dipilih di KEUANGAN › Pengaturan Payment Gateway › BSI.');
+            throw new AppException(422, 'Akun penampung VA BSI belum dipilih di KEUANGAN › Pengaturan Payment Gateway › BSI.');
         }
         if (! BankAccount::where('kode_coa', $rekeningTujuan)->where('status', 'aktif')->exists()) {
             throw new AppException(422, 'Pilih rekening bank penerima yang aktif.');
         }
         if ($rekeningTujuan === $penampung) {
-            throw new AppException(422, 'Rekening penerima tidak boleh sama dengan rekening penampung VA BSI.');
+            throw new AppException(422, 'Rekening penerima tidak boleh sama dengan akun penampung VA BSI.');
         }
-
-        return $penampung;
     }
 
     /** Dana yang mestinya masuk menurut tarif potongan Maja; null bila tarifnya belum diisi. */
@@ -78,14 +76,14 @@ final class PencairanBsi
      */
     public static function imporKoran(array $koran, string $rekeningTujuan, int $idPengguna, ?string $namaBerkas = null): array
     {
-        $penampung = self::penampung($rekeningTujuan);
+        self::pastikanTujuan($rekeningTujuan);
         // Nomor rekening di koran dikenal ERP → uangnya memang masuk ke sana, bukan ke rekening lain.
         $asli = RekeningKoranBsi::rekeningErp($koran);
         if ($asli !== null && $asli !== $rekeningTujuan) {
             throw new AppException(422, 'Rekening penerima berbeda dengan nomor rekening di rekening koran.');
         }
 
-        return DB::transaction(function () use ($koran, $rekeningTujuan, $idPengguna, $namaBerkas, $penampung) {
+        return DB::transaction(function () use ($koran, $rekeningTujuan, $idPengguna, $namaBerkas) {
             TransaksiGateway::where('penyedia', 'bsi')->where('status', 'lunas')->whereNull('id_settlement')->orderBy('id')->lockForUpdate()->get();
             $cocok = collect(RekeningKoranBsi::periksa($koran)['baris'])->where('status', 'cocok');
             if ($cocok->isEmpty()) {
@@ -95,7 +93,7 @@ final class PencairanBsi
             foreach ($cocok->groupBy(fn ($b) => substr($b['waktu'], 0, 10))->sortKeys() as $tanggal => $baris) {
                 $daftar = TransaksiGateway::whereIn('id', $baris->pluck('id_transaksi'))->orderBy('id')->get();
                 $cair = $baris->reduce(fn (string $s, $b) => Money::add($s, $b['jumlah']), '0');
-                $batch = self::bukukan($daftar, $cair, $tanggal, $rekeningTujuan, $penampung, 'rekening koran', $idPengguna, $namaBerkas);
+                $batch = self::bukukan($daftar, $cair, $tanggal, $rekeningTujuan, 'rekening koran', $idPengguna, $namaBerkas);
                 foreach ($baris as $b) {
                     TransaksiGateway::whereKey($b['id_transaksi'])->update(['ft_bank' => $b['ft'], 'potongan' => $b['potongan']]);
                 }
@@ -109,10 +107,10 @@ final class PencairanBsi
     /** @param  list<int|string>  $ids */
     public static function simpan(array $ids, string $danaMasuk, string $tanggal, string $rekeningTujuan, ?string $catatan, int $idPengguna): Batch
     {
-        $penampung = self::penampung($rekeningTujuan);
+        self::pastikanTujuan($rekeningTujuan);
         $ids = array_values(array_unique(array_map('intval', $ids)));
 
-        return DB::transaction(function () use ($ids, $danaMasuk, $tanggal, $rekeningTujuan, $catatan, $idPengguna, $penampung) {
+        return DB::transaction(function () use ($ids, $danaMasuk, $tanggal, $rekeningTujuan, $catatan, $idPengguna) {
             $daftar = TransaksiGateway::whereIn('id', $ids)->where('penyedia', 'bsi')->where('status', 'lunas')
                 ->whereNull('id_settlement')->orderBy('id')->lockForUpdate()->get();
             if ($daftar->isEmpty() || $daftar->count() !== count($ids)) {
@@ -128,12 +126,12 @@ final class PencairanBsi
                     .' menurut tarif potongan Maja). Periksa centangannya, atau isi Catatan dengan alasannya.');
             }
 
-            return self::bukukan($daftar, $danaMasuk, $tanggal, $rekeningTujuan, $penampung, $catatan, $idPengguna);
+            return self::bukukan($daftar, $danaMasuk, $tanggal, $rekeningTujuan, $catatan, $idPengguna);
         });
     }
 
     /** Satu jurnal & satu baris pencairan. Dipanggil di dalam transaksi, dengan $daftar sudah dikunci. */
-    private static function bukukan(Collection $daftar, string $danaMasuk, string $tanggal, string $rekeningTujuan, string $penampung,
+    private static function bukukan(Collection $daftar, string $danaMasuk, string $tanggal, string $rekeningTujuan,
         ?string $catatan, int $idPengguna, ?string $namaBerkas = null): Batch
     {
         $total = $daftar->reduce(fn (string $s, $t) => Money::add($s, (string) $t->total), '0');
@@ -155,7 +153,10 @@ final class PencairanBsi
         if (Money::gtZero($biaya)) {
             $baris[] = ['kode_coa' => PembayaranOnline::akunBiaya('bsi'), 'debet' => $biaya, 'kredit' => '0'];
         }
-        $baris[] = ['kode_coa' => $penampung, 'debet' => '0', 'kredit' => $total];
+        // Dikosongkan dari akun tempat tiap pembayaran dulu dicatat (AkunTransit::asal), bukan setelan hari ini.
+        foreach ($daftar->groupBy(fn ($t) => AkunTransit::asal($t))->sortKeys() as $penampung => $isi) {
+            $baris[] = ['kode_coa' => (string) $penampung, 'debet' => '0', 'kredit' => $isi->reduce(fn (string $s, $t) => Money::add($s, (string) $t->total), '0')];
+        }
         if (Money::gtZero($selisih)) {
             $baris[] = ['kode_coa' => $akunSelisih, 'debet' => '0', 'kredit' => $selisih];
         } elseif (Money::isNegative($selisih)) {

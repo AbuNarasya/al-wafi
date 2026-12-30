@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Services\PembayaranOnline\AkunTransit;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -16,7 +17,9 @@ class BankAccountRequest extends FormRequest
     {
         return [
             'kode_coa' => $this->isMethod('post')
-                ? ['required', 'string', Rule::exists('coa_detail', 'kode_coa'), Rule::unique('bank_accounts', 'kode_coa')]
+                ? ['required', 'string', Rule::exists('coa_detail', 'kode_coa'), Rule::unique('bank_accounts', 'kode_coa'),
+                    // Penampung VA hanya uang dalam perjalanan — mendaftarkannya membuat ia terhitung sebagai kas.
+                    Rule::notIn(AkunTransit::semua())]
                 : ['prohibited'],
             'nama_rekening' => ['required', 'string', 'max:255'],
             'jenis_rekening' => ['required', Rule::in(['tunai', 'bank'])],
@@ -24,6 +27,11 @@ class BankAccountRequest extends FormRequest
             'no_rekening' => ['nullable', 'string', 'max:255'],
             'status' => ['required', Rule::in(['aktif', 'nonaktif'])],
         ];
+    }
+
+    public function messages(): array
+    {
+        return ['kode_coa.not_in' => 'Akun ini dipakai sebagai penampung VA (uang dalam perjalanan), jadi tidak bisa didaftarkan sebagai kas atau rekening.'];
     }
 
     public function attributes(): array

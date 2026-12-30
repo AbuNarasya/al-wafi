@@ -1009,43 +1009,48 @@ Biaya ini boleh berbeda dari **potongan DOKU** (fee yang dipotong DOKU, diatur t
 ## Bagaimana mengatur potongan DOKU supaya saldo ERP sama dengan DOKU?
 kata kunci: potongan doku, fee doku, tarif doku berubah, saldo doku beda, ready to settle, general ledger doku, rekening doku tidak sama, lupa update biaya admin doku, potongan berubah
 
-DOKU memotong fee-nya **seketika** saat VA lunas (terlihat di dashboard DOKU › General Ledger / Ready to Settle). Supaya saldo Rekening DOKU di ERP sama persis, isi tarif potongannya:
+DOKU memotong fee-nya **seketika** saat VA lunas (terlihat di dashboard DOKU › General Ledger / Ready to Settle). Supaya saldo akun penampung DOKU di ERP sama persis, isi tarif potongannya:
 
 1. Buka **KEUANGAN › Pengaturan Payment Gateway › DOKU**, kotak **Potongan DOKU per transaksi VA**.
 2. Isi **Potongan DOKU baru (termasuk PPN)**, mis. 4.440 (saat ini sama untuk semua bank), dan **Berlaku mulai** (hari ini = langsung; tanggal nanti = terjadwal, bisa **Batalkan** selama belum berlaku).
 3. Isi **Catatan** bila perlu, lalu tekan **Simpan potongan DOKU**.
 
-Sesudah itu setiap VA lunas dijurnal: Debet Rekening DOKU (nominal + biaya VA − potongan), Kredit akun tujuan (nominal), dan selisih biaya VA − potongan (mis. 5.500 − 4.440 = Rp 1.060) ke **Akun Pendapatan Selisih Biaya Layanan** (akun ini wajib dipilih di kotak Akun & batas bayar). VA yang lunas sebelum tarif diisi tetap tercatat penuh; potongannya dibukukan saat settlement diimpor.
+Sesudah itu setiap VA lunas dijurnal: Debet akun penampung DOKU (nominal + biaya VA − potongan), Kredit akun tujuan (nominal), dan selisih biaya VA − potongan (mis. 5.500 − 4.440 = Rp 1.060) ke **Akun Pendapatan Selisih Biaya Layanan** (akun ini wajib dipilih di kotak Akun & batas bayar). VA yang lunas sebelum tarif diisi tetap tercatat penuh; potongannya dibukukan saat settlement diimpor.
 
 **Lupa memperbarui saat DOKU mengubah tarif?** Angkanya tetap benar pada akhirnya: saat laporan settlement diimpor, selisih antara fee di laporan dan potongan yang sudah dijurnal dikoreksi otomatis. Pratinjau settlement menampilkan peringatan **Potongan DOKU berubah?** dengan tautan **perbarui tarif potongan** (angka barunya sudah terisi), dan pemegang hak DOKU (Ubah) mendapat notifikasi lonceng. Tarif tidak bisa diberlakukan surut; jurnal lama dikoreksi oleh settlement. Butuh hak DOKU (Ubah).
 
 ## Bagaimana mencatat settlement DOKU ke rekening bank?
 kata kunci: settlement doku, pencairan doku, dana doku masuk bsi, laporan settlement, impor settlement, fee doku, potongan aktual doku, selisih biaya layanan, pendapatan selisih, biaya va 5000, potongan 4440, rekening doku tidak nol, pindah buku doku
 
-Saat VA lunas, Rekening DOKU dicatat sebesar nominal + biaya VA dikurangi **potongan DOKU** (bila tarif potongan sudah diisi), sama dengan saldo Ready to Settle di dashboard DOKU. Saat DOKU mencairkan dana ke bank (settlement, biasanya H+1), catat dari laporan settlement:
+Saat VA lunas, akun penampung DOKU dicatat sebesar nominal + biaya VA dikurangi **potongan DOKU** (bila tarif potongan sudah diisi), sama dengan saldo Ready to Settle di dashboard DOKU. Saat DOKU mencairkan dana ke bank (settlement, biasanya H+1), catat dari laporan settlement:
 
 1. Di DOKU Dashboard › **Finance › Settlement**, unduh laporan settlement batch yang dananya sudah masuk ke bank (berkas **.xlsx**, mis. "Settlement BNK-….xlsx").
 2. Buka **KEUANGAN › Settlement MIT › Settlement DOKU**, pilih berkasnya di kotak **Impor laporan settlement**, tekan **Pratinjau**.
 3. Periksa pratinjau: jumlah transaksi, Total VA, Fee DOKU, Selisih, dan **Dana cair ke bank** harus sama dengan mutasi bank. Setiap baris harus berketerangan **Cocok**.
-4. Pilih **Rekening bank penerima dana** (mis. Bank BSI), tekan **Bukukan settlement**.
+4. Pastikan **Rekening bank penerima dana** (terisi dari Rekening pencairan di pengaturan DOKU), tekan **Bukukan settlement**.
 
-Satu laporan berisi puluhan atau ratusan transaksi cukup diimpor sekali; terbit satu jurnal per batch bertanggal Pay Out Date: Debet rekening bank (dana cair), Kredit Rekening DOKU (sebesar yang tercatat di sana). Bila fee di laporan berbeda dari potongan yang sudah dijurnal, selisihnya ke **Akun Pendapatan Selisih Biaya Layanan** dan pratinjau menampilkan peringatan **Potongan DOKU berubah?**. Transaksi yang lunas sebelum tarif potongan diisi juga mendebet Titipan Biaya Admin VA, dengan selisih biaya − fee ke akun yang sama (sisi debet bila fee DOKU lebih besar). Akun itu dipilih lebih dulu di **KEUANGAN › Pengaturan Payment Gateway › DOKU**, kotak Akun & batas bayar.
+Satu laporan berisi puluhan atau ratusan transaksi cukup diimpor sekali; terbit satu jurnal per batch bertanggal Pay Out Date: Debet rekening bank (dana cair), Kredit akun penampung DOKU (sebesar yang tercatat di sana). Bila fee di laporan berbeda dari potongan yang sudah dijurnal, selisihnya ke **Akun Pendapatan Selisih Biaya Layanan** dan pratinjau menampilkan peringatan **Potongan DOKU berubah?**. Transaksi yang lunas sebelum tarif potongan diisi juga mendebet Titipan Biaya Admin VA, dengan selisih biaya − fee ke akun yang sama (sisi debet bila fee DOKU lebih besar). Akun itu dipilih lebih dulu di **KEUANGAN › Pengaturan Payment Gateway › DOKU**, kotak Akun & batas bayar.
 
-Laporan ditolak seluruhnya bila ada invoice yang tidak dikenal, belum lunas, nominalnya berbeda, sudah pernah di-settle, atau batch yang sama sudah diimpor. Transaksi refund belum didukung (catat dengan **Jurnal Umum**). Transaksi yang lunas sebelum layar Settlement DOKU dipasang dibukukan dengan cara lama dan ditolak impor; settlement-nya dicatat dengan **Pindah Buku**. Salah impor dibatalkan dengan **Void** di daftar settlement (jurnalnya dibalik dan laporan bisa diimpor ulang).
+Laporan ditolak seluruhnya bila ada invoice yang tidak dikenal, belum lunas, nominalnya berbeda, sudah pernah di-settle, atau batch yang sama sudah diimpor. Transaksi refund belum didukung (catat dengan **Jurnal Umum**). Transaksi yang lunas sebelum layar Settlement DOKU dipasang dibukukan dengan cara lama dan ditolak impor; settlement-nya dicatat dengan **Jurnal Umum**. Salah impor dibatalkan dengan **Void** di daftar settlement (jurnalnya dibalik dan laporan bisa diimpor ulang).
 
-Kotak **Belum di-settle** di layar yang sama menampilkan pembayaran VA yang dananya masih ditahan DOKU; totalnya mestinya sama dengan saldo di dashboard DOKU dan saldo Rekening DOKU di buku besar. Butuh hak Pindah Buku (Lihat untuk membuka, Buat untuk mengimpor, Hapus untuk void).
+Kotak **Belum di-settle** di layar yang sama menampilkan pembayaran VA yang dananya masih ditahan DOKU; totalnya mestinya sama dengan saldo di dashboard DOKU dan saldo akun penampung DOKU di buku besar. Butuh hak Pindah Buku (Lihat untuk membuka, Buat untuk mengimpor, Hapus untuk void).
 
-## Bagaimana mengganti akun (COA) Rekening DOKU?
-kata kunci: rekening doku, akun doku, coa doku, ganti akun payment gateway, titipan biaya admin va, susun ulang coa bank, akun selisih biaya layanan
+## Bagaimana mengganti akun (COA) penampung DOKU?
+kata kunci: akun penampung va, money in transit, uang dalam perjalanan, akun transit, akun penampung tidak muncul, rekening doku, akun doku, coa doku, ganti akun payment gateway, titipan biaya admin va, susun ulang coa bank, akun selisih biaya layanan
 
-Buka **KEUANGAN › Pengaturan Payment Gateway › DOKU**, kotak **Akun & batas bayar**. Pilih **Rekening DOKU (penampung uang VA)** dari rekening bank aktif, **Akun Titipan Biaya Admin VA** dari akun kewajiban, dan **Akun Pendapatan Selisih Biaya Layanan**, lalu **Simpan**. Butuh hak DOKU (Ubah). Pembayaran VA yang lunas sesudahnya dijurnal ke akun baru; jurnal lama tetap di akun lama, jadi pindahkan saldo akun lama dengan **Pindah Buku**. Bila rekening yang dipilih dinonaktifkan, pilihan bayar online hilang dari portal sampai rekeningnya diganti.
+Buka **KEUANGAN › Pengaturan Payment Gateway › DOKU**, kotak **Akun & batas bayar**. Pilih **Akun penampung DOKU**, **Rekening pencairan (kas/bank)** yaitu rekening tempat DOKU mencairkan dana, **Akun Titipan Biaya Admin VA** dari akun kewajiban, dan **Akun Pendapatan Selisih Biaya Layanan**, lalu **Simpan**. Butuh hak DOKU (Ubah). Pembayaran VA yang lunas sesudahnya dijurnal ke akun baru. Pembayaran yang sudah lunas sebelum diganti tetap dikosongkan dari akun lamanya saat settlement, jadi tidak perlu dipindahkan sendiri. Bila akun yang dipilih dinonaktifkan, pilihan bayar online hilang dari portal sampai akunnya diganti.
+
+Akun penampung (untuk DOKU maupun VA BSI) adalah **uang dalam perjalanan, bukan rekening**: uangnya sudah dibayar wali tetapi belum sampai di bank. Karena itu:
+- Yang bisa dipilih hanya akun aset aktif di grup **Money In Transit** pada Chart of Account yang **tidak** terdaftar di **Kas & Rekening**. Akun yang tidak muncul biasanya berada di grup lain, sudah terdaftar di Kas & Rekening, nonaktif, atau sedang dipakai penyedia VA yang lain.
+- Akunnya tidak bisa dipakai di Kas Masuk, Kas Keluar, atau Pindah Buku, dan tidak terhitung sebagai saldo kas. Uangnya baru masuk kas saat settlement dibukukan.
+- Bila layar memperingatkan **Akun penampungnya masih sebuah rekening**, VA tetap jalan, tetapi segera ganti akunnya.
 
 ## Di mana pengaturan payment gateway DOKU dan siapa yang boleh mengubahnya?
 kata kunci: pengaturan doku, pengaturan payment gateway, menu doku, hak doku, pg-doku, pengaturan va pindah, status doku, notification url doku, kunci doku
 
 Semua pengaturan DOKU ada di **KEUANGAN › Pengaturan Payment Gateway › DOKU** (sebelumnya di Pengaturan Perusahaan). Isinya:
-- **Status**: kunci DOKU terpasang atau belum (produksi/sandbox), akun dan rekening siap, bayar online sedang nyala atau mati, batas bayar VA, bank VA yang ditawarkan, dan Notification URL yang dipasang per bank di Back Office DOKU.
-- **Akun & batas bayar**: Rekening DOKU, Akun Titipan Biaya Admin VA, Akun Pendapatan Selisih Biaya Layanan, dan Batas bayar VA.
+- **Status**: kunci DOKU terpasang atau belum (produksi/sandbox), akun siap, bayar online sedang nyala atau mati, batas bayar VA, bank VA yang ditawarkan, dan Notification URL yang dipasang per bank di Back Office DOKU.
+- **Akun & batas bayar**: Akun penampung DOKU, Rekening pencairan, Akun Titipan Biaya Admin VA, Akun Pendapatan Selisih Biaya Layanan, dan Batas bayar VA.
 - **Potongan DOKU per transaksi VA**: fee yang dipotong DOKU seketika, dijurnal saat VA lunas.
 - **Biaya Virtual Account**: biaya layanan yang dipungut dari wali, dengan tanggal berlaku dan riwayatnya.
 
@@ -1057,13 +1062,13 @@ kata kunci: va bsi, virtual account bsi, host to host bsi, h2h bsi, maja, pg-bsi
 VA BSI adalah Virtual Account langsung dari BSI lewat Maja, terpisah dari DOKU. Buka **KEUANGAN › Pengaturan Payment Gateway › BSI**:
 
 1. Periksa kotak **Status**. Bila ada yang belum lengkap, layar menyebut apa saja yang masih kurang. Kunci Maja dipasang di server oleh pengelola sistem dan tidak tampil di layar.
-2. **Akun & batas bayar**: pilih **Rekening penampung VA BSI** (rekening tersendiri untuk uang yang sudah dibayar tetapi belum cair, bukan Bank BSI dan bukan Rekening DOKU). Isi **Batas bayar VA** (15 menit sampai 7 hari; kosong = 24 jam). Akun Titipan Biaya dan Akun Selisih boleh dikosongkan, artinya sama dengan DOKU.
+2. **Akun & batas bayar**: pilih **Akun penampung VA BSI** (akun aset untuk uang yang sudah dibayar tetapi belum cair; bukan rekening, dan berbeda dari akun penampung DOKU) dan **Rekening pencairan (kas/bank)** tempat Maja mencairkan dana; rekening ini terisi otomatis di layar settlement. Isi **Batas bayar VA** (15 menit sampai 7 hari; kosong = 24 jam). Akun Titipan Biaya dan Akun Selisih boleh dikosongkan, artinya sama dengan DOKU.
 3. **Nomor VA**: isi awalan dan panjang nomor, **Kode di depan nomor** (kode institusi BPI, 4 angka), dan **Petunjuk bayar untuk wali**.
 4. Tekan **Simpan**.
 5. **Biaya Virtual Account BSI**: biaya admin yang ditambahkan ke tagihan wali (0 = gratis), dengan tanggal **Berlaku mulai**. **Potongan Maja per transaksi**: yang dipotong Maja saat dana cair, dipakai sebagai pembanding pencairan. Keduanya bisa dijadwalkan, riwayatnya tampil di bawahnya, dan jadwal yang belum berlaku bisa dibatalkan.
 6. Nyalakan **VA BSI** di **SETTING AWAL › Setting Umum › Metode Pembayaran Portal**. Bawaannya mati.
 
-**Satu keluarga punya satu nomor VA yang tetap**, tampil di data walinya (**Ubah** pada Data Wali) dan di menu Dompet SANAD Wali. Nomor itu hanya bisa dibayar selama ada pembayaran yang dibuat wali di SANAD, dengan nominal yang terkunci; transfer tanpa pembayaran aktif atau dengan nominal berbeda ditolak bank. Satu nomor hanya memuat satu pembayaran aktif, jadi untuk mengubah nominal wali membatalkan dulu yang lama. Lunasnya selalu dipastikan ulang ke Maja sebelum dibukukan, lalu dijurnal: Debet Rekening penampung VA BSI (nominal + biaya), Kredit akun tujuan (nominal), Kredit Titipan Biaya Admin VA (biaya). VA yang lewat batas bayar dibatalkan otomatis. Butuh hak **BSI** (grup KEUANGAN, sub Pengaturan Payment Gateway): Lihat untuk membuka, Ubah untuk menyimpan.
+**Satu keluarga punya satu nomor VA yang tetap**, tampil di data walinya (**Ubah** pada Data Wali) dan di menu Dompet SANAD Wali. Nomor itu hanya bisa dibayar selama ada pembayaran yang dibuat wali di SANAD, dengan nominal yang terkunci; transfer tanpa pembayaran aktif atau dengan nominal berbeda ditolak bank. Satu nomor hanya memuat satu pembayaran aktif, jadi untuk mengubah nominal wali membatalkan dulu yang lama. Lunasnya selalu dipastikan ulang ke Maja sebelum dibukukan, lalu dijurnal: Debet Akun penampung VA BSI (nominal + biaya), Kredit akun tujuan (nominal), Kredit Titipan Biaya Admin VA (biaya). VA yang lewat batas bayar dibatalkan otomatis. Butuh hak **BSI** (grup KEUANGAN, sub Pengaturan Payment Gateway): Lihat untuk membuka, Ubah untuk menyimpan.
 
 ## Bagaimana mencatat settlement (pencairan) VA BSI ke rekening bank?
 kata kunci: pencairan va bsi, settlement va bsi, settlement mit, settlement bsi, dana va bsi masuk, va bsi dalam proses, penampung va bsi, potongan va bsi, void pencairan, rekening koran bsi, impor rekening koran, account statement, rekonsiliasi va bsi, potongan maja
@@ -1073,17 +1078,17 @@ Maja mencairkan VA BSI otomatis setiap malam, satu baris per pembayaran, sudah d
 1. Unduh rekening koran (**Account Statement**, .xlsx) dari BSI. Boleh beberapa hari sekaligus.
 2. Buka **KEUANGAN › Settlement MIT › Settlement VA BSI**, pilih berkasnya di kotak **Impor rekening koran BSI**, tekan **Pratinjau**.
 3. Periksa keterangannya. **Cocok** = siap dibukukan. **Sudah dibukukan** dan **Dilewati** tidak ikut. **Perlu diperiksa** = uangnya dari VA keluarga di ERP tetapi pembayarannya tidak ditemukan; cek di dashboard Maja. Pembayaran lunas yang belum masuk bank tampil di kotak kuning.
-4. Pastikan **Rekening bank penerima**, lalu tekan **Bukukan pencairan**. Terbit satu jurnal untuk setiap tanggal masuk bank.
+4. Pastikan **Rekening bank penerima** (terisi sesuai nomor rekening korannya; bila berbeda dari Rekening pencairan di pengaturan, layar memperingatkan), lalu tekan **Bukukan pencairan**. Terbit satu jurnal untuk setiap tanggal masuk bank.
 
 Rekening koran yang sama aman diunggah ulang, karena setiap nomor FT hanya bisa dibukukan sekali. Bila potongannya berbeda dari tarif di pengaturan, muncul peringatan **Potongan Maja berubah?**; yang dibukukan tetap uang yang benar-benar masuk.
 
 **Tanpa rekening koran (manual):**
 1. Kotak **Belum cair** berisi VA BSI lunas yang dananya belum dicatat masuk ke bank.
 2. Centang transaksi yang dananya sudah cair, atau pakai **Pilih menurut tanggal bayar**. Layar menampilkan dana yang seharusnya masuk.
-3. Isi **Dana masuk ke bank** sesuai mutasi bank, **Tanggal cair**, dan **Rekening bank penerima**. Bila dananya berbeda dari yang seharusnya, **Catatan** wajib diisi.
+3. Isi **Dana masuk ke bank** sesuai mutasi bank, **Tanggal cair**, dan **Rekening bank penerima** (terisi dari Rekening pencairan di pengaturan). Bila dananya berbeda dari yang seharusnya, **Catatan** wajib diisi.
 4. Tekan **Bukukan pencairan**.
 
-Potongan dihitung sendiri: total VA yang dipilih dikurangi dana masuk. Terbit satu jurnal: Debet rekening bank (dana masuk), Debet Titipan Biaya Admin VA (biaya yang dipungut dari wali), Kredit Rekening penampung VA BSI (total VA), dan selisih biaya dengan potongan ke Akun Pendapatan Selisih Biaya Layanan. Satu transaksi hanya bisa dicairkan sekali. Salah catat dibatalkan dengan **Void** di daftar bawah; jurnalnya dibalik dan transaksinya kembali ke Belum cair. Butuh hak Pindah Buku (Lihat untuk membuka, Buat untuk membukukan, Hapus untuk void).
+Potongan dihitung sendiri: total VA yang dipilih dikurangi dana masuk. Terbit satu jurnal: Debet rekening bank (dana masuk), Debet Titipan Biaya Admin VA (biaya yang dipungut dari wali), Kredit Akun penampung VA BSI (total VA), dan selisih biaya dengan potongan ke Akun Pendapatan Selisih Biaya Layanan. Satu transaksi hanya bisa dicairkan sekali. Salah catat dibatalkan dengan **Void** di daftar bawah; jurnalnya dibalik dan transaksinya kembali ke Belum cair. Butuh hak Pindah Buku (Lihat untuk membuka, Buat untuk membukukan, Hapus untuk void).
 
 ## Bagaimana mengatur batas waktu bayar (kedaluwarsa) VA DOKU?
 kata kunci: batas bayar va, kedaluwarsa va, expired va, va kadaluarsa, lama va berlaku, batas waktu pembayaran, 30 menit, payment due date

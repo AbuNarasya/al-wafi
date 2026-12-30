@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Exceptions\AppException;
 use App\Models\BankAccount;
 use App\Models\SettlementGateway as Batch;
+use App\Services\PembayaranOnline\AkunTransit;
 use App\Services\PembayaranOnline\PembayaranOnline;
 use App\Services\PembayaranOnline\PencairanBsi;
 use App\Services\PembayaranOnline\RekeningKoranBsi;
@@ -27,7 +28,7 @@ class PencairanBsiController extends Controller
             'harap' => $belum->mapWithKeys(fn ($t) => [$t->id => ($h = PencairanBsi::perkiraanMasuk(collect([$t]))) === null ? null : (float) $h]),
             'batch' => Batch::with(['rekeningTujuan', 'pencatat'])->where('kanal', 'bsi')->orderByDesc('tanggal_cair')->orderByDesc('id')->limit(50)->get(),
             'opsiRekening' => $this->opsiRekening(),
-            'bawaanTujuan' => $this->tujuanTerakhir(),
+            'bawaanTujuan' => AkunTransit::bawaanPencairan('bsi'),
         ]);
     }
 
@@ -47,7 +48,9 @@ class PencairanBsiController extends Controller
 
         return view('pencairan-va-bsi.pratinjau', [
             'token' => $token, 'koran' => $koran, 'cek' => RekeningKoranBsi::periksa($koran), 'opsiRekening' => $this->opsiRekening(),
-            'rekeningErp' => $asli = RekeningKoranBsi::rekeningErp($koran), 'bawaanTujuan' => $asli ?? $this->tujuanTerakhir(),
+            'rekeningErp' => $asli = RekeningKoranBsi::rekeningErp($koran), 'bawaanTujuan' => $asli ?? AkunTransit::bawaanPencairan('bsi'),
+            // Rekening korannya bukan rekening pencairan di pengaturan → salah unduh, atau pengaturannya perlu diganti.
+            'bedaPengaturan' => $asli !== null && ! in_array(AkunTransit::pencairan('bsi'), [null, $asli], true),
         ]);
     }
 
@@ -74,11 +77,6 @@ class PencairanBsiController extends Controller
     {
         return BankAccount::where('status', 'aktif')->where('kode_coa', '!=', PembayaranOnline::kodeRekening('bsi'))->orderBy('kode_coa')->get()
             ->mapWithKeys(fn ($b) => [$b->kode_coa => "{$b->kode_coa} — {$b->nama_rekening}"])->all();
-    }
-
-    private function tujuanTerakhir(): ?string
-    {
-        return Batch::where('kanal', 'bsi')->where('status', 'aktif')->latest('id')->value('kode_rekening_tujuan');
     }
 
     public function simpan(Request $request): RedirectResponse
