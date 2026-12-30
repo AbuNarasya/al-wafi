@@ -21,14 +21,15 @@
         </div>
     @endif
 
-    <div class="divide-y divide-slate-100 rounded-3xl bg-white shadow-sm ring-1 ring-slate-200">
-        @php $jam = fn ($t) => $t?->timezone('Asia/Jakarta')->locale(app()->getLocale())->translatedFormat('j M Y, H:i'); @endphp
+    {{-- Satu kartu per kunjungan, berkepala tanggal — dulu hanya dipisah garis tipis sehingga tampak menyatu. --}}
+    <div class="space-y-4">
+        @php $jam = fn ($t, $pola = 'j M Y, H:i') => $t?->timezone('Asia/Jakarta')->locale(app()->getLocale())->translatedFormat($pola); @endphp
         @forelse ($kunjungan as $k)
             @php
                 $serius = in_array($k->tindak_lanjut, ['dirawat', 'dirujuk', 'dijemput'], true);
                 $menit = $k->menitDiKlinik();
                 $baris = array_filter([
-                    __('Datang') => $jam($k->datang_pada),
+                    __('Datang') => $jam($k->datang_pada, 'H:i'),
                     __('Keluhan') => $k->keluhan,
                     __('Tanda vital') => collect([
                         $k->suhu ? __('Suhu :suhu°C', ['suhu' => $k->suhu]) : null,
@@ -46,8 +47,12 @@
                     __('Dicatat oleh') => $k->pencatat?->nama,
                 ], fn ($v) => $v !== null && $v !== '');
             @endphp
-            <div class="px-4 py-3 text-sm">
-                @if ($anak->count() > 1 && ! $pilih)<p class="mb-1 font-semibold text-slate-900">{{ $k->santri?->nama }}</p>@endif
+            <article class="overflow-hidden rounded-2xl bg-white text-sm shadow-sm ring-1 ring-slate-200">
+                <header class="border-b border-slate-200 bg-slate-200 px-4 py-2.5">
+                    <h2 class="font-bold text-slate-900">{{ $jam($k->datang_pada, 'l, j F Y') }}</h2>
+                    @if ($anak->count() > 1 && ! $pilih)<p class="text-slate-600">{{ $k->santri?->nama }}</p>@endif
+                </header>
+                <div class="px-4 py-3">
                 @if ($k->status === 'dirawat')
                     <p class="mb-2 rounded-xl bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800 ring-1 ring-amber-200">
                         {{ __('Masih observasi di UKS — sudah :lama', ['lama' => \App\Models\KunjunganKlinik::teksDurasi($menit ?? 0)]) }}</p>
@@ -65,9 +70,10 @@
                         <dt class="text-slate-500">{{ $label }}</dt><dd class="flex gap-1 text-slate-800"><span>:</span><span class="min-w-0 whitespace-pre-line">{{ $nilai }}</span></dd>
                     @endforeach
                 </dl>
-            </div>
+                </div>
+            </article>
         @empty
-            <p class="p-6 text-center text-sm text-slate-500">{{ __('Belum ada kunjungan ke klinik.') }}</p>
+            <p class="rounded-2xl bg-white p-6 text-center text-sm text-slate-500 shadow-sm ring-1 ring-slate-200">{{ __('Belum ada kunjungan ke klinik.') }}</p>
         @endforelse
     </div>
     <div class="mt-3">{{ $kunjungan->links() }}</div>

@@ -621,7 +621,7 @@ Menu **Akun** (di bawah layar atau lingkaran inisial di pojok kanan atas) berisi
 ## Apa saja keterangan kunjungan klinik yang bisa saya lihat?
 kata kunci: keterangan klinik, dicatat oleh, lama di klinik, istirahat di klinik, tindak lanjut klinik, petugas klinik, dirawat, observasi uks, riwayat klinik
 
-Di **Menu Lengkap › Lainnya › Riwayat klinik**, tiap kunjungan menampilkan:
+Di **Menu Lengkap › Lainnya › Riwayat klinik**, tiap kunjungan tampil sebagai kartu tersendiri berjudul hari dan tanggalnya, berisi:
 - waktu datang, keluhan, tanda vital (suhu, tensi, nadi, berat), pemeriksaan, tindakan, dan obat;
 - **Tindak lanjut**, misalnya kembali ke kelas, istirahat di asrama, observasi di UKS, dirujuk, atau dijemput wali;
 - waktu selesai dan catatan selesai;
