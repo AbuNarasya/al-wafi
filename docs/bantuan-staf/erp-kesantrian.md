@@ -688,6 +688,13 @@ kata kunci: top up dompet, isi saldo wali, setor dompet wali, topup, verifikasi 
 
 Top-up dari portal (transfer dengan bukti) juga muncul di sini untuk diverifikasi; top-up lewat VA langsung berlaku. Mencatat butuh hak Dompet & Tabungan Santri (Buat); verifikasi butuh hak (Ubah) dan Anggota Tim Keuangan; menolak butuh (Hapus).
 
+## Bagaimana melihat mutasi dompet satu keluarga saja?
+kata kunci: buku mutasi dompet, mutasi dompet, riwayat dompet, mutasi banyak sekali, mutasi keluarga lain, mutasi semua keluarga, pemilik dompet
+
+Buka **KEPENDIDIKAN › Transaksi › Dompet & Tabungan**, pilih walinya, lalu tekan **Lihat**. **Buku Mutasi Dompet** hanya menampilkan mutasi Dompet Wali itu beserta dompet dan tabungan anak-anaknya. Kolom **Pemilik** menyebut nama wali atau santrinya.
+
+Bila belum ada wali yang dipilih (atau setelah menekan **Lihat semua keluarga**), tabel menampilkan mutasi seluruh keluarga. Keduanya memuat paling banyak 100 baris terbaru, dan top-up yang menunggu verifikasi selalu di urutan teratas. Butuh hak Dompet & Tabungan Santri (Lihat).
+
 ## Bagaimana menyetor tunai langsung ke Dompet Santri?
 kata kunci: setor tunai santri, isi uang saku, dompet santri, titip uang saku, top up santri
 

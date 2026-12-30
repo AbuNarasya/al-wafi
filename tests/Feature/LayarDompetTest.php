@@ -91,6 +91,37 @@ class LayarDompetTest extends TestCase
             ->assertSee('Dompet Wali');
     }
 
+    /** Buku mutasi mengikuti keluarga yang dipilih & menyebut pemiliknya (30 Des 2026). */
+    public function test_buku_mutasi_hanya_milik_keluarga_yang_dipilih(): void
+    {
+        \App\Models\Jenjang::create(['kode' => 'SMP', 'nama' => 'SMP', 'jumlah_tingkat' => 3]);
+        \App\Models\TahunAjaran::create(['kode' => '2026/2027', 'nama' => 'TA Uji']);
+        [$a, $z] = [Wali::where('nama', 'ABDUL AZIS')->sole(), Wali::where('nama', 'ZULKIFLI AKBAR')->sole()];
+        $anak = \App\Models\Santri::create(['no_pendaftaran' => 'ZZDP-1', 'nama' => 'ANAK AZIS', 'jenis_kelamin' => 'L', 'kode_jenjang' => 'SMP',
+            'tingkat' => 1, 'tahun_ajaran' => '2026/2027', 'jalur' => 'reguler', 'status' => 'keluar', 'id_wali' => $a->id]);
+        $dompet = ['wali-a' => \App\Models\DompetWali::create(['id_wali' => $a->id, 'saldo' => 0]), 'wali-z' => \App\Models\DompetWali::create(['id_wali' => $z->id, 'saldo' => 0]),
+            'santri' => \App\Models\DompetSantri::create(['id_santri' => $anak->id, 'saldo' => 0]), 'tabungan' => \App\Models\TabunganSantri::create(['id_santri' => $anak->id, 'saldo' => 0])];
+        $buat = fn (string $nomor, string $pemilik, int $id, string $status = 'terverifikasi') => \App\Models\MutasiDompet::create([
+            'nomor' => $nomor, 'pemilik' => $pemilik, 'id_dompet' => $id, 'jenis' => 'topup', 'nominal' => 1000,
+            'saldo_setelah' => 1000, 'tanggal' => '2026-12-31', 'status' => $status, 'dicatat_oleh' => $this->petugas->id_pengguna]);
+        $buat('UJI-TUNGGU', 'wali', $dompet['wali-z']->id, 'menunggu_verifikasi');
+        $buat('UJI-WALI-A', 'wali', $dompet['wali-a']->id);
+        $buat('UJI-SANTRI', 'santri', $dompet['santri']->id);
+        $buat('UJI-TABUNG', 'tabungan', $dompet['tabungan']->id);
+        foreach (range(1, 100) as $i) {
+            $buat(sprintf('UJI-LAIN-%03d', $i), 'wali', $dompet['wali-z']->id);
+        }
+
+        $this->actingAs($this->petugas)->get(route('dompet.index', ['id_wali' => $a->id]))->assertOk()
+            ->assertSee('keluarga ABDUL AZIS')->assertSee('UJI-WALI-A')->assertSee('UJI-SANTRI')->assertSee('UJI-TABUNG')->assertSee('ANAK AZIS')
+            ->assertDontSee('UJI-LAIN')->assertDontSee('UJI-TUNGGU')->assertSee('(1 menunggu verifikasi)');
+
+        // Semua keluarga: yang menunggu tetap terlihat walau sudah tertimbun 100 mutasi baru.
+        $this->actingAs($this->petugas)->get(route('dompet.index'))->assertOk()
+            ->assertSee('semua keluarga')->assertSeeInOrder(['UJI-TUNGGU', 'UJI-LAIN-100'])->assertDontSee('UJI-LAIN-001')
+            ->assertSee('<span class="font-medium text-gray-900">ZULKIFLI AKBAR</span>', false);
+    }
+
     /** Pengaturan dompet (18 Des 2026): pindah dari Pengaturan Perusahaan; petugas dompet melihat, hak terpisah mengubah. */
     public function test_pengaturan_dompet_dilihat_petugas_diubah_hak_terpisah(): void
     {

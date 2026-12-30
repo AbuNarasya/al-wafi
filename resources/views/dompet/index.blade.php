@@ -205,18 +205,29 @@
         @endif
 
         {{-- ===== Buku Mutasi Dompet ===== --}}
-        <h3 class="mb-2 mt-6 text-sm font-semibold text-gray-700">Buku Mutasi Dompet</h3>
+        <div class="mb-2 mt-6 flex flex-wrap items-baseline justify-between gap-2">
+            <div>
+                <h3 class="text-sm font-semibold text-gray-700">Buku Mutasi Dompet — {{ $wali ? 'keluarga '.$wali->nama : 'semua keluarga' }}</h3>
+                <p class="text-xs text-gray-500">{{ $wali ? 'Dompet Wali beserta dompet dan tabungan anak-anaknya.' : 'Pilih wali di atas untuk melihat mutasi satu keluarga saja.' }} Paling banyak 100 baris terbaru; yang menunggu verifikasi selalu di atas.</p>
+            </div>
+            @if ($wali)
+                <a href="{{ route('dompet.index') }}" class="text-xs text-brand hover:underline">Lihat semua keluarga{{ $jumlahMenunggu ? " ({$jumlahMenunggu} menunggu verifikasi)" : '' }}</a>
+            @endif
+        </div>
         <div class="overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-sm">
             <table class="min-w-full divide-y divide-gray-200 text-sm">
                 <thead class="bg-gray-50 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    <tr><th class="px-4 py-3">Nomor</th><th class="px-4 py-3">Tanggal</th><th class="px-4 py-3">Dompet</th><th class="px-4 py-3">Jenis</th><th class="px-4 py-3 text-right">Nominal</th><th class="px-4 py-3 text-right">Saldo Setelah</th><th class="px-4 py-3">Keterangan</th><th class="px-4 py-3">Status</th><th class="px-4 py-3">Aksi</th></tr>
+                    <tr><th class="px-4 py-3">Nomor</th><th class="px-4 py-3">Tanggal</th><th class="px-4 py-3">Pemilik</th><th class="px-4 py-3">Jenis</th><th class="px-4 py-3 text-right">Nominal</th><th class="px-4 py-3 text-right">Saldo Setelah</th><th class="px-4 py-3">Keterangan</th><th class="px-4 py-3">Status</th><th class="px-4 py-3">Aksi</th></tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100">
                     @forelse ($mutasi as $m)
                         <tr class="hover:bg-gray-50">
                             <td class="px-4 py-2 font-mono text-xs">{{ $m->nomor }}</td>
                             <td class="px-4 py-2 whitespace-nowrap">{{ \Illuminate\Support\Carbon::parse($m->tanggal)->format('d/m/Y') }}</td>
-                            <td class="px-4 py-2">{{ $labelPemilik[$m->pemilik] ?? $m->pemilik }}</td>
+                            <td class="px-4 py-2">
+                                <span class="font-medium text-gray-900">{{ $pemilikMutasi[$m->pemilik][$m->id_dompet] ?? '—' }}</span>
+                                <span class="block text-xs text-gray-500">{{ $labelPemilik[$m->pemilik] ?? $m->pemilik }}</span>
+                            </td>
                             <td class="px-4 py-2 text-xs">{{ $labelJenis[$m->jenis] ?? $m->jenis }}</td>
                             <td class="px-4 py-2 text-right tabular-nums {{ (float) $m->nominal < 0 ? 'text-red-600' : 'text-emerald-700' }}">@rp($m->nominal)</td>
                             <td class="px-4 py-2 text-right tabular-nums text-xs text-gray-500">@rp($m->saldo_setelah)</td>

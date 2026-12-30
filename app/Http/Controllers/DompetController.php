@@ -37,12 +37,10 @@ class DompetController extends Controller
             }
         }
 
-        // Top-up menunggu verifikasi (untuk tim keuangan).
-        $pending = MutasiDompet::where('jenis', 'topup')->where('status', 'menunggu_verifikasi')
-            ->orderByDesc('id')->get();
-
-        // Buku mutasi dompet (riwayat) — 100 terbaru.
-        $mutasi = MutasiDompet::with('pencatat')->orderByDesc('id')->limit(100)->get();
+        // Buku mutasi: milik keluarga yang dipilih, atau 100 terbaru seluruh keluarga. Yang menunggu verifikasi selalu
+        // di atas — tabel ini satu-satunya tempat memverifikasinya, jadi tak boleh terdorong keluar batas 100 baris.
+        $mutasi = MutasiDompet::with('pencatat')->when($wali, fn ($q) => self::milikKeluarga($q, $wali))
+            ->orderByRaw("CASE status WHEN 'menunggu_verifikasi' THEN 0 ELSE 1 END")->orderByDesc('id')->limit(100)->get();
 
         return view('dompet.index', [
             'wali' => $wali,
@@ -54,12 +52,39 @@ class DompetController extends Controller
             'santriOptions' => Referensi::santri(),
             'rekeningOptions' => ['' => '— pilih —'] + BankAccount::where('status', 'aktif')->orderBy('kode_coa')->get()
                 ->mapWithKeys(fn ($r) => [$r->kode_coa => "{$r->nama_rekening} ({$r->kode_coa})"])->all(),
-            'pending' => $pending,
             'mutasi' => $mutasi,
+            'pemilikMutasi' => self::namaPemilik($mutasi),
+            'jumlahMenunggu' => MutasiDompet::where('status', 'menunggu_verifikasi')->count(),
             // Pengajuan tarik tabungan dari Portal Wali — diputus keuangan.
             'pengajuanTabungan' => \App\Models\PengajuanTarikTabungan::with(['santri:id,nama', 'wali', 'santri.tabungan'])
                 ->where('status', 'menunggu')->orderBy('id')->get(),
         ]);
+    }
+
+    /** Dompet Wali itu + dompet & tabungan SEMUA anaknya, termasuk yang sudah tak aktif (riwayatnya tetap milik keluarga). */
+    private static function milikKeluarga($q, Wali $wali): void
+    {
+        $anak = \App\Models\Santri::where('id_wali', $wali->id)->select('id');
+        $q->where(fn ($w) => $w
+            ->where(fn ($x) => $x->where('pemilik', 'wali')->whereIn('id_dompet', \App\Models\DompetWali::where('id_wali', $wali->id)->select('id')))
+            ->orWhere(fn ($x) => $x->where('pemilik', 'santri')->whereIn('id_dompet', \App\Models\DompetSantri::whereIn('id_santri', $anak)->select('id')))
+            ->orWhere(fn ($x) => $x->where('pemilik', 'tabungan')->whereIn('id_dompet', \App\Models\TabunganSantri::whereIn('id_santri', $anak)->select('id'))));
+    }
+
+    /**
+     * Nama wali / santri pemilik dompet tiap baris mutasi.
+     *
+     * @return array<string,array<int,string>>  [pemilik => [id_dompet => nama]]
+     */
+    private static function namaPemilik(\Illuminate\Support\Collection $mutasi): array
+    {
+        $id = $mutasi->groupBy('pemilik')->map(fn ($b) => $b->pluck('id_dompet')->unique());
+
+        return [
+            'wali' => \App\Models\DompetWali::with('wali:id,nama')->findMany($id['wali'] ?? [])->mapWithKeys(fn ($d) => [$d->id => $d->wali?->nama])->all(),
+            'santri' => \App\Models\DompetSantri::with('santri:id,nama')->findMany($id['santri'] ?? [])->mapWithKeys(fn ($d) => [$d->id => $d->santri?->nama])->all(),
+            'tabungan' => \App\Models\TabunganSantri::with('santri:id,nama')->findMany($id['tabungan'] ?? [])->mapWithKeys(fn ($d) => [$d->id => $d->santri?->nama])->all(),
+        ];
     }
 
     public function setujuiTabungan(Request $request, int $id): RedirectResponse
