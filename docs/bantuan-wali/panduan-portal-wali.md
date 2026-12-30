@@ -309,10 +309,13 @@ kata kunci: pindah saldo, kirim uang saku, transfer ke anak, isi uang saku, kasi
 
 Tabungan tidak bisa dipindah langsung keluar; untuk mengambilnya, ajukan penarikan tabungan.
 
-## Di mana melihat saldo Wafi Pay anak yang lama?
+## Di mana melihat saldo Wafi Pay yang lama?
 kata kunci: saldo wafi pay, saldo lama, saldo pindahan, saldo awal, wafi pay pindah, sisa saldo wafi pay, saldo anak hilang
 
-Saldo Wafi Pay yang sudah dipindahkan masuk ke uang saku anak. Buka **Menu Lengkap › Keuangan › Mutasi dompet anak**, lalu cari baris **Saldo awal** dengan keterangan "Saldo pindahan Wafi Pay". Bila jumlahnya tidak sesuai, hubungi bagian keuangan pesantren.
+- **Saldo anak** masuk ke uang saku anak. Buka **Menu Lengkap › Keuangan › Mutasi dompet anak**, lalu cari baris **Saldo awal** dengan keterangan "Saldo pindahan Wafi Pay".
+- **Saldo orang tua** masuk ke Dompet Wali. Buka **Menu Lengkap › Keuangan › Dompet**. Bila ayah dan ibu dulu punya dompet sendiri-sendiri, saldonya digabung karena Dompet Wali satu per keluarga.
+
+ Bila jumlahnya tidak sesuai, hubungi bagian keuangan pesantren.
 
 ## Bagaimana cara melihat penggunaan uang saku dan tabungan anak?
 kata kunci: mutasi anak, jajan anak, uang saku, riwayat belanja, belanja anak, pengeluaran anak, cek saldo anak, mutasi dompet santri, rincian belanja

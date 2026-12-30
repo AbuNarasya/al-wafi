@@ -107,6 +107,43 @@ class PindahSaldoLegacyTest extends TestCase
         $this->assertSame(0, MutasiDompet::count());
     }
 
+    public function test_dompet_wali_dengan_saldo_awal_lama_hanya_ditambah_bila_disebut(): void
+    {
+        $lama = $this->ahmad->id_wali;
+        $baru = Wali::create(['kontak_utama' => 'ayah', 'nama_ayah' => 'Bapak B', 'telepon_ayah' => '0812', 'nama' => 'Bapak B', 'telepon' => '0812', 'status' => 'aktif'])->id;
+        $d = DompetWali::create(['id_wali' => $lama, 'saldo' => '50000']);
+        MutasiDompet::create(['nomor' => 'X1', 'pemilik' => 'wali', 'id_dompet' => $d->id, 'jenis' => 'saldo_awal', 'nominal' => 50000, 'saldo_setelah' => 50000,
+            'tanggal' => '2026-12-31', 'keterangan' => 'Saldo awal', 'status' => 'terverifikasi', 'dicatat_oleh' => $this->staf->id_pengguna, 'saldo_awal' => true]);
+        $jalan = function (string $isi, int $total, int $jumlah, array $opsi = []) {
+            $f = tempnam(sys_get_temp_dir(), 'pin');
+            file_put_contents($f, "id_wali,nama,saldo\n".$isi);
+            $k = Artisan::call('dompet:pindah-saldo-legacy', ['berkas' => $f, '--wali' => true, '--total' => $total, '--jumlah' => $jumlah] + $opsi);
+            unlink($f);
+
+            return $k;
+        };
+        $isi = "{$lama},IBU A,150000\n{$baru},Bapak B,7000\n";
+        $tulis = ['--jalankan' => true, '--tambahkan' => [$lama]];
+
+        $this->assertSame(1, $jalan($isi, 157000, 2, ['--jalankan' => true]));
+        $this->assertStringContainsString('--tambahkan', Artisan::output());
+        $this->assertSame(1, $jalan("{$baru},Orang Lain,7000\n", 7000, 1, $tulis));
+        $this->assertSame(1, $jalan("{$baru},Bapak B,1\n{$baru},Bapak B,1\n", 2, 2, $tulis));
+        $this->assertSame(1, $jalan($isi, 157001, 2, $tulis));
+        $this->assertSame(0, $jalan($isi, 157000, 2, ['--tambahkan' => [$lama]]), 'uji coba');
+        $this->assertSame(1, MutasiDompet::count(), 'belum ada yang ditulis');
+
+        $this->assertSame(0, $jalan($isi, 157000, 2, $tulis));
+        $this->assertSame(['200000.00', '7000.00'], [(string) DompetWali::where('id_wali', $lama)->value('saldo'), (string) DompetWali::where('id_wali', $baru)->value('saldo')]);
+        $m = MutasiDompet::where('id_dompet', $d->id)->sole();
+        $this->assertSame(['200000.00', '200000.00', 'Saldo pindahan Wafi Pay 150.000 + saldo di ERP 50.000'], [$m->nominal, $m->saldo_setelah, $m->keterangan]);
+        $this->assertSame(0, JournalEntry::count());
+        $this->assertSame('207000.00', array_column((new SaldoAwalTurunan)->baris(), null, 'kode_coa')[DompetPolicy::COA_TITIPAN['wali']]['saldo']);
+
+        $this->assertSame(1, $jalan($isi, 157000, 2, $tulis), 'kali kedua ditolak walau disebut di --tambahkan');
+        $this->assertStringContainsString('sudah pernah masuk', Artisan::output());
+    }
+
     public function test_saldo_dompet_menjadi_baris_turunan_dan_masuk_jurnal_pembuka(): void
     {
         CoaGroup::create(['kode_grup' => 'ZZP', 'nama_grup' => 'Uji']);

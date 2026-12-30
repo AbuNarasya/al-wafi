@@ -731,7 +731,7 @@ Tombol **Jalankan Auto-Debet** di **KEPENDIDIKAN › Transaksi › Dompet & Tabu
 ## Apa arti mutasi "Saldo awal" di Dompet Santri?
 kata kunci: saldo awal dompet, saldo pindahan wafi pay, saldo wafi pay, saldo legacy, saldo lama santri, pindahan dompet, mutasi saldo awal
 
-**Saldo awal** adalah saldo Wafi Pay yang dipindahkan ke Dompet Santri di ERP, dengan keterangan "Saldo pindahan Wafi Pay". Mutasi ini tidak membuat jurnal. Jumlahnya masuk sendiri sebagai baris turunan di **KEUANGAN › Kontrol › Saldo Awal** dan diakui saat Saldo Awal difinalisasi. Sebelum difinalisasi, total dompet dan akun titipan di buku besar memang belum sama. Butuh hak Dompet & Tabungan Santri (Lihat).
+**Saldo awal** adalah saldo Wafi Pay yang dipindahkan ke Dompet Santri dan Dompet Wali di ERP, dengan keterangan "Saldo pindahan Wafi Pay". Mutasi ini tidak membuat jurnal. Jumlahnya masuk sendiri sebagai baris turunan di **KEUANGAN › Kontrol › Saldo Awal** dan diakui saat Saldo Awal difinalisasi. Sebelum difinalisasi, total dompet dan akun titipan di buku besar memang belum sama. Butuh hak Dompet & Tabungan Santri (Lihat).
 
 ## Bagaimana mencocokkan saldo dompet dengan buku besar?
 kata kunci: saldo dompet, daftar saldo, cek saldo titipan, selisih dompet, rekonsiliasi dompet, total titipan

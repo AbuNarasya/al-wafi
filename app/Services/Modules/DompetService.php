@@ -368,6 +368,45 @@ class DompetService
         });
     }
 
+    /**
+     * Padanan saldoAwalSantri() untuk Dompet Wali. `$tambahkan` = dompet ini sudah punya saldo awal dari ERP (top-up
+     * sebelum pembukuan dimulai) dan saldo pindahannya DITAMBAHKAN ke baris itu — satu dompet tetap satu saldo awal.
+     * Hanya sah bila belum ada mutasi lain sesudahnya: saldo berjalan baris-baris berikutnya akan jadi salah.
+     */
+    public function saldoAwalWali(int $idWali, string|int|float $nominal, string $tanggal, string $keterangan, int $idPengguna, bool $tambahkan = false): MutasiDompet
+    {
+        $nominal = Money::of($nominal);
+        if (Money::lte($nominal, '0')) {
+            throw new AppException(422, 'Saldo awal harus lebih dari nol.');
+        }
+
+        return DB::transaction(function () use ($idWali, $nominal, $tanggal, $keterangan, $idPengguna, $tambahkan) {
+            $dompet = $this->ambilDompetWali($idWali);
+            $lama = MutasiDompet::where('pemilik', 'wali')->where('id_dompet', $dompet->id)->where('jenis', 'saldo_awal')->lockForUpdate()->first();
+            if ($lama && ! $tambahkan) {
+                throw new AppException(409, 'Keluarga ini sudah punya saldo awal dompet.');
+            }
+            if ($lama) {
+                if (MutasiDompet::where('pemilik', 'wali')->where('id_dompet', $dompet->id)->where('id', '!=', $lama->id)->exists()) {
+                    throw new AppException(409, 'Dompet keluarga ini sudah punya mutasi lain, saldo awalnya tak bisa ditambah.');
+                }
+                $lama->update([
+                    'nominal' => Money::add($lama->nominal, $nominal), 'saldo_setelah' => $this->tambahSaldo('wali', $dompet->id, $nominal),
+                    'keterangan' => $keterangan.' '.number_format((float) $nominal, 0, ',', '.').' + saldo di ERP '.number_format((float) $lama->nominal, 0, ',', '.'),
+                ]);
+
+                return $lama;
+            }
+
+            return MutasiDompet::create([
+                'nomor' => $this->nomorMutasi($tanggal), 'pemilik' => 'wali', 'id_dompet' => $dompet->id,
+                'jenis' => 'saldo_awal', 'saldo_awal' => true, 'nominal' => $nominal,
+                'saldo_setelah' => $this->tambahSaldo('wali', $dompet->id, $nominal), 'tanggal' => $tanggal,
+                'keterangan' => $keterangan, 'status' => 'terverifikasi', 'dicatat_oleh' => $idPengguna,
+            ]);
+        });
+    }
+
     public function setKunciTarik(int $idSantri, bool $kunci): DompetSantri
     {
         $dompet = $this->ambilDompetSantri($idSantri);
