@@ -17,6 +17,14 @@ class CoaDetail extends Model
     /** Kode modul hak akses — penyaring di layar Jejak Audit. */
     protected $jejakModul = 'coa-detail';
 
+    /** Kelompok akun NERACA: 1 aset, 2 liabilitas, 3 ekuitas (4 pendapatan & 5 beban bukan). */
+    public const KELOMPOK_NERACA = ['1', '2', '3'];
+
+    public static function akunNeraca(?string $kodeCoa): bool
+    {
+        return in_array(substr((string) $kodeCoa, 0, 1), self::KELOMPOK_NERACA, true);
+    }
+
     protected $table = 'coa_detail';
 
     protected $primaryKey = 'kode_coa';

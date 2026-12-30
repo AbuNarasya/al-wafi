@@ -87,6 +87,29 @@ class SaldoAwalDokumenTest extends TestCase
         ]);
     }
 
+    public function test_saldo_awal_hanya_menerima_akun_neraca(): void
+    {
+        $html = $this->actingAs($this->admin)->get('/opening-balance')->assertOk()->getContent();
+        $this->assertStringContainsString('1.ZZSA.1 — Kas Uji', $html);
+        $this->assertStringContainsString('3.ZZSA.1 — Ekuitas Awal', $html);
+        $this->assertStringNotContainsString('Beban Listrik', $html);
+
+        $this->from('/opening-balance')->post('/opening-balance/lines', ['kode_coa' => self::BEBAN, 'jenis_saldo' => 'debet', 'saldo' => 100])
+            ->assertSessionHas('error');
+        $this->assertSame(0, OpeningBalance::count());
+
+        // Baris lama yang terlanjur tersimpan menghentikan finalisasi.
+        OpeningBalance::create(['kode_coa' => self::BEBAN, 'jenis_saldo' => 'debet', 'saldo' => 100]);
+        (new OpeningBalanceService)->addLine(['kode_coa' => self::EKUITAS, 'jenis_saldo' => 'kredit', 'saldo' => 100]);
+        try {
+            (new OpeningBalanceService)->post($this->admin->id_pengguna);
+            $this->fail('harus ditolak');
+        } catch (\App\Exceptions\AppException $e) {
+            $this->assertStringContainsString('Beban Listrik', $e->getMessage());
+        }
+        $this->assertSame(0, JournalEntry::count());
+    }
+
     private function turunan(): array
     {
         return (new SaldoAwalTurunan)->baris();

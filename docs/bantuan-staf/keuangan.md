@@ -160,6 +160,11 @@ kata kunci: saldo awal, opening balance, jurnal pembuka, finalisasi saldo awal, 
 
 Finalisasi membuat satu jurnal pembuka bertanggal sehari sebelum Periode Awal Pembukuan, dan semua laporan membaca saldo awal dari jurnal itu. Setelah final, baris terkunci. Butuh minimal dua akun yang saling menyeimbangkan. Butuh hak Saldo Awal (Ubah).
 
+## Kenapa akun pendapatan dan beban tidak ada di Saldo Awal?
+kata kunci: akun biaya saldo awal, akun beban saldo awal, akun pendapatan saldo awal, akun tidak muncul, akun neraca, laba tahun lalu, saldo laba
+
+Saldo Awal hanya memuat akun **neraca**: aset, kewajiban, dan ekuitas (aktiva bersih). Pendapatan dan beban selalu mulai dari nol di periode baru. Hasil tahun-tahun sebelumnya dimasukkan sebagai saldo akun **ekuitas**, yang sekaligus menjadi penyeimbang total debet dan kredit.
+
 ## Apa arti baris "turunan" di Saldo Awal?
 kata kunci: baris turunan, otomatis dari dokumen, saldo awal otomatis, dokumen saldo awal, terhitung dua kali, double saldo awal
 

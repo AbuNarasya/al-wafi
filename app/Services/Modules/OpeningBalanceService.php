@@ -121,6 +121,9 @@ class OpeningBalanceService
     public function addLine(array $data): OpeningBalance
     {
         $this->assertDraft();
+        if (! CoaDetail::akunNeraca($data['kode_coa'])) {
+            throw new AppException(422, 'Saldo awal hanya untuk akun neraca (aset, kewajiban, ekuitas). Pendapatan dan beban mulai dari nol; selisihnya masuk ke akun ekuitas.');
+        }
         if (OpeningBalance::where('kode_coa', $data['kode_coa'])->exists()) {
             throw new AppException(409, 'Akun ini sudah ada di daftar saldo awal.');
         }
@@ -216,6 +219,12 @@ class OpeningBalanceService
         $this->assertDraft();
         $rows = OpeningBalance::with('coa')->get();
         $turunan = (new SaldoAwalTurunan)->baris();
+
+        // Baris lama dari sebelum pembatasan ini.
+        $bukanNeraca = $rows->reject(fn ($r) => CoaDetail::akunNeraca($r->kode_coa))->map(fn ($r) => $r->coa->nama_coa ?? $r->kode_coa);
+        if ($bukanNeraca->isNotEmpty()) {
+            throw new AppException(422, 'Hapus dulu baris akun pendapatan/beban: '.$bukanNeraca->implode(', ').'. Saldo awal hanya untuk akun neraca.');
+        }
 
         if ($rows->count() + count($turunan) < 2) {
             throw new AppException(422, 'Butuh minimal 2 akun yang saling menyeimbangkan (total Debet = total Kredit) sebelum finalisasi.');

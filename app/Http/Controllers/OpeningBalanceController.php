@@ -30,6 +30,8 @@ class OpeningBalanceController extends Controller
             'selisihTerbit' => $state['selisihTerbit'],
             'summary' => $state['summary'],
             'coaOptions' => ['' => '— pilih akun —'] + CoaDetail::where('status', 'aktif')->orderBy('kode_coa')->get()
+                // Saldo awal hanya untuk akun neraca; pendapatan & beban mulai dari nol di periode baru.
+                ->filter(fn ($c) => CoaDetail::akunNeraca($c->kode_coa))
                 ->mapWithKeys(fn ($c) => [$c->kode_coa => "{$c->kode_coa} — {$c->nama_coa}"])->all(),
         ]);
     }

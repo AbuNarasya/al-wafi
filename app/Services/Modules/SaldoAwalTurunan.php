@@ -56,9 +56,6 @@ use Illuminate\Support\Facades\DB;
  */
 class SaldoAwalTurunan
 {
-    /** Kelompok akun yang tinggal di NERACA (1 aset, 2 liabilitas, 3 ekuitas). */
-    private const KELOMPOK_NERACA = ['1', '2', '3'];
-
     /**
      * Baris turunan per akun, sudah dijumlahkan dan diberi nama akun.
      *
@@ -126,19 +123,13 @@ class SaldoAwalTurunan
         return $catatan;
     }
 
-    /** Akun neraca? Akun pendapatan (4) & beban (5) tak pernah masuk jurnal pembuka. */
-    private function akunNeraca(?string $kodeCoa): bool
-    {
-        return $kodeCoa !== null && $kodeCoa !== ''
-            && in_array($kodeCoa[0], self::KELOMPOK_NERACA, true);
-    }
-
     /**
      * @param  array<string,array{kode_coa:string,jenis_saldo:string,saldo:string,sumber:array<string,true>,jumlah_dokumen:int}>  $kumpul
      */
     private function tambah(array &$kumpul, ?string $kodeCoa, string $jenisSaldo, string|float|int|null $nominal, string $sumber, int $jumlah = 1): void
     {
-        if (! $this->akunNeraca($kodeCoa)) {
+        // Akun pendapatan (4) & beban (5) tak pernah masuk jurnal pembuka.
+        if (! CoaDetail::akunNeraca($kodeCoa)) {
             return;
         }
         $nilai = Money::of($nominal);
