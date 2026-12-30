@@ -10,9 +10,9 @@
         $isi = $p->jenis === 'bayar_kelompok'
             ? $p->rincian->map(fn ($r) => ['nama' => \App\Http\Controllers\PortalKeluargaController::namaTagihan($r->tagihan), 'santri' => $r->tagihan->santri->nama, 'nominal' => $r->nominal])
             : collect([['nama' => \App\Http\Controllers\PortalKeluargaController::namaTagihan($p->tagihan), 'santri' => $p->tagihan->santri->nama, 'nominal' => $p->nominal]]);
-        $konfirmasi = $isi->count() > 1
+        $konfirmasi = $p->penyedia === 'bsi' ? __('Batalkan pembayaran ini lalu buat yang baru? Nomor VA-nya tetap sama.') : ($isi->count() > 1
             ? __('Batalkan Virtual Account ini? Ke-:jumlah tagihan di dalamnya (:daftar) akan terbuka untuk dibayar dengan cara lain. Nomor VA-nya tidak bisa dipakai lagi.', ['jumlah' => $isi->count(), 'daftar' => $isi->pluck('nama')->join(', ')])
-            : __('Batalkan Virtual Account ini lalu pilih cara bayar lain? Nomor VA-nya tidak bisa dipakai lagi.');
+            : __('Batalkan Virtual Account ini lalu pilih cara bayar lain? Nomor VA-nya tidak bisa dipakai lagi.'));
     @endphp
     <div class="mt-4 rounded-3xl bg-amber-50 p-4 text-sm text-amber-900 ring-1 ring-amber-200">
         <div class="flex items-start justify-between gap-2">

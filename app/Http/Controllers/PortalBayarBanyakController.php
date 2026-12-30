@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Exceptions\AppException;
+use App\Exceptions\VaMasihAktif;
 use App\Models\BankAccount;
 use App\Models\DompetWali;
 use App\Services\PembayaranOnline\PembayaranOnline;
@@ -107,7 +108,7 @@ class PortalBayarBanyakController extends Controller
             $t = $layanan->mulaiBayarKelompok(SesiWali::wali(),
                 ['id' => SesiWali::wali()->id, 'peran' => (string) SesiWali::peran($request)], $isian, $penyedia);
         } catch (AppException $e) {
-            return back()->withInput()->with('error', $e->getMessage());
+            return VaMasihAktif::arahkan($e) ?? back()->withInput()->with('error', $e->getMessage());
         }
 
         return redirect()->route('portal.online.lihat', $t->order_id);

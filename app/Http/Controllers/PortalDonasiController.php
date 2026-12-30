@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Exceptions\AppException;
+use App\Exceptions\VaMasihAktif;
 use App\Models\DompetWali;
 use App\Models\KabarPenggunaanDonasi;
 use App\Models\ProgramDonasi;
@@ -63,7 +64,7 @@ class PortalDonasiController extends Controller
         try {
             $t = $layanan->mulaiDonasi(SesiWali::wali(), $this->pencatat($request), $p, (string) $data['nominal'], $data['penyedia'] ?? null);
         } catch (AppException $e) {
-            return back()->withInput()->with('error', $e->getMessage());
+            return VaMasihAktif::arahkan($e) ?? back()->withInput()->with('error', $e->getMessage());
         }
 
         return redirect()->route('portal.online.lihat', $t->order_id);

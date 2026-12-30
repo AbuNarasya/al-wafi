@@ -28,6 +28,10 @@
                 <x-field name="nik" label="NIK" :value="$wali->nik" />
                 <x-field name="status" label="Status" :value="$wali->status ?? 'aktif'" :options="['aktif' => 'Aktif', 'nonaktif' => 'Nonaktif']" />
             </div>
+            @if ($wali->nomor_va_bsi)
+                <p class="text-sm text-gray-600">Nomor VA BSI keluarga: <span class="font-mono font-semibold text-gray-900">{{ \App\Services\PembayaranOnline\KlienMaja::nomorVaTampil($wali) }}</span>
+                    <span class="block text-xs text-gray-400">Tetap, dan hanya bisa dibayar selama ada pembayaran aktif di SANAD Wali.</span></p>
+            @endif
 
             @foreach (['ayah' => 'Data Ayah', 'ibu' => 'Data Ibu', 'wali' => 'Data Wali (bila bukan orang tua)'] as $p => $judul)
                 {{-- Peran & isian per peran sama dengan Wali::PERAN. --}}

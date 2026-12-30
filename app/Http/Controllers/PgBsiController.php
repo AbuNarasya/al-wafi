@@ -2,14 +2,17 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\AppException;
 use App\Models\BankAccount;
 use App\Models\CoaDetail;
 use App\Models\PengaturanVaBsi;
 use App\Services\PembayaranOnline\KlienMaja;
 use App\Services\PembayaranOnline\PembayaranOnline;
+use App\Services\PembayaranOnline\TarifVaBsi;
 use App\Support\MetodeBayar;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -33,6 +36,8 @@ class PgBsiController extends Controller
             'kurang' => PembayaranOnline::kurangBsi(),
             'kunci' => KlienMaja::siap(), 'produksi' => KlienMaja::produksi(),
             'saklar' => MetodeBayar::aktif('bsi'),
+            'tarif' => collect(TarifVaBsi::LABEL)->map(fn ($label, $jenis) => ['label' => $label, 'berlaku' => TarifVaBsi::berlaku($jenis),
+                'terjadwal' => TarifVaBsi::terjadwal($jenis), 'riwayat' => TarifVaBsi::riwayat($jenis)])->all(),
         ]);
     }
 
@@ -43,7 +48,6 @@ class PgBsiController extends Controller
                 Rule::notIn([PembayaranOnline::kodeRekening()])],
             'kode_coa_titipan_biaya' => ['nullable', 'string', 'starts_with:2', 'exists:coa_detail,kode_coa'],
             'kode_coa_selisih' => ['nullable', 'string', 'exists:coa_detail,kode_coa'],
-            'biaya' => ['nullable', 'integer', 'min:0', 'max:100000'],
             'menit_kedaluwarsa' => ['nullable', 'integer', 'min:'.PembayaranOnline::MENIT_BATAS_MIN, 'max:'.PembayaranOnline::MENIT_BATAS_MAKS],
             'awalan_va' => ['nullable', 'digits_between:1,12'],
             'panjang_va' => ['nullable', 'integer', 'min:6', 'max:20'],
@@ -56,13 +60,42 @@ class PgBsiController extends Controller
             'awalan_va.digits_between' => 'Awalan nomor VA hanya angka, paling banyak 12.',
             'awalan_tampil.digits_between' => 'Kode di depan nomor VA hanya angka, paling banyak 12.',
         ]);
-        // Nomor urut pesanan butuh ruang; terlalu pendek = VA cepat habis dan semua pesanan baru gagal.
+        // Nomor keluarga + satu angka pemeriksa butuh ruang; terlalu pendek = pesanan baru gagal.
         if (filled($d['panjang_va'] ?? null) && (int) $d['panjang_va'] - strlen((string) ($d['awalan_va'] ?? '')) < 6) {
-            return back()->withInput()->withErrors(['panjang_va' => 'Sisakan paling sedikit 6 angka di belakang awalan untuk nomor urut pesanan.']);
+            return back()->withInput()->withErrors(['panjang_va' => 'Sisakan paling sedikit 6 angka di belakang awalan untuk nomor keluarga.']);
         }
         $d = array_map(fn ($v) => $v === '' ? null : $v, $d);
         PengaturanVaBsi::kini()->fill($d)->save();
 
         return redirect()->route('pg_bsi.edit')->with('status', 'Pengaturan VA BSI disimpan. Berlaku untuk VA yang terbit sesudah ini.');
+    }
+
+    /** Biaya yang dipungut dari wali / potongan Maja, dengan tanggal mulai berlaku — lihat TarifVaBsi. */
+    public function simpanTarif(Request $request, string $jenis): RedirectResponse
+    {
+        $d = $request->validate([
+            "nominal_{$jenis}" => ['required', 'numeric', 'min:0', 'max:100000'],
+            "mulai_{$jenis}" => ['required', 'date', 'after_or_equal:today'],
+            "catatan_{$jenis}" => ['nullable', 'string', 'max:500'],
+        ], ["mulai_{$jenis}.after_or_equal" => 'Tanggal mulai berlaku tidak boleh lampau.']);
+        try {
+            TarifVaBsi::simpan($jenis, $d["nominal_{$jenis}"], $d["mulai_{$jenis}"], $d["catatan_{$jenis}"] ?? null, $request->user()->id_pengguna);
+        } catch (AppException $e) {
+            return back()->withInput()->with('error', $e->getMessage());
+        }
+
+        return redirect()->route('pg_bsi.edit')->with('status', TarifVaBsi::LABEL[$jenis].(Carbon::parse($d["mulai_{$jenis}"])->isToday()
+            ? ' baru berlaku mulai sekarang.' : ' baru dijadwalkan.'));
+    }
+
+    public function batalTarif(Request $request, int $id): RedirectResponse
+    {
+        try {
+            TarifVaBsi::batalkan($id, $request->user()->id_pengguna);
+        } catch (AppException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('status', 'Tarif terjadwal dibatalkan.');
     }
 }

@@ -54,6 +54,22 @@
                     <button type="button" class="shrink-0 rounded-xl bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600"
                             onclick="navigator.clipboard?.writeText(@js(preg_replace('/\D/', '', $t->nomorVaTampil()))); this.textContent = @js(__('Tersalin'))">{{ __('Salin') }}</button>
                 </div>
+                @if ($t->penyedia === 'bsi' && $t->status === 'menunggu')
+                    @if ($t->nomorVaBankLain())
+                        <p class="mt-3 text-xs text-slate-500">{{ __('Dari bank lain: transfer ke Bank Syariah Indonesia (kode 451), nomor rekening') }}</p>
+                        <div class="mt-1 flex items-center justify-between gap-2">
+                            <p class="min-w-0 break-all font-mono text-base font-bold text-slate-900">{{ $t->nomorVaBankLain() }}</p>
+                            <button type="button" class="shrink-0 rounded-xl bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600"
+                                    onclick="navigator.clipboard?.writeText(@js($t->nomorVaBankLain())); this.textContent = @js(__('Tersalin'))">{{ __('Salin') }}</button>
+                        </div>
+                    @endif
+                    <p class="mt-3 text-xs text-slate-500">{{ __('Nominal yang ditransfer (harus tepat)') }}</p>
+                    <div class="mt-1 flex items-center justify-between gap-2">
+                        <p class="text-base font-bold tabular-nums text-slate-900">{{ $rp($t->total) }}</p>
+                        <button type="button" class="shrink-0 rounded-xl bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600"
+                                onclick="navigator.clipboard?.writeText(@js((string) (int) $t->total)); this.textContent = @js(__('Tersalin'))">{{ __('Salin') }}</button>
+                    </div>
+                @endif
             </div>
         @endif
 
@@ -64,7 +80,9 @@
                 @if (filled($petunjuk))
                     <p class="mt-1 whitespace-pre-line">{{ $petunjuk }}</p>
                 @endif
-                <p class="mt-1">{{ __('Bayar tepat :nominal ke nomor Virtual Account di atas, dalam satu kali pembayaran.', ['nominal' => $rp($t->total)]) }}</p>
+                <p class="mt-1">{{ __('Bayar tepat :nominal ke nomor Virtual Account di atas, dalam satu kali pembayaran.', ['nominal' => $rp($t->total)]) }}
+                    {{ __('Dari bank lain nominalnya diketik sendiri; bila berbeda, bank menolaknya.') }}</p>
+                <p class="mt-1 text-xs text-slate-500">{{ __('Nomor VA ini tetap untuk keluarga Anda, tetapi hanya bisa dibayar selama ada pembayaran yang aktif.') }}</p>
             </div>
         @endif
 
@@ -130,15 +148,15 @@
       </div>
         {{-- Ganti metode = batalkan VA ini (dicek dulu ke DOKU) lalu kembali ke layar bayar. --}}
         <form method="POST" action="{{ route('portal.online.batal', $t->order_id) }}" class="mt-3"
-              data-confirm="{{ $t->rincian->count() > 1
+              data-confirm="{{ $t->penyedia === 'bsi' ? __('Batalkan pembayaran ini lalu buat yang baru? Nomor VA-nya tetap sama.') : ($t->rincian->count() > 1
                   ? __('Batalkan Virtual Account ini? Ke-:jumlah tagihan di dalamnya akan terbuka untuk dibayar dengan cara lain. Nomor VA-nya tidak bisa dipakai lagi.', ['jumlah' => $t->rincian->count()])
-                  : __('Batalkan Virtual Account ini lalu pilih cara bayar lain? Nomor VA-nya tidak bisa dipakai lagi.') }}">
+                  : __('Batalkan Virtual Account ini lalu pilih cara bayar lain? Nomor VA-nya tidak bisa dipakai lagi.')) }}">
             @csrf
             <input type="hidden" name="ganti" value="1">
-            <button class="w-full rounded-2xl bg-white py-3 text-sm font-semibold text-slate-700 shadow-sm ring-1 ring-slate-200">{{ __('Ganti metode pembayaran') }}</button>
+            <button class="w-full rounded-2xl bg-white py-3 text-sm font-semibold text-slate-700 shadow-sm ring-1 ring-slate-200">{{ $t->penyedia === 'bsi' ? __('Ubah nominal atau cara bayar') : __('Ganti metode pembayaran') }}</button>
         </form>
         <form method="POST" action="{{ route('portal.online.batal', $t->order_id) }}" class="mt-3 text-center"
-              data-confirm="{{ __('Batalkan pesanan pembayaran ini? Nomor Virtual Account-nya tidak bisa dipakai lagi.') }}">
+              data-confirm="{{ $t->penyedia === 'bsi' ? __('Batalkan pesanan pembayaran ini? VA-nya tidak bisa dibayar sampai Anda membuat pembayaran baru.') : __('Batalkan pesanan pembayaran ini? Nomor Virtual Account-nya tidak bisa dipakai lagi.') }}">
             @csrf
             <button class="text-sm font-semibold text-red-700">{{ __('Batalkan pesanan') }}</button>
         </form>

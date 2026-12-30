@@ -5,6 +5,7 @@ namespace App\Services\PembayaranOnline;
 use App\Exceptions\AppException;
 use App\Models\PengaturanVaBsi;
 use App\Models\TransaksiGateway;
+use App\Models\Wali;
 use App\Support\Money;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
@@ -20,13 +21,21 @@ use Illuminate\Support\Facades\Log;
  * Token OAuth → `register` (terbitkan invoice ber-VA) · `inquiry` (status) · `cancel`. Kunci hanya di `.env`.
  * Notifikasi Maja TIDAK bertanda tangan, jadi satu-satunya sumber kebenaran status = inquiry().
  *
- * BELUM DIUJI dengan sandbox Maja (24 Des 2026). Dokumennya sendiri berselisih di dua tempat: cara mengambil
- * token (PDF: client_credentials; Postman: password) → `MAJA_GRANT`; alamat inquiry (PDF salah cetak sebagai
- * /update/{nomor}; Postman: /inquiry) → yang dipakai /inquiry, sebab /update akan MENGUBAH tagihan.
+ * DIUJI di akun produksi Maja 30 Des 2026 (grant `password`, pembayaran sungguhan dari bank lain):
+ *  • nomor VA yang sudah lunas / dibatalkan boleh didaftarkan ulang, mendapat nomor invoice baru;
+ *  • inquiry tagihan LUNAS berkode `01` (bukan `00`) dengan data lengkap `paid: true`; dibatalkan → `ND`;
+ *  • openPayment=false: nominal yang berbeda ditolak bank; tanpa tagihan aktif, transfernya ditolak.
+ * Alamat inquiry di PDF salah cetak sebagai /update/{nomor} — jangan dipakai, itu MENGUBAH tagihan.
  */
 class KlienMaja
 {
     private const SIMPAN_TOKEN = 'maja:token';
+
+    /** Kode inquiry yang membawa data tagihan: 00 = belum dibayar, 01 = sudah terbayar. */
+    private const INQUIRY_BERISI = ['00', '01'];
+
+    /** Tagihan tak ada (lagi) di Maja, mis. sudah dibatalkan. */
+    private const INQUIRY_TAK_ADA = ['ND', '14'];
 
     public static function siap(): bool
     {
@@ -88,8 +97,14 @@ class KlienMaja
         }
         $j = $this->panggil('/api/v2/inquiry', $this->kunciInvoice($t));
         $d = $j['data'] ?? null;
-        if (! self::sukses($j) || ! is_array($d)) {
-            Log::info('Maja: inquiry tanpa data', ['order_id' => $t->order_id, 'kode' => $j['code'] ?? null, 'pesan' => $j['message'] ?? null]);
+        $kode = (string) ($j['code'] ?? '');
+        if (! in_array($kode, self::INQUIRY_BERISI, true) || ! is_array($d)) {
+            Log::info('Maja: inquiry tanpa data', ['order_id' => $t->order_id, 'kode' => $kode, 'pesan' => $j['message'] ?? null]);
+            // Jawaban yang tak dikenal BUKAN bukti tagihannya sudah tak ada: jangan sampai pesanan yang dibayar ikut
+            // ditutup. Lewat dua hari dari batas bayar barulah dilepas, supaya nomor VA keluarga tak terkunci selamanya.
+            if (! in_array($kode, self::INQUIRY_TAK_ADA, true) && ! $t->kedaluwarsa_pada?->lt(now()->subDays(2))) {
+                throw self::takTerjangkau();
+            }
 
             return [];
         }
@@ -130,20 +145,54 @@ class KlienMaja
     }
 
     /**
-     * Nomor VA untuk satu pesanan: awalan + nomor urut pesanan, dipadatkan nol sampai panjang yang ditetapkan Maja.
-     * Unik karena id pesanan tak pernah dipakai ulang.
+     * Nomor VA TETAP milik satu keluarga (keputusan user 30 Des 2026): awalan + nomor keluarga (dipadatkan nol) + satu
+     * angka pemeriksa, supaya salah ketik satu angka tak jatuh ke nomor keluarga lain. Dibuat sekali lalu disimpan —
+     * mengganti awalan/panjang di pengaturan hanya mengenai keluarga yang belum punya nomor.
      */
-    public static function nomorVa(int $idPesanan): string
+    public static function nomorVa(Wali $wali): string
+    {
+        if ($wali->nomor_va_bsi) {
+            return $wali->nomor_va_bsi;
+        }
+        // Dua permintaan serentak menghasilkan nomor yang sama, jadi cukup diisi bila masih kosong.
+        Wali::whereKey($wali->id)->whereNull('nomor_va_bsi')->toBase()->update(['nomor_va_bsi' => self::susunNomor($wali->id)]);
+        $nomor = (string) Wali::whereKey($wali->id)->value('nomor_va_bsi');
+        $wali->setAttribute('nomor_va_bsi', $nomor)->syncOriginalAttribute('nomor_va_bsi');
+
+        return $nomor;
+    }
+
+    /** Seperti yang diketik wali: didahului kode institusi bila diatur. */
+    public static function nomorVaTampil(Wali $wali): string
+    {
+        return PengaturanVaBsi::kini()->awalan_tampil.self::nomorVa($wali);
+    }
+
+    /** Angka pemeriksa Luhn. */
+    public static function angkaPemeriksa(string $angka): string
+    {
+        $jumlah = 0;
+        foreach (array_reverse(str_split($angka)) as $i => $a) {
+            $a = (int) $a * ($i % 2 === 0 ? 2 : 1);
+            $jumlah += $a > 9 ? $a - 9 : $a;
+        }
+
+        return (string) ((10 - $jumlah % 10) % 10);
+    }
+
+    private static function susunNomor(int $idWali): string
     {
         $p = PengaturanVaBsi::kini();
         $awalan = (string) $p->awalan_va;
-        $ruang = (int) $p->panjang_va - strlen($awalan);
-        if ($ruang < strlen((string) $idPesanan)) {
-            Log::error('Nomor VA BSI habis: panjang VA terlalu pendek', ['id' => $idPesanan, 'panjang' => $p->panjang_va]);
+        $ruang = (int) $p->panjang_va - strlen($awalan) - 1;
+        if ($ruang < strlen((string) $idWali)) {
+            Log::error('Panjang nomor VA BSI terlalu pendek', ['id_wali' => $idWali, 'panjang' => $p->panjang_va]);
             throw new AppException(422, __('Pembayaran online belum tersedia. Silakan pakai transfer bank.'));
         }
 
-        return $awalan.str_pad((string) $idPesanan, $ruang, '0', STR_PAD_LEFT);
+        $nomor = $awalan.str_pad((string) $idWali, $ruang, '0', STR_PAD_LEFT);
+
+        return $nomor.self::angkaPemeriksa($nomor);
     }
 
     // ---- HTTP ----

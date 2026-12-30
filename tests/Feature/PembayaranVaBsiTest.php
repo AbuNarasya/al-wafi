@@ -64,6 +64,11 @@ class PembayaranVaBsiTest extends TestCase
 
     private bool $majaMati = false;
 
+    private bool $batalMacet = false;
+
+    /** @var array<string,mixed>|null jawaban inquiry yang dipaksakan */
+    private ?array $jawabInquiry = null;
+
     private int $tokenDiminta = 0;
 
     protected function setUp(): void
@@ -95,8 +100,9 @@ class PembayaranVaBsiTest extends TestCase
             'kode_coa_piutang' => '1.ZZBS.2', 'kode_unit' => 'ZZBSU', 'status' => 'aktif']);
         $this->wali = Wali::create(['kontak_utama' => 'ibu', 'nama_ibu' => 'Ibu Aminah', 'telepon_ibu' => '0811',
             'email_ibu' => 'aminah@contoh.id', 'nama' => 'Ibu Aminah', 'telepon' => '0811', 'status' => 'aktif']);
-        PengaturanVaBsi::create(['kode_coa_penampung' => self::PENAMPUNG, 'kode_coa_selisih' => self::SELISIH, 'biaya' => 3000,
+        PengaturanVaBsi::create(['kode_coa_penampung' => self::PENAMPUNG, 'kode_coa_selisih' => self::SELISIH,
             'menit_kedaluwarsa' => 60, 'awalan_va' => '88', 'panjang_va' => 12, 'awalan_tampil' => '3513', 'petunjuk_bayar' => 'Buka BYOND lalu pilih Institusi.']);
+        DB::table('tarif_va_bsi')->insert(['jenis' => 'biaya', 'nominal' => 3000, 'berlaku_mulai' => now()->subYear()]);
         $this->saklar(true);
 
         Http::preventStrayRequests();
@@ -125,12 +131,20 @@ class PembayaranVaBsiTest extends TestCase
             return Http::response(['code' => '14', 'message' => 'Tidak ditemukan']);
         }
         if (str_ends_with($r->url(), '/api/v2/cancel')) {
-            $this->maja[$d['invoiceNumber']]['canceled'] = true;
+            $this->maja[$d['invoiceNumber']]['canceled'] = ! $this->batalMacet;
 
             return Http::response(['code' => '00', 'message' => 'Tagihan dibatalkan']);
         }
 
-        return Http::response(['code' => '00', 'message' => 'Inquiry Berhasil', 'data' => $inv]);
+        // Jawaban nyata akun produksi Maja 30 Des 2026: dibatalkan → ND tanpa data; lunas → 01, bukan 00.
+        if ($this->jawabInquiry) {
+            return Http::response($this->jawabInquiry);
+        }
+        if ($inv['canceled'] && ! $inv['paid']) {
+            return Http::response(['code' => 'ND', 'message' => '14: Invoice tidak ditemukan']);
+        }
+
+        return Http::response(['code' => $inv['paid'] ? '01' : '00', 'message' => $inv['paid'] ? 'Tagihan sudah terbayar' : 'Inquiry Sukses', 'data' => $inv]);
     }
 
     private function saklar(bool $bsi): void
@@ -416,16 +430,116 @@ class PembayaranVaBsiTest extends TestCase
         $this->assertSame('lunas', $t->fresh()->status);
     }
 
+    // ---- Nomor tetap per keluarga (30 Des 2026) ----
+
+    public function test_nomor_va_tetap_untuk_satu_keluarga_dan_beda_antar_keluarga(): void
+    {
+        $a = $this->isiDompet();
+        $this->dibayarDiMaja($a);
+        $this->notifikasi($a);
+        PengaturanVaBsi::query()->update(['awalan_va' => '99']);
+        $b = $this->isiDompet(50000);
+
+        $this->assertSame($a->nomor_va, $b->nomor_va, 'nomornya tak ikut berubah walau pengaturannya diganti');
+        $this->assertNotSame($a->nomor_invoice, $b->nomor_invoice);
+        $this->assertSame($a->nomor_va, $this->wali->fresh()->nomor_va_bsi);
+        $this->assertSame(['lunas', 'menunggu'], [$a->fresh()->status, $b->status]);
+
+        // Notifikasi pesanan lama (nomor VA sama) tak mengenai pesanan yang baru.
+        $this->notifikasi($a)->assertOk();
+        $this->assertSame('menunggu', $b->fresh()->status);
+
+        $lain = Wali::create(['kontak_utama' => 'ibu', 'nama_ibu' => 'Ibu B', 'telepon_ibu' => '0812', 'nama' => 'Ibu B', 'telepon' => '0812', 'status' => 'aktif']);
+        $n = KlienMaja::nomorVa($lain);
+        $this->assertNotSame($a->nomor_va, $n);
+        $this->assertSame(12, strlen($n));
+        $this->assertSame(substr($n, -1), KlienMaja::angkaPemeriksa(substr($n, 0, -1)));
+        $this->assertSame('3', KlienMaja::angkaPemeriksa('7992739871'), 'contoh baku Luhn');
+    }
+
+    public function test_pembayaran_kedua_ditolak_sampai_yang_pertama_dibatalkan(): void
+    {
+        $tag = $this->tagihan(250000);
+        $a = $this->isiDompet();
+
+        $this->sebagaiIbu()->post(route('portal.online.tagihan', $tag->id), ['nominal' => 250000, 'penyedia' => 'bsi'])
+            ->assertRedirect(route('portal.online.lihat', $a->order_id))->assertSessionHas('error');
+        $this->assertSame([1, 'menunggu'], [TransaksiGateway::count(), $a->fresh()->status], 'yang lama tak dibatalkan diam-diam');
+        $this->assertFalse($this->dibatalkanDiMaja($a));
+
+        $this->sebagaiIbu()->post(route('portal.online.batal', $a->order_id));
+        $this->sebagaiIbu()->post(route('portal.online.tagihan', $tag->id), ['nominal' => 250000, 'penyedia' => 'bsi'])->assertSessionMissing('error');
+        $b = TransaksiGateway::latest('id')->first();
+        $this->assertSame([$a->nomor_va, 'bayar_tagihan', 'menunggu'], [$b->nomor_va, $b->jenis, $b->status]);
+    }
+
+    public function test_yang_lama_ternyata_lunas_atau_lewat_batas_tak_menghalangi(): void
+    {
+        $a = $this->isiDompet();
+        $this->dibayarDiMaja($a); // notifikasinya belum sampai
+        $b = $this->isiDompet(50000);
+        $this->assertSame(['lunas', 'menunggu'], [$a->fresh()->status, $b->status]);
+
+        $this->travel(61)->minutes();
+        $c = $this->isiDompet(70000);
+        $this->assertSame(['kedaluwarsa', 'menunggu'], [$b->fresh()->status, $c->status]);
+        $this->assertTrue($this->dibatalkanDiMaja($b));
+    }
+
+    public function test_maja_belum_menutup_tagihannya_nomor_va_tak_dilepas(): void
+    {
+        $t = $this->isiDompet();
+        $this->batalMacet = true;
+        $this->sebagaiIbu()->post(route('portal.online.batal', $t->order_id))->assertSessionHas('error');
+        $this->assertSame('menunggu', $t->fresh()->status);
+
+        $this->batalMacet = false;
+        $this->sebagaiIbu()->post(route('portal.online.batal', $t->order_id));
+        $this->assertSame('batal', $t->fresh()->status);
+    }
+
+    public function test_jawaban_maja_yang_tak_dikenal_bukan_bukti_belum_dibayar(): void
+    {
+        $t = $this->isiDompet();
+        $this->jawabInquiry = ['code' => '99', 'message' => 'Galat'];
+        $this->sebagaiIbu()->post(route('portal.online.batal', $t->order_id))->assertSessionHas('error');
+        $this->assertSame('menunggu', $t->fresh()->status);
+
+        $this->travel(4)->days();
+        $this->artisan('bsi:periksa-va');
+        $this->assertSame('kedaluwarsa', $t->fresh()->status, 'tak terkunci selamanya');
+    }
+
+    public function test_database_menolak_dua_pesanan_menunggu_di_nomor_yang_sama(): void
+    {
+        $t = $this->isiDompet();
+        $this->expectException(\Illuminate\Database\UniqueConstraintViolationException::class);
+        $t->replicate()->fill(['order_id' => 'AW-LAIN', 'nomor_invoice' => '9999'])->save();
+    }
+
+    public function test_layar_menampilkan_nomor_keluarga_dan_nomor_untuk_bank_lain(): void
+    {
+        $t = $this->isiDompet();
+        $this->sebagaiIbu()->get(route('portal.online.lihat', $t->order_id))->assertOk()
+            ->assertSee('9003513'.$t->nomor_va)->assertSee('Ubah nominal atau cara bayar')->assertSee('Nomor VA-nya tetap sama', false);
+        $this->sebagaiIbu()->get(route('portal.dompet'))->assertOk()->assertSee('Nomor VA BSI keluarga Anda')->assertSee('3513'.$t->nomor_va);
+        $this->actingAs($this->admin)->get(route('wali.edit', $this->wali->id))->assertOk()->assertSee('3513'.$t->nomor_va);
+
+        $this->saklar(false);
+        $this->sebagaiIbu()->get(route('portal.dompet'))->assertOk()->assertDontSee('Nomor VA BSI keluarga Anda');
+    }
+
     // ---- Pencairan ----
 
     public function test_pencairan_memindahkan_penampung_ke_bank_dan_bisa_divoid(): void
     {
-        $a = $this->isiDompet(100000);
-        $b = $this->isiDompet(200000);
-        foreach ([$a, $b] as $t) {
+        [$a, $b] = array_map(function (int $n) {
+            $t = $this->isiDompet($n);
             $this->dibayarDiMaja($t);
             $this->notifikasi($t);
-        }
+
+            return $t;
+        }, [100000, 200000]);
         // Total 306.000; potongan 4.000 dari biaya 6.000 → selisih 2.000.
         $isi = ['transaksi' => [$a->id, $b->id], 'dana_masuk' => 302000, 'tanggal_cair' => now()->toDateString(), 'kode_rekening_tujuan' => self::BANK];
         $this->actingAs($this->admin)->get(route('pencairan_bsi.index'))->assertOk()->assertSee($a->order_id);
@@ -454,24 +568,203 @@ class PembayaranVaBsiTest extends TestCase
         $this->assertSame(0, SettlementGateway::count());
     }
 
+    public function test_pencairan_manual_yang_tak_sesuai_tarif_wajib_beralasan(): void
+    {
+        $this->tarifPotongan(3000);
+        $t = $this->lunas(100000);
+        $isi = ['transaksi' => [$t->id], 'dana_masuk' => 90000, 'tanggal_cair' => now()->toDateString(), 'kode_rekening_tujuan' => self::BANK];
+        $this->actingAs($this->admin)->post(route('pencairan_bsi.simpan'), $isi)->assertSessionHas('error');
+        $this->assertSame(0, SettlementGateway::count());
+        $this->actingAs($this->admin)->post(route('pencairan_bsi.simpan'), $isi + ['catatan' => 'kurang, ditanyakan ke Maja'])->assertSessionMissing('error');
+        $this->assertSame(1, SettlementGateway::count());
+    }
+
+    // ---- Impor rekening koran ----
+
+    public function test_impor_rekening_koran_mencocokkan_dan_membukukan_per_tanggal(): void
+    {
+        $this->travelTo('2026-12-22 09:00:00');
+        $this->tarifPotongan(3000);
+        $a = $this->lunas(1500000);
+        $b = $this->lunas(4200000);      // keluarga (dan nomor VA) yang sama, hari yang sama
+        $this->travelTo('2026-12-23 09:00:00');
+        $c = $this->lunas(200000);
+        $this->travelTo('2026-12-23 23:30:00');
+        $belum = $this->lunas(70000);
+        $this->travelTo('2026-12-24 08:00:00');
+        $va = $a->nomor_va;
+        $this->assertSame($va, $c->nomor_va);
+
+        $berkas = fn () => $this->koran([
+            ['2026-12-22 08:26:56', 'FT26356AAAAA', 'BIFAST - TRF Dari - Bank BCA SESEORANG', 450000, 'CR'],
+            ['2026-12-22 16:02:11', 'FT26356BBBBB\\BNK', 'pindah buku operasional', 36000000, 'DB'],
+            ['2026-12-22 23:15:03', 'FT26356CCCCC\\N10', "MB - BPI 3513{$va} Trf Dari - IBU A", 4200000, 'CR'],
+            ['2026-12-22 23:15:03', 'FT26356DDDDD\\B31', "MB - BPI 3513{$va} Trf Dari - IBU A", 1500000, 'CR'],
+            ['2026-12-22 23:15:03', 'FT26356EEEEE\\N10', 'MB - BPI 35139999999999999 Trf Dari - WAFI PAY LAMA', 4200000, 'CR'],
+            ['2026-12-23 23:15:03', 'FT26357FFFFF\\N10', "MB - BPI 3513{$va} Trf Dari - IBU A", 200000, 'CR'],
+            ['2026-12-23 23:15:03', 'FT26357GGGGG\\N10', "MB - BPI 3513{$va} Trf Dari - IBU A", 999000, 'CR'],
+        ]);
+        $p = $this->actingAs($this->admin)->post(route('pencairan_bsi.pratinjau'), ['berkas' => $berkas()])->assertOk();
+        $cek = $p->viewData('cek');
+        $this->assertSame(['cocok' => 3, 'sudah' => 0, 'periksa' => 1, 'asing' => 1], $cek['jumlah']);
+        $this->assertSame([$b->id, $a->id, null, $c->id, null], array_column($cek['baris'], 'id_transaksi'));
+        $this->assertSame(0, $cek['beda']);
+        $this->assertSame([], $cek['belum']->pluck('id')->all(), 'yang dibayar sesudah pencairan terakhir belum waktunya cair');
+        $this->assertSame(0, SettlementGateway::count(), 'pratinjau tak membukukan apa pun');
+
+        $this->actingAs($this->admin)->post(route('pencairan_bsi.impor'), ['token' => $p->viewData('token'), 'kode_rekening_tujuan' => self::BANK])
+            ->assertSessionMissing('error')->assertSessionHas('status');
+        $this->assertSame([['2026-12-22', 2, '6000.00', '5700000.00'], ['2026-12-23', 1, '3000.00', '200000.00']],
+            SettlementGateway::orderBy('tanggal_cair')->get()->map(fn ($s) => [$s->tanggal_cair->toDateString(), $s->jumlah_transaksi, (string) $s->total_fee, (string) $s->total_cair])->all());
+        // Biaya wali = potongan Maja → tak ada selisih; penampung tinggal yang belum cair.
+        $this->assertSame([73000.0, 5900000.0, -3000.0, 0.0], $this->saldo(self::PENAMPUNG, self::BANK, self::TITIPAN, self::SELISIH));
+        $this->assertSame('FT26356DDDDD', $a->fresh()->ft_bank);
+        $this->assertNull($belum->fresh()->id_settlement);
+
+        // Diunggah lagi: semuanya sudah dibukukan.
+        $p2 = $this->actingAs($this->admin)->post(route('pencairan_bsi.pratinjau'), ['berkas' => $berkas()])->assertOk();
+        $this->assertSame(['cocok' => 0, 'sudah' => 3, 'periksa' => 1, 'asing' => 1], $p2->viewData('cek')['jumlah']);
+        $this->actingAs($this->admin)->post(route('pencairan_bsi.impor'), ['token' => $p2->viewData('token'), 'kode_rekening_tujuan' => self::BANK])->assertSessionHas('error');
+        $this->assertSame(2, SettlementGateway::count());
+
+        // Void melepas nomor FT-nya, jadi bisa diimpor ulang.
+        $this->actingAs($this->admin)->delete(route('pencairan_bsi.void', $c->fresh()->id_settlement), ['alasan' => 'uji']);
+        $this->assertSame(1, $this->actingAs($this->admin)->post(route('pencairan_bsi.pratinjau'), ['berkas' => $berkas()])->viewData('cek')['jumlah']['cocok']);
+    }
+
+    public function test_impor_memperingatkan_potongan_berbeda_dan_yang_belum_masuk(): void
+    {
+        $this->travelTo('2026-12-22 09:00:00');
+        $this->tarifPotongan(3000);
+        $a = $this->lunas(100000);
+        $b = $this->lunas(500000);
+        $this->travelTo('2026-12-23 08:00:00');
+        $p = $this->actingAs($this->admin)->post(route('pencairan_bsi.pratinjau'), ['berkas' => $this->koran([
+            ['2026-12-22 23:15:03', 'FT1\\N10', "MB - BPI 3513{$a->nomor_va} Trf Dari - IBU", 99000, 'CR']])])->assertOk()->assertSee('Potongan Maja berubah?');
+        $cek = $p->viewData('cek');
+        $this->assertSame([1, 1, [$b->id]], [$cek['jumlah']['cocok'], $cek['beda'], $cek['belum']->pluck('id')->all()]);
+        $this->actingAs($this->admin)->post(route('pencairan_bsi.impor'), ['token' => $p->viewData('token'), 'kode_rekening_tujuan' => self::BANK])->assertSessionMissing('error');
+        // Potongan 4.000 > biaya 3.000: kurangnya 1.000 jadi beban.
+        $this->assertSame([503000.0, 99000.0, -3000.0, 1000.0], $this->saldo(self::PENAMPUNG, self::BANK, self::TITIPAN, self::SELISIH));
+    }
+
+    public function test_pencairan_yang_dicatat_manual_tak_diimpor_lagi(): void
+    {
+        $this->travelTo('2026-12-22 09:00:00');
+        $a = $this->lunas(100000);
+        $this->actingAs($this->admin)->post(route('pencairan_bsi.simpan'), ['transaksi' => [$a->id], 'dana_masuk' => 100000,
+            'tanggal_cair' => '2026-12-22', 'kode_rekening_tujuan' => self::BANK])->assertSessionMissing('error');
+        $p = $this->actingAs($this->admin)->post(route('pencairan_bsi.pratinjau'), ['berkas' => $this->koran([
+            ['2026-12-22 23:15:03', 'FT1\\N10', "MB - BPI 3513{$a->nomor_va} Trf Dari - IBU", 100000, 'CR']])]);
+        $this->assertSame(1, $p->viewData('cek')['jumlah']['sudah']);
+    }
+
+    public function test_rekening_penerima_harus_sesuai_nomor_rekening_koran(): void
+    {
+        $this->travelTo('2026-12-22 09:00:00');
+        CoaDetail::create(['kode_coa' => '1.1.01.004', 'nama_coa' => 'BSI SPP', 'kode_grup' => 'ZZBS', 'jenis_saldo' => 'debet']);
+        BankAccount::create(['kode_coa' => '1.1.01.004', 'nama_rekening' => 'BSI SPP', 'jenis_rekening' => 'bank', 'nama_bank' => 'BSI', 'no_rekening' => '7000-000-001', 'status' => 'aktif']);
+        $a = $this->lunas(100000);
+        $p = $this->actingAs($this->admin)->post(route('pencairan_bsi.pratinjau'), ['berkas' => $this->koran([
+            ['2026-12-22 23:15:03', 'FT1\\N10', "MB - BPI 3513{$a->nomor_va} Trf Dari - IBU", 100000, 'CR']])]);
+        $this->assertSame('1.1.01.004', $p->viewData('bawaanTujuan'));
+        $this->actingAs($this->admin)->post(route('pencairan_bsi.impor'), ['token' => $p->viewData('token'), 'kode_rekening_tujuan' => self::BANK])->assertSessionHas('error');
+        $this->assertSame(0, SettlementGateway::count());
+    }
+
+    public function test_berkas_yang_bukan_rekening_koran_ditolak(): void
+    {
+        $this->actingAs($this->admin)->post(route('pencairan_bsi.pratinjau'), ['berkas' => $this->koran([], 'Bukan FT')])->assertSessionHas('error');
+    }
+
+    private function tarifPotongan(int $n): void
+    {
+        DB::table('tarif_va_bsi')->insert(['jenis' => 'potongan', 'nominal' => $n, 'berlaku_mulai' => now()->subYear()]);
+    }
+
+    private function lunas(int $nominal): TransaksiGateway
+    {
+        $t = $this->isiDompet($nominal);
+        $this->dibayarDiMaja($t);
+        $this->notifikasi($t);
+
+        return $t->fresh();
+    }
+
+    /** Tiruan Account Statement BSI. @param list<array{0:string,1:string,2:string,3:int,4:string}> $baris */
+    private function koran(array $baris, string $judulFt = 'FT Number'): \Illuminate\Http\UploadedFile
+    {
+        $data = [['PESANTREN UJI / IDR'], ['Account', "'7000000001"], ['Date Period', '22 Dec 2026 - 23 Dec 2026'],
+            ['Date', $judulFt, 'Description', 'Currency', 'Amount', 'DB', 'CR', 'Balance']];
+        foreach ($baris as [$w, $ft, $k, $n, $dk]) {
+            $data[] = [$w, $ft, $k, 'IDR', number_format($n, 2), $dk === 'DB' ? 'DB' : '', $dk === 'CR' ? 'CR' : '', '1.00'];
+        }
+        $xml = '';
+        foreach ($data as $r => $sel) {
+            $xml .= '<row r="'.($r + 1).'">';
+            foreach ($sel as $c => $v) {
+                $xml .= $v === '' ? '' : '<c r="'.chr(65 + $c).($r + 1).'" t="inlineStr"><is><t>'.htmlspecialchars($v).'</t></is></c>';
+            }
+            $xml .= '</row>';
+        }
+        $path = tempnam(sys_get_temp_dir(), 'krn').'.xlsx';
+        $zip = new \ZipArchive;
+        $zip->open($path, \ZipArchive::CREATE);
+        $zip->addFromString('xl/worksheets/sheet1.xml', '<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'.$xml.'</sheetData></worksheet>');
+        $zip->close();
+
+        return new \Illuminate\Http\UploadedFile($path, 'Account Statement.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true);
+    }
+
+    public function test_tarif_berjadwal_berlaku_pada_waktunya_dan_bisa_dibatalkan(): void
+    {
+        $lama = $this->isiDompet(100000);
+        $besok = now()->addDay()->toDateString();
+        $this->actingAs($this->admin)->post(route('pg_bsi.tarif', 'biaya'), ['nominal_biaya' => 5000, 'mulai_biaya' => $besok, 'catatan_biaya' => 'naik'])->assertSessionHasNoErrors();
+        $this->assertSame('3000.00', PembayaranOnline::biaya('bsi'));
+        $this->actingAs($this->admin)->get(route('pg_bsi.edit'))->assertOk()->assertSee('Terjadwal:');
+        $this->travelTo(now()->addDay()->startOfDay()->addHour());
+        $this->assertSame('5000.00', PembayaranOnline::biaya('bsi'));
+        $this->assertSame('3000.00', (string) $lama->fresh()->biaya);
+
+        $id = DB::table('tarif_va_bsi')->where('nominal', 5000)->value('id');
+        $this->actingAs($this->admin)->delete(route('pg_bsi.tarif.batal', $id))->assertSessionHas('error');
+        $this->actingAs($this->admin)->post(route('pg_bsi.tarif', 'potongan'), ['nominal_potongan' => 6000, 'mulai_potongan' => now()->addDays(2)->toDateString()]);
+        $this->actingAs($this->admin)->delete(route('pg_bsi.tarif.batal', DB::table('tarif_va_bsi')->where('jenis', 'potongan')->value('id')))->assertSessionMissing('error');
+        $this->assertSame(0, DB::table('tarif_va_bsi')->where('jenis', 'potongan')->count());
+        $this->actingAs($this->admin)->post(route('pg_bsi.tarif', 'biaya'), ['nominal_biaya' => 1, 'mulai_biaya' => now()->subDay()->toDateString()])->assertSessionHasErrors('mulai_biaya');
+    }
+
     // ---- Layar & hak ----
 
     public function test_layar_pengaturan_menyimpan_dan_menyebut_yang_kurang(): void
     {
         PengaturanVaBsi::query()->delete();
-        $this->actingAs($this->admin)->get(route('pg_bsi.edit'))->assertOk()->assertSee('Rekening penampung VA BSI, Panjang nomor VA')
+        DB::table('tarif_va_bsi')->delete();
+        $this->actingAs($this->admin)->get(route('pg_bsi.edit'))->assertOk()->assertSee('Rekening penampung VA BSI, Panjang nomor VA, Biaya layanan VA BSI')
             ->assertSee(route('bsi.notifikasi'))->assertDontSee('rahasia-uji');
         $this->assertFalse(PembayaranOnline::siap('bsi'));
 
-        $isi = ['kode_coa_penampung' => self::PENAMPUNG, 'biaya' => 0, 'awalan_va' => '8808', 'panjang_va' => 12];
+        $isi = ['kode_coa_penampung' => self::PENAMPUNG, 'awalan_va' => '8808', 'panjang_va' => 12];
         $this->actingAs($this->admin)->put(route('pg_bsi.simpan'), ['panjang_va' => 8] + $isi)->assertSessionHasErrors('panjang_va');
         $this->actingAs($this->admin)->put(route('pg_bsi.simpan'), $isi)->assertSessionHasNoErrors();
+        $this->assertFalse(PembayaranOnline::siap('bsi'), 'biaya harus ditetapkan, walau nol');
+        $this->actingAs($this->admin)->post(route('pg_bsi.tarif', 'biaya'), ['nominal_biaya' => 0, 'mulai_biaya' => now()->toDateString()])->assertSessionHasNoErrors();
         $this->assertTrue(PembayaranOnline::siap('bsi'));
         $this->assertSame('0.00', (string) PembayaranOnline::biaya('bsi'));
         $this->actingAs($this->admin)->put(route('pg_bsi.simpan'), $isi);
         $this->assertSame(1, PengaturanVaBsi::count());
 
         $this->actingAs($this->admin)->get(route('metode_pembayaran.edit'))->assertOk()->assertSee('VA BSI');
+    }
+
+    public function test_kedua_settlement_ada_di_sub_grup_settlement_mit(): void
+    {
+        $this->actingAs($this->admin);
+        $isi = collect(\App\Support\Navigation::items())->where('sub', 'Settlement MIT');
+        $this->assertSame([['/settlement-doku', 'Settlement DOKU'], ['/pencairan-va-bsi', 'Settlement VA BSI']],
+            $isi->map(fn ($n) => [$n['url'], $n['label']])->values()->all());
+        $this->get(route('pencairan_bsi.index'))->assertOk()->assertSee('Settlement MIT');
     }
 
     public function test_tanpa_hak_tak_bisa_membuka(): void

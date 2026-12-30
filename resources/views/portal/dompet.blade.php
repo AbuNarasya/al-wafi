@@ -113,4 +113,6 @@
             @endforelse
         </div>
     </section>
+
+    @include('portal._va-keluarga')
 @endsection

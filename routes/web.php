@@ -1279,10 +1279,14 @@ Route::middleware('auth')->group(function () {
     Route::prefix('payment-gateway/bsi')->name('pg_bsi.')->controller(\App\Http\Controllers\PgBsiController::class)->group(function () {
         Route::get('/', 'edit')->name('edit')->middleware('hakakses:pg-bsi,lihat');
         Route::put('/', 'simpan')->name('simpan')->middleware('hakakses:pg-bsi,ubah');
+        Route::post('/tarif/{jenis}', 'simpanTarif')->name('tarif')->middleware('hakakses:pg-bsi,ubah')->whereIn('jenis', ['biaya', 'potongan']);
+        Route::delete('/tarif/{id}', 'batalTarif')->name('tarif.batal')->middleware('hakakses:pg-bsi,ubah')->whereNumber('id');
     });
     // Pencairan VA BSI — dana VA lunas pindah dari penampung ke rekening bank. Hak ikut Pindah Buku.
     Route::prefix('pencairan-va-bsi')->name('pencairan_bsi.')->controller(\App\Http\Controllers\PencairanBsiController::class)->group(function () {
         Route::get('/', 'index')->name('index')->middleware('hakakses:book-transfer,lihat');
+        Route::post('/pratinjau', 'pratinjau')->name('pratinjau')->middleware('hakakses:book-transfer,buat');
+        Route::post('/impor', 'impor')->name('impor')->middleware('hakakses:book-transfer,buat');
         Route::post('/', 'simpan')->name('simpan')->middleware('hakakses:book-transfer,buat');
         Route::delete('/{id}', 'void')->name('void')->middleware('hakakses:book-transfer,hapus')->whereNumber('id');
     });

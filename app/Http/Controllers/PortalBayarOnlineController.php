@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Exceptions\AppException;
+use App\Exceptions\VaMasihAktif;
 use App\Models\TagihanSantri;
 use App\Models\TransaksiGateway;
 use App\Services\PembayaranOnline\PembayaranOnline;
@@ -39,7 +40,7 @@ class PortalBayarOnlineController extends Controller
         try {
             $t = $this->layanan->mulaiIsiDompet(SesiWali::wali(), $this->pencatat($request), (string) $data['nominal'], $data['penyedia'] ?? null);
         } catch (AppException $e) {
-            return back()->withInput()->with('error', $e->getMessage());
+            return VaMasihAktif::arahkan($e) ?? back()->withInput()->with('error', $e->getMessage());
         }
 
         return redirect()->route('portal.online.lihat', $t->order_id);
@@ -56,7 +57,7 @@ class PortalBayarOnlineController extends Controller
         try {
             $t = $this->layanan->mulaiBayarTagihan(SesiWali::wali(), $this->pencatat($request), $tagihan, (string) $data['nominal'], $data['penyedia'] ?? null);
         } catch (AppException $e) {
-            return back()->withInput()->with('error', $e->getMessage());
+            return VaMasihAktif::arahkan($e) ?? back()->withInput()->with('error', $e->getMessage());
         }
 
         return redirect()->route('portal.online.lihat', $t->order_id);

@@ -36,7 +36,7 @@
                 @if (\App\Support\Akses::boleh('metode-pembayaran', 'lihat'))
                     (<a href="{{ route('metode_pembayaran.edit') }}" class="text-brand hover:underline">buka</a>),
                 @endif
-                sekarang <b>{{ $saklar ? 'nyala' : 'mati' }}</b>. Dana yang sudah cair ke bank dicatat di <b>KEUANGAN › Transaksi › Pencairan VA BSI</b>.
+                sekarang <b>{{ $saklar ? 'nyala' : 'mati' }}</b>. Dana yang sudah cair ke bank dicatat di <b>KEUANGAN › Settlement MIT › Settlement VA BSI</b>.
             </p>
         </div>
 
@@ -44,7 +44,7 @@
             @csrf @method('PUT')
 
             <section class="space-y-4">
-                <h2 class="text-base font-semibold text-gray-900">Akun & biaya</h2>
+                <h2 class="text-base font-semibold text-gray-900">Akun & batas bayar</h2>
                 <x-field name="kode_coa_penampung" label="Rekening penampung VA BSI" :value="$p->kode_coa_penampung"
                          :options="['' => '— belum dipilih —'] + $rekening"
                          hint="Menampung uang VA yang sudah lunas tetapi belum cair ke bank. Buat rekening tersendiri, jangan memakai Bank BSI langsung." />
@@ -53,12 +53,7 @@
                 <x-field name="kode_coa_selisih" label="Akun Pendapatan Selisih Biaya Layanan" :value="$p->kode_coa_selisih"
                          :options="['' => '— sama dengan DOKU —'] + $pendapatan"
                          hint="Menampung selisih biaya yang dipungut dari wali dengan potongan bank, dicatat saat pencairan." />
-                <div class="grid gap-4 sm:grid-cols-2">
-                    <div>
-                        <label class="mb-1 block text-sm font-medium text-gray-700">Biaya layanan yang dipungut dari wali</label>
-                        <x-input-rupiah name="biaya" :class="$isian" :value="old('biaya', $p->biaya !== null ? (int) $p->biaya : null)" placeholder="0 = gratis untuk wali" />
-                        @error('biaya')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
-                    </div>
+                <div>
                     <div>
                         <label for="menit_kedaluwarsa" class="mb-1 block text-sm font-medium text-gray-700">Batas bayar VA (menit)</label>
                         <input id="menit_kedaluwarsa" name="menit_kedaluwarsa" type="number" inputmode="numeric" data-bukan-rupiah placeholder="1440"
@@ -72,12 +67,12 @@
             <section class="space-y-4 border-t border-gray-100 pt-5">
                 <div>
                     <h2 class="text-base font-semibold text-gray-900">Nomor VA</h2>
-                    <p class="mt-1 text-xs text-gray-500">Ikuti ketentuan nomor dari Maja. Setiap pesanan mendapat nomor baru: awalan + nomor urut pesanan.</p>
+                    <p class="mt-1 text-xs text-gray-500">Satu keluarga satu nomor yang tetap: awalan + nomor keluarga + satu angka pemeriksa. Satu nomor hanya memuat satu pembayaran aktif. Mengubah awalan atau panjang hanya berlaku untuk keluarga yang belum punya nomor.</p>
                 </div>
                 <div class="grid gap-4 sm:grid-cols-3">
                     @foreach ([['awalan_va', 'Awalan nomor', 'Dikirim ke Maja. Boleh kosong.'],
                         ['panjang_va', 'Panjang nomor', 'Jumlah angka, termasuk awalan.'],
-                        ['awalan_tampil', 'Kode di depan nomor', 'Hanya ditampilkan ke wali, mis. kode institusi. Boleh kosong.']] as [$nama, $label, $ket])
+                        ['awalan_tampil', 'Kode di depan nomor', 'Kode institusi BPI, 4 angka. Dipakai juga untuk nomor transfer dari bank lain.']] as [$nama, $label, $ket])
                         <div>
                             <label for="{{ $nama }}" class="mb-1 block text-sm font-medium text-gray-700">{{ $label }}</label>
                             <input id="{{ $nama }}" name="{{ $nama }}" type="text" inputmode="numeric" data-bukan-rupiah value="{{ old($nama, $p->{$nama}) }}" class="{{ $isian }}">
@@ -102,5 +97,17 @@
                 </div>
             @endif
         </form>
+
+        @include('payment-gateway._tarif-bsi', ['jenis' => 'biaya', 'tarif' => $tarif['biaya'], 'judul' => 'Biaya Virtual Account BSI',
+            'ket' => 'Biaya admin yang ditambahkan ke tagihan wali. Isi 0 bila gratis. Boleh berbeda dari potongan Maja; selisihnya ke Akun Pendapatan Selisih Biaya Layanan. VA yang sudah terbit tidak berubah.'])
+
+        @if ($tarif['potongan']['berlaku'] !== null && (float) $tarif['potongan']['berlaku'] > (float) $tarif['biaya']['berlaku'])
+            <div class="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-800 ring-1 ring-red-200">
+                Potongan Maja lebih besar dari biaya yang dipungut dari wali. Kekurangannya ditanggung pesantren.
+            </div>
+        @endif
+
+        @include('payment-gateway._tarif-bsi', ['jenis' => 'potongan', 'tarif' => $tarif['potongan'], 'judul' => 'Potongan Maja per transaksi',
+            'ket' => 'Yang dipotong Maja saat dana dicairkan ke bank. Dipakai sebagai pembanding di Settlement VA BSI, supaya dana yang kurang langsung terlihat. Yang dijurnal tetap potongan nyata.'])
     </div>
 @endsection

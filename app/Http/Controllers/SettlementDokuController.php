@@ -14,7 +14,7 @@ use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 /**
- * KEUANGAN › Transaksi › Settlement DOKU (17 Des 2026): unggah laporan settlement XLSX dari DOKU → pratinjau
+ * KEUANGAN › Settlement MIT › Settlement DOKU (17 Des 2026): unggah laporan settlement XLSX dari DOKU → pratinjau
  * → satu jurnal per batch (fee aktual & selisih biaya layanan). Hak ikut Pindah Buku. Lihat SettlementGateway.
  */
 class SettlementDokuController extends Controller

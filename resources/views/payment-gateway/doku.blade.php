@@ -38,7 +38,7 @@
                 @if (\App\Support\Akses::boleh('metode-pembayaran', 'lihat'))
                     (<a href="{{ route('metode_pembayaran.edit') }}" class="text-brand hover:underline">buka</a>)
                 @endif.
-                Pencairan dana dicatat di <b>KEUANGAN › Transaksi › Settlement DOKU</b>.
+                Pencairan dana dicatat di <b>KEUANGAN › Settlement MIT › Settlement DOKU</b>.
             </p>
         </div>
 

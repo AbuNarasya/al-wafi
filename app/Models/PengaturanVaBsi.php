@@ -16,11 +16,6 @@ class PengaturanVaBsi extends Model
 
     protected $guarded = ['id'];
 
-    protected function casts(): array
-    {
-        return ['biaya' => 'decimal:2'];
-    }
-
     /** Baris yang berlaku — belum pernah disimpan = objek kosong. Dibaca ulang tiap dipakai. */
     public static function kini(): self
     {

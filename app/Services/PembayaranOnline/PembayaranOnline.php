@@ -3,6 +3,7 @@
 namespace App\Services\PembayaranOnline;
 
 use App\Exceptions\AppException;
+use App\Exceptions\VaMasihAktif;
 use App\Models\BankAccount;
 use App\Models\CoaDetail;
 use App\Models\CompanySettings;
@@ -87,7 +88,7 @@ class PembayaranOnline
     /** Biaya VA yang berlaku saat ini — diatur di layar DOKU (TarifVa); belum diatur = angka `.env`. */
     public static function biaya(string $penyedia = 'doku'): string
     {
-        return $penyedia === 'bsi' ? Money::of(PengaturanVaBsi::kini()->biaya ?? '0') : TarifVa::berlaku();
+        return $penyedia === 'bsi' ? Money::of(TarifVaBsi::berlaku(TarifVaBsi::BIAYA) ?? '0') : TarifVa::berlaku();
     }
 
     /** Kunci terpasang + rekening & akun biaya ada. Bila tidak, tombol bayar online tak ditampilkan. */
@@ -114,7 +115,7 @@ class PembayaranOnline
             KlienMaja::siap() ? null : 'Kunci Maja di server',
             $rek && $rek->status === 'aktif' ? null : 'Rekening penampung VA BSI',
             $p->panjang_va ? null : 'Panjang nomor VA',
-            $p->biaya !== null ? null : 'Biaya layanan VA BSI (isi 0 bila gratis)',
+            TarifVaBsi::berlaku(TarifVaBsi::BIAYA) !== null ? null : 'Biaya layanan VA BSI (isi 0 bila gratis)',
             CoaDetail::whereKey(self::akunBiaya('bsi'))->exists() ? null : 'Akun Titipan Biaya Admin VA',
         ]));
     }
@@ -213,7 +214,7 @@ class PembayaranOnline
     public function mulaiIsiDompet(Wali $wali, array $pencatat, string $nominal, ?string $penyedia = null): TransaksiGateway
     {
         $penyedia = self::pilih($penyedia);
-        $this->assertSiap($penyedia);
+        $this->assertSiap($penyedia, $wali);
         if (! PembayaranPortal::keluargaBerdompet($wali->id)) {
             throw new AppException(422, __('Dompet aktif setelah anak Anda berstatus santri aktif.'));
         }
@@ -233,7 +234,7 @@ class PembayaranOnline
     public function mulaiDonasi(Wali $wali, array $pencatat, \App\Models\ProgramDonasi $program, string $nominal, ?string $penyedia = null): TransaksiGateway
     {
         $penyedia = self::pilih($penyedia);
-        $this->assertSiap($penyedia);
+        $this->assertSiap($penyedia, $wali);
         $nominal = $this->rupiahBulat($nominal);
         (new \App\Services\Modules\ProgramDonasiService)->assertBisaDonasi($program, $nominal, self::MIN_ISI_DOMPET);
         \App\Services\Modules\ProgramDonasiService::tujuan($program);
@@ -245,7 +246,7 @@ class PembayaranOnline
     public function mulaiBayarTagihan(Wali $wali, array $pencatat, TagihanSantri $tagihan, string $nominal, ?string $penyedia = null): TransaksiGateway
     {
         $penyedia = self::pilih($penyedia);
-        $this->assertSiap($penyedia);
+        $this->assertSiap($penyedia, $wali);
         $tagihan->loadMissing(['santri', 'jenis']);
         if (! $tagihan->santri || $tagihan->santri->id_wali !== $wali->id) {
             throw new AppException(404, __('Tagihan tidak ditemukan.'));
@@ -304,7 +305,7 @@ class PembayaranOnline
     public function mulaiBayarKelompok(Wali $wali, array $pencatat, array $isian, ?string $penyedia = null): TransaksiGateway
     {
         $penyedia = self::pilih($penyedia);
-        $this->assertSiap($penyedia);
+        $this->assertSiap($penyedia, $wali);
         $portal = PembayaranPortal::dari($wali, $pencatat['peran']);
         $k = $portal->keranjang($isian);
         if (! in_array('online', $k['cara'], true)) {
@@ -339,6 +340,13 @@ class PembayaranOnline
         $biaya = self::biaya($penyedia);
         $menit = self::menitKedaluwarsa($penyedia);
         $t = DB::transaction(function () use ($wali, $pencatat, $tagihan, $nominal, $biaya, $menit, $keranjang, $idProgram, $penyedia) {
+            if ($penyedia === 'bsi') {
+                // Ayah & ibu menekan bayar bersamaan: yang kedua menunggu di sini, lalu melihat pesanan yang pertama.
+                Wali::whereKey($wali->id)->lockForUpdate()->first();
+                if ($aktif = TransaksiGateway::where('penyedia', 'bsi')->where('id_wali', $wali->id)->where('status', 'menunggu')->first()) {
+                    throw new VaMasihAktif($aktif);
+                }
+            }
             $t = TransaksiGateway::create([
                 'order_id' => 'AW-'.now()->format('ymdHis').'-'.Str::upper(Str::random(6)),
                 'jenis' => $idProgram ? 'donasi' : ($keranjang ? 'bayar_kelompok' : ($tagihan ? 'bayar_tagihan' : 'isi_dompet')),
@@ -351,7 +359,7 @@ class PembayaranOnline
                 $t->rincian()->create(['id_tagihan' => $kt->id, 'nominal' => $keranjang['nominal'][$kt->id]]);
             }
             if ($penyedia === 'bsi') {
-                $t->update(['nomor_va' => KlienMaja::nomorVa($t->id), 'bank' => 'bsi']);
+                $t->update(['nomor_va' => KlienMaja::nomorVa($wali), 'bank' => 'bsi']);
             }
 
             return $t;
@@ -485,7 +493,12 @@ class PembayaranOnline
         } else {
             $this->klien->batalkan($t->order_id, $t->request_id, $catatan);
         }
-        $t = $this->terapkan($t, $this->tanya($t));
+        $jawaban = $this->tanya($t);
+        $t = $this->terapkan($t, $jawaban);
+        // VA BSI: nomornya dipakai lagi oleh pesanan berikutnya, jadi baru dilepas bila Maja benar-benar menutupnya.
+        if ($t->penyedia === 'bsi' && $t->status === 'menunggu' && ($jawaban['transaction']['status'] ?? '') === 'PENDING') {
+            throw new AppException(502, __('Virtual Account belum bisa dibatalkan. Coba lagi sebentar lagi.'));
+        }
         if ($t->status === 'menunggu') {
             // Belum pernah memilih bank, atau DOKU belum menutupnya: pesanan ditutup di sisi kita.
             // Bila VA-nya ternyata tetap dibayar, notifikasi DOKU masih membukukannya (sinkron bukaUlang).
@@ -725,13 +738,29 @@ class PembayaranOnline
         }
     }
 
-    private function assertSiap(string $penyedia): void
+    private function assertSiap(string $penyedia, Wali $wali): void
     {
         if (! self::siap($penyedia)) {
             throw new AppException(422, __('Pembayaran online belum tersedia. Silakan pakai transfer bank.'));
         }
         // Saklar admin (MetodeBayar) — hanya menahan pesanan BARU; VA yang sudah terbit tetap bisa dibayar/dibatalkan.
         \App\Support\MetodeBayar::pastikan(self::PENYEDIA[$penyedia]);
+        if ($penyedia === 'bsi') {
+            $this->pastikanVaBsiBebas($wali);
+        }
+    }
+
+    /**
+     * Nomor VA BSI tetap per keluarga, jadi hanya satu pesanan yang boleh menunggu dibayar (keputusan user 30 Des 2026).
+     * Pesanan lama TIDAK dibatalkan diam-diam — wali sendiri yang membatalkan. Ditanyakan dulu ke Maja: yang ternyata
+     * lunas atau sudah lewat batas bayar tak lagi menghalangi.
+     */
+    private function pastikanVaBsiBebas(Wali $wali): void
+    {
+        $lama = TransaksiGateway::where('penyedia', 'bsi')->where('id_wali', $wali->id)->where('status', 'menunggu')->first();
+        if ($lama && ($lama = $this->sinkron($lama->order_id)) && $lama->status === 'menunggu') {
+            throw new VaMasihAktif($lama);
+        }
     }
 
     private function rupiahBulat(string $nominal): string

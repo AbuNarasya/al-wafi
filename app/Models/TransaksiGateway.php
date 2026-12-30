@@ -76,6 +76,17 @@ class TransaksiGateway extends Model
         return $this->penyedia === 'bsi' && $this->nomor_va ? PengaturanVaBsi::kini()->awalan_tampil.$this->nomor_va : $this->nomor_va;
     }
 
+    /**
+     * Nomor tujuan untuk transfer dari bank LAIN ke VA BSI: 900 + kode institusi + nomor VA (terbukti lewat transfer
+     * sungguhan 30 Des 2026). Kode institusi BPI selalu 4 angka; belum diatur → tak ditampilkan.
+     */
+    public function nomorVaBankLain(): ?string
+    {
+        $kode = $this->penyedia === 'bsi' && $this->nomor_va ? (string) PengaturanVaBsi::kini()->awalan_tampil : '';
+
+        return strlen($kode) === 4 ? '900'.$kode.$this->nomor_va : null;
+    }
+
     public function labelBank(): ?string
     {
         return $this->bank ? (self::LABEL_BANK[$this->bank] ?? strtoupper($this->bank)) : null;
