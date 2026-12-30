@@ -31,7 +31,8 @@ class PortalBayarController extends Controller
         return PembayaranPortal::dari(SesiWali::wali(), (string) SesiWali::peran($request));
     }
 
-    private function rekening(): array
+    /** Dipakai juga donasi (PortalDonasiController). */
+    public static function rekening(): array
     {
         $lembaga = DB::table('company_settings')->value('nama_perusahaan') ?: 'Al Wafi International Islamic Boarding School';
 
@@ -167,7 +168,8 @@ class PortalBayarController extends Controller
             : __('Auto-debet dimatikan. Tagihan dibayar manual dari halaman Tagihan.'));
     }
 
-    private function validasiTransfer(Request $request): array
+    /** Isian portal._transfer; dipakai juga donasi. */
+    public static function validasiTransfer(Request $request): array
     {
         return $request->validate([
             'kode_rekening' => ['required', 'string'],

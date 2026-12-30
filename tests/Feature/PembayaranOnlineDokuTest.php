@@ -486,6 +486,30 @@ class PembayaranOnlineDokuTest extends TestCase
             ->assertSessionHas('error');
     }
 
+    public function test_catatan_layar_transfer_bawaan_bisa_diubah_dan_dikembalikan(): void
+    {
+        $this->santri('Ahmad', 'aktif');
+        \App\Models\BankAccount::query()->update(['status' => 'aktif']);
+        $admin = User::where('username', 'zzmt_keu')->sole();
+        $bawaan = \App\Support\MetodeBayar::CATATAN_TRANSFER;
+        $simpan = fn (?string $isi) => $this->actingAs($admin)->put(route('metode_pembayaran.update'),
+            ['aktif' => ['online' => '1', 'transfer' => '1'], 'catatan_transfer' => $isi])->assertSessionHasNoErrors();
+        $layar = fn () => view('portal._transfer', ['rekening' => [['kode' => 'x', 'nama' => 'Bank', 'bank' => 'Bank', 'nomor' => '1', 'atas_nama' => 'A']], 'errors' => new \Illuminate\Support\ViewErrorBag])->render();
+
+        $this->actingAs($admin)->get(route('metode_pembayaran.edit'))->assertSee($bawaan);
+        $this->assertStringContainsString($bawaan, $layar());
+        $simpan('Diperiksa hari Senin <b>saja</b>');
+        $this->assertStringContainsString('Diperiksa hari Senin &lt;b&gt;saja', $layar());
+        $this->assertStringNotContainsString($bawaan, $layar());
+        // Mengirim kalimat bawaan / kosong = kembali ke bawaan, dan terjemahannya ikut lagi.
+        foreach ([$bawaan, ''] as $isi) {
+            $simpan($isi);
+            $this->assertNull(\Illuminate\Support\Facades\DB::table('pengaturan_metode_bayar')->value('catatan_transfer'));
+        }
+        app()->setLocale('en');
+        $this->assertStringContainsString('Manual bank transfers must be verified', $layar());
+    }
+
     public function test_tanpa_hak_metode_pembayaran_tak_bisa_membuka_layar(): void
     {
         $staf = User::create(['username' => 'zzmt_staf', 'nama' => 'Staf', 'password_hash' => 'x', 'kode_level' => 'L1', 'is_admin' => false, 'status' => 'aktif']);

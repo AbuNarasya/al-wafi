@@ -7,7 +7,10 @@
     @php
         $rp = fn ($n) => 'Rp '.number_format((float) $n, 0, ',', '.');
         $terbuka = $p->terbuka();
-        $caraAwal = $online ? 'online' : 'dompet';
+        // Urutan tombol = urutan pilihan; kembali ke Transfer bila formulirnya ditolak.
+        $pilihan = array_filter(['online' => $online ? __('Bayar online (VA)') : null, 'dompet' => $dompet ? __('Dompet Wali') : null,
+            'transfer' => $transfer ? __('Transfer + bukti') : null]);
+        $caraAwal = $transfer && old('kode_rekening') !== null ? 'transfer' : (array_key_first($pilihan) ?? '');
     @endphp
 
     <div class="overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-slate-200">
@@ -64,7 +67,7 @@
     <section class="mt-5">
         @if (! $terbuka)
             <p class="rounded-3xl bg-slate-50 p-4 text-center text-sm text-slate-600 ring-1 ring-slate-200">{{ __('Program donasi ini sudah ditutup. Jazakumullahu khairan atas dukungannya.') }}</p>
-        @elseif (! $online && ! $dompet)
+        @elseif ($pilihan === [])
             <p class="rounded-3xl bg-slate-50 p-4 text-center text-sm text-slate-600 ring-1 ring-slate-200">{{ __('Donasi lewat portal belum tersedia. Silakan hubungi pesantren.') }}</p>
         @else
             <h2 class="mb-3 flex items-center gap-2 text-sm font-bold text-slate-800"><span class="h-4 w-1 rounded-full bg-brand"></span> {{ __('Berdonasi') }}</h2>
@@ -76,11 +79,16 @@
                 </a>
             @endforeach
 
+            @foreach ($menunggu as $d)
+                <p class="mb-3 rounded-3xl bg-amber-50 p-4 text-sm text-amber-900 ring-1 ring-amber-200">{{ __('Transfer :nominal sedang diperiksa keuangan.', ['nominal' => $rp($d->nominal)]) }}</p>
+            @endforeach
+
             <div x-data="{ cara: @js($caraAwal) }">
-                @if ($online && $dompet)
-                    <div class="mb-4 grid grid-cols-2 gap-1 rounded-2xl bg-slate-200 p-1 text-center text-sm">
-                        <button type="button" @click="cara = 'online'" :class="cara === 'online' ? 'bg-white font-semibold text-slate-900 shadow-sm' : 'text-slate-600'" class="rounded-xl py-2">{{ __('Bayar online (VA)') }}</button>
-                        <button type="button" @click="cara = 'dompet'" :class="cara === 'dompet' ? 'bg-white font-semibold text-slate-900 shadow-sm' : 'text-slate-600'" class="rounded-xl py-2">{{ __('Dompet Wali') }}</button>
+                @if (count($pilihan) > 1)
+                    <div class="mb-4 flex gap-1 rounded-2xl bg-slate-200 p-1 text-center text-sm">
+                        @foreach ($pilihan as $kode => $label)
+                            <button type="button" @click="cara = @js($kode)" :class="cara === @js($kode) ? 'bg-white font-semibold text-slate-900 shadow-sm' : 'text-slate-600'" class="flex-1 rounded-xl px-1 py-2">{{ $label }}</button>
+                        @endforeach
                     </div>
                 @endif
 
@@ -106,6 +114,16 @@
                         </div>
                         <button class="w-full rounded-2xl bg-brand py-3 text-sm font-bold text-white">{{ __('Donasi dari Dompet Wali') }}</button>
                         @include('portal._pin', ['judul' => __('Donasi untuk :program', ['program' => $p->judul])])
+                    </form>
+                @endif
+
+                @if ($transfer)
+                    <form method="POST" action="{{ route('portal.donasi.transfer', $p->id) }}" enctype="multipart/form-data"
+                          x-show="cara === 'transfer'" @if ($caraAwal !== 'transfer') x-cloak @endif
+                          data-confirm="{{ __('Kirim bukti transfer ini? Donasi tercatat setelah keuangan memverifikasinya.') }}">
+                        @csrf
+                        @include('portal._transfer')
+                        <button class="mt-4 w-full rounded-2xl bg-brand py-3 text-sm font-bold text-white">{{ __('Kirim bukti transfer') }}</button>
                     </form>
                 @endif
             </div>

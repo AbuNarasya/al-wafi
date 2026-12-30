@@ -1102,7 +1102,7 @@
     "Transfer + bukti": "تحويل + إيصال",
     "Transfer / tunai": "تحويل / نقداً",
     "Transfer <b>tepat :nominal</b> dalam satu kali transfer, lalu kirim satu bukti.": "حوّلوا <b>مبلغ :nominal بالضبط</b> في تحويل واحد، ثم أرسلوا إيصالًا واحدًا.",
-    "Transfer bank langsung diperiksa keuangan lebih dulu — saldo bertambah setelah diverifikasi, biasanya pada hari kerja yang sama.": "يراجع قسم المالية التحويل البنكي المباشر أولًا — يزداد الرصيد بعد التحقق، وعادة في يوم العمل نفسه.",
+    "Transfer bank secara manual perlu verifikasi bagian keuangan. Verifikasi dilakukan maksimal 1x24 jam di hari kerja. Jika transaksi dilakukan di hari libur, maka verifikasi dilakukan di hari kerja berikutnya.": "التحويل البنكي اليدوي يحتاج إلى تحقق قسم المالية. يتم التحقق خلال 24 ساعة كحد أقصى في أيام العمل. وإذا تمت العملية في يوم عطلة، فيتم التحقق في يوم العمل التالي.",
     "Transfer ke rekening pesantren, lalu kirim buktinya.": "حوّلوا إلى حساب المدرسة، ثم أرسلوا الإيصال.",
     "Turun": "تحريك للأسفل",
     "Tutup": "إغلاق",
@@ -1560,5 +1560,13 @@
     "Biaya :nominal": "الرسوم :nominal",
     "Tanpa biaya": "بدون رسوم",
     "Cara bayar": "طريقة الدفع",
-    "Bayar tepat :nominal ke nomor Virtual Account di atas, dalam satu kali pembayaran.": "ادفع المبلغ :nominal بالضبط إلى رقم الحساب الافتراضي أعلاه، في دفعة واحدة."
+    "Bayar tepat :nominal ke nomor Virtual Account di atas, dalam satu kali pembayaran.": "ادفع المبلغ :nominal بالضبط إلى رقم الحساب الافتراضي أعلاه، في دفعة واحدة.",
+    "Transfer :nominal sedang diperiksa keuangan.": "يراجع قسم المالية تحويلكم بمبلغ :nominal.",
+    "Kirim bukti transfer ini? Donasi tercatat setelah keuangan memverifikasinya.": "هل تريدون إرسال إثبات التحويل هذا؟ يُسجَّل التبرع بعد تحقق قسم المالية.",
+    "Bukti transfer terkirim. Donasi tercatat setelah keuangan memverifikasinya.": "تم إرسال إثبات التحويل. يُسجَّل التبرع بعد تحقق قسم المالية.",
+    "Transfer bank": "تحويل بنكي",
+    "Ditolak: :alasan": "مرفوض: :alasan",
+    "Donasi diterima": "تم استلام التبرع",
+    "Donasi :nominal untuk :program sudah kami terima. Jazakumullahu khairan.": "استلمنا تبرعكم بمبلغ :nominal لصالح :program. جزاكم الله خيرًا.",
+    "Bukti transfer donasi ditolak keuangan": "رفض قسم المالية إثبات تحويل التبرع"
 }

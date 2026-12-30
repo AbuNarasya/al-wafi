@@ -23,6 +23,7 @@ class MetodePembayaranController extends Controller
         return view('metode-pembayaran.edit', [
             'aktif' => collect(MetodeBayar::METODE)->map(fn ($_, $k) => MetodeBayar::aktif($k))->all(),
             'pengumuman' => $b->pengumuman ?? null,
+            'catatanTransfer' => $b->catatan_transfer ?? MetodeBayar::CATATAN_TRANSFER,
             'diubah' => $b && $b->diubah_oleh ? [
                 'oleh' => DB::table('users')->where('id_pengguna', $b->diubah_oleh)->value('nama'),
                 'pada' => $b->updated_at,
@@ -38,6 +39,7 @@ class MetodePembayaranController extends Controller
             'aktif' => ['nullable', 'array'],
             'aktif.*' => ['boolean'],
             'pengumuman' => ['nullable', 'string', 'max:500'],
+            'catatan_transfer' => ['nullable', 'string', 'max:500'],
         ]);
 
         try {
@@ -45,6 +47,7 @@ class MetodePembayaranController extends Controller
                 collect(MetodeBayar::METODE)->map(fn ($_, $k) => (bool) ($data['aktif'][$k] ?? false))->all(),
                 $data['pengumuman'] ?? null,
                 $request->user()->id_pengguna,
+                $data['catatan_transfer'] ?? null,
             );
         } catch (AppException $e) {
             return back()->withInput()->with('error', $e->getMessage());

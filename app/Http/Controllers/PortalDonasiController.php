@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Exceptions\AppException;
 use App\Exceptions\VaMasihAktif;
 use App\Models\DompetWali;
+use App\Models\Donasi;
 use App\Models\KabarPenggunaanDonasi;
 use App\Models\ProgramDonasi;
 use App\Models\TransaksiGateway;
@@ -12,6 +13,7 @@ use App\Services\Modules\ProgramDonasiService;
 use App\Services\PembayaranOnline\PembayaranOnline;
 use App\Services\PortalWali\PembayaranPortal;
 use App\Services\PortalWali\SesiWali;
+use App\Support\MetodeBayar;
 use App\Support\Unggahan;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,7 +22,7 @@ use Illuminate\View\View;
 
 /**
  * PORTAL WALI › Donasi (18 Des 2026). Donasi umum + program spesifik (target, pencapaian, laporan penggunaan).
- * Bayar lewat VA DOKU atau Dompet Wali (PIN) — tidak dari dompet santri (keputusan user). Portal hanya
+ * Bayar lewat VA, Dompet Wali (PIN), atau transfer + bukti (30 Des 2026) — tidak dari dompet santri (keputusan user). Portal hanya
  * menampilkan angka total; nama donatur tak pernah tampil.
  */
 class PortalDonasiController extends Controller
@@ -46,8 +48,11 @@ class PortalDonasiController extends Controller
     {
         $p = ProgramDonasi::tampilPortal()->with('kabar')->findOrFail($id);
         $wali = SesiWali::wali();
+        $rekening = MetodeBayar::aktif('transfer') ? PortalBayarController::rekening() : [];
 
         return view('portal.donasi-lihat', [
+            'rekening' => $rekening, 'transfer' => $rekening !== [],
+            'menunggu' => Donasi::where('id_wali', $wali->id)->where('id_program', $p->id)->where('status', 'menunggu_verifikasi')->latest('id')->get(),
             'p' => $p, 'angka' => ProgramDonasiService::angka([$p])[$p->id] ?? null,
             'online' => PembayaranOnline::tersedia(),
             'dompet' => PembayaranPortal::keluargaBerdompet((int) $wali->id),
@@ -82,6 +87,23 @@ class PortalDonasiController extends Controller
 
         return redirect()->route('portal.donasi.riwayat')->with('status',
             __('Donasi :nominal diterima. Jazakumullahu khairan.', ['nominal' => 'Rp '.number_format((float) $d->nominal, 0, ',', '.')]));
+    }
+
+    public function transfer(Request $request, int $id): RedirectResponse
+    {
+        $p = ProgramDonasi::tampilPortal()->findOrFail($id);
+        $data = PortalBayarController::validasiTransfer($request);
+        $data['bukti_path'] = $request->file('bukti')->store('donasi-bukti', 'local');
+        try {
+            (new ProgramDonasiService)->dariTransfer(SesiWali::wali(), $this->pencatat($request), $p, $data);
+        } catch (AppException $e) {
+            Storage::disk('local')->delete($data['bukti_path']);
+
+            return back()->withInput()->with('error', $e->getMessage());
+        }
+
+        return redirect()->route('portal.donasi.riwayat')->with('status',
+            __('Bukti transfer terkirim. Donasi tercatat setelah keuangan memverifikasinya.'));
     }
 
     public function riwayat(): View

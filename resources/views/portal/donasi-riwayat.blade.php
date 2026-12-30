@@ -9,7 +9,7 @@
         <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#db2777] text-white shadow-sm"><x-portal.ikon nama="donasi" /></span>
         <div class="min-w-0">
             <h1 class="truncate text-xl font-bold text-slate-900">{{ __('Riwayat donasi saya') }}</h1>
-            <p class="truncate text-sm text-slate-500">{{ __('Total :nominal', ['nominal' => $rp($donasi->sum('nominal'))]) }}</p>
+            <p class="truncate text-sm text-slate-500">{{ __('Total :nominal', ['nominal' => $rp($donasi->where('status', 'terverifikasi')->sum('nominal'))]) }}</p>
         </div>
     </div>
 
@@ -20,10 +20,15 @@
                     <a href="{{ route('portal.donasi.lihat', $d->id_program) }}" class="font-semibold text-slate-900">{{ $d->program?->judul }}</a>
                     <p class="text-xs text-slate-500">
                         {{ $d->tanggal->locale(app()->getLocale())->translatedFormat('j M Y') }} ·
-                        {{ $d->metode === 'va' ? __('Virtual Account') : __('Dompet Wali') }} · {{ $d->nomor }}
+                        {{ __(\App\Models\Donasi::METODE[$d->metode] ?? $d->metode) }} · {{ $d->nomor }}
                     </p>
+                    @if ($d->status === 'menunggu_verifikasi')
+                        <p class="text-xs font-medium text-amber-700">{{ __('Menunggu verifikasi') }}</p>
+                    @elseif ($d->status === 'ditolak')
+                        <p class="text-xs font-medium text-red-700">{{ __('Ditolak: :alasan', ['alasan' => $d->alasan_tolak]) }}</p>
+                    @endif
                 </div>
-                <span class="shrink-0 font-semibold tabular-nums text-slate-900">{{ $rp($d->nominal) }}</span>
+                <span class="shrink-0 font-semibold tabular-nums {{ $d->status === 'terverifikasi' ? 'text-slate-900' : 'text-slate-400' }}">{{ $rp($d->nominal) }}</span>
             </div>
         @empty
             <p class="p-6 text-center text-sm text-slate-500">{{ __('Belum ada donasi.') }}</p>

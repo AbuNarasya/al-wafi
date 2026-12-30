@@ -33,8 +33,9 @@ class ProgramDonasiController extends Controller
 
         return view('program-donasi.index', [
             'program' => $program, 'angka' => ProgramDonasiService::angka($program),
-            'totalUmum' => $umum ? Donasi::where('id_program', $umum->id)->sum('nominal') : 0,
-            'jumlahDonasi' => Donasi::selectRaw('id_program, COUNT(*) as n')->groupBy('id_program')->pluck('n', 'id_program'),
+            'totalUmum' => $umum ? Donasi::diterima()->where('id_program', $umum->id)->sum('nominal') : 0,
+            'menunggu' => Donasi::with(['wali', 'program', 'rekening'])->where('status', 'menunggu_verifikasi')->orderBy('tanggal')->orderBy('id')->get(),
+            'jumlahDonasi' => Donasi::diterima()->selectRaw('id_program, COUNT(*) as n')->groupBy('id_program')->pluck('n', 'id_program'),
             's' => CompanySettings::find(1),
             'akunPendapatan' => $this->akun(CoaDetail::where('kode_coa', 'not like', '1%')->where('kode_coa', 'not like', '2%')->where('kode_coa', 'not like', '3%')),
             'akunKewajiban' => $this->akun(CoaDetail::where('kode_coa', 'like', '2%')),
@@ -77,8 +78,8 @@ class ProgramDonasiController extends Controller
         return view('program-donasi.form', [
             'p' => $p, 'angka' => ProgramDonasiService::angka([$p])[$p->id] ?? null,
             'donasi' => Donasi::with('wali')->where('id_program', $p->id)->orderByDesc('id')->limit(100)->get(),
-            'jumlahDonasi' => Donasi::where('id_program', $p->id)->count(),
-            'totalPortal' => Donasi::where('id_program', $p->id)->sum('nominal'),
+            'jumlahDonasi' => Donasi::diterima()->where('id_program', $p->id)->count(),
+            'totalPortal' => Donasi::diterima()->where('id_program', $p->id)->sum('nominal'),
         ]);
     }
 
@@ -131,6 +132,39 @@ class ProgramDonasiController extends Controller
             'detail' => $k->uraian]);
 
         return back()->with('status', 'Kabar penggunaan dihapus.');
+    }
+
+    // ---- Donasi transfer: verifikasi keuangan ----
+
+    public function verifikasiTransfer(Request $request, int $donasi): RedirectResponse
+    {
+        try {
+            $d = $this->layanan->verifikasiTransfer($donasi, (int) $request->user()->id_pengguna);
+        } catch (AppException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('status', "Donasi {$d->nomor} diverifikasi & jurnal diposting.");
+    }
+
+    public function tolakTransfer(Request $request, int $donasi): RedirectResponse
+    {
+        $data = $request->validate(['alasan' => ['required', 'string', 'max:255']]);
+        try {
+            $d = $this->layanan->tolakTransfer($donasi, $data['alasan'], (int) $request->user()->id_pengguna);
+        } catch (AppException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('status', "Donasi {$d->nomor} ditolak.");
+    }
+
+    public function buktiTransfer(int $donasi)
+    {
+        $d = Donasi::findOrFail($donasi);
+        abort_unless($d->bukti_path && Storage::disk('local')->exists($d->bukti_path), 404);
+
+        return Unggahan::sajikan('local', $d->bukti_path, null);
     }
 
     public function gambar(int $id)

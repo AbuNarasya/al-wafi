@@ -73,5 +73,7 @@
         </div>
     </section>
 
+    <p class="mt-4 whitespace-pre-line rounded-2xl bg-orange-50 px-4 py-3 text-sm font-semibold text-orange-700 ring-1 ring-orange-200">{{ \App\Support\MetodeBayar::catatanTransfer() }}</p>
+
     {{-- window.unggahBukti (pengecil foto) kini di layouts/portal — dipakai juga halaman Berkas. --}}
 @endif

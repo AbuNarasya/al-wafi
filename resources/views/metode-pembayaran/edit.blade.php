@@ -60,6 +60,13 @@
                       class="mt-2 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">{{ old('pengumuman', $pengumuman) }}</textarea>
         </div>
 
+        <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+            <label for="catatan_transfer" class="block text-sm font-medium text-gray-700">Catatan di layar transfer bank</label>
+            <p class="text-xs text-gray-500">Tampil berwarna oranye di bawah unggahan bukti transfer, saat wali membayar tagihan maupun mengisi saldo. Kosongkan untuk kembali ke kalimat bawaan. Kalimat yang diubah tampil apa adanya, tidak diterjemahkan ke Inggris/Arab.</p>
+            <textarea id="catatan_transfer" name="catatan_transfer" rows="4" maxlength="500"
+                      class="mt-2 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">{{ old('catatan_transfer', $catatanTransfer) }}</textarea>
+        </div>
+
         <div class="flex items-center justify-between gap-4">
             <p class="text-xs text-gray-500">
                 Minimal satu metode selain Dompet Wali harus tetap nyala.

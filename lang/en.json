@@ -1102,7 +1102,7 @@
     "Transfer + bukti": "Transfer + receipt",
     "Transfer / tunai": "Transfer / cash",
     "Transfer <b>tepat :nominal</b> dalam satu kali transfer, lalu kirim satu bukti.": "Transfer <b>exactly :nominal</b> in a single transfer, then send one receipt.",
-    "Transfer bank langsung diperiksa keuangan lebih dulu — saldo bertambah setelah diverifikasi, biasanya pada hari kerja yang sama.": "Direct bank transfers are checked by the finance office first — your balance increases once verified, usually on the same working day.",
+    "Transfer bank secara manual perlu verifikasi bagian keuangan. Verifikasi dilakukan maksimal 1x24 jam di hari kerja. Jika transaksi dilakukan di hari libur, maka verifikasi dilakukan di hari kerja berikutnya.": "Manual bank transfers must be verified by the finance office. Verification takes at most 24 hours on working days. If the transaction is made on a holiday, it is verified on the next working day.",
     "Transfer ke rekening pesantren, lalu kirim buktinya.": "Transfer to the school's account, then send the receipt.",
     "Turun": "Move down",
     "Tutup": "Close",
@@ -1560,5 +1560,13 @@
     "Biaya :nominal": "Fee :nominal",
     "Tanpa biaya": "No fee",
     "Cara bayar": "How to pay",
-    "Bayar tepat :nominal ke nomor Virtual Account di atas, dalam satu kali pembayaran.": "Pay exactly :nominal to the Virtual Account number above, in a single payment."
+    "Bayar tepat :nominal ke nomor Virtual Account di atas, dalam satu kali pembayaran.": "Pay exactly :nominal to the Virtual Account number above, in a single payment.",
+    "Transfer :nominal sedang diperiksa keuangan.": "Your :nominal transfer is being checked by the finance office.",
+    "Kirim bukti transfer ini? Donasi tercatat setelah keuangan memverifikasinya.": "Send this transfer proof? The donation is recorded once the finance office verifies it.",
+    "Bukti transfer terkirim. Donasi tercatat setelah keuangan memverifikasinya.": "Transfer proof sent. The donation is recorded once the finance office verifies it.",
+    "Transfer bank": "Bank transfer",
+    "Ditolak: :alasan": "Rejected: :alasan",
+    "Donasi diterima": "Donation received",
+    "Donasi :nominal untuk :program sudah kami terima. Jazakumullahu khairan.": "We have received your :nominal donation for :program. Jazakumullahu khairan.",
+    "Bukti transfer donasi ditolak keuangan": "Donation transfer proof rejected by the finance office"
 }

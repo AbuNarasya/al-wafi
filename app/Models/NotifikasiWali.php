@@ -29,6 +29,7 @@ class NotifikasiWali extends Model
     public const JENIS_KATEGORI = [
         'pembayaran_santri_ditolak' => 'tagihan', 'pembayaran_santri_diverifikasi' => 'tagihan',
         'online_lunas' => 'tagihan', 'midtrans_lunas' => 'tagihan', 'tagihan_terbit' => 'tagihan', 'pengingat_tagihan' => 'tagihan', 'va_dibatalkan' => 'tagihan',
+        'donasi_diterima' => 'tagihan', 'donasi_ditolak' => 'tagihan',
         'topup_dompet_ditolak' => 'dompet', 'mutasi_dompet' => 'dompet',
         'tarik_tunai' => 'pengajuan', 'tarik_tabungan' => 'pengajuan', 'pengunduran_diri' => 'pengajuan', 'perizinan' => 'pengajuan', 'absensi_asrama' => 'akademik', 'klinik' => 'kesehatan',
         'laundry_selesai' => 'laundry', 'laundry_diserahkan' => 'laundry', 'laundry_kuota' => 'laundry', 'laundry_tertahan' => 'laundry',

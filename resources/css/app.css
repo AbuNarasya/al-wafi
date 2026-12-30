@@ -19,6 +19,10 @@
 .wali-gelap .bg-emerald-50 { background-color: #052e1f; }
 .wali-gelap .bg-amber-50 { background-color: #3a2a06; }
 .wali-gelap .bg-red-50 { background-color: #3b0d0d; }
+/* Catatan layar transfer bank (portal/_transfer). */
+.wali-gelap .bg-orange-50 { background-color: #3b1d08; }
+.wali-gelap .text-orange-700 { color: #fdba74; }
+.wali-gelap .ring-orange-200 { --tw-ring-color: #7c3a10; }
 .wali-gelap .bg-blue-50 { background-color: #0f2547; }
 /* Lencana status (Hadir/Terlambat/Tidak hadir/Izin/Uzur, 14 Nov 2026): latar -100 terang + tulisan yang dicerahkan di atas
    = tak terbaca. Latarnya digelapkan; tulisan sky/violet ikut dicerahkan. */

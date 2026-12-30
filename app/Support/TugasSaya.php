@@ -114,6 +114,9 @@ final class TugasSaya
             ['/kesantrian/dompet', $keuangan && Akses::boleh('dompet', 'ubah')
                 ? MutasiDompet::where('status', 'menunggu_verifikasi')->count() : 0, 'top-up menunggu verifikasi', $K],
 
+            ['/program-donasi', $keuangan && Akses::boleh('program-donasi', 'ubah')
+                ? \App\Models\Donasi::where('status', 'menunggu_verifikasi')->count() : 0, 'donasi transfer menunggu verifikasi', $K],
+
             // Penarikan tunai kegiatan: kesantrian memutus pengajuan; keuangan mengambil dana
             // (sesudah batas persetujuan) lalu membagikan & menutup sesi.
             ['/kesantrian/tarik-tunai', Akses::boleh('penarikan-tunai', 'ubah')

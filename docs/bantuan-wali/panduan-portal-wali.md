@@ -269,7 +269,7 @@ Bila cara ini tersedia:
 4. Ketuk **Pilih foto / PDF bukti transfer** dan pilih foto bukti transfer. Foto dikecilkan otomatis sebelum dikirim.
 5. Ketuk **Kirim bukti transfer** dan konfirmasi.
 
-Bagian keuangan akan memeriksa bukti Anda lebih dulu; selama itu tagihan berstatus "Menunggu verifikasi". Anda akan dikabari setelah diperiksa. Selalu transfer ke rekening yang tertera di layar aplikasi. Bila rekening tujuan belum tampil, hubungi bagian keuangan.
+Bagian keuangan akan memeriksa bukti Anda lebih dulu; selama itu tagihan berstatus "Menunggu verifikasi". Verifikasi dilakukan maksimal 1x24 jam di hari kerja; transaksi di hari libur diverifikasi pada hari kerja berikutnya. Anda akan dikabari setelah diperiksa. Selalu transfer ke rekening yang tertera di layar aplikasi. Bila rekening tujuan belum tampil, hubungi bagian keuangan.
 
 ## Bukti transfer saya ditolak, apa yang harus dilakukan?
 kata kunci: bukti ditolak, transfer ditolak, pembayaran ditolak, verifikasi gagal, ditolak keuangan, bukti tidak diterima
@@ -305,7 +305,7 @@ kata kunci: isi saldo, top up, topup, isi dompet, tambah saldo, deposit, setor s
    - **Transfer + bukti**: transfer ke rekening pesantren yang tertera, lalu kirim bukti transfer.
 3. Ikuti langkah di layar.
 
-Isi saldo lewat transfer diperiksa bagian keuangan lebih dulu; saldo bertambah setelah diverifikasi. Selama diperiksa, mutasi itu bertanda "Menunggu verifikasi".
+Isi saldo lewat transfer diperiksa bagian keuangan lebih dulu; saldo bertambah setelah diverifikasi. Verifikasi dilakukan maksimal 1x24 jam di hari kerja; transaksi di hari libur diverifikasi pada hari kerja berikutnya. Selama diperiksa, mutasi itu bertanda "Menunggu verifikasi".
 
 ## Apa itu auto-debet tagihan dan bagaimana menyalakannya?
 kata kunci: auto debet, autodebet, bayar otomatis, potong otomatis, debet otomatis, tagihan otomatis
@@ -635,7 +635,7 @@ kata kunci: versi demo, belum bisa digunakan, fitur dikunci, tidak bisa bayar, t
 Selama masa uji coba, semua menu portal bisa dibuka untuk dilihat, tetapi sebagian tindakan belum bisa dijalankan. Yang sudah bisa: memperbarui data keluarga dan santri, mengunggah berkas santri, mengatur akun (kata sandi, PIN, notifikasi, bahasa, menu), mendaftarkan santri baru, dan membayar tagihan pendaftaran calon santri. Tindakan lain akan menampilkan pesan ini. Pesantren akan memberi tahu bila semua fitur sudah dibuka.
 
 ## Bagaimana cara berdonasi lewat portal?
-kata kunci: donasi, infaq, sedekah, sumbangan, donasi masjid, bencana, berdonasi, cara donasi
+kata kunci: donasi, infaq, sedekah, sumbangan, donasi masjid, bencana, berdonasi, cara donasi, donasi transfer, donasi lewat transfer bank, bukti transfer donasi
 
 Buka menu **Donasi** (di Menu Lengkap › Keuangan, atau di menu utama bila sudah dipilih). Pilih programnya:
 - **Infaq & Sedekah Umum** selalu terbuka.
@@ -644,6 +644,7 @@ Buka menu **Donasi** (di Menu Lengkap › Keuangan, atau di menu utama bila suda
 Di bagian **Berdonasi**, pilih cara bayar:
 1. **Bayar online (VA)**: isi nominal (minimal Rp 10.000), periksa total termasuk biaya layanan Virtual Account, tekan **Lanjut ke pembayaran**, lalu bayar lewat bank pilihan. Donasi tercatat otomatis begitu pembayaran diterima.
 2. **Dompet Wali**: isi nominal, tekan **Donasi dari Dompet Wali**, lalu masukkan PIN. Saldo Dompet Wali langsung berkurang. Pilihan ini hanya ada bila keluarga memiliki Dompet Wali.
+3. **Transfer + bukti**: transfer ke rekening yang tertera, isi nominal (minimal Rp 10.000) dan tanggal transfer, unggah bukti, lalu tekan **Kirim bukti transfer**. Donasi baru tercatat dan dihitung setelah diverifikasi bagian keuangan, maksimal 1x24 jam di hari kerja; transaksi di hari libur diverifikasi pada hari kerja berikutnya. Anda dikabari bila diterima atau ditolak beserta alasannya.
 
 Donasi tidak bisa dibayar dari dompet uang saku anak. Program berstatus selesai tetap bisa dilihat laporannya, tetapi tidak menerima donasi lagi.
 
@@ -655,4 +656,4 @@ Tanda lonceng kuning di ikon **Donasi** berarti ada program donasi khusus baru y
 ## Di mana melihat riwayat donasi saya?
 kata kunci: riwayat donasi, histori donasi, bukti donasi, donasi saya, total donasi
 
-Buka menu **Donasi**, lalu tekan **Riwayat donasi saya** di kanan atas. Tampil semua donasi keluarga Anda lewat portal: nama program, tanggal, cara bayar (Virtual Account atau Dompet Wali), nomor donasi, nominal, beserta totalnya. Donasi dari Dompet Wali juga tercatat sebagai "Donasi" di mutasi Dompet Wali. Nama donatur tidak pernah ditampilkan kepada wali lain; di halaman program hanya terlihat angka total.
+Buka menu **Donasi**, lalu tekan **Riwayat donasi saya** di kanan atas. Tampil semua donasi keluarga Anda lewat portal: nama program, tanggal, cara bayar (Virtual Account, Dompet Wali, atau transfer bank), nomor donasi, nominal, beserta totalnya. Donasi transfer yang belum diperiksa bertanda "Menunggu verifikasi" dan belum masuk total; yang ditolak menampilkan alasannya. Donasi dari Dompet Wali juga tercatat sebagai "Donasi" di mutasi Dompet Wali. Nama donatur tidak pernah ditampilkan kepada wali lain; di halaman program hanya terlihat angka total.

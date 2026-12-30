@@ -173,7 +173,7 @@ Setiap program spesifik otomatis mendapat dana terikat berkode **DON-…**, yang
 kata kunci: akun donasi, infaq dan sedekah, titipan donasi spesifik, jurnal donasi, pengaturan akun donasi, coa donasi
 
 Di **LAIN-LAIN › Program Donasi**, bagian **Pengaturan akun** di bawah tabel:
-- **Akun donasi umum (Infaq dan Sedekah)**: donasi umum dari portal dijurnal D Rekening DOKU (bila lewat VA) atau D Titipan Dompet Wali (bila dari Dompet Wali), K akun ini.
+- **Akun donasi umum (Infaq dan Sedekah)**: donasi umum dari portal dijurnal D rekening penerima (bila lewat VA atau transfer) atau D Titipan Dompet Wali (bila dari Dompet Wali), K akun ini.
 - **Akun donasi spesifik (Titipan Donasi Spesifik)**: donasi program spesifik dikredit ke akun titipan ini dengan tanda dana programnya.
 
 Akun titipan harus sudah ada di COA (buat dulu di SETTING AWAL bila belum ada). Selama salah satu akun kosong, muncul peringatan kuning dan wali belum bisa berdonasi ke program tersebut. Tekan **Simpan akun**. Butuh hak Program Donasi (Ubah).
@@ -186,7 +186,7 @@ Angkanya dibaca dari buku besar, bukan diketik:
 - **Terpakai** = jumlah debet akun yang sama dengan dana yang sama.
 - **Sisa dana** = terkumpul − terpakai.
 
-Donasi dari portal (VA atau Dompet Wali) tercatat otomatis. Donasi tunai/transfer yang diterima kantor dicatat lewat **KEUANGAN › Transaksi › Kas Masuk**: kredit akun Titipan Donasi Spesifik dan pilih dana programnya. Penggunaan dana dicatat lewat **Kas Keluar**: debet akun Titipan Donasi Spesifik dan pilih dana yang sama. Bila dananya tidak dipilih, angka di portal tidak ikut berubah. Jurnal yang di-void tidak dihitung.
+Donasi dari portal lewat VA atau Dompet Wali tercatat otomatis; yang lewat **Transfer + bukti** baru dihitung setelah diverifikasi keuangan. Donasi tunai/transfer yang diterima kantor dicatat lewat **KEUANGAN › Transaksi › Kas Masuk**: kredit akun Titipan Donasi Spesifik dan pilih dana programnya. Penggunaan dana dicatat lewat **Kas Keluar**: debet akun Titipan Donasi Spesifik dan pilih dana yang sama. Bila dananya tidak dipilih, angka di portal tidak ikut berubah. Jurnal yang di-void tidak dihitung.
 
 ## Bagaimana menulis laporan penggunaan donasi untuk wali?
 kata kunci: laporan penggunaan donasi, kabar penggunaan, foto penggunaan donasi, rincian penggunaan dana
@@ -196,7 +196,17 @@ Buka **LAIN-LAIN › Program Donasi**, tekan **Buka** pada programnya. Di bagian
 ## Siapa saja yang sudah berdonasi ke sebuah program?
 kata kunci: daftar donatur, nama donatur, siapa yang berdonasi, riwayat donasi program, donasi lewat portal
 
-Buka programnya di **LAIN-LAIN › Program Donasi** (**Buka**). Bagian **Donasi lewat portal** menampilkan nomor, tanggal, nama keluarga, cara bayar (VA DOKU atau Dompet Wali), dan nominal. Nama donatur hanya terlihat oleh staf; portal wali hanya menampilkan angka total. Donasi tunai yang dicatat lewat Kas Masuk tidak masuk daftar ini, tetapi tetap terhitung di Terkumpul.
+Buka programnya di **LAIN-LAIN › Program Donasi** (**Buka**). Bagian **Donasi lewat portal** menampilkan nomor, tanggal, nama keluarga, cara bayar (Virtual Account, Dompet Wali, atau transfer bank), dan nominal. Donasi transfer yang menunggu atau ditolak ikut tampil dengan statusnya, tetapi tidak masuk jumlah dan total. Nama donatur hanya terlihat oleh staf; portal wali hanya menampilkan angka total. Donasi tunai yang dicatat lewat Kas Masuk tidak masuk daftar ini, tetapi tetap terhitung di Terkumpul.
+
+## Bagaimana memverifikasi donasi wali lewat transfer bank?
+kata kunci: verifikasi donasi, donasi transfer, bukti transfer donasi, donasi menunggu verifikasi, tolak donasi, setujui donasi
+
+Buka **LAIN-LAIN › Program Donasi**. Bila ada yang menunggu, kotak **Donasi transfer menunggu verifikasi** muncul paling atas (jumlahnya juga tampil di Persetujuan Saya dan lonceng):
+1. Tekan **Lihat bukti**, lalu cocokkan nominal, tanggal, dan rekening tujuannya dengan mutasi bank.
+2. Bila dananya sudah masuk, tekan **Verifikasi**. Jurnal langsung dibuat bertanggal tanggal transfer: D rekening tujuan, K akun donasi (program spesifik bertanda dananya). Barulah donasi masuk ke angka Terkumpul.
+3. Bila tidak cocok, tekan **Tolak** dan isi alasannya. Tidak ada jurnal yang dibuat, dan wali menerima alasan itu.
+
+Jangan mencatatnya lagi lewat Kas Masuk, supaya tidak terhitung dua kali. Bulan yang masih punya donasi transfer menunggu tidak bisa ditutup. Butuh hak Program Donasi (Ubah) dan harus anggota tim keuangan. Pilihan transfer di layar donasi mengikuti saklar **Transfer + bukti** di SETTING AWAL › Setting Umum › Metode Pembayaran Portal.
 
 ## Kenapa program donasi tidak bisa dihapus?
 kata kunci: hapus program donasi, tidak bisa hapus donasi, tutup program donasi, program selesai

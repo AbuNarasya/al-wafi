@@ -90,6 +90,7 @@ class PeriodCloseService
         $tertunda = array_filter([
             'pembayaran santri menunggu verifikasi' => \App\Models\PembayaranSantri::where('status', 'menunggu_verifikasi')->whereDate('tanggal', '<=', $akhir)->count(),
             'top-up dompet menunggu verifikasi' => \App\Models\MutasiDompet::where('status', 'menunggu_verifikasi')->whereDate('tanggal', '<=', $akhir)->count(),
+            'donasi transfer menunggu verifikasi' => \App\Models\Donasi::where('status', 'menunggu_verifikasi')->whereDate('tanggal', '<=', $akhir)->count(),
             'transaksi kartu Wafi Mart belum dijurnal' => \App\Models\TransaksiDompetToko::whereNull('dijurnal_pada')->where('status', 'berhasil')->whereDate('tanggal', '<=', $akhir)->count(),
         ]);
         if ($tertunda) {

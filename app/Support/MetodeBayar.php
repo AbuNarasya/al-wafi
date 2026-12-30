@@ -29,6 +29,9 @@ final class MetodeBayar
 
     public const MODUL = 'metode-pembayaran';
 
+    /** Bawaan catatan di layar transfer (kalimat user, 30 Des 2026); diterjemahkan lewat lang/*.json. */
+    public const CATATAN_TRANSFER = 'Transfer bank secara manual perlu verifikasi bagian keuangan. Verifikasi dilakukan maksimal 1x24 jam di hari kerja. Jika transaksi dilakukan di hari libur, maka verifikasi dilakukan di hari kerja berikutnya.';
+
     private static function baris(): ?object
     {
         return Schema::hasTable('pengaturan_metode_bayar') ? DB::table('pengaturan_metode_bayar')->orderBy('id')->first() : null;
@@ -52,6 +55,12 @@ final class MetodeBayar
         return $p !== '' ? $p : null;
     }
 
+    /** Catatan di layar transfer bank: ketikan staf apa adanya, atau kalimat bawaan (ikut bahasa portal). */
+    public static function catatanTransfer(): string
+    {
+        return trim((string) (self::baris()?->catatan_transfer ?? '')) ?: __(self::CATATAN_TRANSFER);
+    }
+
     /** Tolak pesanan baru lewat metode yang sedang dimatikan. */
     public static function pastikan(string $kode): void
     {
@@ -63,7 +72,7 @@ final class MetodeBayar
     /**
      * @param  array<string,bool>  $aktif  kode => nyala
      */
-    public static function simpan(array $aktif, ?string $pengumuman, int $idPengguna): void
+    public static function simpan(array $aktif, ?string $pengumuman, int $idPengguna, ?string $catatanTransfer = null): void
     {
         $baru = [];
         foreach (array_keys(self::METODE) as $k) {
@@ -78,8 +87,11 @@ final class MetodeBayar
 
         $lama = self::baris();
         $pengumuman = trim((string) $pengumuman) ?: null;
+        // Sama dengan bawaan → disimpan kosong, supaya terjemahannya tetap dipakai.
+        $catatanTransfer = trim((string) $catatanTransfer);
+        $catatanTransfer = in_array($catatanTransfer, ['', self::CATATAN_TRANSFER], true) ? null : $catatanTransfer;
         DB::table('pengaturan_metode_bayar')->updateOrInsert(['id' => $lama->id ?? 1],
-            $baru + ['pengumuman' => $pengumuman, 'diubah_oleh' => $idPengguna, 'updated_at' => now()]
+            $baru + ['pengumuman' => $pengumuman, 'catatan_transfer' => $catatanTransfer, 'diubah_oleh' => $idPengguna, 'updated_at' => now()]
             + ($lama ? [] : ['created_at' => now()]));
 
         $perubahan = [];
@@ -90,6 +102,9 @@ final class MetodeBayar
         }
         if ((string) ($lama->pengumuman ?? '') !== (string) $pengumuman) {
             $perubahan['pengumuman'] = ['dari' => $lama->pengumuman ?? null, 'ke' => $pengumuman];
+        }
+        if (($lama->catatan_transfer ?? null) !== $catatanTransfer) {
+            $perubahan['catatan_transfer'] = ['dari' => $lama->catatan_transfer ?? null, 'ke' => $catatanTransfer];
         }
         if ($perubahan !== []) {
             Jejak::catat('ubah_metode_pembayaran', ['modul' => self::MODUL, 'id_pengguna' => $idPengguna,

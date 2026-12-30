@@ -56,9 +56,6 @@
             @csrf
             @include('portal._transfer')
             @if ($rekening !== [])
-                <p class="mt-4 rounded-2xl bg-blue-50 px-4 py-3 text-xs text-slate-600">
-                    {{ __('Transfer bank langsung diperiksa keuangan lebih dulu — saldo bertambah setelah diverifikasi, biasanya pada hari kerja yang sama.') }}
-                </p>
                 <button class="mt-4 w-full rounded-2xl bg-brand py-3 text-sm font-bold text-white">{{ __('Kirim bukti transfer') }}</button>
             @endif
         </form>

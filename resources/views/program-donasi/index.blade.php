@@ -29,6 +29,51 @@
         </div>
     @endif
 
+    @if ($menunggu->isNotEmpty())
+        @php $bolehVerif = $bolehUbah && (auth()->user()->tim_keuangan || auth()->user()->is_admin); @endphp
+        <div class="mb-4 rounded-xl border border-amber-200 bg-white shadow-sm">
+            <div class="border-b border-amber-100 bg-amber-50 px-4 py-3">
+                <h2 class="text-sm font-semibold text-amber-900">Donasi transfer menunggu verifikasi ({{ $menunggu->count() }})</h2>
+                <p class="text-xs text-amber-800">Belum dihitung dan belum dijurnal. Cocokkan bukti dengan mutasi rekening sebelum memverifikasi.</p>
+            </div>
+            <div class="overflow-x-auto pb-2">
+                <table class="min-w-full divide-y divide-gray-100 text-sm">
+                    <thead class="text-left text-xs text-gray-500"><tr>
+                        <th class="px-4 py-2">Nomor</th><th class="px-4 py-2">Tanggal transfer</th><th class="px-4 py-2">Donatur</th><th class="px-4 py-2">Program</th>
+                        <th class="px-4 py-2">Rekening tujuan</th><th class="px-4 py-2 text-right">Nominal</th><th class="px-4 py-2">Aksi</th>
+                    </tr></thead>
+                    <tbody class="divide-y divide-gray-100">
+                        @foreach ($menunggu as $d)
+                            <tr class="align-top">
+                                <td class="px-4 py-2 font-mono text-xs">{{ $d->nomor }}</td>
+                                <td class="whitespace-nowrap px-4 py-2">{{ $d->tanggal->format('d/m/Y') }}</td>
+                                <td class="px-4 py-2">{{ $d->namaDonatur() }}</td>
+                                <td class="px-4 py-2">{{ $d->program->judul }}</td>
+                                <td class="px-4 py-2 text-xs">{{ $d->rekening?->nama_rekening }}</td>
+                                <td class="whitespace-nowrap px-4 py-2 text-right font-semibold tabular-nums">{{ $rp($d->nominal) }}</td>
+                                <td class="px-4 py-2 text-xs">
+                                    <div class="flex flex-wrap items-center gap-3" x-data="{ tolak: false }">
+                                        <a href="{{ route('program_donasi.transfer.bukti', $d->id) }}" target="_blank" class="text-brand hover:underline">Lihat bukti</a>
+                                        @if ($bolehVerif)
+                                            <form method="POST" action="{{ route('program_donasi.transfer.verifikasi', $d->id) }}" onsubmit="return confirm('Verifikasi donasi {{ $d->nomor }}? Pastikan dananya sudah masuk.')">@csrf<button class="font-semibold text-emerald-700 hover:underline">Verifikasi</button></form>
+                                            <button type="button" @click="tolak = ! tolak" class="text-red-600 hover:underline">Tolak</button>
+                                            <form x-show="tolak" x-cloak method="POST" action="{{ route('program_donasi.transfer.tolak', $d->id) }}" class="flex w-full gap-2">
+                                                @csrf<input type="text" name="alasan" required maxlength="255" placeholder="Alasan (dibaca wali)" class="w-full min-w-[12rem] rounded border-gray-300 text-sm">
+                                                <button class="shrink-0 rounded bg-red-600 px-3 py-1.5 font-semibold text-white">Tolak</button>
+                                            </form>
+                                        @else
+                                            <span class="text-gray-400">menunggu keuangan</span>
+                                        @endif
+                                    </div>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    @endif
+
     <div class="overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-sm">
         <table class="min-w-full divide-y divide-gray-200 text-sm">
             <thead class="bg-gray-50 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
@@ -96,7 +141,7 @@
         <h2 class="text-base font-semibold text-gray-900">Pengaturan akun</h2>
         <x-field name="kode_coa_donasi_umum" label="Akun donasi umum (Infaq dan Sedekah)" :value="$s?->kode_coa_donasi_umum"
                  :options="['' => '— belum dipilih —'] + $akunPendapatan"
-                 hint="Donasi umum dari portal: D Rekening DOKU / Titipan Dompet Wali, K akun ini." />
+                 hint="Donasi umum dari portal: D rekening penerima (VA / transfer) atau Titipan Dompet Wali, K akun ini." />
         <x-field name="kode_coa_donasi_spesifik" label="Akun donasi spesifik (Titipan Donasi Spesifik)" :value="$s?->kode_coa_donasi_spesifik"
                  :options="['' => '— belum dipilih —'] + $akunKewajiban"
                  hint="Donasi program spesifik dikredit ke akun titipan ini dengan tanda dana programnya. Penggunaannya dicatat lewat Kas Keluar: debet akun titipan ini dan pilih dana program yang sama." />

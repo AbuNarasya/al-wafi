@@ -26,6 +26,7 @@ class NotificationService
         'verifikasi_menunggu',
         'pembayaran_santri_menunggu',
         'topup_dompet_menunggu',
+        ProgramDonasiService::TUGAS_TRANSFER,
         // Pengingat menyusun draft tagihan. Satu-satunya tugas di daftar ini yang
         // redanya bisa dinyatakan MANUSIA ("sudah saya kerjakan"), bukan semata
         // disimpulkan dari keadaan dokumen — memang begitu permintaannya.
@@ -238,6 +239,9 @@ class NotificationService
                 ->where('status', 'menunggu_verifikasi')->exists(),
 
             'topup_dompet_menunggu' => MutasiDompet::where('id', (int) $n->ref_id)
+                ->where('status', 'menunggu_verifikasi')->exists(),
+
+            ProgramDonasiService::TUGAS_TRANSFER => \App\Models\Donasi::where('id', (int) $n->ref_id)
                 ->where('status', 'menunggu_verifikasi')->exists(),
 
             // Logikanya ditaruh di servicenya sendiri: ia memeriksa dua hal yang

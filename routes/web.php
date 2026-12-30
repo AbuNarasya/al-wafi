@@ -233,6 +233,7 @@ Route::prefix('wali/donasi')->name('portal.donasi')->middleware('portal.wali')->
     Route::get('/{id}/gambar', 'gambar')->name('.gambar')->whereNumber('id');
     Route::get('/{id}/kabar/{kabar}/foto', 'foto')->name('.foto')->whereNumber(['id', 'kabar']);
     Route::post('/{id}/online', 'online')->name('.online')->whereNumber('id')->middleware('throttle:10,1');
+    Route::post('/{id}/transfer', 'transfer')->name('.transfer')->whereNumber('id')->middleware('throttle:10,1');
     Route::post('/{id}/dompet', 'dompet')->name('.dompet')->whereNumber('id')->middleware('throttle:10,1');
 });
 // Bayar beberapa tagihan sekaligus — PembayaranPortal::keranjang().
@@ -597,6 +598,9 @@ Route::middleware('auth')->group(function () {
     // LAIN-LAIN › Program Donasi (18 Des 2026) — ProgramDonasiController.
     Route::prefix('program-donasi')->name('program_donasi.')->controller(\App\Http\Controllers\ProgramDonasiController::class)->group(function () {
         Route::put('/akun', 'simpanAkun')->name('akun')->middleware('hakakses:program-donasi,ubah');
+        Route::get('/transfer/{donasi}/bukti', 'buktiTransfer')->name('transfer.bukti')->whereNumber('donasi')->middleware('hakakses:program-donasi,lihat');
+        Route::post('/transfer/{donasi}/verifikasi', 'verifikasiTransfer')->name('transfer.verifikasi')->whereNumber('donasi')->middleware('hakakses:program-donasi,ubah');
+        Route::post('/transfer/{donasi}/tolak', 'tolakTransfer')->name('transfer.tolak')->whereNumber('donasi')->middleware('hakakses:program-donasi,ubah');
         Route::get('/{id}/gambar', 'gambar')->name('gambar')->whereNumber('id')->middleware('hakakses:program-donasi,lihat');
         Route::get('/{id}/kabar/{kabar}/foto', 'foto')->name('kabar.foto')->whereNumber(['id', 'kabar'])->middleware('hakakses:program-donasi,lihat');
         Route::post('/{id}/kabar', 'simpanKabar')->name('kabar.simpan')->whereNumber('id')->middleware('hakakses:program-donasi,ubah');

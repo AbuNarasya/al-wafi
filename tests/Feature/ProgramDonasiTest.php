@@ -268,4 +268,102 @@ class ProgramDonasiTest extends TestCase
         $this->assertNotNull($p->fresh());
         $this->actingAs($this->admin)->delete(route('program_donasi.destroy', $this->umum()->id))->assertSessionHas('error');
     }
+
+    // ---- Transfer manual (30 Des 2026) ----
+
+    private const BANK = '1.1.02.001';
+
+    private function siapkanRekening(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('local');
+        CoaDetail::create(['kode_coa' => self::BANK, 'nama_coa' => 'Bank Donasi', 'kode_grup' => self::GRP, 'jenis_saldo' => 'debet']);
+        BankAccount::create(['kode_coa' => self::BANK, 'nama_rekening' => 'Bank Donasi', 'jenis_rekening' => 'bank', 'nama_bank' => 'Bank Uji',
+            'no_rekening' => '000111', 'status' => 'aktif', 'tampil_di_portal' => true]);
+    }
+
+    private function kirimTransfer(ProgramDonasi $p, array $ubah = [])
+    {
+        return $this->sebagai($this->wali)->post(route('portal.donasi.transfer', $p->id), $ubah + ['kode_rekening' => self::BANK,
+            'nominal' => 200000, 'tanggal' => now()->toDateString(), 'bukti' => \Illuminate\Http\UploadedFile::fake()->image('bukti.jpg')]);
+    }
+
+    public function test_donasi_transfer_baru_dihitung_dan_dijurnal_setelah_diverifikasi_keuangan(): void
+    {
+        $this->siapkanRekening();
+        $p = $this->programMasjid();
+        $this->sebagai($this->wali)->get(route('portal.donasi.lihat', $p->id))->assertOk()
+            ->assertSee('Transfer + bukti')->assertSee(\App\Support\MetodeBayar::CATATAN_TRANSFER);
+        $this->kirimTransfer($p)->assertRedirect(route('portal.donasi.riwayat'))->assertSessionHas('status');
+
+        $d = Donasi::sole();
+        $this->assertSame(['transfer', 'menunggu_verifikasi', null], [$d->metode, $d->status, $d->journal_entry_id]);
+        \Illuminate\Support\Facades\Storage::disk('local')->assertExists($d->bukti_path);
+        $this->assertSame(0, JournalLine::count());
+        $this->assertSame('0.00', ProgramDonasiService::angka([$p])[$p->id]['terkumpul']);
+        $this->sebagai($this->wali)->get(route('portal.donasi.riwayat'))->assertSee('Menunggu verifikasi')->assertSee('Total Rp 0');
+        $this->sebagai($this->wali)->get(route('portal.donasi.lihat', $p->id))->assertSee('sedang diperiksa keuangan');
+
+        // Keuangan: tampil di layar & tugas, bukti bisa dibuka, notifikasi terkirim.
+        $this->actingAs($this->admin)->get(route('program_donasi.index'))->assertOk()
+            ->assertSee('Donasi transfer menunggu verifikasi (1)')->assertSee('Ibu Aminah')->assertSee('0 donasi lewat portal');
+        $this->actingAs($this->admin)->get(route('program_donasi.transfer.bukti', $d->id))->assertOk();
+        $this->assertSame(1, \App\Models\Notification::where('jenis', ProgramDonasiService::TUGAS_TRANSFER)->where('id_pengguna', $this->admin->id_pengguna)->count());
+
+        $this->actingAs($this->admin)->post(route('program_donasi.transfer.verifikasi', $d->id))->assertSessionHas('status');
+        $d->refresh();
+        $this->assertSame(['terverifikasi', $this->admin->id_pengguna], [$d->status, (int) $d->diverifikasi_oleh]);
+        $this->assertNotNull($d->journal_entry_id);
+        $this->assertSame('200000.00', (string) JournalLine::where('kode_coa', self::BANK)->sole()->debet);
+        $kredit = JournalLine::where('kode_coa', self::TITIPAN)->sole();
+        $this->assertSame(['200000.00', 'DON-001'], [(string) $kredit->kredit, $kredit->kode_dana]);
+        $this->assertSame('200000.00', ProgramDonasiService::angka([$p])[$p->id]['terkumpul']);
+
+        // Klik kedua & penolakan sesudahnya tak mengubah apa pun.
+        $this->actingAs($this->admin)->post(route('program_donasi.transfer.verifikasi', $d->id))->assertSessionHas('error');
+        $this->actingAs($this->admin)->post(route('program_donasi.transfer.tolak', $d->id), ['alasan' => 'x'])->assertSessionHas('error');
+        $this->assertSame(2, JournalLine::count());
+        $this->assertSame('terverifikasi', $d->fresh()->status);
+    }
+
+    public function test_donasi_transfer_ditolak_tanpa_jurnal_dan_wali_dikabari_alasannya(): void
+    {
+        config(['portal.terbatas' => false]);
+        $this->siapkanRekening();
+        $this->kirimTransfer($this->umum());
+        $d = Donasi::sole();
+        $this->actingAs($this->admin)->post(route('program_donasi.transfer.tolak', $d->id))->assertSessionHasErrors('alasan');
+        $this->actingAs($this->admin)->post(route('program_donasi.transfer.tolak', $d->id), ['alasan' => 'Dana tidak ditemukan'])->assertSessionHas('status');
+
+        $this->assertSame(['ditolak', 0], [$d->fresh()->status, JournalLine::count()]);
+        $this->assertStringContainsString('Dana tidak ditemukan', \App\Models\NotifikasiWali::where('jenis', 'donasi_ditolak')->sole()->pesan);
+        $this->sebagai($this->wali)->get(route('portal.donasi.riwayat'))->assertSee('Ditolak: Dana tidak ditemukan')->assertSee('Total Rp 0');
+        $this->actingAs($this->admin)->get(route('program_donasi.index'))->assertDontSee('Donasi transfer menunggu verifikasi');
+    }
+
+    public function test_donasi_transfer_mengikuti_saklar_rekening_dan_hak_keuangan(): void
+    {
+        $this->siapkanRekening();
+        $p = $this->umum();
+        $this->kirimTransfer($p, ['nominal' => 5000])->assertSessionHas('error');
+        $this->kirimTransfer($p, ['kode_rekening' => self::REK])->assertSessionHas('error');
+        \Illuminate\Support\Facades\DB::table('pengaturan_metode_bayar')->update(['transfer' => false]);
+        $this->kirimTransfer($p)->assertSessionHas('error');
+        $this->sebagai($this->wali)->get(route('portal.donasi.lihat', $p->id))->assertOk()->assertDontSee('Transfer + bukti');
+        $this->assertSame(0, Donasi::count());
+        $this->assertSame([], \Illuminate\Support\Facades\Storage::disk('local')->allFiles('donasi-bukti'), 'bukti yang ditolak tak tertinggal');
+        \Illuminate\Support\Facades\DB::table('pengaturan_metode_bayar')->update(['transfer' => true]);
+
+        // Punya hak Program Donasi tetapi bukan tim keuangan → tak bisa memverifikasi.
+        $this->kirimTransfer($p);
+        $staf = User::create(['username' => 'zzdn_staf', 'nama' => 'Staf', 'password_hash' => 'x', 'kode_level' => 'L1', 'is_admin' => false, 'status' => 'aktif']);
+        \App\Models\HakAksesModul::create(['id_pengguna' => $staf->id_pengguna, 'kode_modul' => 'program-donasi',
+            'lihat' => true, 'buat' => true, 'ubah' => true, 'hapus' => true, 'menu' => true]);
+        $this->actingAs($staf)->get(route('program_donasi.index'))->assertOk()->assertSee('menunggu keuangan');
+        $this->actingAs($staf)->post(route('program_donasi.transfer.verifikasi', Donasi::sole()->id))->assertSessionHas('error');
+        $this->assertSame(['menunggu_verifikasi', 0], [Donasi::sole()->status, JournalLine::count()]);
+
+        // Bulannya tak bisa ditutup selama masih menunggu.
+        $this->expectExceptionMessage('donasi transfer menunggu verifikasi');
+        (new \App\Services\Modules\PeriodCloseService)->tutupBulan(now()->year, now()->month, $this->admin->id_pengguna, 'Admin');
+    }
 }
