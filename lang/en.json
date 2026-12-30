@@ -1,7 +1,7 @@
 {
     "Batalkan pembayaran ini lalu buat yang baru? Nomor VA-nya tetap sama.": "Cancel this payment and create a new one? The VA number stays the same.",
     "Batalkan pesanan pembayaran ini? VA-nya tidak bisa dibayar sampai Anda membuat pembayaran baru.": "Cancel this payment order? The VA cannot be paid until you create a new payment.",
-    "Dari bank lain nominalnya diketik sendiri; bila berbeda, bank menolaknya.": "From another bank you type the amount yourself; if it differs, the bank rejects it.",
+    "Bila aplikasi bank meminta nominal (termasuk BYOND BSI), ketik persis angka ini; bila berbeda, bank menolaknya.": "If your banking app asks for the amount (including BYOND BSI), type exactly this figure; if it differs, the bank rejects it.",
     "Dari bank lain: transfer ke Bank Syariah Indonesia (kode 451), nomor rekening": "From another bank: transfer to Bank Syariah Indonesia (code 451), account number",
     "Nominal yang ditransfer (harus tepat)": "Amount to transfer (must be exact)",
     "Nomor VA BSI keluarga Anda masih dipakai pembayaran ini. Bayar dulu, atau batalkan bila ingin mengubah nominal atau tagihannya.": "Your family's BSI VA number is still in use by this payment. Pay it first, or cancel it if you want to change the amount or the bill.",

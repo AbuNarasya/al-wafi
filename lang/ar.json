@@ -1,7 +1,7 @@
 {
     "Batalkan pembayaran ini lalu buat yang baru? Nomor VA-nya tetap sama.": "هل تريدون إلغاء هذه الدفعة وإنشاء دفعة جديدة؟ يبقى رقم الحساب الافتراضي كما هو.",
     "Batalkan pesanan pembayaran ini? VA-nya tidak bisa dibayar sampai Anda membuat pembayaran baru.": "هل تريدون إلغاء طلب الدفع هذا؟ لن يمكن الدفع إلى الحساب الافتراضي حتى تنشئوا دفعة جديدة.",
-    "Dari bank lain nominalnya diketik sendiri; bila berbeda, bank menolaknya.": "من بنك آخر تكتبون المبلغ بأنفسكم، وإذا اختلف فسيرفضه البنك.",
+    "Bila aplikasi bank meminta nominal (termasuk BYOND BSI), ketik persis angka ini; bila berbeda, bank menolaknya.": "إذا طلب تطبيق البنك المبلغ (بما في ذلك BYOND BSI) فاكتبوا هذا الرقم بالضبط، وإذا اختلف فسيرفضه البنك.",
     "Dari bank lain: transfer ke Bank Syariah Indonesia (kode 451), nomor rekening": "من بنك آخر: حوّلوا إلى Bank Syariah Indonesia (الرمز 451)، رقم الحساب",
     "Nominal yang ditransfer (harus tepat)": "مبلغ التحويل (يجب أن يكون مطابقًا)",
     "Nomor VA BSI keluarga Anda masih dipakai pembayaran ini. Bayar dulu, atau batalkan bila ingin mengubah nominal atau tagihannya.": "رقم الحساب الافتراضي BSI لعائلتكم ما زال مستخدمًا لهذه الدفعة. ادفعوها أولًا أو ألغوها إذا أردتم تغيير المبلغ أو الفاتورة.",

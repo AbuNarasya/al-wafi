@@ -81,7 +81,7 @@
                     <p class="mt-1 whitespace-pre-line">{{ $petunjuk }}</p>
                 @endif
                 <p class="mt-1">{{ __('Bayar tepat :nominal ke nomor Virtual Account di atas, dalam satu kali pembayaran.', ['nominal' => $rp($t->total)]) }}
-                    {{ __('Dari bank lain nominalnya diketik sendiri; bila berbeda, bank menolaknya.') }}</p>
+                    {{ __('Bila aplikasi bank meminta nominal (termasuk BYOND BSI), ketik persis angka ini; bila berbeda, bank menolaknya.') }}</p>
                 <p class="mt-1 text-xs text-slate-500">{{ __('Nomor VA ini tetap untuk keluarga Anda, tetapi hanya bisa dibayar selama ada pembayaran yang aktif.') }}</p>
             </div>
         @endif

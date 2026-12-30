@@ -236,11 +236,11 @@ Bila cara ini tersedia:
 Pembayaran dicatat otomatis begitu diterima, tanpa kirim bukti. Setelah membayar, ketuk tombol kembali ke merchant di halaman DOKU (atau buka lagi portal). Anda bisa menunggu di halaman itu atau ketuk **Saya sudah bayar — cek status**. Bila muncul "Pembayaran sedang diproses", halaman boleh ditutup; tagihan akan diperbarui otomatis. Bank yang bisa dipilih adalah yang tampil di halaman DOKU; bila bank Anda tidak ada, pilih bank lain yang bisa Anda bayar, atau gunakan Transfer + bukti.
 
 ## Apakah nomor VA BSI saya tetap? Kenapa transfernya ditolak?
-kata kunci: va bsi, nomor va tetap, va keluarga, va tidak bisa dibayar, tagihan tidak ditemukan, transfer va gagal, va ditolak, nominal va, bayar va dari bank lain, jenius, ubah nominal va
+kata kunci: va bsi, nomor va tetap, va keluarga, va tidak bisa dibayar, tagihan tidak ditemukan, transfer va gagal, va ditolak, nominal va, bayar va dari bank lain, jenius, byond, ketik nominal, ubah nominal va
 
 Bila **VA BSI** tersedia, setiap keluarga punya **satu nomor VA BSI yang tetap**, tampil di menu **Dompet**. Cara memakainya:
 1. Buat pembayaran dulu di SANAD (tagihan, isi saldo, atau donasi) dan pilih **VA BSI**.
-2. Bayar **tepat** sebesar total yang tertera, sebelum batas waktunya. Dari aplikasi atau ATM BSI, nominalnya muncul sendiri.
+2. Bayar **tepat** sebesar total yang tertera, sebelum batas waktunya. Di aplikasi BYOND BSI (menu Akademik) nominalnya **diketik sendiri**: ketuk **Salin** di samping nominal, lalu tempel.
 3. Dari **bank lain**, transfer ke Bank Syariah Indonesia memakai nomor khusus bank lain di layar pembayaran, lalu ketik nominalnya. Ketuk **Salin** supaya tidak salah.
 
 Transfer ditolak dan uang tidak terpotong bila:
