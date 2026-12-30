@@ -33,6 +33,9 @@
     $signatures = [];
     $signatures[] = ['label' => 'Diajukan oleh', 'nama' => $rec->pemohon?->nama ?? '—', 'waktu' => null];
     foreach (($timeline['tahap'] ?? []) as $t) {
+        if (! empty($t['dilewati'])) {
+            continue; // tak ada pejabatnya, jadi tak ada yang menandatangani
+        }
         $log = $penyetuju($t['urutan']);
         $signatures[] = $log
             ? ['label' => "Disetujui — {$t['nama_tahap']}", 'nama' => $log->nama_pengguna, 'waktu' => optional($log->waktu)->format('d M Y')]

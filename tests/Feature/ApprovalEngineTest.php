@@ -119,4 +119,71 @@ class ApprovalEngineTest extends TestCase
         $this->assertSame('berjalan', $out->status);
         $this->assertSame(1, $out->tahap_sekarang);
     }
+
+    /** Bagian B2 tanpa Mudir Bagian; atasannya Mudir Direktorat di induk (keputusan user 30 Des 2026). */
+    private function siapkanTanpaMudirBagian(): array
+    {
+        $this->buatLevelPengajuan(2, 'Mudir Direktorat');
+        Bagian::create(['kode_bagian' => 'D1', 'nama_bagian' => 'Direktorat', 'level' => 2]);
+        Bagian::create(['kode_bagian' => 'B2', 'nama_bagian' => 'Bagian 2', 'level' => 3, 'kode_induk' => 'D1']);
+        $dir = User::create(['username' => 'dir', 'nama' => 'Direktur', 'password_hash' => 'x', 'kode_level' => 'L1', 'kode_bagian' => 'D1', 'peringkat_pengajuan' => 2])->id_pengguna;
+        $flow = ApprovalFlow::create(['kode_flow' => 'FDUA', 'nama_flow' => 'Dua', 'jenis_dokumen' => 'DuaDoc']);
+        $flow->steps()->create(['urutan' => 1, 'nama_tahap' => 'Mudir Bagian', 'peringkat' => 3, 'scope' => 'bagian']);
+        $flow->steps()->create(['urutan' => 2, 'nama_tahap' => 'Mudir Umum', 'peringkat' => 2, 'scope' => 'induk']);
+
+        return [$dir, fn (string $id) => ['jenis_dokumen' => 'DuaDoc', 'id_dokumen' => $id, 'id_pemohon' => $this->staff, 'kode_bagian' => 'B2',
+            'nominal' => '1000', 'evaluasi' => ['overbudget' => false, 'belum_dianggarkan' => false]]];
+    }
+
+    public function test_bagian_tanpa_mudir_langsung_ke_mudir_direktorat_dan_tercatat(): void
+    {
+        [$dir, $isi] = $this->siapkanTanpaMudirBagian();
+        $inst = $this->svc->submit($isi('E1'));
+        $this->assertSame(2, $inst->tahap_sekarang);
+        $log = $inst->logs()->where('aksi', 'lewati')->sole();
+        $this->assertSame(['Sistem', 1, 'Dilewati, bagian ini belum memiliki Mudir Bagian.'], [$log->nama_pengguna, (int) $log->urutan, $log->catatan]);
+        $t = $this->svc->timeline('DuaDoc', 'E1');
+        $this->assertSame([true, false], array_column($t['tahap'], 'dilewati'));
+        $this->assertSame(['Direktur'], $t['menunggu']['kandidat']);
+
+        // Mudir Bagian dari bagian LAIN tetap tak berwenang.
+        $this->assertFalse($this->svc->bolehMemutuskan('DuaDoc', 'E1', $this->mudir));
+        $this->svc->approve($inst->id, $dir);
+        $this->assertSame('disetujui', $inst->refresh()->status);
+        $html = view('pengajuan._timeline', ['t' => $this->svc->timeline('DuaDoc', 'E1')])->render();
+        $this->assertStringContainsString('dilewati', $html);
+        $this->assertStringContainsString('Bagian ini belum memiliki Mudir Bagian', $html);
+    }
+
+    public function test_pejabat_dinonaktifkan_saat_menunggu_dan_kembali_wajib_bila_diangkat(): void
+    {
+        [$dir, $isi] = $this->siapkanTanpaMudirBagian();
+        $m2 = User::create(['username' => 'm2', 'nama' => 'Mudir 2', 'password_hash' => 'x', 'kode_level' => 'L1', 'kode_bagian' => 'B2', 'peringkat_pengajuan' => 3]);
+        $inst = $this->svc->submit($isi('E2'));
+        $this->assertSame(1, $inst->tahap_sekarang, 'ada pejabatnya = tetap wajib');
+        $this->assertFalse($this->svc->bolehMemutuskan('DuaDoc', 'E2', $dir));
+        $this->assertCount(0, $this->svc->inbox($dir));
+
+        $m2->update(['status' => 'nonaktif']);
+        $this->assertTrue($this->svc->bolehMemutuskan('DuaDoc', 'E2', $dir));
+        $this->assertCount(1, $this->svc->inbox($dir));
+        $this->svc->reject($inst->id, $dir, 'kurang');
+        $this->assertSame([2, 'ditolak'], [$inst->refresh()->tahap_sekarang, $inst->status]);
+        $this->assertSame(1, $inst->logs()->where('aksi', 'lewati')->count());
+
+        // Diangkat lagi → pengajuan ulang kembali lewat Mudir Bagian, dan jejak lewati lama tak ditampilkan.
+        $m2->update(['status' => 'aktif']);
+        $this->svc->ajukanUlang($isi('E2'));
+        $this->assertSame(1, $inst->refresh()->tahap_sekarang);
+        $this->assertSame([false, false], array_column($this->svc->timeline('DuaDoc', 'E2')['tahap'], 'dilewati'));
+    }
+
+    public function test_tanpa_seorang_pun_penyetuju_tetap_tertahan(): void
+    {
+        [, $isi] = $this->siapkanTanpaMudirBagian();
+        ApprovalFlow::where('kode_flow', 'FDUA')->first()->steps()->where('urutan', 2)->delete();
+        $inst = $this->svc->submit($isi('E3'));
+        $this->assertSame([1, 'berjalan'], [$inst->tahap_sekarang, $inst->status], 'tak boleh lolos tanpa persetujuan');
+        $this->assertSame([], $this->svc->timeline('DuaDoc', 'E3')['menunggu']['kandidat']);
+    }
 }

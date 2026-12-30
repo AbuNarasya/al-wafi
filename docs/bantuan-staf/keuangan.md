@@ -491,6 +491,13 @@ kata kunci: setujui pengajuan, tolak pengajuan, approve, reject, persetujuan ata
 
 Hanya penyetuju tahap yang sedang berjalan yang bisa memutus. Pesan "Tahap "…" hanya bisa disetujui oleh …" atau "Anda bukan penyetuju dari bagian pemohon." berarti tahap itu bukan wewenang Anda. Bila di kolom **Menunggu Di** tertulis "tak ada penyetuju", berarti belum ada pengguna aktif di posisi itu — pengajuan tertahan sampai admin mengisinya di menu Pengguna.
 
+## Bagian saya tidak punya Mudir Bagian, siapa yang menyetujui pengajuan saya?
+kata kunci: tidak ada mudir bagian, mudir bagian kosong, pengajuan tertahan, tahap dilewati, langsung mudir direktorat, belum ada atasan, dilewati
+
+Tahap **Mudir Bagian** dilewati otomatis bila bagian pemohon tidak punya pengguna aktif dengan peringkat itu, dan pengajuan langsung menunggu **Mudir Direktorat**. Berlaku untuk pengajuan pembayaran dan pengajuan anggaran. Di rantai persetujuan tahap itu tertulis "dilewati" dengan keterangan "Bagian ini belum memiliki Mudir Bagian".
+
+Begitu Mudir Bagian ditetapkan di **SETTING AWAL › Setting Umum › Pengguna** (Bagian dan Peringkat Pengajuan), pengajuan berikutnya kembali melewati persetujuannya. Tahap Mudir Direktorat dan Ketua Yayasan tidak pernah dilewati dengan cara ini.
+
 ## Apa arti "Overbudget" dan "Belum dianggarkan" pada pengajuan?
 kata kunci: overbudget, melebihi anggaran, belum dianggarkan, eskalasi, ketua yayasan, anggaran habis, sisa anggaran
 

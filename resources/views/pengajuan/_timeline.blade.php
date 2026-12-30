@@ -36,6 +36,7 @@
         'selesai' => ['ti' => '✓', 'kelas' => 'bg-emerald-500 text-white', 'teks' => 'text-emerald-700'],
         'sekarang' => ['ti' => '•', 'kelas' => 'bg-brand text-white', 'teks' => 'text-brand'],
         'ditolak' => ['ti' => '✕', 'kelas' => 'bg-red-500 text-white', 'teks' => 'text-red-700'],
+        'dilewati' => ['ti' => '–', 'kelas' => 'bg-gray-200 text-gray-500', 'teks' => 'text-gray-500'],
         'menunggu' => ['ti' => '', 'kelas' => 'border border-gray-300 bg-white text-gray-400', 'teks' => 'text-gray-400'],
     ];
 @endphp
@@ -71,6 +72,7 @@
                 @php
                     $log = $logTahap((int) $s['urutan']);
                     $st = match (true) {
+                        ! empty($s['dilewati']) => 'dilewati',
                         $log && $log->aksi === 'reject' => 'ditolak',
                         (bool) $log, $selesai => 'selesai',
                         (int) $s['urutan'] === (int) $t['tahap_sekarang'] && ! $ditolak => 'sekarang',
@@ -84,12 +86,12 @@
                     <span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] {{ $w['kelas'] }}">{{ $w['ti'] }}</span>
                     <div class="min-w-0">
                         <div class="flex flex-wrap items-baseline gap-x-1.5 text-sm">
-                            <span class="{{ $st === 'menunggu' ? 'text-gray-400' : 'text-gray-800' }} {{ $st === 'sekarang' ? 'font-medium' : '' }}">{{ $s['nama_tahap'] }}</span>
-                            <span class="text-gray-400">(@if ($st === 'selesai')<span class="{{ $w['teks'] }}">disetujui</span> <b class="font-medium text-gray-900">{{ $log?->nama_pengguna }}</b>@elseif ($st === 'ditolak')<span class="{{ $w['teks'] }}">ditolak</span> <b class="font-medium text-gray-900">{{ $log?->nama_pengguna }}</b>@elseif ($st === 'sekarang' && $kandidat)<span class="{{ $w['teks'] }}">menunggu di</span> <b class="font-medium text-gray-900">{{ implode(', ', $kandidat) }}</b>@elseif ($st === 'sekarang')<span class="{{ $w['teks'] }}">menunggu</span>@else{{ 'belum giliran' }}@endif)</span>
-                            @if ($log?->waktu)<span class="text-xs text-gray-400">{{ $log->waktu->format('d M Y') }}</span>@endif
+                            <span class="{{ in_array($st, ['menunggu', 'dilewati'], true) ? 'text-gray-400' : 'text-gray-800' }} {{ $st === 'sekarang' ? 'font-medium' : '' }}">{{ $s['nama_tahap'] }}</span>
+                            <span class="text-gray-400">(@if ($st === 'dilewati')<span class="{{ $w['teks'] }}">dilewati</span>@elseif ($st === 'selesai')<span class="{{ $w['teks'] }}">disetujui</span> <b class="font-medium text-gray-900">{{ $log?->nama_pengguna }}</b>@elseif ($st === 'ditolak')<span class="{{ $w['teks'] }}">ditolak</span> <b class="font-medium text-gray-900">{{ $log?->nama_pengguna }}</b>@elseif ($st === 'sekarang' && $kandidat)<span class="{{ $w['teks'] }}">menunggu di</span> <b class="font-medium text-gray-900">{{ implode(', ', $kandidat) }}</b>@elseif ($st === 'sekarang')<span class="{{ $w['teks'] }}">menunggu</span>@else{{ 'belum giliran' }}@endif)</span>
+                            @if ($log?->waktu && $st !== 'dilewati')<span class="text-xs text-gray-400">{{ $log->waktu->format('d M Y') }}</span>@endif
                         </div>
-                        <p class="mt-0.5 text-xs text-gray-400">{{ $peran }}</p>
-                        @if ($log?->catatan)<p class="mt-0.5 text-xs text-gray-500">{{ $log->catatan }}</p>@endif
+                        <p class="mt-0.5 text-xs text-gray-400">{{ $st === 'dilewati' ? 'Bagian ini belum memiliki '.$sebutan($s) : $peran }}</p>
+                        @if ($log?->catatan && $st !== 'dilewati')<p class="mt-0.5 text-xs text-gray-500">{{ $log->catatan }}</p>@endif
                         @if ($st === 'sekarang' && ! $kandidat)
                             <p class="mt-1 text-xs text-red-600">
                                 &#9888; Belum ada pengguna aktif sebagai &ldquo;{{ $sebutan($s) }}&rdquo;{{ $s['scope'] === 'bagian' ? ' di bagian ini' : '' }} &mdash;

@@ -70,7 +70,49 @@ class ApprovalService
 
     private function tahapBerikutnya($steps, object $inst, int $urutan): ?ApprovalStep
     {
-        return $steps->first(fn ($s) => $s->urutan > $urutan && $this->tahapAktif($s, $inst));
+        return $this->pilihTahap($steps, $inst, $urutan + 1);
+    }
+
+    /**
+     * Tahap ber-scope `bagian` yang bagiannya TIDAK punya pejabat aktif di peringkat itu (mis. SDTQ tanpa Mudir
+     * Bagian). Tahap seperti ini dilewati (keputusan user 30 Des 2026) — dulu pengajuannya tertahan selamanya.
+     */
+    private function tahapKosong(ApprovalStep $step, object $inst): bool
+    {
+        return $step->scope === 'bagian' && $step->peringkat !== null && $inst->kode_bagian
+            && $this->penyetujuTahap($step, $inst)->isEmpty();
+    }
+
+    /**
+     * Tahap berlaku pertama mulai urutan tertentu yang ada pejabatnya. Bila SEMUA sisanya kosong, yang dikembalikan
+     * tetap tahap berlaku pertama: dokumen tertahan, tak pernah lolos tanpa seorang pun menyetujui.
+     */
+    private function pilihTahap($steps, object $inst, int $mulai): ?ApprovalStep
+    {
+        $berlaku = $steps->filter(fn ($s) => $s->urutan >= $mulai && $this->tahapAktif($s, $inst));
+
+        return $berlaku->first(fn ($s) => ! $this->tahapKosong($s, $inst)) ?? $berlaku->first();
+    }
+
+    /** Tahap yang SUNGGUH sedang berjalan: pejabatnya bisa hilang (dinonaktifkan) sesudah dokumen sampai di sana. */
+    private function tahapBerjalan($steps, object $inst): ?ApprovalStep
+    {
+        $step = $steps->firstWhere('urutan', $inst->tahap_sekarang);
+
+        return $step && $this->tahapKosong($step, $inst) ? $this->pilihTahap($steps, $inst, $step->urutan) : $step;
+    }
+
+    /** Jejak audit untuk tiap tahap yang dilewati di antara $mulai (ikut) dan $sampai (tidak ikut). */
+    private function catatLewati($steps, ApprovalInstance $inst, int $mulai, int $sampai, int $idPengguna): void
+    {
+        foreach ($steps as $s) {
+            if ($s->urutan >= $mulai && $s->urutan < $sampai && $this->tahapAktif($s, $inst) && $this->tahapKosong($s, $inst)) {
+                ApprovalLog::create([
+                    'id_instance' => $inst->id, 'urutan' => $s->urutan, 'id_pengguna' => $idPengguna, 'nama_pengguna' => 'Sistem',
+                    'aksi' => 'lewati', 'catatan' => "Dilewati, bagian ini belum memiliki {$this->sebutanTahap($s)}.", 'waktu' => now(),
+                ]);
+            }
+        }
     }
 
     private function flowAktif(string $jenisDokumen): ApprovalFlow
@@ -183,6 +225,11 @@ class ApprovalService
             ->where('kode_flow', $inst->kode_flow)->first();
         $steps = $flow ? $flow->steps : collect();
 
+        $berjalan = $inst->status === 'berjalan' ? $this->tahapBerjalan($steps, $inst)?->urutan : null;
+        // Hanya jejak sejak pengajuan TERAKHIR: sesudah ditolak lalu diajukan ulang, tahap itu bisa sudah ada pejabatnya.
+        $sejak = (int) $inst->logs->where('aksi', 'ajukan')->max('id');
+        $dilewati = $inst->logs->where('aksi', 'lewati')->where('id', '>', $sejak)->pluck('urutan')->all();
+
         $tahap = $steps->filter(fn ($s) => $this->tahapAktif($s, $inst))
             ->map(fn ($s) => [
                 'urutan' => $s->urutan,
@@ -191,11 +238,13 @@ class ApprovalService
                 'peringkat' => $s->peringkat,
                 'nama_level_pengajuan' => $s->peringkat ? optional(LevelPengajuan::find($s->peringkat))->nama : null,
                 'scope' => $s->scope,
+                'dilewati' => in_array($s->urutan, $dilewati, true)
+                    || ($berjalan !== null && $s->urutan >= $inst->tahap_sekarang && $s->urutan < $berjalan),
             ])->values()->all();
 
         return [
             'status' => $inst->status,
-            'tahap_sekarang' => $inst->tahap_sekarang,
+            'tahap_sekarang' => $berjalan ?? $inst->tahap_sekarang,
             'overbudget' => (bool) $inst->overbudget,
             'belum_dianggarkan' => (bool) $inst->belum_dianggarkan,
             'nominal' => $inst->nominal,
@@ -249,7 +298,7 @@ class ApprovalService
 
         $flow = ApprovalFlow::with(['steps' => fn ($q) => $q->orderBy('urutan')])
             ->where('kode_flow', $inst->kode_flow)->first();
-        $step = $flow?->steps->firstWhere('urutan', $inst->tahap_sekarang);
+        $step = $flow ? $this->tahapBerjalan($flow->steps, $inst) : null;
         $user = User::find($idPengguna);
         if (! $step || ! $user || $user->status !== 'aktif' || ! $this->berwenangAtas($user, $step)) {
             return false;
@@ -271,7 +320,7 @@ class ApprovalService
         if ($inst->status !== 'berjalan') {
             return null;
         }
-        $step = $steps->firstWhere('urutan', $inst->tahap_sekarang);
+        $step = $this->tahapBerjalan($steps, $inst);
         if (! $step) {
             return null;
         }
@@ -352,7 +401,7 @@ class ApprovalService
             ];
 
             $semu = (object) array_merge($dasar, ['nominal' => $dasar['nominal']]);
-            $pertama = $flow->steps->first(fn ($s) => $this->tahapAktif($s, $semu));
+            $pertama = $this->pilihTahap($flow->steps, $semu, 0);
             if (! $pertama) {
                 throw new AppException(422, 'Tidak ada tahap yang berlaku untuk dokumen ini.');
             }
@@ -368,6 +417,7 @@ class ApprovalService
                 'waktu' => now(),
             ]);
 
+            $this->catatLewati($flow->steps, $inst, 0, $pertama->urutan, $input['id_pemohon']);
             $this->notifTahap($pertama, $inst);
 
             return $inst;
@@ -401,7 +451,7 @@ class ApprovalService
                 'nominal' => $input['nominal'] ?? null, 'overbudget' => $overbudget,
                 'belum_dianggarkan' => $belum, 'kode_bagian' => $inst->kode_bagian,
             ];
-            $pertama = $flow->steps->first(fn ($s) => $this->tahapAktif($s, $semu));
+            $pertama = $this->pilihTahap($flow->steps, $semu, 0);
             if (! $pertama) {
                 throw new AppException(422, 'Tidak ada tahap yang berlaku untuk dokumen ini.');
             }
@@ -424,7 +474,8 @@ class ApprovalService
                 'waktu' => now(),
             ]);
 
-            $this->notifTahap($pertama, $inst->refresh());
+            $this->catatLewati($flow->steps, $inst->refresh(), 0, $pertama->urutan, $input['id_pemohon']);
+            $this->notifTahap($pertama, $inst);
 
             return $inst;
         });
@@ -443,7 +494,7 @@ class ApprovalService
             }
 
             $flow = $this->flowAktif($inst->jenis_dokumen);
-            $step = $flow->steps->firstWhere('urutan', $inst->tahap_sekarang);
+            $step = $this->tahapBerjalan($flow->steps, $inst);
             if (! $step) {
                 throw new AppException(422, 'Tahap sekarang tidak ada di rantai.');
             }
@@ -466,6 +517,7 @@ class ApprovalService
                 throw new AppException(403, 'Tahap ini hanya bisa disetujui oleh atasan yang membawahi bagian pemohon.');
             }
 
+            $this->catatLewati($flow->steps, $inst, $inst->tahap_sekarang, $step->urutan, $idPengguna);
             ApprovalLog::create([
                 'id_instance' => $inst->id, 'urutan' => $step->urutan, 'id_pengguna' => $idPengguna,
                 'nama_pengguna' => $user->nama, 'aksi' => 'approve', 'catatan' => $catatan, 'waktu' => now(),
@@ -473,6 +525,7 @@ class ApprovalService
 
             $lanjut = $this->tahapBerikutnya($flow->steps, $inst, $step->urutan);
             if ($lanjut) {
+                $this->catatLewati($flow->steps, $inst, $step->urutan + 1, $lanjut->urutan, $idPengguna);
                 $inst->update(['tahap_sekarang' => $lanjut->urutan]);
                 $this->notifTahap($lanjut, $inst->refresh());
 
@@ -525,7 +578,7 @@ class ApprovalService
             }
 
             $flow = $this->flowAktif($inst->jenis_dokumen);
-            $step = $flow->steps->firstWhere('urutan', $inst->tahap_sekarang);
+            $step = $this->tahapBerjalan($flow->steps, $inst);
             $user = User::find($idPengguna);
             if (! $user) {
                 throw new AppException(400, 'Pengguna tidak ditemukan.');
@@ -541,6 +594,10 @@ class ApprovalService
                 throw new AppException(403, 'Anda bukan penyetuju yang berwenang atas bagian pemohon.');
             }
 
+            if ($step && $step->urutan !== $inst->tahap_sekarang) {
+                $this->catatLewati($flow->steps, $inst, $inst->tahap_sekarang, $step->urutan, $idPengguna);
+                $inst->update(['tahap_sekarang' => $step->urutan]);
+            }
             ApprovalLog::create([
                 'id_instance' => $inst->id, 'urutan' => $inst->tahap_sekarang, 'id_pengguna' => $idPengguna,
                 'nama_pengguna' => $user->nama, 'aksi' => 'reject', 'catatan' => $alasan, 'waktu' => now(),
@@ -570,10 +627,10 @@ class ApprovalService
         }
         $berjalan = ApprovalInstance::where('status', 'berjalan')->orderBy('created_at')->get();
         $flows = ApprovalFlow::where('status', 'aktif')->with('steps')->get();
-        $stepOf = fn ($kodeFlow, $urutan) => optional($flows->firstWhere('kode_flow', $kodeFlow))->steps->firstWhere('urutan', $urutan);
 
-        return $berjalan->filter(function ($i) use ($user, $stepOf) {
-            $s = $stepOf($i->kode_flow, $i->tahap_sekarang);
+        return $berjalan->filter(function ($i) use ($user, $flows) {
+            $flow = $flows->firstWhere('kode_flow', $i->kode_flow);
+            $s = $flow ? $this->tahapBerjalan($flow->steps->sortBy('urutan'), $i) : null;
             if (! $s) {
                 return false;
             }
