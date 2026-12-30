@@ -32,5 +32,8 @@ grep -v -E '^MAJA_' "$ENV" > "$BARU"
 printf "\nMAJA_CLIENT_ID='%s'\nMAJA_CLIENT_SECRET='%s'\nMAJA_GRANT=%s\nMAJA_USERNAME='%s'\nMAJA_PASSWORD='%s'\nMAJA_URL=%s\nMAJA_TOKEN_URL=%s\nMAJA_PRODUCTION=%s\n" \
     "$CID" "$CS" "$GRANT" "$USR" "$PWD_MAJA" "$URL" "$TOKEN_URL" "$PROD" >> "$BARU"
 cat "$BARU" > "$ENV"
+# Kembalikan umask: config.php hasil cache harus terbaca php-fpm (www-data). Dengan 077 seluruh situs membalas 500
+# (terjadi di ERP produksi 30 Des 2026).
+umask 002
 cd "/var/www/$INSTANS" && php artisan config:cache >/dev/null && php artisan cache:forget maja:token >/dev/null
 echo "Selesai: kunci Maja terpasang di $INSTANS (produksi=$PROD). Panjang Client Secret: ${#CS} karakter."
