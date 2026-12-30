@@ -6,9 +6,11 @@ use App\Models\Accrue;
 use App\Models\Asset;
 use App\Models\BankLoan;
 use App\Models\CoaDetail;
+use App\Models\MutasiDompet;
 use App\Models\OperationalAdvance;
 use App\Models\PengajuanPembayaran;
 use App\Models\TagihanSantri;
+use App\Services\Ppsb\DompetPolicy;
 use App\Support\Money;
 use Illuminate\Support\Facades\DB;
 
@@ -73,6 +75,7 @@ class SaldoAwalTurunan
         $this->pinjamanKaryawan($kumpul);
         $this->uangMukaOperasional($kumpul);
         $this->accrue($kumpul);
+        $this->titipanDompet($kumpul);
 
         if ($kumpul === []) {
             return [];
@@ -234,6 +237,21 @@ class SaldoAwalTurunan
 
         foreach ($baris as $b) {
             $this->tambah($kumpul, $b->kode_coa_uang_muka, 'debet', $b->total, 'Uang muka operasional', (int) $b->n);
+        }
+    }
+
+    /** Saldo dompet wali, santri & tabungan yang masuk tanpa jurnal. Pindah antar-dompet bertanda minus, jadi saling meniadakan. */
+    private function titipanDompet(array &$kumpul): void
+    {
+        $baris = MutasiDompet::query()
+            ->where('saldo_awal', true)
+            ->where('status', 'terverifikasi')
+            ->groupBy('pemilik')
+            ->selectRaw('pemilik, SUM(nominal) AS total, COUNT(DISTINCT id_dompet) AS n')
+            ->get();
+
+        foreach ($baris as $b) {
+            $this->tambah($kumpul, DompetPolicy::COA_TITIPAN[$b->pemilik], 'kredit', $b->total, DompetPolicy::labelDompet($b->pemilik), (int) $b->n);
         }
     }
 

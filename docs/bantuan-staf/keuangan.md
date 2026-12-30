@@ -163,7 +163,7 @@ Finalisasi membuat satu jurnal pembuka bertanggal sehari sebelum Periode Awal Pe
 ## Apa arti baris "turunan" di Saldo Awal?
 kata kunci: baris turunan, otomatis dari dokumen, saldo awal otomatis, dokumen saldo awal, terhitung dua kali, double saldo awal
 
-Baris turunan adalah saldo yang dihitung otomatis dari dokumen saldo awal yang dicatat di modulnya masing-masing, misalnya uang muka operasional pindahan sistem, accrue saldo awal, aset tetap pindahan, hutang pengajuan belum dibayar, atau data dari Impor Data Awal. Tulisannya "otomatis dari … — … dokumen".
+Baris turunan adalah saldo yang dihitung otomatis dari dokumen saldo awal yang dicatat di modulnya masing-masing, misalnya uang muka operasional pindahan sistem, accrue saldo awal, aset tetap pindahan, hutang pengajuan belum dibayar, saldo Dompet Wali & Dompet Santri pindahan sistem lama, atau data dari Impor Data Awal. Tulisannya "otomatis dari … — … dokumen".
 
 Baris ini tidak bisa diketik ulang. Bila Anda mencoba menambah akun yang sama secara manual, muncul pesan "Akun … sudah terisi otomatis … dari … dokumen saldo awal … Mengetiknya lagi membuat angkanya terhitung dua kali". Bila angkanya salah, betulkan di dokumen asalnya, bukan di layar Saldo Awal.
 

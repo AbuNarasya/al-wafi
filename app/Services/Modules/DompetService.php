@@ -345,6 +345,29 @@ class DompetService
         });
     }
 
+    /** SALDO AWAL pindahan sistem lama: saldo bertambah TANPA jurnal, diakui lewat jurnal pembuka (SaldoAwalTurunan). */
+    public function saldoAwalSantri(int $idSantri, string|int|float $nominal, string $tanggal, string $keterangan, int $idPengguna): MutasiDompet
+    {
+        $nominal = Money::of($nominal);
+        if (Money::lte($nominal, '0')) {
+            throw new AppException(422, 'Saldo awal harus lebih dari nol.');
+        }
+
+        return DB::transaction(function () use ($idSantri, $nominal, $tanggal, $keterangan, $idPengguna) {
+            $dompet = $this->ambilDompetSantri($idSantri);
+            if (MutasiDompet::where('pemilik', 'santri')->where('id_dompet', $dompet->id)->where('jenis', 'saldo_awal')->exists()) {
+                throw new AppException(409, 'Santri ini sudah punya saldo awal dompet.');
+            }
+
+            return MutasiDompet::create([
+                'nomor' => $this->nomorMutasi($tanggal), 'pemilik' => 'santri', 'id_dompet' => $dompet->id,
+                'jenis' => 'saldo_awal', 'saldo_awal' => true, 'nominal' => $nominal,
+                'saldo_setelah' => $this->tambahSaldo('santri', $dompet->id, $nominal), 'tanggal' => $tanggal,
+                'keterangan' => $keterangan, 'status' => 'terverifikasi', 'dicatat_oleh' => $idPengguna,
+            ]);
+        });
+    }
+
     public function setKunciTarik(int $idSantri, bool $kunci): DompetSantri
     {
         $dompet = $this->ambilDompetSantri($idSantri);

@@ -92,7 +92,11 @@ final class SaldoLegacy
             if ($l['saldo'] === null) {
                 $catatan[] = 'dompet tidak ditemukan';
             } else {
-                if (! in_array($l['cara'], self::COCOK_PASTI, true)) {
+                $uid = $kartu->get($l['id_erp']);
+                // ISE membuang nol di depan nomor kartu, ERP menyimpan 10 digit.
+                $kartuSama = $uid !== null && in_array(ltrim((string) $uid, '0'), array_map(fn ($n) => ltrim($n, '0'), $l['nomor']), true);
+                // Nomor kartu yang sama sudah membuktikan pencocokan lewat nama.
+                if (! $kartuSama && ! in_array($l['cara'], self::COCOK_PASTI, true)) {
                     $catatan[] = $l['cara'] === 'name' ? 'dicocokkan lewat nama' : 'cara cocok tidak dikenal';
                 }
                 if (count($l['id_dompet']) > 1) {
@@ -107,9 +111,7 @@ final class SaldoLegacy
                 if (bccomp($l['saldo'], '0', 2) < 0) {
                     $catatan[] = 'saldo minus';
                 }
-                $uid = $kartu->get($l['id_erp']);
-                // ISE membuang nol di depan nomor kartu, ERP menyimpan 10 digit.
-                if ($uid !== null && ! in_array(ltrim((string) $uid, '0'), array_map(fn ($n) => ltrim($n, '0'), $l['nomor']), true)) {
+                if ($uid !== null && ! $kartuSama) {
                     $catatan[] = 'nomor kartu beda';
                 }
             }

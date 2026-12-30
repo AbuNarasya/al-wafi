@@ -709,6 +709,11 @@ kata kunci: auto debet, autodebet, potong otomatis, bayar otomatis, dompet wali 
 
 Tombol **Jalankan Auto-Debet** di **KEPENDIDIKAN › Transaksi › Dompet & Tabungan** memotong saldo Dompet Wali untuk melunasi tagihan, **hanya** bagi keluarga yang mengizinkannya, dimulai dari tunggakan tertua. Yang dipotong hanya **tagihan rutin bulanan**: SPP dan jenis biaya yang ditandai berulang/bulanan (mis. laundry, ekskul berbayar) — itu pun hanya bila saldo cukup melunasinya. Uang pangkal, perlengkapan, daftar ulang, registrasi, dan tagihan lain-lain sekali jalan tidak pernah dipotong otomatis. Konfirmasi muncul sebelum dijalankan. Selain lewat tombol ini, auto-debet juga berjalan otomatis setiap kali SPP diterbitkan — juga hanya untuk keluarga yang mengizinkannya; tagihan yang terpotong begitu tidak muncul di Daftar Outstanding SPP. Butuh hak Dompet & Tabungan Santri (Ubah).
 
+## Apa arti mutasi "Saldo awal" di Dompet Santri?
+kata kunci: saldo awal dompet, saldo pindahan wafi pay, saldo wafi pay, saldo legacy, saldo lama santri, pindahan dompet, mutasi saldo awal
+
+**Saldo awal** adalah saldo Wafi Pay yang dipindahkan ke Dompet Santri di ERP, dengan keterangan "Saldo pindahan Wafi Pay". Mutasi ini tidak membuat jurnal. Jumlahnya masuk sendiri sebagai baris turunan di **KEUANGAN › Kontrol › Saldo Awal** dan diakui saat Saldo Awal difinalisasi. Sebelum difinalisasi, total dompet dan akun titipan di buku besar memang belum sama. Butuh hak Dompet & Tabungan Santri (Lihat).
+
 ## Bagaimana mencocokkan saldo dompet dengan buku besar?
 kata kunci: saldo dompet, daftar saldo, cek saldo titipan, selisih dompet, rekonsiliasi dompet, total titipan
 

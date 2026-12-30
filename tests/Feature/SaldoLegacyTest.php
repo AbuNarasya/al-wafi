@@ -55,7 +55,7 @@ class SaldoLegacyTest extends TestCase
         $id = fn ($n) => $this->s[$n]->id;
         // Dua halaman: nomor halaman & total dari meta diikuti.
         $h1 = [
-            $this->baris($id('Ahmad'), 'AHMAD', 'mapping', [[118, '11491892', 38500]]),       // bersih: beda huruf besar & nol depan
+            $this->baris($id('Ahmad'), 'ahmad', 'name', [[118, '11491892', 38500]]),          // bersih: lewat nama tapi kartunya sama (nol depan diabaikan)
             $this->baris($id('Budi'), 'Budi', 'name', [[119, '555', 10000, '07:00:00 29/12/2026']]), // lewat nama + kartu beda
             $this->baris($id('Citra'), 'Citra', null, []),                                     // tanpa dompet
         ];

@@ -44,7 +44,7 @@ class PortalKeluargaController extends Controller
         // Distribusi kini dua arah (wali ⇄ uang saku) — rinciannya dibaca dari keterangan mutasi.
         'topup' => 'Isi dompet', 'distribusi_keluar' => 'Pindah saldo keluar', 'distribusi_masuk' => 'Pindah saldo masuk',
         'tabung_keluar' => 'Ke tabungan', 'tabung_masuk' => 'Masuk tabungan', 'bayar_tagihan' => 'Bayar tagihan',
-        'jajan' => 'Belanja', 'tarik' => 'Penarikan', 'donasi' => 'Donasi',
+        'jajan' => 'Belanja', 'tarik' => 'Penarikan', 'donasi' => 'Donasi', 'saldo_awal' => 'Saldo awal',
     ];
 
     private const KELUAR = ['distribusi_keluar', 'tabung_keluar', 'bayar_tagihan', 'jajan', 'tarik', 'donasi'];
