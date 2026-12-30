@@ -581,8 +581,8 @@ class IsiDataDummy extends Command
     private function tagihUangPangkal(Santri $santri): void
     {
         try {
-            $up = $this->santri->komponen('uang_pangkal', $santri->tahun_ajaran, $santri->kode_jenjang, $santri->jalur)['tarif'];
-            $plk = $this->santri->komponen('perlengkapan', $santri->tahun_ajaran, $santri->kode_jenjang, $santri->jalur)['tarif'];
+            $up = $this->santri->komponen('uang_pangkal', $santri->tahun_ajaran, $santri->kode_jenjang, $santri->jalur, $santri->tingkat)['tarif'];
+            $plk = $this->santri->komponen('perlengkapan', $santri->tahun_ajaran, $santri->kode_jenjang, $santri->jalur, $santri->tingkat)['tarif'];
         } catch (AppException $e) {
             $this->catatan[] = "Tarif uang pangkal/perlengkapan {$santri->nama} tak lengkap: ".$e->getMessage();
 

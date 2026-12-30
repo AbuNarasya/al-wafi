@@ -44,7 +44,8 @@
                 <span>
                     Jalur santri pindahan
                     <span class="block text-xs text-gray-400">
-                        Calon di jalur ini mengikuti aturan berkas kolom <b>Santri pindahan</b> di PPSB › Setting Awal › Berkas Pendaftaran.
+                        Calon di jalur ini mengikuti aturan berkas kolom <b>Santri pindahan</b> di PPSB › Setting Awal › Berkas Pendaftaran,
+                        tarif uang pangkal &amp; perlengkapannya diisi <b>per kelas</b>, dan boleh mendaftar di SANAD Wali tanpa gelombang untuk tahun ajaran berjalan.
                     </span>
                 </span>
             </label>

@@ -322,12 +322,13 @@ class SantriService
         // ini, tagihannya akan memakai tarif jenjang LAMA yang sedang ditinggalkan.
         $jenjangTagihan = ($data['kode_jenjang'] ?? null) ?: $santri->kode_jenjang;
         $jalurTagihan = ($data['jalur'] ?? null) ?: $santri->jalur;
+        $tingkatTagihan = ($data['tingkat'] ?? null) ?: $santri->tingkat; // tarif pindahan dibedakan per kelas
 
         $jenis = null;
         $bebas = true; // "tak menerbitkan uang pangkal" — jalannya sama dengan bebas
         if ($mintaUp) {
             // Tarif indent (21 Des 2026) hanya untuk tagihan T.A masuk santri — lihat TarifIndent::ta().
-            ['jenis' => $jenis, 'tarif' => $tarif] = $this->komponen('uang_pangkal', \App\Services\Ppsb\TarifIndent::ta($santri, 'uang_pangkal', $taTagihan), $jenjangTagihan, $jalurTagihan);
+            ['jenis' => $jenis, 'tarif' => $tarif] = $this->komponen('uang_pangkal', \App\Services\Ppsb\TarifIndent::ta($santri, 'uang_pangkal', $taTagihan), $jenjangTagihan, $jalurTagihan, $tingkatTagihan);
             $bebas = $tarif['status'] === 'bebas';
             if (! $bebas && $tarif['status'] !== 'ada') {
                 throw new AppException(422, $tarif['label'].' Isi selnya di menu Setting Awal → Tarif, '
@@ -362,7 +363,7 @@ class SantriService
             if ($this->tagihanBerperilaku($id, 'perlengkapan', $jenjangTagihan, $taTagihan)) {
                 throw new AppException(409, "Biaya perlengkapan {$jenjangTagihan} T.A {$taTagihan} untuk santri ini sudah pernah ditagihkan. Sunting tagihannya, jangan terbitkan yang kedua.");
             }
-            $komponenPerlengkapan = $this->komponen('perlengkapan', \App\Services\Ppsb\TarifIndent::ta($santri, 'perlengkapan', $taTagihan), $jenjangTagihan, $jalurTagihan);
+            $komponenPerlengkapan = $this->komponen('perlengkapan', \App\Services\Ppsb\TarifIndent::ta($santri, 'perlengkapan', $taTagihan), $jenjangTagihan, $jalurTagihan, $tingkatTagihan);
             if ($komponenPerlengkapan['tarif']['status'] === 'bebas') {
                 throw new AppException(422, 'Tarif perlengkapan untuk jalur ini bertanda BEBAS, jadi tagihannya memang tidak diterbitkan. '
                     .'Kosongkan isian nominal perlengkapan, atau ubah tandanya di menu Setting Awal → Tarif.');
@@ -749,7 +750,7 @@ class SantriService
             // tagihan itu — menuntutnya akan mengunci mereka selamanya di
             // "lolos kesehatan". Sel yang BELUM DIISI tetap dianggap kurang
             // lengkap, bukan bebas: itu beda keadaan.
-            $tarif = (new TarifService)->cari('uang_pangkal', \App\Services\Ppsb\TarifIndent::ta($santri, 'uang_pangkal', $santri->tahun_ajaran), $santri->kode_jenjang, $santri->jalur);
+            $tarif = (new TarifService)->cari('uang_pangkal', \App\Services\Ppsb\TarifIndent::ta($santri, 'uang_pangkal', $santri->tahun_ajaran), $santri->kode_jenjang, $santri->jalur, $santri->tingkat);
             if ($tarif['status'] !== 'bebas') {
                 throw new AppException(422, 'Uang pangkal belum ditagihkan. Terbitkan tagihannya lebih dulu.');
             }
@@ -1179,7 +1180,7 @@ class SantriService
      *
      * @return array{jenis:JenisBiaya, tarif:array{status:string,nominal:?string,asal:?string,label:string}}
      */
-    public function komponen(string $perilaku, ?string $tahunAjaran, ?string $kodeJenjang, ?string $kodeJalur): array
+    public function komponen(string $perilaku, ?string $tahunAjaran, ?string $kodeJenjang, ?string $kodeJalur, int|string|null $tingkat = null): array
     {
         $jenis = JenisBiaya::untuk($perilaku, $kodeJenjang);
         if (! $jenis) {
@@ -1189,7 +1190,7 @@ class SantriService
                 .'Cukup sekali: baris itu hanya memegang akun & unit bisnisnya, tarifnya diisi di menu Tarif.');
         }
 
-        return ['jenis' => $jenis, 'tarif' => (new TarifService)->cari($perilaku, $tahunAjaran, $kodeJenjang, $kodeJalur)];
+        return ['jenis' => $jenis, 'tarif' => (new TarifService)->cari($perilaku, $tahunAjaran, $kodeJenjang, $kodeJalur, $tingkat)];
     }
 
     /** Identitas akuntansi uang pangkal untuk jenjang santri. */

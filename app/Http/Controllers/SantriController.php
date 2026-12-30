@@ -808,7 +808,7 @@ class SantriController extends Controller
         try {
             // Tarif indent (21 Des 2026): petugas boleh memilih T.A tarif lain per jenis biaya.
             $taTarif = \App\Services\Ppsb\TarifIndent::ta($santri, $perilaku, $santri->tahun_ajaran);
-            $tarif = $this->service->komponen($perilaku, $taTarif, $santri->kode_jenjang, $santri->jalur)['tarif'];
+            $tarif = $this->service->komponen($perilaku, $taTarif, $santri->kode_jenjang, $santri->jalur, $santri->tingkat)['tarif'];
         } catch (AppException $e) {
             return ['nominal' => null, 'bebas' => false, 'label' => $e->getMessage(), 'bagian' => null];
         }
@@ -883,6 +883,7 @@ class SantriController extends Controller
         $ta = $berjalan->tahun_ajaran ?? null;
         $jenjangTujuan = $berjalan->kode_jenjang ?? $sasaran['kode_jenjang'] ?? null;
         $jalurTujuan = $berjalan->kode_jalur ?? $sasaran['kode_jalur'] ?? null;
+        $tingkatTujuan = $jenjangTujuan ? Jenjang::find($jenjangTujuan)?->tingkatMulai() : null; // naik jenjang masuk di kelas awal
 
         return [
             'sasaran' => $sasaran,
@@ -895,8 +896,8 @@ class SantriController extends Controller
             'opsiTingkat' => $jenjangTujuan ? (Jenjang::find($jenjangTujuan)?->opsiTingkat() ?? []) : [],
             // Usulan angka untuk form eksekusi — tetap boleh ditimpa petugas.
             'tarif' => $ta && $jenjangTujuan ? [
-                'uang_pangkal' => $tarif->cari('uang_pangkal', $ta, $jenjangTujuan, $jalurTujuan),
-                'perlengkapan' => $tarif->cari('perlengkapan', $ta, $jenjangTujuan, $jalurTujuan),
+                'uang_pangkal' => $tarif->cari('uang_pangkal', $ta, $jenjangTujuan, $jalurTujuan, $tingkatTujuan),
+                'perlengkapan' => $tarif->cari('perlengkapan', $ta, $jenjangTujuan, $jalurTujuan, $tingkatTujuan),
             ] : null,
         ];
     }

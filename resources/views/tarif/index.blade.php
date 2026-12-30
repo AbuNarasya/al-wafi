@@ -135,6 +135,10 @@
                                 </td>
                                 @foreach ($perilakuJalur as $p => $label)
                                     @php $sel = $baris['sel'][$p]; @endphp
+                                    @if (isset($sel['kelas']))
+                                        <td class="px-4 py-3 text-right align-top text-xs text-gray-500">per kelas &darr;</td>
+                                        @continue
+                                    @endif
                                     {{-- Isi sel dirata-KANAN sama seperti judul kolomnya.
                                          Sebelumnya isian mengambang di kiri sel sementara
                                          judulnya text-right, jadi keduanya tak sejajar. --}}
@@ -149,6 +153,46 @@
                     </tbody>
                 </table>
             </div>
+
+            {{-- Jalur PINDAHAN: uang pangkal & perlengkapan satu angka per kelas yang dimasuki. --}}
+            @foreach ($grid['jalur'] as $baris)
+                @php $perKelas = array_filter($baris['sel'], fn ($s) => isset($s['kelas'])); @endphp
+                @continue($perKelas === [])
+                <div class="mt-5 mb-1 text-sm font-semibold text-gray-700">{{ $baris['nama'] }} &mdash; per kelas yang dimasuki</div>
+                <p class="mb-2 text-xs text-gray-500">
+                    Kelas yang dikosongkan tidak mengikuti kelas lain: penagihannya berhenti sampai diisi.
+                    @if ($baris['bebas_up'])
+                        Jalur ini bertanda <b>bebas uang pangkal</b>, jadi uang pangkalnya tidak ditagih apa pun isinya.
+                    @endif
+                </p>
+                <div class="overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-sm">
+                    <table data-matriks class="min-w-full divide-y divide-gray-200 text-sm">
+                        <thead class="bg-gray-50 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
+                            <tr>
+                                <th class="px-4 py-3">Kelas</th>
+                                @foreach ($perKelas as $p => $isi)
+                                    <th class="px-4 py-3 text-right">{{ $perilakuJalur[$p] }}</th>
+                                @endforeach
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100">
+                            @foreach (array_keys(reset($perKelas)['kelas']) as $kelas)
+                                <tr>
+                                    <td class="px-4 py-3 align-top font-medium text-gray-900">Kelas {{ $kelas }}</td>
+                                    @foreach ($perKelas as $p => $isi)
+                                        @php $sel = $isi['kelas'][$kelas]; @endphp
+                                        <td class="px-4 py-3 align-top" x-data="{ bebas: {{ $sel['bebas'] ? 'true' : 'false' }} }">
+                                            <div class="flex flex-col items-end">
+                                                <x-tarif-sel :name="'sel['.$baris['kode'].']['.$p.'][kelas]['.$kelas.']'" :sel="$sel" lebar="w-36" />
+                                            </div>
+                                        </td>
+                                    @endforeach
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endforeach
 
             @if (\App\Support\Akses::boleh('tarif', 'ubah'))
                 <div class="mt-4 flex justify-end">

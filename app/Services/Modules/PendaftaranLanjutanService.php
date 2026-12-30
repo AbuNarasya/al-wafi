@@ -328,6 +328,7 @@ class PendaftaranLanjutanService
             // Tarif dicari pada jenjang & T.A TUJUAN — inilah gunanya penimpa
             // `tahun_ajaran` di tagihkanUangPangkal.
             $tagihan = $this->santri->tagihkanUangPangkal($santri->id, [
+                'tingkat' => $tingkatBaru,
                 'komponen' => ['uang_pangkal', 'perlengkapan'],
                 'tahun_ajaran' => $p->tahun_ajaran,
                 // Jenjang & jalur TUJUAN disebut eksplisit: santrinya belum tentu

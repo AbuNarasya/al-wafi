@@ -123,6 +123,16 @@ trait MembuatTarif
             'kode_jalur' => $jalur, 'perilaku' => $perilaku];
         $isi = ['nominal' => $bebas ? null : $nominal, 'bebas' => $bebas];
 
+        // Jalur pindahan: satu angka fixture berlaku untuk semua kelas jenjangnya.
+        foreach ((new TarifService)->kelasPindahan($perilaku, $jenjang ?: null, $jalur) as $kelas) {
+            $baris = $timpa
+                ? TarifBiaya::updateOrCreate($kunci + ['tingkat' => $kelas], $isi)
+                : TarifBiaya::firstOrCreate($kunci + ['tingkat' => $kelas], $isi);
+        }
+        if (isset($baris)) {
+            return $baris;
+        }
+
         if (! $timpa && ($ada = TarifBiaya::where($kunci)->first())) {
             return $ada;
         }

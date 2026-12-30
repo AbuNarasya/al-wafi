@@ -426,10 +426,29 @@ kata kunci: tarif, isi tarif, besaran biaya, nominal spp, tarif daftar ulang, ta
 
 1. Buka **SETTING AWAL › Setting Biaya › Tarif**, pilih **Tahun Ajaran** dan **Jenjang**.
 2. Bagian **Biaya santri aktif** berisi SPP per bulan (satu angka untuk seluruh jalur) dan daftar ulang per tingkat tujuan (ditagih setelah naik tingkat).
-3. Bagian **Biaya masuk** berisi registrasi, uang pangkal, dan perlengkapan per jalur pendaftaran.
+3. Bagian **Biaya masuk** berisi registrasi, uang pangkal, dan perlengkapan per jalur pendaftaran. Untuk jalur santri pindahan, uang pangkal dan perlengkapan diisi **per kelas** di tabel tersendiri di bawahnya.
 4. Isi angka, centang **Bebas**, atau biarkan kosong, lalu tekan **Simpan Tarif**.
 
 Tiap jalur diisi sendiri-sendiri; jalur yang selnya kosong tidak mengikuti jalur lain. Akun dan unit bisnisnya diatur di Jenis Biaya. Butuh hak Tarif (Ubah).
+
+## Bagaimana mengisi tarif santri pindahan per kelas?
+kata kunci: tarif pindahan, uang pangkal pindahan, perlengkapan pindahan, tarif per kelas, pindahan kelas berapa, biaya pindahan
+
+Uang pangkal dan perlengkapan jalur pindahan dibedakan menurut kelas yang dimasuki.
+
+1. Buka **SETTING AWAL › Setting Biaya › Tarif**, pilih **Tahun Ajaran** dan **Jenjang**.
+2. Di bawah tabel **Biaya masuk** ada tabel **per kelas yang dimasuki** untuk tiap jalur pindahan.
+3. Isi angka atau centang **Bebas** untuk setiap kelas, lalu tekan **Simpan Tarif**.
+
+Kelas yang dikosongkan tidak mengikuti kelas lain: penagihannya berhenti sampai diisi. Biaya registrasi tetap satu angka per jenjang. Tabel ini muncul untuk jalur yang dicentang **Jalur santri pindahan** di **PPSB › Setting Awal › Jalur Pendaftaran**. Tagihan yang sudah terbit tidak berubah. Butuh hak Tarif (Ubah).
+
+## Bagaimana calon pindahan mendaftar tanpa gelombang?
+kata kunci: tanpa gelombang, pindahan tanpa gelombang, pindahan tahun berjalan, gelombang pindahan, arsip gelombang, daftar pindahan portal
+
+- **Lewat SANAD Wali**: wali memilih **Tanpa gelombang (pindahan)** di isian Gelombang pendaftaran. Pilihan ini selalu untuk tahun ajaran yang sedang berjalan, dan hanya bisa dipakai dengan jalur pindahan yang ditampilkan di portal.
+- **Lewat staf**: di **DATA SISWA/SANTRI › Calon Santri › + Daftarkan Calon**, pilih **Tanpa Gelombang**.
+
+Keduanya tidak mendapat potongan gelombang. Bila tahun ajaran berjalan hanya menerima pindahan, gelombangnya boleh diubah statusnya menjadi **Arsip** di **PPSB › Setting Awal › Gelombang**; pendaftaran pindahan tetap bisa berjalan.
 
 ## Apa arti tiga keadaan sel tarif (angka, Bebas, kosong)?
 kata kunci: tarif bebas, tarif kosong, tarif nol, sel kosong, belum diisi, tidak dipungut, gratis, arti bebas

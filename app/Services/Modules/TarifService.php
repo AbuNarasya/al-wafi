@@ -9,6 +9,7 @@ use App\Models\Jenjang;
 use App\Models\Santri;
 use App\Models\TahunAjaran;
 use App\Models\TarifBiaya;
+use App\Services\Ppsb\DokumenPolicy;
 use App\Support\Money;
 use App\Support\Referensi;
 use Illuminate\Support\Facades\DB;
@@ -68,6 +69,59 @@ class TarifService
      */
     public const PER_TINGKAT = ['daftar_ulang'];
 
+    /**
+     * Biaya masuk yang dibedakan PER KELAS untuk jalur bertanda PINDAHAN (30 Des 2026): pindahan bisa masuk di kelas
+     * mana pun, dan yang masuk kelas akhir tak selayaknya membayar sama dengan yang masuk kelas awal. `tingkat` =
+     * kelas yang DIMASUKI. Cocoknya persis, sama seperti daftar ulang. Jenjang yang jumlah tingkatnya belum diisi
+     * tetap memakai satu angka (baris bertingkat kosong).
+     */
+    public const PER_KELAS_PINDAHAN = ['uang_pangkal', 'perlengkapan'];
+
+    /** @return list<int> kelas yang masing-masing punya sel sendiri; [] = satu angka per jenjang. */
+    public function kelasPindahan(string $perilaku, ?string $kodeJenjang, ?string $kodeJalur): array
+    {
+        if (! $kodeJenjang || ! in_array($perilaku, static::PER_KELAS_PINDAHAN, true)
+            || ! in_array((string) $kodeJalur, DokumenPolicy::jalurPindahan(), true)) {
+            return [];
+        }
+        $this->petaKelas ??= Jenjang::all()
+            ->mapWithKeys(fn (Jenjang $j) => [$j->kode => $j->tingkatAkhir() > 0 ? range($j->tingkatMulai(), $j->tingkatAkhir()) : []])->all();
+
+        return $this->petaKelas[$kodeJenjang] ?? [];
+    }
+
+    /** @var array<string,list<int>>|null */
+    private ?array $petaKelas = null;
+
+    /**
+     * Samakan bentuk baris tarif dengan tanda "pindahan" di master jalur. Dipanggil saat jalur atau jenjang berubah,
+     * supaya tarif yang sudah diisi tidak mendadak terbaca "belum diisi".
+     *  • jadi pindahan  → satu angka disebar ke tiap kelas yang belum punya sel;
+     *  • batal pindahan → disatukan lagi HANYA bila angka semua kelas sama; bila berbeda dibiarkan (tak menebak).
+     */
+    public static function selaraskanPindahan(): void
+    {
+        DB::transaction(function () {
+            $svc = new self;
+            $baris = TarifBiaya::whereIn('perilaku', static::PER_KELAS_PINDAHAN)->whereNotNull('kode_jenjang')->whereNotNull('kode_jalur')->get();
+            foreach ($baris->groupBy(fn ($t) => $t->tahun_ajaran.'|'.$t->kode_jenjang.'|'.$t->kode_jalur.'|'.$t->perilaku) as $sel) {
+                $contoh = $sel->first();
+                $kunci = $contoh->only(['tahun_ajaran', 'kode_jenjang', 'kode_jalur', 'perilaku']);
+                $kelas = $svc->kelasPindahan($contoh->perilaku, $contoh->kode_jenjang, $contoh->kode_jalur);
+                $umum = $sel->firstWhere('tingkat', null);
+                if ($kelas !== [] && $umum) {
+                    foreach (array_diff($kelas, $sel->pluck('tingkat')->filter()->all()) as $k) {
+                        TarifBiaya::create($kunci + ['tingkat' => $k, 'nominal' => $umum->nominal, 'bebas' => $umum->bebas, 'keterangan' => $umum->keterangan]);
+                    }
+                    $umum->delete();
+                } elseif ($kelas === [] && ! $umum && $sel->unique(fn ($t) => $t->nominal.'|'.(int) $t->bebas)->count() === 1) {
+                    TarifBiaya::create($kunci + ['tingkat' => null, 'nominal' => $contoh->nominal, 'bebas' => $contoh->bebas, 'keterangan' => $contoh->keterangan]);
+                    TarifBiaya::whereKey($sel->modelKeys())->delete();
+                }
+            }
+        });
+    }
+
     /** Tingkat terakhir sebuah jenjang (0 bila jumlah tingkatnya belum diisi). */
     public static function tingkatTerakhir(?string $kodeJenjang): int
     {
@@ -123,9 +177,10 @@ class TarifService
         // Perilaku bertingkat menuntut tingkatnya diketahui. Santri hasil impor
         // lama boleh belum bertingkat, dan itu harus dikatakan terus terang —
         // bukan diam-diam memakai tarif tingkat mana pun.
-        $perTingkat = in_array($perilaku, static::PER_TINGKAT, true);
+        $perTingkat = in_array($perilaku, static::PER_TINGKAT, true) || $this->kelasPindahan($perilaku, $kodeJenjang, $kodeJalur) !== [];
+        $bebasJalur = $perilaku === 'uang_pangkal' && JalurPendaftaran::bebasUangPangkal($kodeJalur);
         $tingkat = ($tingkat === '' || $tingkat === null) ? null : (int) $tingkat;
-        if ($perTingkat && $tingkat === null) {
+        if ($perTingkat && $tingkat === null && ! $bebasJalur) {
             return ['status' => 'kosong', 'nominal' => null, 'asal' => null, 'bagian' => null,
                 'label' => "Tarif {$label} dibedakan per tingkat, tetapi tingkat santri ini belum terisi. "
                     .'Isi tingkatnya dulu di data santri.'];
@@ -167,7 +222,7 @@ class TarifService
         // saat menagih, sehingga jalur bertanda bebas tetap menagih puluhan juta
         // tanpa ada yang menyadarinya. Ditegakkan di sini — satu-satunya pintu
         // yang dilewati semua pemanggil.
-        if ($perilaku === 'uang_pangkal' && JalurPendaftaran::bebasUangPangkal($kodeJalur)) {
+        if ($bebasJalur) {
             $asal = 'Jalur '.$this->namaJalur($kodeJalur).' · bebas uang pangkal · T.A '.$tahunAjaran;
 
             return ['status' => 'bebas', 'nominal' => null, 'asal' => $asal,
@@ -291,6 +346,13 @@ class TarifService
             $sel = [];
             foreach ($perJalur as $p) {
                 $sel[$p] = $ambil($b['kode'], $p);
+                // Jalur pindahan: satu sel per kelas yang dimasuki — ditampilkan di tabel tersendiri.
+                if ($kelas = $this->kelasPindahan($p, $kodeJenjang, $b['kode'])) {
+                    $sel[$p]['kelas'] = [];
+                    foreach ($kelas as $k) {
+                        $sel[$p]['kelas'][$k] = $ambil($b['kode'], $p, $k);
+                    }
+                }
             }
             $hasil[] = $b + ['sel' => $sel];
         }
@@ -408,7 +470,19 @@ class TarifService
                     $kunci = ['tahun_ajaran' => $tahunAjaran, 'kode_jenjang' => $kodeJenjang,
                         'kode_jalur' => $kodeJalur, 'perilaku' => $perilaku, 'tingkat' => null];
 
-                    $tersentuh += $this->tulisSel($kunci, ...$this->bacaIsi($isi));
+                    $kelas = $this->kelasPindahan($perilaku, $kodeJenjang, $kodeJalur);
+                    if ($kelas === []) {
+                        $tersentuh += $this->tulisSel($kunci, ...$this->bacaIsi($isi));
+
+                        continue;
+                    }
+                    // Pindahan: `kelas` = [kelas => isi]. Kiriman tanpa `kelas` (isi massal) = angka sama untuk semua kelas.
+                    foreach ($isi['kelas'] ?? array_fill_keys($kelas, $isi) as $k => $satu) {
+                        if (! in_array((int) $k, $kelas, true)) {
+                            throw new AppException(422, "Kelas {$k} tidak ada di jenjang ".$this->namaJenjang($kodeJenjang).'.');
+                        }
+                        $tersentuh += $this->tulisSel(['tingkat' => (int) $k] + $kunci, ...$this->bacaIsi($satu));
+                    }
                 }
             }
 

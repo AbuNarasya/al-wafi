@@ -442,7 +442,7 @@ kata kunci: link hilang, link kedaluwarsa, link tidak bisa dibuka, link expired,
 - **Verifikasi sudah selesai:** silakan langsung masuk portal dengan email yang sudah diverifikasi.
 
 ## Bagaimana cara mendaftarkan calon santri baru (PSB)?
-kata kunci: pendaftaran, daftar santri baru, PSB, PPDB, daftar pondok, calon santri, mendaftar, formulir pendaftaran, buat akun baru
+kata kunci: pendaftaran, daftar santri baru, PSB, PPDB, daftar pondok, calon santri, mendaftar, formulir pendaftaran, buat akun baru, daftar pindahan, tanpa gelombang
 
 Bagi keluarga yang belum punya anak di pesantren:
 1. Di halaman depan SANAD Wali, ketuk **Buat Akun & Daftarkan Calon Santri**.
@@ -450,6 +450,8 @@ Bagi keluarga yang belum punya anak di pesantren:
 3. Isi formulir **Pendaftaran santri baru**: gelombang pendaftaran, data keluarga, data anak, jenjang, jalur pendaftaran, dan sumber informasi. Di data keluarga, pilih **Anda sebagai** (siapa yang mengisi) dan **Penanggung jawab santri**. Data penanggung jawab wajib lengkap (nama, nomor HP, email); nama ayah dan nama ibu wajib diisi walau sudah meninggal dunia, sedangkan nomor HP dan email orang tua lainnya boleh kosong.
 4. Baca surat pernyataan (bisa diunduh sebagai PDF), centang persetujuan, lalu ketuk **Kirim pendaftaran**. Surat yang tampil menyesuaikan jenjang dan tahun ajaran yang Anda pilih (SDTQ atau SMP/SMA, dan versi indent bila mendaftar untuk tahun ajaran berikutnya), jadi pilih gelombang dan jenjang lebih dulu. Bila muncul "Surat pernyataan untuk jenjang dan tahun ajaran ini belum tersedia", pendaftaran belum bisa dikirim; hubungi panitia PSB.
 5. Setelah terkirim, Anda mendapat nomor pendaftaran dan diminta membuat password untuk masuk berikutnya.
+
+**Santri pindahan** yang masuk di tahun ajaran berjalan: di **Gelombang pendaftaran** pilih **Tanpa gelombang (pindahan)**, lalu pilih jalur pindahan dan kelas yang dituju. Pilihan ini tidak mendapat potongan gelombang dan tidak bisa dipakai untuk jalur lain.
 
 Cukup ketuk **Kirim pendaftaran** satu kali. Bila sinyal lambat dan Anda mengirim ulang, anak dengan nama yang sama di tahun ajaran yang sama tidak akan terdaftar dua kali — layar akan memberi tahu bahwa anak itu sudah didaftarkan; lihat statusnya di menu **Pendaftaran**.
 

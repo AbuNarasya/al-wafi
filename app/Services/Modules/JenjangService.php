@@ -69,6 +69,9 @@ class JenjangService
             'id_kepala_sekolah' => array_key_exists('id_kepala_sekolah', $data) ? ($data['id_kepala_sekolah'] ?: null) : $row->id_kepala_sekolah,
             'berasrama' => array_key_exists('berasrama', $data) ? (bool) $data['berasrama'] : $row->berasrama,
         ]);
+        if ($row->wasChanged(['jumlah_tingkat', 'tingkat_mulai'])) {
+            TarifService::selaraskanPindahan(); // jenjang yang baru diisi jumlah tingkatnya
+        }
 
         return $row;
     }

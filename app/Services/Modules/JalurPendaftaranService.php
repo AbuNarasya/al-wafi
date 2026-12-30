@@ -61,6 +61,9 @@ class JalurPendaftaranService
             'keterangan' => array_key_exists('keterangan', $data) ? $data['keterangan'] : $lama->keterangan,
             'status' => $data['status'] ?? $lama->status,
         ]);
+        if ($lama->wasChanged('pindahan')) {
+            TarifService::selaraskanPindahan();
+        }
 
         return $lama;
     }

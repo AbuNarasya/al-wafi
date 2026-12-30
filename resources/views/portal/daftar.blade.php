@@ -41,16 +41,19 @@
                   daftarSurat: @js($dataSurat),
                   pilihanGelombang: @js($gelombangAwal),
                   kodeJenjang: @js(old('kode_jenjang', '')),
+                  jalurPindahan: @js($jalur_pindahan),
+                  jalurPilih: @js(old('jalur', '')),
                   sumber: @js(old('sumber_informasi', '')),
                   sumberLain: @js($sumber->where('butuh_keterangan', true)->pluck('kode')->values()),
                   get ta() { return this.pilihanGelombang.split('|')[0] || '' },
                   get gel() { return this.pilihanGelombang.split('|')[1] || '' },
                   get j() { return this.jenjang.find(x => x.kode === this.kodeJenjang) },
-                  jalurBoleh(kode) { return ! (this.j && (this.j.jalur_nonaktif[this.ta] || []).includes(kode)) },
+                  get tanpaGelombang() { const g = this.daftarGelombang.find(x => x.tahun_ajaran === this.ta && x.kode === this.gel); return !! (g && g.tanpa_gelombang) },
+                  jalurBoleh(kode) { return ! (this.j && (this.j.jalur_nonaktif[this.ta] || []).includes(kode)) && (! this.tanpaGelombang || this.jalurPindahan.includes(kode)) },
                   get indent() { const g = this.daftarGelombang.find(x => x.tahun_ajaran === this.ta && x.kode === this.gel); return !! (g && g.indent) },
                   get jenisSurat() { return this.j && this.ta ? this.j.kelompok_surat + (this.indent ? '_indent' : '') : '' },
                   get surat() { return this.jenisSurat ? this.daftarSurat[this.jenisSurat] : null },
-              }">
+              }" x-effect="if (jalurPilih && ! jalurBoleh(jalurPilih)) jalurPilih = ''">
             @csrf
             <input type="hidden" name="tahun_ajaran" :value="ta">
             <input type="hidden" name="gelombang" :value="gel">
@@ -73,6 +76,7 @@
                         @endforeach
                     </select>
                 @endif
+                <p x-show="tanpaGelombang" @if (count($gelombang) !== 1 || ! $gelombang[0]['tanpa_gelombang']) x-cloak @endif class="mt-1 text-xs text-slate-500">{{ __('Khusus santri pindahan yang masuk di tahun ajaran berjalan. Tidak ada potongan gelombang.') }}</p>
                 @error('gelombang')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
             </section>
 
@@ -250,10 +254,10 @@
                 </div>
                 <div>
                     <label for="jalur" class="{{ $kelasLabel }}">{{ __('Jalur pendaftaran') }} <span class="text-red-500">*</span></label>
-                    <select id="jalur" name="jalur" required class="{{ $kelasInput }}">
+                    <select id="jalur" name="jalur" x-model="jalurPilih" required class="{{ $kelasInput }}">
                         <option value="">{{ __('— pilih —') }}</option>
                         @foreach ($jalur as $kode => $nama)
-                            <option value="{{ $kode }}" x-show="jalurBoleh(@js($kode))" @selected(old('jalur') === $kode)>{{ $nama }}</option>
+                            <option value="{{ $kode }}" x-show="jalurBoleh(@js((string) $kode))" :disabled="! jalurBoleh(@js((string) $kode))" @selected(old('jalur') === $kode)>{{ $nama }}</option>
                         @endforeach
                     </select>
                 </div>

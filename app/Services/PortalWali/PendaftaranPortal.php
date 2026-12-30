@@ -3,6 +3,7 @@
 namespace App\Services\PortalWali;
 
 use App\Exceptions\AppException;
+use App\Http\Controllers\SantriController;
 use App\Models\JalurNonaktif;
 use App\Models\JalurPendaftaran;
 use App\Models\Jenjang;
@@ -15,6 +16,7 @@ use App\Services\Modules\GelombangService;
 use App\Services\Modules\SantriService;
 use App\Services\Modules\SuratPernyataanService;
 use App\Services\Modules\TahunAjaranService;
+use App\Services\Ppsb\DokumenPolicy;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -40,7 +42,10 @@ class PendaftaranPortal
     /**
      * Pilihan formulir — hanya yang sedang dibuka.
      *
-     * @return array{gelombang:list<array{tahun_ajaran:string,kode:string,nama:string,sampai:?string,indent:bool}>, jenjang:list<array<string,mixed>>, jalur:array<string,string>, surat:array<string,?\App\Models\TermTemplate>}
+     * `tanpa_gelombang` = pilihan "Tanpa gelombang (pindahan)" (30 Des 2026): hanya T.A BERJALAN dan hanya jalur
+     * bertanda pindahan (`jalur_pindahan`), tanpa potongan gelombang.
+     *
+     * @return array{gelombang:list<array{tahun_ajaran:string,kode:string,nama:string,sampai:?string,indent:bool,tanpa_gelombang:bool}>, jalur_pindahan:list<string>, jenjang:list<array<string,mixed>>, jalur:array<string,string>, surat:array<string,?\App\Models\TermTemplate>}
      */
     public function pilihan(): array
     {
@@ -56,13 +61,23 @@ class PendaftaranPortal
                 $gelombang[] = ['tahun_ajaran' => $ta->kode, 'kode' => $g->kode, 'nama' => $g->nama,
                     'sampai' => $g->berlaku_sampai?->format('d/m/Y'),
                     // T.A setelah T.A pendaftaran utama = indent → surat pernyataan jenis indent.
-                    'indent' => SuratPernyataanService::indent($ta->kode)];
+                    'indent' => SuratPernyataanService::indent($ta->kode), 'tanpa_gelombang' => false];
                 $taSah[$ta->kode] = true;
             }
         }
 
         $jalurPortal = JalurPendaftaran::where('status', 'aktif')->where('tampil_di_portal', true)
             ->orderBy('urutan')->orderBy('kode')->pluck('nama', 'kode')->all();
+        $jalurPindahan = array_values(array_intersect(array_map('strval', array_keys($jalurPortal)), DokumenPolicy::jalurPindahan()));
+
+        // Pindahan masuk di tengah tahun yang sedang berjalan, jadi tak menunggu gelombang dibuka.
+        $berjalan = (new TahunAjaranService)->berjalan();
+        if ($jalurPindahan !== [] && $berjalan) {
+            $gelombang[] = ['tahun_ajaran' => $berjalan->kode, 'kode' => SantriController::TANPA_GELOMBANG,
+                'nama' => __('Tanpa gelombang (pindahan)'), 'sampai' => null,
+                'indent' => SuratPernyataanService::indent($berjalan->kode), 'tanpa_gelombang' => true];
+            $taSah[$berjalan->kode] = true;
+        }
 
         $jenjang = Jenjang::where('status', 'aktif')->orderBy('urutan')->orderBy('kode')->get()
             ->filter(fn (Jenjang $j) => $j->tingkatAkhir() > 0)
@@ -77,6 +92,7 @@ class PendaftaranPortal
             ])->values()->all();
 
         return ['gelombang' => $gelombang, 'jenjang' => $jenjang, 'jalur' => $jalurPortal,
+            'jalur_pindahan' => $jalurPindahan,
             // Versi aktif per jenis (SDTQ, SMP/SMA, SDTQ indent, SMP/SMA indent); null = jenis itu belum siap.
             'surat' => SuratPernyataanService::aktifSemua()];
     }
@@ -215,6 +231,9 @@ class PendaftaranPortal
         if (! array_key_exists($data['jalur'] ?? '', $pilihan['jalur'])) {
             throw new AppException(422, __('Jalur pendaftaran ini tidak tersedia di portal.'));
         }
+        if ($gelombang['tanpa_gelombang'] && ! in_array((string) $data['jalur'], $pilihan['jalur_pindahan'], true)) {
+            throw new AppException(422, __('Tanpa gelombang hanya untuk santri pindahan. Pilih jalur pindahan, atau pilih gelombang yang sedang dibuka.'));
+        }
         $jenjang = collect($pilihan['jenjang'])->firstWhere('kode', $data['kode_jenjang'] ?? null);
         if (! $jenjang || ! in_array((int) ($data['tingkat'] ?? 0), $jenjang['tingkat'], true)) {
             throw new AppException(422, __('Jenjang atau kelas tidak tersedia.'));
@@ -228,7 +247,7 @@ class PendaftaranPortal
             'tempat_lahir' => $data['tempat_lahir'] ?? null, 'tanggal_lahir' => $data['tanggal_lahir'] ?? null,
             'asal_sekolah' => $data['asal_sekolah'] ?? null,
             'kode_jenjang' => $data['kode_jenjang'], 'tingkat' => (int) $data['tingkat'],
-            'tahun_ajaran' => $data['tahun_ajaran'], 'jalur' => $data['jalur'], 'gelombang' => $data['gelombang'],
+            'tahun_ajaran' => $data['tahun_ajaran'], 'jalur' => $data['jalur'], 'gelombang' => $gelombang['tanpa_gelombang'] ? null : $data['gelombang'],
             'sumber_informasi' => $data['sumber_informasi'] ?? null,
             'sumber_informasi_lain' => $data['sumber_informasi_lain'] ?? null,
         ];
