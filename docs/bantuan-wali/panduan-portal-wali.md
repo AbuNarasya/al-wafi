@@ -312,6 +312,8 @@ kata kunci: auto debet, autodebet, bayar otomatis, potong otomatis, debet otomat
 
 Auto-debet membuat **tagihan rutin bulanan** santri aktif — SPP dan biaya bulanan lain seperti laundry atau ekskul berbayar — dibayar otomatis dari Dompet Wali bila saldonya cukup, mulai dari tagihan terlama. Tagihan hanya dipotong bila saldo cukup untuk melunasinya sekaligus. Uang pangkal, perlengkapan, daftar ulang, dan tagihan sekali bayar lainnya **tidak** dipotong otomatis; bayar sendiri dari halaman **Tagihan**.
 
+Pilihan ini hanya tampil bila pesantren sedang mengaktifkan auto-debet. Bila tidak ada di halaman Dompet, auto-debet sedang dimatikan dan tagihan dibayar dari halaman **Tagihan**.
+
 Untuk menyalakan, buka **Dompet**, lalu ketuk **Aktifkan auto-debet tagihan**. Untuk mematikannya, ketuk tombol yang sama di halaman Dompet dan konfirmasi; setelah itu tagihan dibayar manual dari halaman Tagihan.
 
 ## Bagaimana cara memindah saldo ke uang saku atau tabungan anak?

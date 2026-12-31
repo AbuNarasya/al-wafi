@@ -133,6 +133,9 @@ class DompetController extends Controller
     /** Jalankan auto-debet: potong Dompet Wali untuk melunasi tagihan keluarga yang mengizinkan. */
     public function jalankanAutoDebet(Request $request): RedirectResponse
     {
+        if (! AutoDebetService::nyala()) {
+            return back()->with('error', 'Auto-debet sedang dimatikan. Nyalakan dulu di Pengaturan Dompet Santri.');
+        }
         try {
             $h = (new AutoDebetService)->jalankan($request->user()->id_pengguna);
         } catch (AppException $e) {

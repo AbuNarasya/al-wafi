@@ -30,6 +30,7 @@ class SantriAktifMundurTest extends TestCase
 {
     use \Tests\Concerns\MengaktifkanSantri;
     use RefreshDatabase;
+    use \Tests\Concerns\NyalakanAutoDebet;
     use \Tests\Concerns\MembuatTarif;
 
     private const GRP = 'ZZMD';
@@ -182,6 +183,7 @@ class SantriAktifMundurTest extends TestCase
     /** Sejak 21 Des 2026 auto-debet hanya untuk tagihan rutin bulanan: uang pangkal santri yang keluar pun tak dipotong otomatis. */
     public function test_auto_debet_tak_memotong_uang_pangkal_santri_yang_sudah_keluar(): void
     {
+        $this->nyalakanAutoDebet();
         $santri = $this->santriAktif();
         (new SantriService)->mengundurkanDiri($santri->id, 'pindah', $this->admin);
         \App\Models\Wali::whereKey($santri->id_wali)->update(['auto_debet' => true]);

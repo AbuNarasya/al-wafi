@@ -35,6 +35,7 @@ use Tests\TestCase;
 class PortalBayarTest extends TestCase
 {
     use RefreshDatabase;
+    use \Tests\Concerns\NyalakanAutoDebet;
 
     private const TA = '2026/2027';
 
@@ -421,8 +422,21 @@ class PortalBayarTest extends TestCase
         $this->assertSame(0, MutasiDompet::count());
     }
 
+    /** Saklar umum mati (bawaan, 31 Des 2026): pilihannya tak tampil & tak bisa dinyalakan, dompet tak dipotong. */
+    public function test_auto_debet_dimatikan_pesantren_tak_bisa_dinyalakan_dari_portal(): void
+    {
+        $this->sebagaiIbu()->get(route('portal.dompet'))->assertOk()->assertDontSee(route('portal.dompet.auto_debet'), false);
+        $this->sebagaiIbu()->post(route('portal.dompet.auto_debet'), ['aktif' => '1', 'pin' => self::PIN])
+            ->assertSessionHas('error', fn ($p) => str_contains($p, 'dimatikan oleh pesantren'));
+        $this->assertFalse($this->wali->refresh()->auto_debet);
+
+        $this->nyalakanAutoDebet();
+        $this->sebagaiIbu()->get(route('portal.dompet'))->assertOk()->assertSee(route('portal.dompet.auto_debet'), false);
+    }
+
     public function test_auto_debet_bisa_diaktifkan_dari_portal(): void
     {
+        $this->nyalakanAutoDebet();
         $this->sebagaiIbu()->post(route('portal.dompet.auto_debet'), ['aktif' => '1', 'pin' => self::PIN])->assertRedirect(route('portal.dompet'));
         $this->assertTrue($this->wali->refresh()->auto_debet);
 

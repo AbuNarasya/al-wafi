@@ -701,13 +701,14 @@ kata kunci: setor tunai santri, isi uang saku, dompet santri, titip uang saku, t
 Di **KEPENDIDIKAN › Transaksi › Dompet & Tabungan**, tekan **Setor Tunai Santri**. Pilih santri, nominal, kas/rekening, dan keterangan, lalu **Simpan & Kirim ke Keuangan**. Saldo baru bertambah setelah diverifikasi keuangan. Jalur ini bisa dimatikan di **Dompet & Tabungan › Pengaturan**; bila mati, muncul pesan agar mengisi lewat Dompet Wali lalu dipindahkan. Dompet hanya untuk santri aktif. Butuh hak Dompet & Tabungan Santri (Buat).
 
 ## Di mana mengatur setor tunai ke Dompet Santri dan batas belanja kartu harian?
-kata kunci: pengaturan dompet, setor tunai langsung, izinkan setor tunai, batas belanja kartu, batas jajan harian, batas bawaan, hak pengaturan dompet
+kata kunci: pengaturan dompet, matikan auto debet, nyalakan auto debet, saklar potong otomatis, setor tunai langsung, izinkan setor tunai, batas belanja kartu, batas jajan harian, batas bawaan, hak pengaturan dompet
 
 Buka **KEPENDIDIKAN › Transaksi › Dompet & Tabungan**, tekan tombol **Pengaturan** di kanan atas:
 - **Izinkan setor tunai langsung ke Dompet Santri**: bila dimatikan, Setor Tunai Santri ditolak dan uang santri diisi lewat Dompet Wali lalu dipindahkan.
 - **Batas belanja kartu harian (bawaan)**: untuk santri yang batasnya belum diatur wali. Belanja sampai batas ini cukup tempel kartu; di atasnya santri mengetik PIN belanja yang dipasang walinya.
+- **Aktifkan auto-debet (potong otomatis) Dompet Wali**: bawaannya **mati**. Selama mati tidak ada saldo yang terpotong otomatis, tombol **Jalankan Auto-Debet** hilang, dan pilihannya tidak tampil di portal wali maupun di data wali. Bila dinyalakan, izin yang pernah diberikan keluarga berlaku lagi.
 
-Tekan **Simpan**; perubahannya tercatat di jejak audit. Pemegang hak Dompet & Tabungan Santri bisa melihat nilainya, tetapi mengubahnya butuh hak terpisah **Pengaturan Dompet Santri (Ubah)**. Kedua isian ini dulu ada di Pengaturan Perusahaan.
+Tekan **Simpan**; perubahannya tercatat di jejak audit. Pemegang hak Dompet & Tabungan Santri bisa melihat nilainya, tetapi mengubahnya butuh hak terpisah **Pengaturan Dompet Santri (Ubah)**. Dua isian pertama dulu ada di Pengaturan Perusahaan.
 ## Bagaimana memindahkan saldo antar dompet (wali, santri, tabungan)?
 kata kunci: pindah saldo, transfer dompet, uang saku, kirim ke santri, ke tabungan, pindah dompet, distribusi saldo
 
@@ -732,6 +733,8 @@ Pengajuan wali dari portal muncul di **KEPENDIDIKAN › Transaksi › Dompet & T
 
 ## Apa itu auto-debet dan kapan dijalankan?
 kata kunci: auto debet, autodebet, potong otomatis, bayar otomatis, dompet wali otomatis, lunasi otomatis
+
+Auto-debet hanya bekerja bila dinyalakan di **Dompet & Tabungan › Pengaturan** (bawaannya mati). Selama mati, tombolnya tidak tampil dan tidak ada dompet yang terpotong otomatis.
 
 Tombol **Jalankan Auto-Debet** di **KEPENDIDIKAN › Transaksi › Dompet & Tabungan** memotong saldo Dompet Wali untuk melunasi tagihan, **hanya** bagi keluarga yang mengizinkannya, dimulai dari tunggakan tertua (tagihan tanpa jatuh tempo, mis. tunggakan pindahan, diurutkan menurut bulan periodenya). Yang dipotong hanya **tagihan rutin bulanan**: SPP dan jenis biaya yang ditandai berulang/bulanan (mis. laundry, ekskul berbayar) — itu pun hanya bila saldo cukup melunasinya. Uang pangkal, perlengkapan, daftar ulang, registrasi, dan tagihan lain-lain sekali jalan tidak pernah dipotong otomatis. Konfirmasi muncul sebelum dijalankan. Selain lewat tombol ini, auto-debet juga berjalan otomatis setiap kali SPP diterbitkan — juga hanya untuk keluarga yang mengizinkannya; tagihan yang terpotong begitu tidak muncul di Daftar Outstanding SPP. Butuh hak Dompet & Tabungan Santri (Ubah).
 

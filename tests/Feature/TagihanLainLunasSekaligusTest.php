@@ -38,6 +38,7 @@ use Tests\TestCase;
 class TagihanLainLunasSekaligusTest extends TestCase
 {
     use RefreshDatabase;
+    use \Tests\Concerns\NyalakanAutoDebet;
 
     private const GRP = 'ZZLS';
 
@@ -59,6 +60,7 @@ class TagihanLainLunasSekaligusTest extends TestCase
     {
         parent::setUp();
         TipeBiaya::lupakan();
+        $this->nyalakanAutoDebet();
 
         Level::create(['kode_level' => 'L1', 'nama_level' => 'L1', 'max_transaksi' => null]);
         $this->petugas = User::create([
@@ -128,6 +130,19 @@ class TagihanLainLunasSekaligusTest extends TestCase
         $this->assertSame('belum_bayar', $t->fresh()->status);
         $this->assertSame(0, bccomp($t->fresh()->sisa, '87500', 2));
         $this->assertSame(0, bccomp(DompetWali::first()->saldo, '40000', 2), 'Saldonya utuh.');
+    }
+
+    /** Saklar umum mati: izin keluarga & saldo cukup pun tak dipotong; menyunting wali tak menghapus izinnya. */
+    public function test_saklar_umum_mati_tak_memotong_siapa_pun(): void
+    {
+        $this->nyalakanAutoDebet(false);
+        $t = $this->tagihan('LDR', 'lain', '87500');
+        $this->isiDompet('100000');
+        $hasil = (new AutoDebetService)->jalankan($this->petugas->id_pengguna, '2026-09-01');
+        $this->assertSame([0, 'belum_bayar'], [$hasil['tagihan'], $t->refresh()->status]);
+        $r = \App\Http\Requests\WaliRequest::create('/', 'PUT', ['auto_debet' => '0']);
+        (fn () => $this->prepareForValidation())->call($r);
+        $this->assertFalse($r->has('auto_debet'));
     }
 
     public function test_auto_debet_melunasi_tagihan_lain_begitu_saldo_cukup(): void

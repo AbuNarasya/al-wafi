@@ -24,7 +24,10 @@ class WaliRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         // Checkbox → boolean sungguhan agar validated() & cast model konsisten.
-        $this->merge(['auto_debet' => $this->boolean('auto_debet')]);
+        // Saklar umum mati: centangnya tak tampil di form, jadi izin yang tersimpan dibiarkan apa adanya.
+        \App\Services\Modules\AutoDebetService::nyala()
+            ? $this->merge(['auto_debet' => $this->boolean('auto_debet')])
+            : $this->offsetUnset('auto_debet');
     }
 
     public function rules(): array

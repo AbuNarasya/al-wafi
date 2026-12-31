@@ -130,7 +130,7 @@ class LayarDompetTest extends TestCase
 
         $this->actingAs($this->petugas)->get(route('dompet.index'))->assertOk()->assertSee(route('dompet.pengaturan'), false);
         $this->actingAs($this->petugas)->get(route('dompet.pengaturan'))->assertOk()
-            ->assertSee('Izinkan setor tunai langsung ke Dompet Santri')->assertSee('50.000')
+            ->assertSee('Izinkan setor tunai langsung ke Dompet Santri')->assertSee('50.000')->assertSee('Aktifkan auto-debet')
             ->assertSee('butuh hak Pengaturan Dompet Santri')->assertDontSee('pengaturan/simpan');
         $this->actingAs($this->petugas)->put(route('dompet.pengaturan.simpan'), ['topup_tunai_dompet_santri' => 0, 'batas_jajan_harian' => 1])
             ->assertForbidden();
@@ -143,6 +143,17 @@ class LayarDompetTest extends TestCase
         $s = \App\Models\CompanySettings::find(1);
         $this->assertSame([false, '35000.00'], [$s->topup_tunai_dompet_santri, (string) $s->batas_jajan_harian]);
         $this->assertTrue(\App\Models\ActivityLog::where('ref_jenis', 'CompanySettings')->exists());
+
+        // Saklar umum auto-debet (31 Des 2026): bawaan mati — tombolnya hilang & permintaan langsung ditolak.
+        $this->assertFalse($s->auto_debet_aktif);
+        HakAksesModul::where(['id_pengguna' => $this->petugas->id_pengguna, 'kode_modul' => 'dompet'])->update(['ubah' => true]);
+        \App\Support\Akses::lupakan();
+        $this->actingAs($this->petugas)->get(route('dompet.index'))->assertOk()->assertDontSee('Jalankan Auto-Debet');
+        $this->actingAs($this->petugas)->post(route('dompet.auto_debet'))->assertSessionHas('error');
+        $this->actingAs($this->petugas)->put(route('dompet.pengaturan.simpan'), ['topup_tunai_dompet_santri' => 0, 'batas_jajan_harian' => 35000, 'auto_debet_aktif' => 1])
+            ->assertSessionHas('status');
+        $this->assertTrue($s->refresh()->auto_debet_aktif);
+        $this->actingAs($this->petugas)->get(route('dompet.index'))->assertOk()->assertSee('Jalankan Auto-Debet');
 
         // Pengaturan Perusahaan tak lagi memuat (atau mengubah) keduanya.
         $admin = User::create(['username' => 'zzdp_adm', 'nama' => 'Admin', 'password_hash' => 'x', 'kode_level' => 'L1', 'is_admin' => true, 'status' => 'aktif']);

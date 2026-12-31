@@ -3,6 +3,7 @@
 namespace App\Services\Modules;
 
 use App\Exceptions\AppException;
+use App\Models\CompanySettings;
 use App\Models\PembayaranSantri;
 use App\Models\TagihanSantri;
 use App\Models\Wali;
@@ -42,8 +43,20 @@ class AutoDebetService
      */
     private const PENUH_ATAU_TIDAK = ['spp', 'lain'];
 
+    /**
+     * Saklar umum (31 Des 2026, permintaan user): KEPENDIDIKAN › Dompet & Tabungan › Pengaturan, bawaan MATI.
+     * Selama mati tak satu pun dompet terpotong otomatis — dari tombol staf, penerbitan tagihan, maupun top-up.
+     */
+    public static function nyala(): bool
+    {
+        return (bool) CompanySettings::whereKey(1)->value('auto_debet_aktif');
+    }
+
     public function setIzin(int $idWali, bool $aktif): Wali
     {
+        if ($aktif && ! self::nyala()) {
+            throw new AppException(422, __('Auto-debet sedang dimatikan oleh pesantren. Tagihan dibayar dari halaman Tagihan.'));
+        }
         $wali = Wali::find($idWali);
         if (! $wali) {
             throw new AppException(404, 'Wali tidak ditemukan.');
@@ -61,6 +74,10 @@ class AutoDebetService
      */
     public function jalankan(?int $idPengguna, ?string $tanggal = null, ?array $hanyaWali = null, ?array $wali = null): array
     {
+        if (! self::nyala()) {
+            return ['keluarga' => 0, 'tagihan' => 0, 'total' => '0', 'rincian' => []];
+        }
+
         $tanggal ??= Carbon::now()->toDateString();
         $waliList = Wali::where('auto_debet', true)->where('status', 'aktif')
             ->when($hanyaWali, fn ($q) => $q->whereIn('id', $hanyaWali))

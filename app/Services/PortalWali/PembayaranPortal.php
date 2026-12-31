@@ -682,7 +682,7 @@ class PembayaranPortal
     /** Mengaktifkan = izin memotong untuk seterusnya → wajib PIN. Mematikan tidak. */
     public function setAutoDebet(bool $aktif, ?string $pin = null): Wali
     {
-        if ($aktif) {
+        if ($aktif && AutoDebetService::nyala()) {
             $this->pin()->periksa($pin);
         }
 

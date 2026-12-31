@@ -75,6 +75,7 @@ class OutstandingSppService
         $urutanJenjang = array_flip(array_keys($namaJenjang));
         $kini = Carbon::now()->startOfDay();
 
+        $autoDebetNyala = AutoDebetService::nyala();
         $hasil = [];
         foreach ($rows as $t) {
             $s = $t->santri;
@@ -103,7 +104,7 @@ class OutstandingSppService
                 'telepon_wali' => $wali?->telepon,
                 // Kenapa tagihan ini TIDAK terpotong otomatis — pertanyaan pertama
                 // yang muncul saat melihat daftar ini, jadi jawabannya dibawa serta.
-                'auto_debet' => (bool) ($wali?->auto_debet),
+                'auto_debet' => $wali?->auto_debet && $autoDebetNyala,
                 'saldo_dompet' => Money::of($wali?->dompet?->saldo ?? 0),
             ];
         }

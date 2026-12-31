@@ -33,6 +33,7 @@ use Tests\TestCase;
 class PortalPinTest extends TestCase
 {
     use RefreshDatabase;
+    use \Tests\Concerns\NyalakanAutoDebet;
 
     private const PIN = '482915';
 
@@ -255,6 +256,7 @@ class PortalPinTest extends TestCase
 
     public function test_mengaktifkan_auto_debet_wajib_pin_mematikan_tidak(): void
     {
+        $this->nyalakanAutoDebet();
         $this->pinIbu();
         $this->saldo(santri: 1);
 

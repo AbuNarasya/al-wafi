@@ -82,6 +82,7 @@ class OutstandingLainService
         $namaJenjang = Jenjang::orderBy('urutan')->orderBy('kode')->pluck('nama', 'kode')->all();
         $urutanJenjang = array_flip(array_keys($namaJenjang));
 
+        $autoDebetNyala = AutoDebetService::nyala();
         $hasil = [];
         foreach ($rows as $t) {
             $s = $t->santri;
@@ -121,7 +122,7 @@ class OutstandingLainService
                 'telepon_wali' => $wali?->telepon,
                 // Kenapa tagihan ini TIDAK terpotong otomatis — pertanyaan pertama
                 // yang muncul saat melihat daftar ini, jadi jawabannya dibawa serta.
-                'auto_debet' => (bool) ($wali?->auto_debet),
+                'auto_debet' => $wali?->auto_debet && $autoDebetNyala,
                 'saldo_dompet' => Money::of($wali?->dompet?->saldo ?? 0),
                 // Tagihan lain-lain harus dilunasi SEKALIGUS (lihat
                 // PembayaranSantriService::LUNAS_SEKALIGUS): dompet yang isinya

@@ -1570,5 +1570,6 @@
     "Donasi :nominal untuk :program sudah kami terima. Jazakumullahu khairan.": "استلمنا تبرعكم بمبلغ :nominal لصالح :program. جزاكم الله خيرًا.",
     "Bukti transfer donasi ditolak keuangan": "رفض قسم المالية إثبات تحويل التبرع",
     "Terlalu sering menekan tombol. Tunggu satu menit, lalu coba lagi.": "ضغطت على الزر مرات كثيرة. انتظر دقيقة واحدة ثم حاول مرة أخرى.",
-    "Kode belum bisa dikirim ke email Anda karena gangguan server email. Coba lagi sebentar lagi.": "تعذّر إرسال الرمز إلى بريدك الإلكتروني بسبب عطل في خادم البريد. حاول مرة أخرى بعد قليل."
+    "Kode belum bisa dikirim ke email Anda karena gangguan server email. Coba lagi sebentar lagi.": "تعذّر إرسال الرمز إلى بريدك الإلكتروني بسبب عطل في خادم البريد. حاول مرة أخرى بعد قليل.",
+    "Auto-debet sedang dimatikan oleh pesantren. Tagihan dibayar dari halaman Tagihan.": "الخصم التلقائي متوقف حالياً من قبل المعهد. تُدفع الفواتير من صفحة الفواتير."
 }

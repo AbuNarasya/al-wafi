@@ -38,6 +38,7 @@ class CompanySettings extends Model
         'perhatian_kartu_ujian',
         'bulan_awal_anggaran',
         'topup_tunai_dompet_santri',
+        'auto_debet_aktif',
         'kode_unit_neraca',
         'kode_coa_grni',
         'kode_coa_hutang_toko',
@@ -69,6 +70,7 @@ class CompanySettings extends Model
             'periode_awal_pembukuan' => 'date',
             'bulan_awal_anggaran' => 'integer',
             'topup_tunai_dompet_santri' => 'boolean',
+            'auto_debet_aktif' => 'boolean',
         ];
     }
 }

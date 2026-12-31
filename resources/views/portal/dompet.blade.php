@@ -36,6 +36,7 @@
         </a>
     @endif
 
+    @if ($autoDebetTersedia)
     {{-- Auto-debet: izin keluarga, bukan per orang. MENGAKTIFKAN = izin memotong
          untuk seterusnya → lewat PIN. Mematikan cukup konfirmasi biasa. --}}
     <form method="POST" action="{{ route('portal.dompet.auto_debet') }}" class="mt-4 flex items-center gap-3 rounded-3xl bg-white p-4 shadow-sm ring-1 ring-slate-200"
@@ -71,6 +72,7 @@
     </form>
     @if ($autoDebet)
         <p class="mt-2 px-2 text-xs text-slate-500">{{ __('SPP & tagihan lain-lain hanya dipotong bila saldo cukup untuk melunasinya sekaligus.') }}</p>
+    @endif
     @endif
 
     @if ($anak->isNotEmpty())

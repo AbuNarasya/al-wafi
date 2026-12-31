@@ -524,7 +524,7 @@ class SantriController extends Controller
             $wali[substr($kunci, 5)] = $data[$kunci] ?? null;
             unset($data[$kunci]);
         }
-        $wali['auto_debet'] = (bool) $wali['auto_debet'];
+        $wali['auto_debet'] = $wali['auto_debet'] && \App\Services\Modules\AutoDebetService::nyala();
         $data['wali_baru'] = $wali;
         $data['id_wali'] = null;
 

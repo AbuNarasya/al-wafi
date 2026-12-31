@@ -38,6 +38,7 @@ class OutstandingSppTest extends TestCase
 {
     use MembuatTarif;
     use RefreshDatabase;
+    use \Tests\Concerns\NyalakanAutoDebet;
 
     private const GRP = 'ZZOS';
 
@@ -342,6 +343,7 @@ class OutstandingSppTest extends TestCase
     public function test_saldo_dompet_kurang_tidak_memotong_spp_sebagian(): void
     {
         $santri = $this->santriAktif();
+        $this->nyalakanAutoDebet();
         $santri->wali->update(['auto_debet' => true]);
         $this->terbitkan();
         $t = $this->tagihanSpp($santri);
@@ -366,6 +368,7 @@ class OutstandingSppTest extends TestCase
     public function test_dompet_diisi_sampai_cukup_langsung_melunasi_penuh(): void
     {
         $santri = $this->santriAktif();
+        $this->nyalakanAutoDebet();
         $santri->wali->update(['auto_debet' => true]);
         $this->terbitkan();
         $t = $this->tagihanSpp($santri);
@@ -395,6 +398,7 @@ class OutstandingSppTest extends TestCase
     public function test_registrasi_tidak_pernah_dipotong_auto_debet(): void
     {
         $santri = $this->santriAktif();
+        $this->nyalakanAutoDebet();
         $santri->wali->update(['auto_debet' => true]);
 
         $reg = TagihanSantri::where('id_santri', $santri->id)->where('perilaku', 'registrasi')->firstOrFail();

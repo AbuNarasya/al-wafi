@@ -44,6 +44,7 @@ use Tests\TestCase;
 class PembayaranVaBsiTest extends TestCase
 {
     use RefreshDatabase;
+    use \Tests\Concerns\NyalakanAutoDebet;
 
     private const TA = '2026/2027';
 
@@ -1077,6 +1078,7 @@ class PembayaranVaBsiTest extends TestCase
             'tahun_ajaran' => self::TA, 'periode' => $b[0], 'nominal' => 100000, 'sisa' => 100000, 'status' => 'belum_bayar', 'jatuh_tempo' => $b[1]]),
             [['2027-01', '2027-01-10'], ['2025-08', null]]);
         DompetWali::updateOrCreate(['id_wali' => $this->wali->id], ['saldo' => 100000]);
+        $this->nyalakanAutoDebet();
         $this->wali->update(['auto_debet' => true]);
         app(\App\Services\Modules\AutoDebetService::class)->jalankan($this->admin->id_pengguna);
         $this->assertSame(['lunas', 'belum_bayar'], [$lama->fresh()->status, $baru->fresh()->status]);

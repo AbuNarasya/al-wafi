@@ -34,6 +34,20 @@
                 </p>
             </div>
 
+            <div class="rounded-lg border border-gray-200 bg-gray-50 p-4">
+                <label class="flex items-center gap-2 text-sm font-medium text-gray-700">
+                    <input type="hidden" name="auto_debet_aktif" value="0">
+                    <input type="checkbox" name="auto_debet_aktif" value="1" @disabled(! $bolehUbah)
+                           @checked(old('auto_debet_aktif', $s?->auto_debet_aktif ?? false))
+                           class="rounded border-gray-300 text-brand focus:ring-brand">
+                    Aktifkan auto-debet (potong otomatis) Dompet Wali
+                </label>
+                <p class="mt-2 text-xs text-gray-500">
+                    Bila dimatikan, tidak ada saldo Dompet Wali yang terpotong otomatis dan pilihannya tidak tampil di portal wali;
+                    wali membayar sendiri dari halaman Tagihan. Bila dinyalakan, hanya keluarga yang mengizinkan yang dipotong.
+                </p>
+            </div>
+
             @if ($bolehUbah)
                 <div class="flex justify-end border-t border-gray-100 pt-4">
                     <button class="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark">Simpan</button>

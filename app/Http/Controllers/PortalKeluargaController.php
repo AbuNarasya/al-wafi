@@ -533,6 +533,7 @@ class PortalKeluargaController extends Controller
 
         return view('portal.dompet', [
             'autoDebet' => (bool) $wali->auto_debet,
+            'autoDebetTersedia' => \App\Services\Modules\AutoDebetService::nyala(),
             'saldoWali' => $wali->dompet?->saldo ?? '0',
             'anak' => $wali->santri->whereIn('status', self::STATUS_DOMPET)->values(),
             'sesiTarik' => (new \App\Services\Modules\PenarikanTunaiService)->sesiUntukWali($wali),

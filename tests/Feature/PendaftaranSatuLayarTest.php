@@ -42,6 +42,7 @@ class PendaftaranSatuLayarTest extends TestCase
 {
     use MembuatTarif;
     use RefreshDatabase;
+    use \Tests\Concerns\NyalakanAutoDebet;
 
     private const GRP = 'ZZPS';
 
@@ -178,6 +179,7 @@ class PendaftaranSatuLayarTest extends TestCase
 
     public function test_form_mengirim_isian_wali_datar_menjadi_satu_wali(): void
     {
+        $this->nyalakanAutoDebet();
         $this->actingAs($this->pengguna('ps_admin'))
             ->post(route('santri.store'), $this->isianForm([
                 'mode_wali' => 'baru',
