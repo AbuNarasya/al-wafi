@@ -18,7 +18,7 @@
             <div class="mb-1 font-semibold text-gray-800">Hitung uang di laci</div>
             <p class="mb-4 text-xs text-gray-500">
                 Hitung <b>seluruh</b> uang di laci, termasuk modal awal, lalu isi jumlah lembar/keping per pecahan.
-                Berapa seharusnya baru ditampilkan sesudah shift ditutup.
+                Berapa seharusnya baru ditampilkan sesudah shift ditutup, beserta jumlah setoran yang harus dipisahkan dari laci.
             </p>
             <div class="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-2">
                 @foreach (\App\Models\ShiftKasir::PECAHAN as $p)

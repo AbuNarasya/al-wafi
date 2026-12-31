@@ -177,6 +177,35 @@ class KonsinyasiTest extends TestCase
         $this->assertSame([], $svc->jalankanJadwal($besok), 'draf masih ada — tak disusun lagi');
     }
 
+    /** Audit 31 Des 2026: transfer beda unit berjurnal, dan dulu mengurangi hak penitip (laku 6 → minus 16.000). */
+    public function test_titipan_yang_ditransfer_antar_unit_tetap_dibayar_penuh(): void
+    {
+        BusinessUnit::create(['kode_unit' => 'ZZKNG', 'nama_unit' => 'Gudang']);
+        LokasiPersediaan::whereKey('L001')->exists()
+            ? LokasiPersediaan::whereKey('L001')->update(['kode_unit' => 'ZZKNG'])
+            : LokasiPersediaan::create(['kode' => 'L001', 'nama' => 'Gudang', 'jenis' => 'gudang', 'kode_unit' => 'ZZKNG', 'status' => 'aktif']);
+        Inventory::create(['kode_persediaan' => 'KUE1', 'nama_persediaan' => 'Kue', 'satuan' => 'pcs', 'harga_perolehan' => 0, 'harga_jual' => 6000,
+            'dijual_di_toko' => true, 'kode_coa' => self::HUTANG_KONS, 'kode_coa_selisih' => '5.ZZKN.SLS', 'status' => 'aktif',
+            'konsinyasi' => true, 'kode_vendor_penitip' => 'V001', 'harga_titip' => 4000]);
+        $svc = new KonsinyasiService;
+        $hari = today()->toDateString();
+        $svc->catatDokumen(['jenis' => 'terima', 'kode_vendor' => 'V001', 'kode_lokasi' => 'L001', 'tanggal' => $hari,
+            'details' => [['kode_persediaan' => 'KUE1', 'kuantiti' => 10]]], $this->admin->id_pengguna);
+        $t = new \App\Services\Modules\TransferPersediaanService;
+        $doc = $t->kirim(['tanggal_kirim' => $hari, 'kode_lokasi_asal' => 'L001', 'kode_lokasi_tujuan' => 'L002',
+            'details' => [['kode_persediaan' => 'KUE1', 'kuantiti' => 10]]], $this->admin->id_pengguna);
+        $t->terima($doc->getKey(), $hari, [], null, $this->admin->id_pengguna);
+        $this->assertSame(1, JournalEntry::count(), 'pindah unit dijurnal');
+        $this->assertSame('0.00', $svc->belumDisetor('V001', $hari));
+
+        $k = new KasirService;
+        $shift = $k->bukaShift('L002', 0, $this->admin->id_pengguna);
+        $k->jual($shift->id_shift, [['kode_persediaan' => 'KUE1', 'kuantiti' => 6]], 36000, $this->admin->id_pengguna);
+        $k->tutupShift($shift->id_shift, null, 36000, null, $this->admin->id_pengguna);
+        $this->assertSame(['24000.00', '24000.00'], [$svc->belumDisetor('V001', $hari), $this->saldo(self::HUTANG_KONS)]);
+        $this->assertSame('24000.00', (string) $svc->susunSetoran('V001', $hari, $this->admin->id_pengguna)->total);
+    }
+
     public function test_tak_tersedia_di_instans_al_wafi(): void
     {
         config(['instans.kode' => 'alwafi']);

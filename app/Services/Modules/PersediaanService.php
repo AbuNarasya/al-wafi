@@ -215,7 +215,7 @@ class PersediaanService
 
             if (Money::gtZero($selisih, 4)) {
                 $harga = Money::gtZero($item->harga_perolehan) ? $item->harga_perolehan : '0';
-                $mutasi = InventoryMovement::masuk([...$umum, 'kuantiti' => $selisih, 'nilai' => Money::mul($selisih, $harga)]);
+                $mutasi = InventoryMovement::masuk([...$umum, 'kuantiti' => $selisih, 'nilai' => Money::kali($selisih, $harga)]);
             } else {
                 $mutasi = InventoryMovement::keluar([
                     ...$umum,

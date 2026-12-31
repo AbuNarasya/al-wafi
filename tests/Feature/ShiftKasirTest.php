@@ -125,6 +125,40 @@ class ShiftKasirTest extends TestCase
         $this->actingAs($this->pengawas)->get(route('pos.laporan', $shift->id_shift))->assertOk()->assertSee('Setoran diterima Pengawas');
     }
 
+    /** Audit 31 Des 2026: dulu shift kedua tercatat kurang sebesar setoran shift pertama. */
+    public function test_setoran_diterima_saat_shift_berikutnya_berjalan_tak_membuat_kasirnya_kurang(): void
+    {
+        $k = new KasirService;
+        $s1 = $this->shiftBerjualan();   // modal 100.000 + tunai 28.000
+        $k->tutupShift($s1->id_shift, null, 128000, null, $this->kasir->id_pengguna);
+        $this->actingAs($this->kasir)->get(route('pos.laporan', $s1->id_shift))->assertOk()->assertSee('Pisahkan uang setoran dari laci sekarang');
+        $this->assertSame('100000.00', $k->sisaLaci('L002')['sisa']);   // setoran belum diterima pun tak dihitung isi laci
+
+        $s2 = $k->bukaShift('L002', 100000, $this->kasir->id_pengguna);
+        $k->serahTerima($s1->id_shift, '1.ZZSK.PST', $this->pengawas->id_pengguna);
+        $k->jual($s2->id_shift, [['kode_persediaan' => 'BRG0001', 'kuantiti' => 1]], 4000, $this->kasir->id_pengguna);
+        $this->assertSame('0.00', $k->tutupShift($s2->id_shift, null, 104000, null, $this->kasir->id_pengguna)->selisih);
+    }
+
+    public function test_satu_toko_hanya_satu_shift_terbuka(): void
+    {
+        $k = new KasirService;
+        $s1 = $k->bukaShift('L002', 100000, $this->kasir->id_pengguna);
+        $lain = User::create(['username' => 'kasir2', 'nama' => 'Kasir Dua', 'password_hash' => 'x', 'kode_level' => $this->kasir->kode_level,
+            'is_admin' => true, 'status' => 'aktif']);
+        try {
+            $k->bukaShift('L002', 100000, $lain->id_pengguna);
+            $this->fail('Toko yang shift-nya masih terbuka harus ditolak.');
+        } catch (\App\Exceptions\AppException $e) {
+            $this->assertStringContainsString($s1->nomor, $e->getMessage());
+        }
+        $this->actingAs($lain->fresh())->get(route('pos.index'))->assertOk()->assertSee('sedang dibuka '.$this->kasir->nama);
+        $this->assertSame(1, ShiftKasir::count());
+
+        $k->tutupShift($s1->id_shift, null, 100000, null, $this->kasir->id_pengguna);
+        $this->assertSame('buka', $k->bukaShift('L002', 100000, $lain->id_pengguna)->status);
+    }
+
     public function test_setoran_belum_selesai_tampil_walau_di_luar_saringan(): void
     {
         $lama = $this->shiftBerjualan();

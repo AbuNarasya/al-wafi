@@ -256,7 +256,7 @@ class CashOutService
                     throw new AppException(422, "Item \"{$item->nama_persediaan}\" belum memiliki Akun COA.");
                 }
                 $persCoa = CoaDetail::find($item->kode_coa);
-                $nominal = Money::mul($qty, $harga);
+                $nominal = Money::kali($qty, $harga);
                 $total = Money::add($total, $nominal);
                 $ket = $l['keterangan'] ?? "Pembelian {$item->nama_persediaan}";
                 $details[] = ['tipe' => 'inventory', 'kode_persediaan' => $item->kode_persediaan, 'kuantiti' => $qty, 'harga_satuan' => $harga, 'kode_coa' => $item->kode_coa, 'nama_coa' => $persCoa?->nama_coa ?? $item->kode_coa, 'nominal' => $nominal, 'keterangan' => $ket];

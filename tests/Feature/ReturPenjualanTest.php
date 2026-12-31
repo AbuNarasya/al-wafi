@@ -93,13 +93,13 @@ class ReturPenjualanTest extends TestCase
         return $this->k->retur($shift->id_shift, $jual->nomor, $baris, 'salah beli', $this->pengawas->id_pengguna, $pin, $this->kasir->id_pengguna);
     }
 
-    /** Shift kemarin: 4 pcs dengan diskon struk 1.600 → dibayar 14.400 (porsi 0,9). Ditutup. */
+    /** Shift kemarin (modal 14.400): 4 pcs dengan diskon struk 1.600 → dibayar 14.400 (porsi 0,9). Ditutup. */
     private function strukKemarin(): Penjualan
     {
-        $kemarin = $this->k->bukaShift('L002', 0, $this->kasir->id_pengguna);
+        $kemarin = $this->k->bukaShift('L002', 14400, $this->kasir->id_pengguna);
         $jual = $this->k->jual($kemarin->id_shift, [['kode_persediaan' => 'BRG0001', 'kuantiti' => 4]], 14400, $this->kasir->id_pengguna,
             ['struk' => 1600, 'alasan' => 'pelanggan tetap', 'id_pengawas' => $this->pengawas->id_pengguna, 'pin' => '482915']);
-        $this->k->tutupShift($kemarin->id_shift, null, 14400, null, $this->kasir->id_pengguna);
+        $this->k->tutupShift($kemarin->id_shift, null, 28800, null, $this->kasir->id_pengguna);
 
         return $jual;
     }
@@ -107,7 +107,7 @@ class ReturPenjualanTest extends TestCase
     public function test_retur_uang_sesuai_yang_dibayar_stok_layak_kembali_dan_jurnal_shift_baru(): void
     {
         $jual = $this->strukKemarin();
-        // Modal = sisa laci shift kemarin yang belum disetor (wajib sama sejak 10 Nov 2026).
+        // Modal = modal shift kemarin; setorannya sudah dipisahkan dari laci.
         $hari = $this->k->bukaShift('L002', 14400, $this->kasir->id_pengguna);
         $d = $jual->details[0];
 

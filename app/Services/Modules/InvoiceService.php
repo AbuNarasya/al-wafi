@@ -54,7 +54,7 @@ class InvoiceService
         $ditagihPerTerima = [];
         foreach ($input['details'] as $i => $l) {
             $no = $i + 1;
-            $lineTotal = Money::mul($l['kuantiti'], $l['harga_satuan']);
+            $lineTotal = Money::kali($l['kuantiti'], $l['harga_satuan']);
             $ketBaris = $l['keterangan'] ?? "Invoice {$input['nomor_invoice']}";
 
             // ---- Baris yang MENAGIH penerimaan barang: stoknya sudah masuk saat diterima. ----
@@ -251,7 +251,7 @@ class InvoiceService
 
             // #5: perlakuan aset per baris.
             foreach ($input['details'] as $l) {
-                $nilai = Money::mul($l['kuantiti'], $l['harga_satuan']);
+                $nilai = Money::kali($l['kuantiti'], $l['harga_satuan']);
                 if (! empty($l['kode_aset'])) {
                     AssetDraft::addToAsset($l['kode_aset'], [
                         'nominal' => $nilai,
@@ -392,7 +392,7 @@ class InvoiceService
 
         $nilaiTerima = Money::eq($qty, $sisaQty, 4)
             ? Money::sub($pd->sisaNilai(), $ditagihPerTerima['nilai:'.$pd->id] ?? '0')
-            : Money::div(Money::mul($qty, $pd->total), $pd->kuantiti);
+            : bcadd(bcdiv(bcmul($qty, Money::of($pd->total), 6), Money::of($pd->kuantiti, 4), 8), '0.005', 2);   // kuantiti tetap 4 desimal
         $ditagihPerTerima['nilai:'.$pd->id] = Money::add($ditagihPerTerima['nilai:'.$pd->id] ?? '0', $nilaiTerima);
 
         // Menagih SELURUH sisa penerimaan & bedanya hanya pembulatan harga satuan 2 desimal (≤ ½ sen per unit,

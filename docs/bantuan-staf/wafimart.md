@@ -13,15 +13,15 @@ kata kunci: buka shift, mulai shift, shift baru, modal awal, modal laci, uang ke
 
 1. Buka WAFI MART › Kasir (POS). Layar Buka Shift Kasir akan tampil.
 2. Pilih Toko tempat Anda bertugas.
-3. Isi Modal awal di laci, yaitu uang kembalian yang ada di laci sebelum mulai berjualan. Hitung dulu uangnya.
+3. Isi Modal awal di laci, yaitu uang kembalian yang ada di laci sebelum mulai berjualan. Hitung dulu uangnya. Uang setoran shift sebelumnya tidak ikut dihitung karena harus sudah dipisahkan dari laci.
 4. Kalau toko itu sudah pernah punya shift, di bawah isian muncul catatan "laci seharusnya berisi Rp …" menurut shift terakhir. Tekan "Pakai angka ini" bila uang di laci memang sejumlah itu.
 5. Tekan Buka Shift.
-Modal awal WAJIB sama dengan sisa laci shift terakhir. Bila berbeda, lihat artikel modal awal berbeda dari sisa laci. Satu kasir hanya boleh punya satu shift terbuka. Butuh hak Kasir Toko / POS (Buat).
+Modal awal WAJIB sama dengan sisa laci shift terakhir. Bila berbeda, lihat artikel modal awal berbeda dari sisa laci. Satu kasir hanya boleh punya satu shift terbuka, dan satu toko juga hanya boleh punya satu shift terbuka. Butuh hak Kasir Toko / POS (Buat).
 
 ## Modal awal saya berbeda dari sisa laci shift sebelumnya, apa yang harus dilakukan?
 kata kunci: modal beda, modal tidak sama, sisa laci, uang laci kurang, uang laci lebih, pin pengawas buka shift, alasan beda modal, selisih modal
 
-Sistem meminta modal awal sama dengan uang yang seharusnya masih ada di laci menurut shift terakhir toko itu. Bila uang di laci memang kurang atau lebih (mis. ada uang dipakai beli plastik), lakukan ini:
+Sistem meminta modal awal sama dengan uang yang seharusnya masih ada di laci menurut shift terakhir toko itu, yaitu modal shift tersebut (uang setorannya sudah dipisahkan, baik sudah diterima pengawas maupun belum). Bila uang di laci memang kurang atau lebih (mis. ada uang dipakai beli plastik), lakukan ini:
 1. Ketik modal sesuai uang yang benar-benar ada di laci.
 2. Akan muncul kotak kuning "Berbeda Rp … dari sisa laci shift terakhir".
 3. Tulis alasannya, pilih nama pengawas, lalu minta pengawas mengetik PIN pengawasnya sendiri.
@@ -35,6 +35,7 @@ Pesan yang sering muncul saat membuka shift:
 - "Belum ada lokasi berjenis toko" atau toko tertulis "belum siap (akun kasir belum lengkap)": akun kasir lokasi toko itu belum diisi. Pengelola perlu melengkapinya di WAFI MART › Toko & Gudang (Lokasi).
 - "Shift kasir hanya bisa dibuka di lokasi berjenis toko yang aktif.": lokasi yang dipilih bukan toko atau sedang nonaktif.
 - "Anda masih punya shift terbuka (…). Tutup dulu sebelum membuka yang baru.": tutup shift lama Anda dulu. Kalau Anda tidak bisa menutupnya, minta pengawas menutupnya dari WAFI MART › Shift Kasir & Setoran.
+- "… masih punya shift terbuka (…, kasir …). Satu toko hanya boleh punya satu shift terbuka", atau di pilihan Toko tertulis "sedang dibuka …": kasir lain belum menutup shift di toko itu. Minta ia menutupnya, atau pengawas menutupnya dari WAFI MART › Shift Kasir & Setoran.
 - "Anda sudah punya shift terbuka — muat ulang halaman.": tombol tertekan dua kali. Muat ulang halaman saja.
 
 ## Bagaimana cara mencari atau scan barang di kasir?
@@ -155,6 +156,7 @@ kata kunci: tutup shift, akhir shift, selesai jualan, hitung uang laci, pecahan 
 3. Isi jumlah lembar atau keping untuk tiap pecahan (100.000 sampai 100). Total uang dihitung otomatis.
 4. Isi catatan bila perlu (mis. ada uang rusak).
 5. Tekan Tutup Shift dan konfirmasi.
+6. Lihat **Disetor ke keuangan** di laporannya, lalu PISAHKAN uang itu dari laci saat itu juga. Yang ditinggal di laci hanya modal untuk shift berikutnya.
 Sistem sengaja tidak menampilkan berapa uang yang seharusnya ada sebelum Anda menghitung. Hasilnya, termasuk selisih, baru tampil di laporan tutup shift. Laci kosong boleh ditutup dengan nol. Sesudah ditutup, Anda tidak bisa berjualan di shift itu lagi. Tutup shift setiap hari, karena pembukuan penjualan baru terbit saat shift ditutup.
 
 ## Bagaimana membaca laporan tutup shift dan selisih kas?
@@ -167,7 +169,7 @@ Laporan tutup shift tampil otomatis setelah Anda menutup shift dan bisa dicetak.
 - Uang dihitung = hasil hitungan Anda.
 - Selisih: "Pas" bila sama, "Kurang Rp …" bila uang kurang, "Lebih Rp …" bila uang lebih.
 - Disetor ke keuangan = uang dihitung − modal awal. Modal tetap di laci untuk shift berikutnya.
-Serahkan uang setoran beserta laporan ini ke penerima setoran. Setoran baru tercatat setelah penerima mengonfirmasinya.
+Pisahkan uang setoran dari laci sebelum shift berikutnya dibuka. Serahkan uang setoran beserta laporan ini ke penerima setoran. Setoran baru tercatat setelah penerima mengonfirmasinya.
 
 ## Bagaimana pengawas menerima setoran dari kasir?
 kata kunci: terima setoran, serah terima, setoran kasir, setor uang laci, uang shift, terima uang kasir, belum diterima, setoran belum selesai, daftar setoran
@@ -176,7 +178,7 @@ kata kunci: terima setoran, serah terima, setoran kasir, setor uang laci, uang s
 2. Pada baris bertanda "Setoran belum diterima", tekan **Terima Setoran** untuk membuka shift-nya.
 3. Hitung uang setoran yang diserahkan kasir.
 4. Pilih kas atau rekening tujuan, lalu tekan Terima Setoran dan konfirmasi.
-Jumlah setoran = uang dihitung − modal awal, karena modal tetap di laci toko. Setoran harus diterima orang lain, bukan kasir shift itu. Kas tujuan harus rekening kas/bank yang aktif dan tidak boleh sama dengan kas laci toko. Butuh hak Shift Kasir & Setoran (Ubah).
+Jumlah setoran = uang dihitung − modal awal, karena modal tetap di laci toko. Setoran boleh diterima kapan saja, termasuk saat shift berikutnya sudah berjalan, karena uangnya sudah dipisahkan dari laci. Setoran harus diterima orang lain, bukan kasir shift itu. Kas tujuan harus rekening kas/bank yang aktif dan tidak boleh sama dengan kas laci toko. Butuh hak Shift Kasir & Setoran (Ubah).
 
 ## Kasir lupa menutup shift, bagaimana cara menutupnya?
 kata kunci: lupa tutup shift, shift masih terbuka, tutup paksa, shift kemarin, kasir pulang, shift menggantung, tutup shift pengawas
@@ -601,7 +603,7 @@ kata kunci: setoran konsinyasi, bayar penitip, settlement titipan, hutang konsin
 
 1. Buka **WAFI MART › Persediaan › Konsinyasi (Titipan)**, tab **Barang & penitip**. Kolom **Belum disetor** menunjukkan nilai yang menjadi hak tiap penitip.
 2. Pilih tanggal batas, lalu tekan **Susun setoran**. Penitip berjadwal otomatis mendapat draf setoran pada harinya.
-3. Buka drafnya dan periksa rinciannya: jumlah bersih = terjual + hilang/rusak (opname) − retur pembeli. Hanya penjualan dari shift yang sudah ditutup yang dihitung.
+3. Buka drafnya dan periksa rinciannya: jumlah bersih = terjual + hilang/rusak (opname) − retur pembeli. Hanya penjualan dari shift yang sudah ditutup yang dihitung. Memindahkan titipan dari gudang ke toko tidak mengubah hak penitip.
 4. Di kotak **Terbitkan jadi invoice**, isi **Tanggal invoice** dan **Akun hutang usaha**, lalu tekan **Terbitkan**.
 5. Bayar invoice itu lewat **KEUANGAN › Transaksi › Kas Keluar**, jenis **Pembayaran Invoice**.
 Satu penitip hanya boleh punya satu draf; terbitkan atau batalkan dulu draf yang ada. Butuh hak Konsinyasi (barang titipan & setoran ke penitip): menyusun (Buat), menerbitkan (Ubah), membatalkan draf (Hapus).

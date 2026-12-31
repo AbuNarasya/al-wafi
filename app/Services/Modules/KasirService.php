@@ -41,15 +41,17 @@ use Illuminate\Support\Str;
  *  • Akun per LOKASI toko (lokasi_persediaan.kode_coa_*), Bagian = Bagian pengelola toko.
  *  • Selisih kas ke akun Selisih Kas.
  *
- * Serah terima: setoran = uang dihitung − modal awal (modal tetap di laci sebagai kas
- * kecil shift berikutnya), dikonfirmasi PENERIMA yang bukan kasirnya:
+ * Serah terima: setoran = uang dihitung − modal awal, DIPISAHKAN dari laci saat shift ditutup (modal tetap di
+ * laci sebagai kas kecil shift berikutnya), dikonfirmasi PENERIMA yang bukan kasirnya:
  *      D Kas tujuan / K Kas Laci
  */
 class KasirService
 {
     /**
-     * Uang yang SEHARUSNYA ada di laci toko menurut shift terakhirnya: belum diserahkan → seluruh uang dihitung;
-     * sudah diserahkan → tinggal modalnya (setoran = dihitung − modal). Null = toko belum pernah punya shift.
+     * Uang yang SEHARUSNYA ada di laci toko menurut shift terakhirnya = modalnya saja (atau seluruh uang dihitung bila
+     * kurang dari modal), sudah ATAU belum diserahkan: setoran dipisahkan dari laci saat shift ditutup. Dulu setoran yang
+     * belum diterima ikut dihitung sebagai isi laci, sehingga menerimanya saat shift berikutnya berjalan membuat kasir itu
+     * tercatat kurang sebesar setoran (audit 31 Des 2026). Null = toko belum pernah punya shift.
      *
      * @return array{sisa:string, shift:string}|null
      */
@@ -59,10 +61,21 @@ class KasirService
         if (! $s) {
             return null;
         }
-        $sisa = $s->status === 'tutup' ? Money::of($s->uang_dihitung)
-            : (Money::lt($s->uang_dihitung, $s->modal_awal) ? Money::of($s->uang_dihitung) : Money::of($s->modal_awal));
+        $sisa = Money::lt($s->uang_dihitung, $s->modal_awal) ? Money::of($s->uang_dihitung) : Money::of($s->modal_awal);
 
         return ['sisa' => $sisa, 'shift' => $s->nomor];
+    }
+
+    /**
+     * SATU TOKO SATU SHIFT TERBUKA (disetujui user 31 Des 2026): lacinya satu, jadi modal & uang dihitung dua kasir yang
+     * buka bersamaan tak bisa dibedakan. Diperiksa sebelum PIN diminta, dan sekali lagi di bawah kunci pembukaan shift.
+     */
+    private function tolakBilaTokoTerbuka(LokasiPersediaan $lokasi): void
+    {
+        if ($buka = ShiftKasir::with('kasir')->where('kode_lokasi', $lokasi->kode)->where('status', 'buka')->first()) {
+            throw new AppException(409, "{$lokasi->nama} masih punya shift terbuka ({$buka->nomor}, kasir {$buka->kasir?->nama}). "
+                .'Satu toko hanya boleh punya satu shift terbuka — minta kasir itu menutupnya, atau pengawas lewat Shift Kasir & Setoran.');
+        }
     }
 
     /**
@@ -89,6 +102,7 @@ class KasirService
         if ($buka = ShiftKasir::where('id_kasir', $idKasir)->where('status', 'buka')->first()) {
             throw new AppException(409, "Anda masih punya shift terbuka ({$buka->nomor}). Tutup dulu sebelum membuka yang baru.");
         }
+        $this->tolakBilaTokoTerbuka($lokasi);
 
         $sisa = $this->sisaLaci($lokasi->kode);
         $beda = $sisa ? Money::sub($modal, $sisa['sisa']) : '0';
@@ -107,6 +121,7 @@ class KasirService
                 // Kunci advisory (audit 10 Nov 2026): lockForUpdate atas baris nomor terakhir tak mencegah dua kasir
                 // membaca nomor yang sama → kasir kedua dulu ditolak dengan pesan "sudah punya shift" yang keliru.
                 DB::statement('SELECT pg_advisory_xact_lock(?)', [crc32('shift-kasir-nomor')]);
+                $this->tolakBilaTokoTerbuka($lokasi);   // dua kasir menekan Buka Shift bersamaan
                 $base = DocNumber::docBase('SK', now());
                 $last = ShiftKasir::where('nomor', 'like', $base.'%')->orderByDesc('nomor')->value('nomor');
 
@@ -1305,6 +1320,6 @@ class KasirService
         }
         $khusus = SatuanPersediaan::where('kode_persediaan', $item->kode_persediaan)->where('satuan', $satuan)->value('harga_jual');
 
-        return $khusus !== null ? Money::of($khusus) : Money::mul($isi, $item->harga_jual);
+        return $khusus !== null ? Money::of($khusus) : Money::kali($isi, $item->harga_jual);
     }
 }

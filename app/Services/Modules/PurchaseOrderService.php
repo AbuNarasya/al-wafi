@@ -50,7 +50,7 @@ class PurchaseOrderService
             if (! $coa) {
                 throw new AppException(400, "Akun COA {$l['kode_coa']} tidak ditemukan.");
             }
-            $lineTotal = Money::mul($l['kuantiti'], $l['harga_satuan']);
+            $lineTotal = Money::kali($l['kuantiti'], $l['harga_satuan']);
             $total = Money::add($total, $lineTotal);
             $details[] = [
                 'kode_coa' => $l['kode_coa'],

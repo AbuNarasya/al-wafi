@@ -65,6 +65,7 @@
             </div>
         @else
             <div class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+                <b>Pisahkan uang setoran dari laci sekarang</b>; tinggalkan di laci hanya {{ $rp(min((float) $shift->uang_dihitung, (float) $shift->modal_awal)) }} untuk shift berikutnya.
                 Serahkan uang setoran beserta laporan ini ke bagian keuangan. Setoran baru tercatat setelah <b>penerima mengonfirmasinya</b>.
             </div>
         @endif

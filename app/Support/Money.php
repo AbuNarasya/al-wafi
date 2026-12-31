@@ -39,6 +39,17 @@ final class Money
         return bcmul(self::of($a, $scale), self::of($b, $scale), $scale);
     }
 
+    /**
+     * Kuantiti (4 desimal) × harga → rupiah, dihitung penuh lalu dibulatkan ke sen. Untuk nilai barang JANGAN pakai
+     * `mul()`: ia memotong kedua angka ke 2 desimal lebih dulu, jadi 0,125 kg × 20.000 menjadi 2.400, bukan 2.500.
+     */
+    public static function kali(string|int|float|null $kuantiti, string|int|float|null $harga): string
+    {
+        $v = bcmul(self::of($kuantiti, 4), self::of($harga, 6), 10);
+
+        return bcadd($v, str_starts_with($v, '-') ? '-0.005' : '0.005', self::SCALE);
+    }
+
     /** Pembagian; melempar bila pembagi nol. */
     public static function div(string|int|float|null $a, string|int|float|null $b, int $scale = self::SCALE): string
     {

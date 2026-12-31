@@ -401,7 +401,11 @@ final class InventoryMovement
      */
     public static function segarkanTurunan(string $kodePersediaan): void
     {
-        $item = Inventory::find($kodePersediaan);
+        // Baris master dikunci SEBELUM dijumlahkan: dua pergerakan serentak di lokasi berbeda dulu sama-sama menjumlah
+        // tanpa melihat satu sama lain, dan yang belakangan menimpa total yang benar (audit 31 Des 2026). NO KEY UPDATE,
+        // bukan FOR UPDATE: baris kartu stok yang baru disisipkan memegang KEY SHARE atas master, dan FOR UPDATE akan
+        // membuat keduanya saling menunggu.
+        $item = Inventory::whereKey($kodePersediaan)->lock('for no key update')->first();
         if (! $item) {
             return;
         }

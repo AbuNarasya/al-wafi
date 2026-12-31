@@ -42,6 +42,8 @@ class PosController extends Controller
                 // sama; beda → alasan + PIN pengawas + jurnal Kas Laci ↔ Selisih Kas (KasirService::bukaShift).
                 'sisaLaci' => $toko->mapWithKeys(fn ($t) => ($s = $this->kasir->sisaLaci($t->kode))
                     ? [$t->kode => ['sisa' => (float) $s['sisa'], 'shift' => $s['shift']]] : [])->all(),
+                // Satu toko satu shift terbuka: toko yang lacinya sedang dipegang kasir lain tak bisa dipilih.
+                'terbuka' => ShiftKasir::with('kasir')->where('status', 'buka')->get()->mapWithKeys(fn ($s) => [$s->kode_lokasi => (string) $s->kasir?->nama])->all(),
                 'pengawas' => $this->pengawas($request),
             ]);
         }

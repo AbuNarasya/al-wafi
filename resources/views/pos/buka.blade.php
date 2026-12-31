@@ -12,15 +12,15 @@
             </div>
         @else
             <form method="POST" action="{{ route('pos.buka_shift') }}" class="space-y-4 rounded-xl border border-gray-200 bg-white p-6 shadow-sm"
-                  x-data="{ modal: @js((string) old('modal_awal', '')), sisa: @js($sisaLaci), lokasi: @js(old('kode_lokasi', $tokoOptions->first(fn ($t) => ! $t->akunKasirKurang())?->kode)) }">
+                  x-data="{ modal: @js((string) old('modal_awal', '')), sisa: @js($sisaLaci), lokasi: @js(old('kode_lokasi', $tokoOptions->first(fn ($t) => ! $t->akunKasirKurang() && ! isset($terbuka[$t->kode]))?->kode)) }">
                 @csrf
                 <div>
                     <label class="mb-1 block text-sm font-medium text-gray-700">Toko</label>
                     <select name="kode_lokasi" required x-model="lokasi" class="w-full rounded-lg border-gray-300">
                         @foreach ($tokoOptions as $t)
                             @php $kurang = $t->akunKasirKurang(); @endphp
-                            <option value="{{ $t->kode }}" @disabled($kurang) @selected(old('kode_lokasi') === $t->kode)>
-                                {{ $t->nama }}{{ $kurang ? ' — belum siap (akun kasir belum lengkap)' : '' }}
+                            <option value="{{ $t->kode }}" @disabled($kurang || isset($terbuka[$t->kode])) @selected(old('kode_lokasi') === $t->kode)>
+                                {{ $t->nama }}{{ $kurang ? ' — belum siap (akun kasir belum lengkap)' : (isset($terbuka[$t->kode]) ? ' — sedang dibuka '.$terbuka[$t->kode] : '') }}
                             </option>
                         @endforeach
                     </select>
@@ -30,7 +30,7 @@
                     <input type="text" inputmode="numeric" :value="fmtRupiah(modal)" @input="modal = ketikRupiah($event)" placeholder="0"
                            class="w-full rounded-lg border-gray-300 text-right text-lg tabular-nums">
                     <input type="hidden" name="modal_awal" :value="modal || 0">
-                    <p class="mt-1 text-xs text-gray-500">Hitung uang kembalian yang ada di laci sebelum mulai. Modal tak ikut disetor saat shift ditutup.</p>
+                    <p class="mt-1 text-xs text-gray-500">Hitung uang kembalian yang ada di laci sebelum mulai. Uang setoran shift sebelumnya tidak dihitung — harus sudah dipisahkan dari laci.</p>
                     <template x-if="sisa[lokasi]">
                         <div class="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-sky-50 px-3 py-2 text-xs text-sky-900">
                             <span>Menurut shift terakhir (<span x-text="sisa[lokasi].shift"></span>) laci seharusnya berisi

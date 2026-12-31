@@ -118,7 +118,7 @@ class KonsinyasiService
                     'tanggal' => $in['tanggal'], 'sumber_modul' => DokumenTitipan::SUMBER, 'sumber_ref' => $dok->nomor,
                     'keterangan' => DokumenTitipan::JENIS[$jenis].' — '.$vendor->nama_vendor, 'id_pengguna' => $idPengguna];
                 $mutasi = $jenis === 'terima'
-                    ? InventoryMovement::masuk([...$umum, 'alasan' => 'titipan', 'nilai' => Money::mul($b['kuantiti'], $b['item']->harga_titip)])
+                    ? InventoryMovement::masuk([...$umum, 'alasan' => 'titipan', 'nilai' => Money::kali($b['kuantiti'], $b['item']->harga_titip)])
                     : InventoryMovement::keluar([...$umum, 'alasan' => 'kembali_titipan']);
                 $dok->details()->create(['kode_persediaan' => $b['item']->kode_persediaan, 'kuantiti' => $b['kuantiti'],
                     'harga_titip' => $jenis === 'terima' ? $b['item']->harga_titip : bcdiv($mutasi->nilai, $b['kuantiti'], 2),
@@ -144,13 +144,17 @@ class KonsinyasiService
         });
     }
 
-    /** Mutasi berjurnal barang titipan penitip ini yang belum disetor, s.d. tanggal. */
+    /**
+     * Mutasi berjurnal barang titipan penitip ini yang belum disetor, s.d. tanggal. Pindah lokasi (`transfer`) dikecualikan:
+     * transfer beda unit juga berjurnal, dan dulu barang masuk di toko tujuan terbaca sebagai retur yang mengurangi
+     * hak penitip (audit 31 Des 2026). Yang hilang di jalan beralasan `kehilangan`, jadi tetap dibayar.
+     */
     private function mutasiBelumDisetor(string $kodeVendor, string $sampai)
     {
         return MutasiPersediaan::query()
             ->whereIn('kode_persediaan', Inventory::where('konsinyasi', true)->where('kode_vendor_penitip', $kodeVendor)->pluck('kode_persediaan'))
             ->whereNotNull('journal_entry_id')->whereNull('id_setoran_konsinyasi')
-            ->where('tanggal', '<=', $sampai)->orderBy('id');
+            ->where('alasan', '!=', 'transfer')->where('tanggal', '<=', $sampai)->orderBy('id');
     }
 
     /** Pratinjau nilai yang belum disetor (layar Setoran). */
