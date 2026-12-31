@@ -679,14 +679,19 @@ class PembayaranPortal
 
     // ---- Auto-debet ----
 
-    /** Mengaktifkan = izin memotong untuk seterusnya → wajib PIN. Mematikan tidak. */
-    public function setAutoDebet(bool $aktif, ?string $pin = null): Wali
+    /**
+     * Mengaktifkan = izin memotong untuk seterusnya → wajib urutan prioritas & PIN; mengubah urutannya lewat pintu
+     * yang sama. Mematikan tidak perlu keduanya.
+     */
+    public function setAutoDebet(bool $aktif, ?string $pin = null, array $prioritas = []): Wali
     {
-        if ($aktif && AutoDebetService::nyala()) {
+        $layanan = new AutoDebetService;
+        if ($aktif) {
+            $layanan->pastikanBisaAktif($this->wali, $prioritas);
             $this->pin()->periksa($pin);
         }
 
-        return (new AutoDebetService)->setIzin($this->wali->id, $aktif);
+        return $layanan->setIzin($this->wali->id, $aktif, $prioritas);
     }
 
     private function pastikanRekeningPortal(string $kode): void

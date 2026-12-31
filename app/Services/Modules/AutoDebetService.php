@@ -4,8 +4,10 @@ namespace App\Services\Modules;
 
 use App\Exceptions\AppException;
 use App\Models\CompanySettings;
+use App\Models\JenisBiaya;
 use App\Models\PembayaranSantri;
 use App\Models\TagihanSantri;
+use App\Models\TipeBiaya;
 use App\Models\Wali;
 use App\Services\Ppsb\BayarDompet;
 use App\Support\Money;
@@ -14,7 +16,8 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * AUTO-DEBET — memotong saldo Dompet Wali untuk melunasi tagihan santri bagi
- * keluarga yang opt-in (Wali.auto_debet). Tunggakan tertua dulu, tak pernah
+ * keluarga yang opt-in (Wali.auto_debet). Menurut prioritas jenis tagihan pilihan
+ * wali (Wali.prioritas_auto_debet), lalu tunggakan tertua dulu; tak pernah
  * minus, hanya Dompet Wali. Sejak 21 Des 2026 HANYA tagihan rutin bulanan (SPP &
  * jenis biaya `berulang`) — lihat penyaring di jalankan().
  *
@@ -52,16 +55,64 @@ class AutoDebetService
         return (bool) CompanySettings::whereKey(1)->value('auto_debet_aktif');
     }
 
-    public function setIzin(int $idWali, bool $aktif): Wali
+    /**
+     * Jenis tagihan rutin yang bisa diurutkan wali: kunci → nama, menurut jenjang anak-anaknya.
+     * SPP satu kunci untuk semua jenjang; jenis berulang lain memakai `jenis_biaya.kode`.
+     *
+     * @return array<string,string>
+     */
+    public static function pilihanPrioritas(Wali $wali): array
     {
-        if ($aktif && ! self::nyala()) {
+        $jenjang = $wali->santri()->whereIn('status', ['aktif', 'keluar'])->pluck('kode_jenjang')->filter()->unique();
+
+        return ['spp' => 'SPP'] + JenisBiaya::whereIn('tipe', TipeBiaya::kodeBerperilaku('lain'))
+            ->where('berulang', true)->where('status', 'aktif')
+            ->where(fn ($q) => $q->whereNull('kode_jenjang')->orWhereIn('kode_jenjang', $jenjang))
+            ->orderBy('nama')->pluck('nama', 'kode')->all();
+    }
+
+    /**
+     * Urutan yang berlaku untuk keluarga ini: pilihan wali, lalu jenis yang baru ada sesudah ia memilih (paling bawah).
+     *
+     * @return array<string,string>
+     */
+    public static function urutanPrioritas(Wali $wali): array
+    {
+        $pilihan = self::pilihanPrioritas($wali);
+
+        return array_intersect_key(array_replace(array_flip(array_intersect($wali->prioritas_auto_debet ?? [], array_keys($pilihan))), $pilihan), $pilihan);
+    }
+
+    /**
+     * Mengaktifkan WAJIB menyertakan urutan prioritas (31 Des 2026, permintaan user): setiap jenis tagihan rutin
+     * disebut tepat sekali, terpenting lebih dulu. Dipanggil sebelum PIN diperiksa supaya jatah PIN tak terpakai.
+     *
+     * @return list<string>
+     */
+    public function pastikanBisaAktif(Wali $wali, array $prioritas): array
+    {
+        if (! self::nyala()) {
             throw new AppException(422, __('Auto-debet sedang dimatikan oleh pesantren. Tagihan dibayar dari halaman Tagihan.'));
         }
+        $prioritas = array_values(array_filter($prioritas, 'is_string'));
+        $wajib = array_map('strval', array_keys(self::pilihanPrioritas($wali)));
+        if (count($prioritas) !== count($wajib) || array_diff($wajib, $prioritas)) {
+            throw new AppException(422, __('Pilih dulu urutan prioritas untuk semua jenis tagihan.'));
+        }
+
+        return $prioritas;
+    }
+
+    /** Mematikan tidak menghapus urutannya — menjadi usulan awal bila diaktifkan lagi. */
+    public function setIzin(int $idWali, bool $aktif, array $prioritas = []): Wali
+    {
         $wali = Wali::find($idWali);
         if (! $wali) {
             throw new AppException(404, 'Wali tidak ditemukan.');
         }
-        $wali->update(['auto_debet' => $aktif]);
+        $wali->update($aktif
+            ? ['auto_debet' => true, 'prioritas_auto_debet' => $this->pastikanBisaAktif($wali, $prioritas)]
+            : ['auto_debet' => false]);
 
         return $wali;
     }
@@ -116,6 +167,12 @@ class AutoDebetService
                 // tanpa ini SPP baru terpotong sebelum tunggakannya. Usianya dibaca dari periode, lalu tanggal terbit.
                 ->orderByRaw("COALESCE(jatuh_tempo::date, CASE WHEN periode ~ '^[0-9]{4}-(0[1-9]|1[0-2])$' THEN to_date(periode || '-01', 'YYYY-MM-DD') END, created_at::date)")
                 ->orderBy('periode')->orderBy('id')->get();
+
+            // Prioritas pilihan wali lebih dulu; di dalam jenis yang sama tetap tertua dulu (sortBy stabil).
+            if ($w->prioritas_auto_debet) {
+                $urutan = array_flip($w->prioritas_auto_debet);
+                $tagihanList = $tagihanList->sortBy(fn ($t) => $urutan[$t->perilaku === 'spp' ? 'spp' : $t->kode_jenis] ?? PHP_INT_MAX);
+            }
 
             foreach ($tagihanList as $t) {
                 if (Money::lte($saldo, '0')) {

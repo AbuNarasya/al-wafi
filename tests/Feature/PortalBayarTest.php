@@ -437,8 +437,16 @@ class PortalBayarTest extends TestCase
     public function test_auto_debet_bisa_diaktifkan_dari_portal(): void
     {
         $this->nyalakanAutoDebet();
-        $this->sebagaiIbu()->post(route('portal.dompet.auto_debet'), ['aktif' => '1', 'pin' => self::PIN])->assertRedirect(route('portal.dompet'));
+        // Wajib memilih prioritas (31 Des 2026).
+        $this->sebagaiIbu()->post(route('portal.dompet.auto_debet'), ['aktif' => '1', 'pin' => self::PIN])
+            ->assertSessionHas('error', fn ($p) => str_contains($p, 'urutan prioritas'));
+        $this->assertFalse($this->wali->refresh()->auto_debet);
+
+        $prioritas = array_reverse(array_keys(\App\Services\Modules\AutoDebetService::pilihanPrioritas($this->wali)));
+        $this->sebagaiIbu()->post(route('portal.dompet.auto_debet'), ['aktif' => '1', 'pin' => self::PIN, 'prioritas' => $prioritas])->assertRedirect(route('portal.dompet'));
         $this->assertTrue($this->wali->refresh()->auto_debet);
+        $this->assertSame($prioritas, $this->wali->prioritas_auto_debet);
+        $this->sebagaiIbu()->get(route('portal.dompet'))->assertOk()->assertSee('Ubah urutan');
 
         $this->sebagaiIbu()->post(route('portal.dompet.auto_debet'), ['aktif' => '0']);
         $this->assertFalse($this->wali->refresh()->auto_debet);

@@ -75,6 +75,7 @@ class Wali extends Model implements AuthenticatableContract
     {
         return [
             'auto_debet' => 'boolean',
+            'prioritas_auto_debet' => 'array',
             'telepon_verified' => 'boolean',
             'akun_uji' => 'boolean',
         ];

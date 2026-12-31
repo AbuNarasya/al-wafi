@@ -145,6 +145,98 @@ class TagihanLainLunasSekaligusTest extends TestCase
         $this->assertFalse($r->has('auto_debet'));
     }
 
+    /** Dua tagihan laundry (lebih tua) + satu SPP; saldo cukup untuk SPP saja atau laundry saja. */
+    private function sppDanLaundry(): array
+    {
+        TipeBiaya::firstOrCreate(['kode' => 'spp'], ['nama' => 'SPP', 'perilaku' => 'spp', 'urutan' => 1, 'bawaan' => true, 'status' => 'aktif']);
+        TipeBiaya::lupakan();
+        JenisBiaya::create(['kode' => 'SPP', 'nama' => 'SPP SMP', 'tipe' => 'spp', 'berulang' => true, 'kode_coa_pendapatan' => self::PENDAPATAN,
+            'kode_coa_piutang' => self::PIUTANG, 'kode_unit' => 'ZZLSU', 'status' => 'aktif', 'pengakuan' => 'akrual']);
+        $t = [];
+        foreach ([['baru', 'LDR', 'lain', '150000', '2026-11'], ['lama', 'LDR', 'lain', '150000', '2026-10'], ['spp', 'SPP', 'spp', '1500000', '2026-12']] as [$k, $jenis, $perilaku, $nominal, $periode]) {
+            $t[$k] = $this->tagihan($jenis, $perilaku, $nominal);
+            $t[$k]->update(['periode' => $periode, 'jatuh_tempo' => "{$periode}-10"]);
+        }
+
+        return $t;
+    }
+
+    /** 31 Des 2026 (permintaan user): jenis pilihan wali didahulukan walau tagihannya lebih muda; sejenis tetap tertua dulu. */
+    public function test_auto_debet_mengikuti_prioritas_pilihan_wali(): void
+    {
+        $t = $this->sppDanLaundry();
+        $this->isiDompet('1600000');
+        $this->wali->update(['prioritas_auto_debet' => ['spp', 'LDR']]);
+
+        (new AutoDebetService)->jalankan($this->petugas->id_pengguna, '2026-12-31');
+        $this->assertSame(['lunas', 'belum_bayar', 'belum_bayar'], [$t['spp']->refresh()->status, $t['lama']->refresh()->status, $t['baru']->refresh()->status]);
+
+        // Saldo untuk satu laundry saja: yang tertua yang lunas.
+        DompetWali::query()->update(['saldo' => '160000']);
+        (new AutoDebetService)->jalankan($this->petugas->id_pengguna, '2026-12-31');
+        $this->assertSame(['lunas', 'belum_bayar'], [$t['lama']->refresh()->status, $t['baru']->refresh()->status]);
+    }
+
+    public function test_prioritas_laundry_didahulukan_dan_prioritas_yang_tak_terjangkau_dilewati(): void
+    {
+        $t = $this->sppDanLaundry();
+        $dompet = $this->isiDompet('1600000');
+        $this->wali->update(['prioritas_auto_debet' => ['LDR', 'spp']]);
+        (new AutoDebetService)->jalankan($this->petugas->id_pengguna, '2026-12-31');
+        $this->assertSame(['lunas', 'lunas', 'belum_bayar'], [$t['lama']->refresh()->status, $t['baru']->refresh()->status, $t['spp']->refresh()->status]);
+        $this->assertSame(0, bccomp($dompet->refresh()->saldo, '1300000', 2));
+
+        // Prioritas pertama belum terjangkau → berikutnya yang cukup tetap dilunasi.
+        $lagi = $this->tagihan('LDR', 'lain', '100000');
+        $this->wali->update(['prioritas_auto_debet' => ['spp', 'LDR']]);
+        (new AutoDebetService)->jalankan($this->petugas->id_pengguna, '2026-12-31');
+        $this->assertSame(['lunas', 'belum_bayar'], [$lagi->refresh()->status, $t['spp']->refresh()->status]);
+    }
+
+    /** Mengaktifkan wajib menyebut SEMUA jenis tepat sekali; jenis yang baru ada sesudahnya masuk paling bawah. */
+    public function test_mengaktifkan_wajib_memilih_prioritas_lengkap(): void
+    {
+        $this->wali->update(['auto_debet' => false]);
+        $layanan = new AutoDebetService;
+        foreach ([[], ['spp'], ['spp', 'spp'], ['spp', 'TOUR'], ['spp', 'LDR', 'LDR'], [['spp'], 'LDR']] as $salah) {
+            try {
+                $layanan->setIzin($this->wali->id, true, $salah);
+                $this->fail('seharusnya ditolak: '.json_encode($salah));
+            } catch (AppException $e) {
+                $this->assertStringContainsString('urutan prioritas', $e->getMessage());
+            }
+        }
+        $this->assertFalse($this->wali->refresh()->auto_debet);
+
+        $layanan->setIzin($this->wali->id, true, ['LDR', 'spp']);
+        $this->assertSame([true, ['LDR', 'spp']], [$this->wali->refresh()->auto_debet, $this->wali->prioritas_auto_debet]);
+
+        $dasar = JenisBiaya::find('LDR')->only(['tipe', 'kode_coa_pendapatan', 'kode_coa_piutang', 'kode_unit', 'status', 'pengakuan']) + ['berulang' => true];
+        Jenjang::create(['kode' => 'SMA', 'nama' => 'SMA', 'jumlah_tingkat' => 3]);
+        JenisBiaya::create($dasar + ['kode' => 'EKS', 'nama' => 'Ekskul']);
+        JenisBiaya::create($dasar + ['kode' => 'EKSA', 'nama' => 'Ekskul SMA', 'kode_jenjang' => 'SMA']);
+        $this->assertSame(['LDR' => 'Laundry', 'spp' => 'SPP', 'EKS' => 'Ekskul'], AutoDebetService::urutanPrioritas($this->wali));
+
+        // Mematikan tak menghapus urutannya.
+        $layanan->setIzin($this->wali->id, false);
+        $this->assertSame([false, ['LDR', 'spp']], [$this->wali->refresh()->auto_debet, $this->wali->prioritas_auto_debet]);
+    }
+
+    /** Staf melihat prioritas & hanya bisa mematikan — mengaktifkan tetap di tangan wali. */
+    public function test_staf_tidak_bisa_mengaktifkan_hanya_mematikan(): void
+    {
+        $isian = ['kontak_utama' => 'ayah', 'nama_ayah' => 'Bapak Uji', 'telepon_ayah' => '0899', 'email_ayah' => 'bapak@contoh.id', 'nama_ibu' => 'Ibu Uji', 'status' => 'aktif'];
+        $this->wali->update(['prioritas_auto_debet' => ['LDR', 'spp']]);
+        $this->actingAs($this->petugas)->get(route('wali.edit', $this->wali->id))->assertOk()->assertSee('Laundry → SPP')->assertSee('name="auto_debet"', false);
+
+        $this->actingAs($this->petugas)->put(route('wali.update', $this->wali->id), $isian + ['auto_debet' => '0'])->assertSessionHasNoErrors()->assertSessionMissing('error');
+        $this->assertFalse($this->wali->refresh()->auto_debet);
+
+        $this->actingAs($this->petugas)->get(route('wali.edit', $this->wali->id))->assertOk()->assertDontSee('name="auto_debet"', false);
+        $this->actingAs($this->petugas)->put(route('wali.update', $this->wali->id), $isian + ['auto_debet' => '1'])->assertSessionHasNoErrors()->assertSessionMissing('error');
+        $this->assertFalse($this->wali->refresh()->auto_debet);
+    }
+
     public function test_auto_debet_melunasi_tagihan_lain_begitu_saldo_cukup(): void
     {
         $t = $this->tagihan('LDR', 'lain', '87500');

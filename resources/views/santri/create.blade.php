@@ -91,17 +91,6 @@
                         </fieldset>
                     @endforeach
 
-                    @if (\App\Services\Modules\AutoDebetService::nyala())
-                    <label class="flex items-start gap-2 rounded-lg border border-gray-200 bg-gray-50/60 p-3 text-sm text-gray-700">
-                        <input type="checkbox" name="wali_auto_debet" value="1" @checked(old('wali_auto_debet'))
-                               class="mt-0.5 rounded border-gray-300 text-brand focus:ring-brand">
-                        <span>
-                            Izinkan auto-debet Dompet Wali
-                            <span class="mt-0.5 block text-xs font-normal text-gray-400">Atas PERMINTAAN WALI. Bila aktif, tagihan SPP &amp; tagihan lain otomatis dipotong dari saldo Dompet Wali begitu terbit. Jangan dinyalakan tanpa persetujuan walinya.</span>
-                        </span>
-                    </label>
-                    @endif
-
                     <x-field name="wali_alamat" label="Alamat Keluarga" :value="old('wali_alamat')" textarea />
                 </div>
             </fieldset>

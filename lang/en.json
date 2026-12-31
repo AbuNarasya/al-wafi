@@ -1571,5 +1571,15 @@
     "Bukti transfer donasi ditolak keuangan": "Donation transfer proof rejected by the finance office",
     "Terlalu sering menekan tombol. Tunggu satu menit, lalu coba lagi.": "Too many taps. Please wait one minute, then try again.",
     "Kode belum bisa dikirim ke email Anda karena gangguan server email. Coba lagi sebentar lagi.": "We could not send the code to your email because of a mail server problem. Please try again shortly.",
-    "Auto-debet sedang dimatikan oleh pesantren. Tagihan dibayar dari halaman Tagihan.": "Auto-debit is currently turned off by the school. Please pay from the Bills page."
+    "Auto-debet sedang dimatikan oleh pesantren. Tagihan dibayar dari halaman Tagihan.": "Auto-debit is currently turned off by the school. Please pay from the Bills page.",
+    "Pilih dulu urutan prioritas untuk semua jenis tagihan.": "Please choose the priority order for all bill types first.",
+    "Auto-debet aktif. Tagihan rutin dibayar otomatis dari Dompet Wali menurut urutan prioritas Anda, bila saldonya cukup.": "Auto-debit is on. Regular bills are paid automatically from the Parent Wallet in your priority order, when the balance is sufficient.",
+    "Prioritas": "Priority",
+    "Ubah urutan": "Change order",
+    "Tagihan mana yang dibayar lebih dulu?": "Which bill should be paid first?",
+    "Ketuk satu per satu, mulai dari yang paling penting. Ketuk lagi untuk membatalkan pilihan.": "Tap one by one, starting with the most important. Tap again to undo a choice.",
+    "Berlaku untuk semua anak. Tagihan hanya dipotong bila saldo cukup untuk melunasinya sekaligus; bila belum cukup, tagihan prioritas berikutnya yang cukup dibayar lebih dulu.": "Applies to all children. A bill is only deducted when the balance can pay it in full; if not, the next priority bill that can be covered is paid first.",
+    "Simpan urutan": "Save order",
+    "Aktifkan auto-debet": "Turn on auto-debit",
+    "Ubah prioritas auto-debet": "Change auto-debit priority"
 }

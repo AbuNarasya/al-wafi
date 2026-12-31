@@ -308,13 +308,18 @@ kata kunci: isi saldo, top up, topup, isi dompet, tambah saldo, deposit, setor s
 Isi saldo lewat transfer diperiksa bagian keuangan lebih dulu; saldo bertambah setelah diverifikasi. Verifikasi dilakukan maksimal 1x24 jam di hari kerja; transaksi di hari libur diverifikasi pada hari kerja berikutnya. Selama diperiksa, mutasi itu bertanda "Menunggu verifikasi".
 
 ## Apa itu auto-debet tagihan dan bagaimana menyalakannya?
-kata kunci: auto debet, autodebet, bayar otomatis, potong otomatis, debet otomatis, tagihan otomatis
+kata kunci: auto debet, autodebet, bayar otomatis, potong otomatis, debet otomatis, tagihan otomatis, prioritas tagihan, urutan auto debet
 
-Auto-debet membuat **tagihan rutin bulanan** santri aktif — SPP dan biaya bulanan lain seperti laundry atau ekskul berbayar — dibayar otomatis dari Dompet Wali bila saldonya cukup, mulai dari tagihan terlama. Tagihan hanya dipotong bila saldo cukup untuk melunasinya sekaligus. Uang pangkal, perlengkapan, daftar ulang, dan tagihan sekali bayar lainnya **tidak** dipotong otomatis; bayar sendiri dari halaman **Tagihan**.
+Auto-debet membuat **tagihan rutin bulanan** santri aktif — SPP dan biaya bulanan lain seperti laundry atau ekskul berbayar — dibayar otomatis dari Dompet Wali bila saldonya cukup, menurut **urutan prioritas yang Anda pilih**; dalam jenis yang sama, yang terlama lebih dulu. Tagihan hanya dipotong bila saldo cukup untuk melunasinya sekaligus. Bila saldo belum cukup untuk prioritas pertama, tagihan prioritas berikutnya yang cukup dibayar lebih dulu. Uang pangkal, perlengkapan, daftar ulang, dan tagihan sekali bayar lainnya **tidak** dipotong otomatis; bayar sendiri dari halaman **Tagihan**.
 
 Pilihan ini hanya tampil bila pesantren sedang mengaktifkan auto-debet. Bila tidak ada di halaman Dompet, auto-debet sedang dimatikan dan tagihan dibayar dari halaman **Tagihan**.
 
-Untuk menyalakan, buka **Dompet**, lalu ketuk **Aktifkan auto-debet tagihan**. Untuk mematikannya, ketuk tombol yang sama di halaman Dompet dan konfirmasi; setelah itu tagihan dibayar manual dari halaman Tagihan.
+Untuk menyalakan:
+1. Buka **Dompet**, lalu ketuk saklar **Auto-debet tagihan**.
+2. Ketuk jenis tagihan satu per satu, mulai dari yang paling penting, misalnya SPP lalu Laundry. Semua jenis harus diurutkan; tanpa itu auto-debet tidak bisa diaktifkan.
+3. Ketuk **Aktifkan auto-debet** dan masukkan PIN transaksi.
+
+Urutan berlaku untuk semua anak. Untuk mengubahnya, ketuk **Ubah urutan** di halaman Dompet, susun lagi, ketuk **Simpan urutan**, lalu masukkan PIN. Untuk mematikan auto-debet, ketuk saklar yang sama dan konfirmasi; setelah itu tagihan dibayar manual dari halaman Tagihan.
 
 ## Bagaimana cara memindah saldo ke uang saku atau tabungan anak?
 kata kunci: pindah saldo, kirim uang saku, transfer ke anak, isi uang saku, kasih jajan, uang jajan, isi tabungan anak, pindah dana, uang saku antar anak

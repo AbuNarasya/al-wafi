@@ -25,7 +25,8 @@ class WaliRequest extends FormRequest
     {
         // Checkbox → boolean sungguhan agar validated() & cast model konsisten.
         // Saklar umum mati: centangnya tak tampil di form, jadi izin yang tersimpan dibiarkan apa adanya.
-        \App\Services\Modules\AutoDebetService::nyala()
+        // Staf hanya bisa MEMATIKAN: mengaktifkan wajib memilih prioritas, dan itu dilakukan wali di SANAD.
+        \App\Services\Modules\AutoDebetService::nyala() && \App\Models\Wali::whereKey($this->route('id'))->value('auto_debet')
             ? $this->merge(['auto_debet' => $this->boolean('auto_debet')])
             : $this->offsetUnset('auto_debet');
     }

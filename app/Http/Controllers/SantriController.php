@@ -483,7 +483,6 @@ class SantriController extends Controller
             'wali_kontak_utama' => ['required', Rule::in(array_keys(Wali::PERAN))],
             'wali_nik' => ['nullable', 'string', 'max:255'],
             'wali_alamat' => ['nullable', 'string'],
-            'wali_auto_debet' => ['nullable', 'boolean'],
         ];
         foreach (array_keys(Wali::PERAN) as $peran) {
             $aturan["wali_nama_{$peran}"] = ['nullable', 'string', 'max:255'];
@@ -524,7 +523,7 @@ class SantriController extends Controller
             $wali[substr($kunci, 5)] = $data[$kunci] ?? null;
             unset($data[$kunci]);
         }
-        $wali['auto_debet'] = $wali['auto_debet'] && \App\Services\Modules\AutoDebetService::nyala();
+        $wali['auto_debet'] = false; // diaktifkan wali sendiri di SANAD, berikut urutan prioritasnya
         $data['wali_baru'] = $wali;
         $data['id_wali'] = null;
 

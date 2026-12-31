@@ -160,13 +160,13 @@ class PortalBayarController extends Controller
     {
         $aktif = $request->boolean('aktif');
         try {
-            $this->portal($request)->setAutoDebet($aktif, $request->input('pin'));
+            $this->portal($request)->setAutoDebet($aktif, $request->input('pin'), (array) $request->input('prioritas', []));
         } catch (AppException $e) {
             return PortalDompetController::tanganiGalat($e, $request);
         }
 
         return redirect()->route('portal.dompet')->with('status', $aktif
-            ? __('Auto-debet aktif. Tagihan santri aktif dibayar otomatis dari Dompet Wali bila saldonya cukup.')
+            ? __('Auto-debet aktif. Tagihan rutin dibayar otomatis dari Dompet Wali menurut urutan prioritas Anda, bila saldonya cukup.')
             : __('Auto-debet dimatikan. Tagihan dibayar manual dari halaman Tagihan.'));
     }
 

@@ -1571,5 +1571,15 @@
     "Bukti transfer donasi ditolak keuangan": "رفض قسم المالية إثبات تحويل التبرع",
     "Terlalu sering menekan tombol. Tunggu satu menit, lalu coba lagi.": "ضغطت على الزر مرات كثيرة. انتظر دقيقة واحدة ثم حاول مرة أخرى.",
     "Kode belum bisa dikirim ke email Anda karena gangguan server email. Coba lagi sebentar lagi.": "تعذّر إرسال الرمز إلى بريدك الإلكتروني بسبب عطل في خادم البريد. حاول مرة أخرى بعد قليل.",
-    "Auto-debet sedang dimatikan oleh pesantren. Tagihan dibayar dari halaman Tagihan.": "الخصم التلقائي متوقف حالياً من قبل المعهد. تُدفع الفواتير من صفحة الفواتير."
+    "Auto-debet sedang dimatikan oleh pesantren. Tagihan dibayar dari halaman Tagihan.": "الخصم التلقائي متوقف حالياً من قبل المعهد. تُدفع الفواتير من صفحة الفواتير.",
+    "Pilih dulu urutan prioritas untuk semua jenis tagihan.": "اختر أولاً ترتيب الأولوية لجميع أنواع الفواتير.",
+    "Auto-debet aktif. Tagihan rutin dibayar otomatis dari Dompet Wali menurut urutan prioritas Anda, bila saldonya cukup.": "الخصم التلقائي مفعّل. تُدفع الفواتير الدورية تلقائيًا من محفظة ولي الأمر حسب ترتيب أولوياتك إذا كان الرصيد كافيًا.",
+    "Prioritas": "الأولوية",
+    "Ubah urutan": "تغيير الترتيب",
+    "Tagihan mana yang dibayar lebih dulu?": "أي فاتورة تُدفع أولاً؟",
+    "Ketuk satu per satu, mulai dari yang paling penting. Ketuk lagi untuk membatalkan pilihan.": "اضغط على الفواتير واحدة تلو الأخرى بدءًا بالأهم. اضغط مرة أخرى لإلغاء الاختيار.",
+    "Berlaku untuk semua anak. Tagihan hanya dipotong bila saldo cukup untuk melunasinya sekaligus; bila belum cukup, tagihan prioritas berikutnya yang cukup dibayar lebih dulu.": "ينطبق على جميع الأبناء. لا تُخصم الفاتورة إلا إذا كان الرصيد يكفي لسدادها كاملة؛ وإن لم يكفِ، تُدفع الفاتورة التالية في الأولوية التي يكفيها الرصيد.",
+    "Simpan urutan": "حفظ الترتيب",
+    "Aktifkan auto-debet": "تفعيل الخصم التلقائي",
+    "Ubah prioritas auto-debet": "تغيير أولوية الخصم التلقائي"
 }

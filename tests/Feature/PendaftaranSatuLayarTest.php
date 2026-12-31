@@ -197,7 +197,8 @@ class PendaftaranSatuLayarTest extends TestCase
         $this->assertSame('081233333', $wali->telepon);
         $this->assertSame('Ayah Umar', $wali->nama_ayah);
         $this->assertSame('juta_5_10', $wali->pendapatan_ibu);
-        $this->assertTrue($wali->auto_debet);
+        // Auto-debet hanya diaktifkan wali sendiri di SANAD, berikut prioritasnya (31 Des 2026) — kiriman staf diabaikan.
+        $this->assertFalse($wali->auto_debet);
         $this->assertSame($wali->id, Santri::firstOrFail()->id_wali);
     }
 

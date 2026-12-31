@@ -49,15 +49,20 @@
             @endforeach
 
             @if (\App\Services\Modules\AutoDebetService::nyala())
+            @if ($wali->auto_debet)
             <label class="flex items-start gap-2 rounded-lg border border-gray-200 bg-gray-50/60 p-3 text-sm text-gray-700">
                 <input type="hidden" name="auto_debet" value="0">
                 <input type="checkbox" name="auto_debet" value="1" @checked(old('auto_debet', $wali->auto_debet))
                        class="mt-0.5 rounded border-gray-300 text-brand focus:ring-brand">
                 <span>
-                    Izinkan auto-debet Dompet Wali
-                    <span class="mt-0.5 block text-xs font-normal text-gray-400">Atas PERMINTAAN WALI. Bila aktif, tagihan SPP &amp; tagihan lain otomatis dipotong dari saldo Dompet Wali begitu terbit — tertua dulu, boleh sebagian bila saldonya kurang. Jangan dinyalakan tanpa persetujuan walinya.</span>
+                    Auto-debet Dompet Wali aktif
+                    <span class="mt-0.5 block text-xs text-gray-600">Prioritas pilihan wali: <b>{{ implode(' → ', \App\Services\Modules\AutoDebetService::urutanPrioritas($wali)) }}</b></span>
+                    <span class="mt-0.5 block text-xs font-normal text-gray-400">Lepas centang untuk mematikannya atas permintaan wali. Mengaktifkan lagi dan mengubah urutannya hanya bisa dilakukan wali di SANAD.</span>
                 </span>
             </label>
+            @else
+                <p class="rounded-lg border border-gray-200 bg-gray-50/60 p-3 text-xs text-gray-500">Auto-debet Dompet Wali belum aktif. Diaktifkan wali sendiri di SANAD (halaman Dompet), karena wali wajib memilih urutan prioritas tagihannya.</p>
+            @endif
             @endif
 
             <x-field name="alamat" label="Alamat Keluarga" :value="$wali->alamat" textarea />

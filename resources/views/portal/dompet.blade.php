@@ -37,42 +37,7 @@
     @endif
 
     @if ($autoDebetTersedia)
-    {{-- Auto-debet: izin keluarga, bukan per orang. MENGAKTIFKAN = izin memotong
-         untuk seterusnya → lewat PIN. Mematikan cukup konfirmasi biasa. --}}
-    <form method="POST" action="{{ route('portal.dompet.auto_debet') }}" class="mt-4 flex items-center gap-3 rounded-3xl bg-white p-4 shadow-sm ring-1 ring-slate-200"
-          @if ($autoDebet)
-              data-confirm="{{ __('Matikan auto-debet? Tagihan harus dibayar manual dari halaman Tagihan.') }}"
-          @else
-              data-no-confirm x-data="pinPad(@js(\App\Services\PortalWali\SesiWali::punyaPin()), @js(route('portal.pin')))" @submit.prevent="buka()"
-          @endif>
-        @csrf
-        <input type="hidden" name="aktif" value="{{ $autoDebet ? '0' : '1' }}">
-        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-slate-100 text-slate-600"><x-portal.ikon nama="otomatis" kelas="h-5 w-5" /></span>
-        <div class="min-w-0 flex-1 text-sm">
-            <p class="font-semibold text-slate-900">{{ __('Auto-debet tagihan') }}</p>
-            <p class="text-xs text-slate-500">
-                @if ($autoDebet)
-                    {{ __('Aktif — tagihan rutin bulanan (SPP, laundry, dll.) dibayar otomatis saat saldo cukup.') }}
-                @else
-                    {{ __('Mati — tagihan dibayar manual.') }}
-                @endif
-            </p>
-        </div>
-        {{-- Saklar 56×32 px. Kenop & jalur memakai kelas khusus (app.css) supaya tak ikut penimpaan
-             warna mode gelap. `tanpa-sentuh`: aturan layar sentuh (min-height 44px untuk SEMUA tombol)
-             memanjangkan jalurnya & kenopnya jadi menempel di atas; sasaran sentuhnya diganti
-             lapisan tak terlihat `before:-inset-2` (72×48 px). --}}
-        <button type="submit" @class(['tanpa-sentuh relative h-8 w-14 shrink-0 rounded-full transition-colors before:absolute before:-inset-2', 'bg-emerald-500' => $autoDebet, 'bg-slate-300 saklar-mati' => ! $autoDebet])
-                role="switch" aria-checked="{{ $autoDebet ? 'true' : 'false' }}" aria-label="{{ __('Auto-debet tagihan') }}">
-            <span @class(['saklar-kenop absolute top-1 h-6 w-6 rounded-full shadow-md transition-all', 'start-7' => $autoDebet, 'start-1' => ! $autoDebet])></span>
-        </button>
-        @unless ($autoDebet)
-            @include('portal._pin', ['judul' => __('Aktifkan auto-debet tagihan')])
-        @endunless
-    </form>
-    @if ($autoDebet)
-        <p class="mt-2 px-2 text-xs text-slate-500">{{ __('SPP & tagihan lain-lain hanya dipotong bila saldo cukup untuk melunasinya sekaligus.') }}</p>
-    @endif
+        @include('portal._auto-debet')
     @endif
 
     @if ($anak->isNotEmpty())

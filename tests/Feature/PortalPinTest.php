@@ -260,10 +260,12 @@ class PortalPinTest extends TestCase
         $this->pinIbu();
         $this->saldo(santri: 1);
 
-        $this->sebagai()->post(route('portal.dompet.auto_debet'), ['aktif' => '1', 'pin' => '000001'])->assertSessionHas('error');
+        $prioritas = array_keys(\App\Services\Modules\AutoDebetService::pilihanPrioritas($this->wali));
+        $this->sebagai()->post(route('portal.dompet.auto_debet'), ['aktif' => '1', 'pin' => '000001', 'prioritas' => $prioritas])
+            ->assertSessionHas('error', fn ($p) => str_contains($p, 'PIN'));
         $this->assertFalse($this->wali->refresh()->auto_debet);
 
-        $this->sebagai()->post(route('portal.dompet.auto_debet'), ['aktif' => '1', 'pin' => self::PIN]);
+        $this->sebagai()->post(route('portal.dompet.auto_debet'), ['aktif' => '1', 'pin' => self::PIN, 'prioritas' => $prioritas]);
         $this->assertTrue($this->wali->refresh()->auto_debet);
 
         $this->sebagai()->post(route('portal.dompet.auto_debet'), ['aktif' => '0']);
