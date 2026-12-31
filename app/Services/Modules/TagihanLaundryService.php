@@ -112,6 +112,44 @@ class TagihanLaundryService
         return $j?->kode_jenis ?: $this->pengaturan()->kode_jenis_bawaan;
     }
 
+    /** Kode jenis biaya yang dipakai menagih laundry: bawaan + yang diatur per jenjang. */
+    public function jenisLaundry(): array
+    {
+        return $this->pengaturanJenjang()->pluck('kode_jenis')->push($this->pengaturan()->kode_jenis_bawaan)->filter()->unique()->values()->all();
+    }
+
+    /**
+     * SELURUH tagihan laundry santri (31 Des 2026): yang terbit dari kelebihan kuota di ERP + tunggakan PINDAHAN
+     * (saldo awal, tanpa baris `tagihan_laundry`). Yang pindahan hanya ditampilkan & dijumlahkan — tidak ikut menahan
+     * pengambilan cucian (keputusan user), jadi MonitorLaundryService::tertahan() sengaja tidak membaca dari sini.
+     */
+    public function dasarTagihanSantri(): \Illuminate\Database\Query\Builder
+    {
+        return DB::table('tagihan_santri as ts')->join('santri as s', 's.id', '=', 'ts.id_santri')
+            ->whereNotIn('ts.status', ['batal', 'dihapus'])
+            ->where(fn ($q) => $q->whereExists(fn ($e) => $e->selectRaw('1')->from('tagihan_laundry as t')->whereColumn('t.id_tagihan', 'ts.id')->where('t.status', 'terbit'))
+                ->orWhere(fn ($w) => $w->where('ts.saldo_awal', true)->whereIn('ts.kode_jenis', $this->jenisLaundry())));
+    }
+
+    /**
+     * Tab Tunggakan di Kuota & Tagihan. `$f['status']`: belum (bawaan) | lunas.
+     *
+     * @param  array{status?:?string, bagian?:?string, jenjang?:?string, q?:?string}  $f
+     */
+    public function tunggakan(array $f = []): Collection
+    {
+        $q = trim((string) ($f['q'] ?? ''));
+        $bagian = \App\Support\BagianLaundry::BAGIAN[$f['bagian'] ?? ''] ?? null;
+
+        return $this->dasarTagihanSantri()->leftJoin('kelas as k', 'k.id', '=', 's.id_kelas')
+            ->when(($f['status'] ?? '') === 'lunas', fn ($w) => $w->where('ts.status', 'lunas'), fn ($w) => $w->where('ts.status', '!=', 'lunas'))
+            ->when($bagian, fn ($w) => $w->where('s.jenis_kelamin', $bagian['jk']))
+            ->when($f['jenjang'] ?? null, fn ($w, $v) => $w->where('s.kode_jenjang', $v))
+            ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('s.nama', 'ilike', "%{$q}%")->orWhere('s.nis', 'ilike', "%{$q}%")))
+            ->orderBy('s.nama')->orderBy('ts.id')
+            ->get(['ts.id', 'ts.id_santri', 'ts.nominal', 'ts.sisa', 'ts.status', 'ts.jatuh_tempo', 'ts.keterangan', 'ts.saldo_awal', 's.nama', 's.nis', 'k.nama as kelas']);
+    }
+
     /** @return array{0:Carbon,1:Carbon} awal & akhir bulan `YYYY-MM` (zona aplikasi) */
     public static function batas(string $periode): array
     {

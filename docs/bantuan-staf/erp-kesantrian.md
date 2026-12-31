@@ -840,6 +840,13 @@ kata kunci: tagihan laundry, kelebihan kuota, kuota laundry, tagih kelebihan, la
 
 Selama bulan berjalan, tagihan belum bisa disusun. Santri yang masih punya kantong belum diperiksa ditunda tagihannya. Pesan "Tarif kelebihan per kg belum diatur" berarti isi dulu Pengaturan Laundry. Butuh hak Laundry — Kuota & Tagihan Kelebihan (Buat; Ubah untuk mengecualikan).
 
+## Di mana melihat tunggakan tagihan laundry santri?
+kata kunci: tunggakan laundry, over laundry, laundry belum dibayar, tagihan laundry pindahan, outstanding laundry, laundry belum lunas
+
+Buka **LAUNDRY › Kuota & Tagihan**, lalu tab **Tunggakan**. Isinya semua tagihan laundry yang belum lunas: yang bertanda **Pindahan** (catatan sebelum ERP dipakai, bulannya tertulis di keterangan) dan yang **Terbit di ERP** dari kelebihan kuota. Bisa disaring menurut nama/NIS, ikhwan/akhwat, jenjang, dan status (Belum lunas atau Lunas). Butuh hak Laundry — Kuota & Tagihan Kelebihan (Lihat).
+
+Tunggakan pindahan tidak ikut menahan pengambilan cucian. Tagihan yang sama juga tampil di **KEPENDIDIKAN › Kontrol › Daftar Outstanding Tagihan Lain**; koreksi nominalnya dilakukan keuangan di sana.
+
 ## Bagaimana mengatur tarif kelebihan, kuota, dan penahanan laundry?
 kata kunci: pengaturan laundry, kuota per bulan, tarif per kg, kuota ikhwan, kuota akhwat, penahanan laundry, terbit otomatis
 

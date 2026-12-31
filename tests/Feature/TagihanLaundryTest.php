@@ -326,7 +326,7 @@ class TagihanLaundryTest extends TestCase
         Carbon::setTestNow('2026-11-05 01:15:00');
         (new TagihanLaundryService)->jalankanJadwal();
         $this->actingAs($this->keu)->get(route('laundry.dashboard', ['sampai' => '2026-10']))->assertOk()
-            ->assertSee(route('laundry.monitor', ['tampil' => 'tagihan', 'status' => 'belum']))->assertSee('rincian');
+            ->assertSee(route('laundry.tagihan', ['tampil' => 'tunggakan']))->assertSee('rincian');
         $this->actingAs($this->keu)->get(route('laundry.monitor', ['tampil' => 'tagihan', 'status' => 'belum']))->assertOk()
             ->assertSee('AHMAD')->assertSee('belum dibayar');
         $this->actingAs($this->keu)->get(route('laundry.monitor', ['tampil' => 'tagihan', 'status' => 'lunas']))->assertOk()->assertDontSee('AHMAD');
@@ -401,6 +401,31 @@ class TagihanLaundryTest extends TestCase
             ->post(route('portal.masuk.sandi'), ['email' => 'ibu@contoh.id', 'sandi' => 'sandiUji12345']);
         $this->get(route('portal.beranda'))->assertOk()->assertSee('Cucian bersih tertahan');
         $this->get(route('portal.laundry'))->assertOk()->assertSee('Cucian bersih tertahan')->assertSee('Bayar tagihan');
+    }
+
+    /** Tab Tunggakan (31 Des 2026): tunggakan pindahan tampil & terhitung di dashboard, tetapi tak menahan cucian. */
+    public function test_tunggakan_pindahan_tampil_di_kuota_tagihan_tanpa_menahan_cucian(): void
+    {
+        $this->setor($this->smp, '25');
+        Carbon::setTestNow('2026-11-05 01:15:00');
+        (new TagihanLaundryService)->jalankanJadwal(); // 5 kg × 7.000 = 35.000
+        $pindahan = fn (string $ket, string $n, array $isi = []) => TagihanSantri::create($isi + ['id_santri' => $this->sma->id, 'kode_jenis' => 'LDR', 'perilaku' => 'lain', 'kode_jenjang' => 'J003',
+            'tahun_ajaran' => '2026/2027', 'periode' => null, 'nominal' => $n, 'sisa' => $n, 'status' => 'belum_bayar', 'saldo_awal' => true, 'sudah_akrual' => true, 'keterangan' => $ket]);
+        $pindahan('Pindahan UJI-A', '63700');
+        $pindahan('Pindahan UJI-B', '9100', ['jatuh_tempo' => '2026-01-10']);
+        $pindahan('Pindahan UJI-C', '8000', ['jatuh_tempo' => '2026-02-10', 'sisa' => 0, 'status' => 'lunas']);
+        $pindahan('Pindahan UJI-D', '7000', ['status' => 'batal']);
+        DB::table('pengaturan_laundry')->where('id', 1)->update(['tahan_setelah_periode' => 1]);
+
+        $this->actingAs($this->keu)->get(route('laundry.tagihan'))->assertOk()->assertSee('tampil=tunggakan', false)->assertDontSee('Pindahan UJI-A');
+        $this->actingAs($this->keu)->get(route('laundry.tagihan', ['tampil' => 'tunggakan']))->assertOk()
+            ->assertSee('Pindahan UJI-A')->assertSee('Pindahan UJI-B')->assertDontSee('Pindahan UJI-C')->assertDontSee('Pindahan UJI-D')
+            ->assertSee('Terbit di ERP')->assertSee('Rp 107.800')->assertSee('3 tagihan · 2 santri');
+        $this->actingAs($this->keu)->get(route('laundry.tagihan', ['tampil' => 'tunggakan', 'jenjang' => 'J002']))->assertSee('Rp 35.000')->assertDontSee('Pindahan UJI-A');
+        $this->actingAs($this->keu)->get(route('laundry.tagihan', ['tampil' => 'tunggakan', 'bagian' => 'akhwat']))->assertDontSee('Pindahan UJI-A');
+        $this->actingAs($this->keu)->get(route('laundry.tagihan', ['tampil' => 'tunggakan', 'status' => 'lunas']))->assertSee('Pindahan UJI-C')->assertDontSee('Pindahan UJI-A');
+        $this->actingAs($this->keu)->get(route('laundry.dashboard'))->assertOk()->assertSee('Rp 107.800')->assertSee('tampil=tunggakan', false);
+        $this->assertNull((new \App\Services\Modules\MonitorLaundryService)->tertahan($this->sma->fresh()));
     }
 
     public function test_saklar_terbit_otomatis_dari_layar_tagihan(): void

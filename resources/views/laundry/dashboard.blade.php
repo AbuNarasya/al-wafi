@@ -65,13 +65,14 @@
         $kartu = [
             ['Tagihan kelebihan 12 bulan', $rp($baris->where('perkiraan', false)->sum('ditagih')), 'text-gray-900', $rentang],
             ['Sudah lunas', $rp($baris->sum('lunas')), 'text-emerald-700', $rentang + ['status' => 'lunas']],
-            ['Belum lunas (semua bulan)', $rp($belumLunas), 'text-amber-700', ['tampil' => 'tagihan', 'status' => 'belum'] + array_filter(['bagian' => $bagian])],
+            ['Belum lunas (semua bulan)', $rp($belumLunas), 'text-amber-700', null],
         ];
     @endphp
     <div class="mt-3 grid gap-3 sm:grid-cols-3">
         @foreach ($kartu as [$judul, $nilai, $warna, $saring])
-            @if ($bisaMonitor)
-                <a href="{{ route('laundry.monitor', $saring) }}" class="flex items-center justify-between rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm shadow-sm transition hover:border-brand hover:shadow">
+            {{-- "Belum lunas" termasuk tunggakan pindahan → rinciannya di Kuota & Tagihan, bukan Monitor. --}}
+            @if ($saring === null ? \App\Support\Akses::boleh('laundry-tagihan', 'lihat') : $bisaMonitor)
+                <a href="{{ $saring === null ? route('laundry.tagihan', ['tampil' => 'tunggakan'] + array_filter(['bagian' => $bagian])) : route('laundry.monitor', $saring) }}" class="flex items-center justify-between rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm shadow-sm transition hover:border-brand hover:shadow">
                     <span>{{ $judul }}: <b class="tabular-nums {{ $warna }}">{{ $nilai }}</b></span><span class="text-xs text-brand">rincian &rarr;</span></a>
             @else
                 <div class="rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm shadow-sm">{{ $judul }}: <b class="tabular-nums {{ $warna }}">{{ $nilai }}</b></div>

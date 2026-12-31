@@ -28,6 +28,12 @@ class LaundryTagihanController extends Controller
      */
     public function index(Request $request): View
     {
+        if ($request->query('tampil') === 'tunggakan') {
+            $f = ['status' => $request->query('status') === 'lunas' ? 'lunas' : 'belum', 'jenjang' => $request->query('jenjang') ? (string) $request->query('jenjang') : null,
+                'bagian' => isset(\App\Support\BagianLaundry::BAGIAN[$request->query('bagian')]) ? $request->query('bagian') : null, 'q' => trim((string) $request->query('q', ''))];
+
+            return view('laundry.tagihan', ['tampil' => 'tunggakan', 'f' => $f, 'rows' => $this->svc->tunggakan($f), 'opsiJenjang' => \App\Support\Referensi::jenjang()]);
+        }
         $periode = (string) $request->query('periode', now()->subMonthNoOverflow()->format('Y-m'));
         abort_unless(preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $periode), 404);
         $berjalan = $periode >= now()->format('Y-m');
@@ -42,7 +48,7 @@ class LaundryTagihanController extends Controller
         }
 
         return view('laundry.tagihan', [
-            'periode' => $periode, 'berjalan' => $berjalan, 'baris' => $baris, 'pengaturan' => $p, 'bagian' => $bagian,
+            'tampil' => 'bulan', 'periode' => $periode, 'berjalan' => $berjalan, 'baris' => $baris, 'pengaturan' => $p, 'bagian' => $bagian,
             'bulan' => Carbon::createFromFormat('Y-m-d', "{$periode}-01")->locale('id')->translatedFormat('F Y'),
             'tanggalTerbit' => Carbon::createFromFormat('Y-m-d', "{$periode}-01")->addMonthNoOverflow()->day(min(28, (int) $p->hari_terbit)),
             'ringkas' => ['kg' => (float) Laundry::where('status', '!=', 'dibatalkan')->whereBetween('diterima_pada', TagihanLaundryService::batas($periode))->sum('berat'),

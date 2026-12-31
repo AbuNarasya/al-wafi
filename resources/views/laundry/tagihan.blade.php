@@ -4,6 +4,14 @@
 
 @section('content')
     @php $boleh = \App\Support\Akses::boleh('laundry-tagihan', 'buat'); $bolehUbah = \App\Support\Akses::boleh('laundry-tagihan', 'ubah'); @endphp
+    <div class="mb-3 flex gap-1 border-b border-gray-200 text-sm">
+        @foreach (['bulan' => ['Per bulan', route('laundry.tagihan')], 'tunggakan' => ['Tunggakan', route('laundry.tagihan', ['tampil' => 'tunggakan'])]] as $k => [$judul, $alamat])
+            <a href="{{ $alamat }}" @class(['-mb-px border-b-2 px-4 py-2 font-medium', 'border-brand text-brand' => $tampil === $k, 'border-transparent text-gray-500 hover:text-gray-700' => $tampil !== $k])>{{ $judul }}</a>
+        @endforeach
+    </div>
+    @if ($tampil === 'tunggakan')
+        @include('laundry._tunggakan')
+    @else
     <div class="flex flex-wrap items-end justify-between gap-3">
         <form method="GET" class="flex items-end gap-2 text-sm">
             <label><span class="block text-xs text-gray-500">Bulan</span>
@@ -114,4 +122,5 @@
             </tbody>
         </table>
     </div>
+    @endif
 @endsection

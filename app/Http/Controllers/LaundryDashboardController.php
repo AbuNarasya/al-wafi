@@ -123,10 +123,9 @@ class LaundryDashboardController extends Controller
             'sampai' => $sampai, 'bagian' => $bagian, 'baris' => $baris, 'ini' => $ini, 'lalu' => $lalu,
             'labelIni' => $akhirBulan->locale('id')->translatedFormat('F Y'),
             'santriAktif' => DB::table('santri')->where('status', 'aktif')->whereIn('jenis_kelamin', $jk)->count(),
-            'belumLunas' => (float) DB::table('tagihan_laundry as t')->join('santri as s', 's.id', '=', 't.id_santri')
-                ->join('tagihan_santri as ts', 'ts.id', '=', 't.id_tagihan')->where('t.status', 'terbit')
+            'belumLunas' => (float) (new TagihanLaundryService)->dasarTagihanSantri() // termasuk tunggakan pindahan (31 Des 2026)
                 // SISA, bukan nominal penuh (audit 10 Nov 2026) — yang sudah dibayar sebagian tak dihitung ganda.
-                ->whereNotIn('ts.status', ['lunas', 'batal', 'dihapus'])->whereIn('s.jenis_kelamin', $jk)->sum('ts.sisa'),
+                ->where('ts.status', '!=', 'lunas')->whereIn('s.jenis_kelamin', $jk)->sum('ts.sisa'),
             'perJenjang' => $dasarIni()->leftJoin('jenjang as j', 'j.kode', '=', 's.kode_jenjang')
                 ->selectRaw('coalesce(j.nama, s.kode_jenjang) as nama, j.urutan, count(*) as kantong, sum(l.berat) as kg, count(distinct l.id_santri) as santri')
                 ->groupBy('j.nama', 's.kode_jenjang', 'j.urutan')->orderBy('j.urutan')->get(),
