@@ -50,7 +50,7 @@
 </div>
 {{-- Asisten bantuan staf di layar kasir (1 Des 2026, permintaan user) — dibuka dari tombol "? Bantuan" di kepala layar. --}}
 @if (\App\Services\PortalWali\AsistenWali::aktifStaf())
-    @include('partials.bantuan-staf', ['judulHalaman' => 'Kasir Wafi Mart — '.trim($__env->yieldContent('title')), 'tombolKepala' => true])
+    @include('partials.bantuan-staf', ['judulHalaman' => 'Kasir Wafi Mart — '.trim($__env->yieldContent('title'))])
 @endif
 </body>
 </html>

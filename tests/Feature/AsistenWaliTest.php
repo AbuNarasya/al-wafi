@@ -260,7 +260,8 @@ class AsistenWaliTest extends TestCase
         $this->actingAs($staf)->postJson('/bantuan/tanya', ['pertanyaan' => 'spp'])->assertNotFound();
 
         $this->atur(['aktif_staf' => true, 'batas_harian_staf' => 2]);
-        $this->actingAs($staf)->get('/beranda')->assertSee('bantuanStaf(', false);
+        // Tombol di kepala layar, bukan melayang (31 Des 2026: dulu menutupi nomor halaman tabel).
+        $this->actingAs($staf)->get('/beranda')->assertSee('bantuanStaf(', false)->assertSee("new CustomEvent('buka-bantuan')", false)->assertDontSee('fixed bottom-4 right-4', false);
         $this->assertFalse(AsistenWali::aktif(), 'saklar staf tak menyalakan portal wali');
         // Layar kasir Wafi Mart (1 Des 2026): tombol "? Bantuan" di kepala layar, tanpa tombol melayang (menutupi panel Bayar).
         $kasir = \Illuminate\Support\Facades\Blade::render("@extends('layouts.pos') @section('title', 'Kasir') @section('content') isi @endsection");

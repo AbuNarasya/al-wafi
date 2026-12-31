@@ -1,6 +1,7 @@
 {{--
-  Tombol "?" + panel ASISTEN BANTUAN STAF (11 Nov 2026) — dipasang di layouts.app bila saklar staf nyala.
-  Layar kasir (layouts.pos / layouts.mitra) sengaja tidak memuatnya. Nama layar yang sedang dibuka ikut
+  Panel ASISTEN BANTUAN STAF (11 Nov 2026) — dipasang di layouts.app & layouts.pos bila saklar staf nyala.
+  Dibuka dari tombol "Bantuan" di kepala layar lewat event buka-bantuan; sengaja TANPA tombol melayang, karena
+  menutupi panel Bayar kasir (1 Des 2026) dan nomor halaman tabel (31 Des 2026). Nama layar yang sedang dibuka ikut
   dikirim (keputusan user) — hanya NAMANYA, bukan isi layar. Percakapan dimuat saat panel dibuka.
 --}}
 @php
@@ -10,16 +11,8 @@
         \App\Support\Navigation::labelUrl(\App\Support\Navigation::activeUrl()),
     ])->filter()->unique()->implode(' › ') ?: ($judulHalaman ?? '');
 @endphp
-{{-- $tombolKepala (1 Des 2026, layar kasir Wafi Mart): tanpa tombol melayang (menutupi panel Bayar) — dibuka dari tombol
-     "Bantuan" di kepala layar lewat event buka-bantuan. --}}
 <div x-data="bantuanStaf({ layar: @js($layarAktif), alamat: @js(route('bantuan_staf.tanya')), muat: @js(route('bantuan_staf.percakapan')) })"
      @keydown.escape.window="buka = false" @buka-bantuan.window="bukaPanel()" class="print:hidden">
-    @if (empty($tombolKepala))
-        <button type="button" @click="bukaPanel()" x-show="! buka"
-                class="fixed bottom-4 right-4 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-brand text-xl font-bold text-white shadow-lg ring-4 ring-white hover:bg-brand-dark"
-                aria-label="Bantuan" title="Bantuan — tanya cara memakai aplikasi">?</button>
-    @endif
-
     <div x-show="buka" x-cloak x-transition.opacity class="fixed inset-0 z-40 bg-slate-900/30 sm:bg-transparent sm:pointer-events-none" @click="buka = false"></div>
     <aside x-show="buka" x-cloak x-transition
            class="fixed inset-y-0 right-0 z-50 flex w-full flex-col bg-white shadow-2xl ring-1 ring-gray-200 sm:w-96">

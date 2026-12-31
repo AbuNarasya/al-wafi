@@ -139,6 +139,15 @@
                 @endif
             </div>
             <div class="flex items-center gap-1">
+            {{-- Asisten bantuan (31 Des 2026): di kepala layar, bukan melayang — dulu menutupi nomor halaman tabel. --}}
+            @if (\App\Services\PortalWali\AsistenWali::aktifStaf())
+                <button type="button" onclick="window.dispatchEvent(new CustomEvent('buka-bantuan'))"
+                        class="flex items-center gap-1.5 rounded px-2 py-1 text-sm text-gray-600 hover:bg-gray-100"
+                        aria-label="Bantuan" title="Bantuan — tanya cara memakai aplikasi">
+                    <span class="flex h-6 w-6 items-center justify-center rounded-full bg-brand text-sm font-bold text-white">?</span>
+                    <span class="hidden sm:inline">Bantuan</span>
+                </button>
+            @endif
             <x-lonceng />
             <div x-data="{ open: false }" class="relative">
                 <button @click="open = !open" class="flex items-center gap-2 rounded px-2 py-1 text-sm hover:bg-gray-100">

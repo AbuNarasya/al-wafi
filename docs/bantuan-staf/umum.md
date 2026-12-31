@@ -248,7 +248,7 @@ Contoh yang tercatat: perubahan nama santri, penerbitan SPP lintas tahun ajaran,
 ## Bagaimana memakai tombol Bantuan (tanda tanya) untuk staf?
 kata kunci: bantuan, asisten, tanya ai, tombol tanda tanya, chat bantuan, help, cara pakai aplikasi, panduan
 
-Bila dinyalakan admin, ada tombol bulat bertanda **?** di layar aplikasi. Tekan tombol itu, tulis pertanyaan tentang cara memakai aplikasi, lalu tekan **Kirim**. Asisten menjawab hanya dari artikel panduan dan menampilkan **Panduan terkait** yang bisa dibuka. Asisten tidak melihat data Anda; yang ikut terkirim hanya nama layar yang sedang dibuka. Angka panjang dan email disamarkan sebelum dikirim. Ada batas jumlah pertanyaan per staf per hari; bila habis, kotak pertanyaan tidak bisa diisi sampai esok hari. Jangan menulis kata sandi atau data pribadi di pertanyaan.
+Bila dinyalakan admin, ada tombol **? Bantuan** di bagian atas layar, di sebelah kiri lonceng (di HP hanya tampil tanda **?**). Di layar kasir Wafi Mart tombolnya juga di bagian atas. Tekan tombol itu, tulis pertanyaan tentang cara memakai aplikasi, lalu tekan **Kirim**. Asisten menjawab hanya dari artikel panduan dan menampilkan **Panduan terkait** yang bisa dibuka. Asisten tidak melihat data Anda; yang ikut terkirim hanya nama layar yang sedang dibuka. Angka panjang dan email disamarkan sebelum dikirim. Ada batas jumlah pertanyaan per staf per hari; bila habis, kotak pertanyaan tidak bisa diisi sampai esok hari. Jangan menulis kata sandi atau data pribadi di pertanyaan.
 
 ## Apa itu PIN Pengawas Kasir di halaman Profil?
 kata kunci: pin pengawas, pin kasir, pengawas kasir, setel pin, pin 6 angka, otorisasi kasir
