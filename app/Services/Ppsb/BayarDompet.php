@@ -91,10 +91,8 @@ final class BayarDompet
         $dompet = DompetWali::find($opts['id_dompet']);
         \App\Support\SaldoAtomik::kurangi($dompet, $nominal, 'Saldo Dompet Wali');
 
-        $baseMutasi = DocNumber::docBase('DMP', $opts['tanggal']);
-        $lastMutasi = MutasiDompet::where('nomor', 'like', $baseMutasi.'%')->orderByDesc('nomor')->value('nomor');
         MutasiDompet::create([
-            'nomor' => DocNumber::nextDocNumber($baseMutasi, $lastMutasi),
+            'nomor' => MutasiDompet::nomorBaru($opts['tanggal']),
             'pemilik' => 'wali', 'id_dompet' => $opts['id_dompet'], 'jenis' => 'bayar_tagihan',
             'nominal' => Money::sub('0', $nominal), 'saldo_setelah' => $dompet->saldo,
             'tanggal' => $opts['tanggal'],

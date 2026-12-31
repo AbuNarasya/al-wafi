@@ -76,6 +76,13 @@ Artisan::command('bsi:periksa-va', function (App\Services\PembayaranOnline\Pemba
 })->purpose('Periksa VA BSI yang lewat batas bayar atau menunggu kepastian lunas');
 Schedule::command('bsi:periksa-va')->everyFiveMinutes()->withoutOverlapping();
 
+// VA DOKU (31 Des 2026): cadangan bila notifikasi DOKU tak sampai. Tak ada pesanan menunggu = tak berbuat apa-apa.
+Artisan::command('doku:periksa-va', function (App\Services\PembayaranOnline\PembayaranOnline $p) {
+    $h = $p->periksaDoku();
+    $this->info("VA DOKU: {$h['diperiksa']} diperiksa, {$h['lunas']} lunas, {$h['gagal']} gagal.");
+})->purpose('Periksa VA DOKU yang masih menunggu atau baru ditutup');
+Schedule::command('doku:periksa-va')->everyFiveMinutes()->withoutOverlapping();
+
 // Uji pengiriman email (keputusan user 21 Okt 2026: SMTP Email Hostinger, noreply@al-wafi.sch.id). Email gagal
 // SENYAP — kode masuk wali tak sampai tanpa galat di layar — jadi alat ini menampilkan pengaturan & galat SMTP apa adanya.
 Artisan::command('email:uji {alamat : Alamat tujuan email uji}', function (string $alamat) {

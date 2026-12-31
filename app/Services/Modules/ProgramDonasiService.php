@@ -202,7 +202,7 @@ class ProgramDonasiService
             $saldo = SaldoAtomik::kurangi($dompet, $nominal, 'Saldo Dompet Wali');
             $ket = 'Donasi: '.$p->judul;
             $mutasi = MutasiDompet::create([
-                'nomor' => $this->nomor('DMP', $tanggal, MutasiDompet::class), 'pemilik' => 'wali', 'id_dompet' => $dompet->id,
+                'nomor' => MutasiDompet::nomorBaru($tanggal), 'pemilik' => 'wali', 'id_dompet' => $dompet->id,
                 'jenis' => 'donasi', 'nominal' => $nominal, 'saldo_setelah' => $saldo, 'tanggal' => $tanggal,
                 'keterangan' => $ket, 'status' => 'terverifikasi', 'diverifikasi_pada' => now(),
             ] + \App\Services\PortalWali\Pencatat::kolom(null, $pencatat));
@@ -248,11 +248,12 @@ class ProgramDonasiService
         if (! BankAccount::untukPortal()->contains('kode_coa', $d['kode_rekening'])) {
             throw new AppException(422, __('Rekening tujuan tidak tersedia. Muat ulang halaman.'));
         }
-        $donasi = Donasi::create([
+        $donasi = DB::transaction(fn () => Donasi::create([
             'nomor' => $this->nomor('DNS', $d['tanggal'], Donasi::class), 'id_program' => $p->id, 'id_wali' => $wali->id,
             'peran' => $pencatat['peran'], 'nominal' => $nominal, 'metode' => 'transfer', 'tanggal' => $d['tanggal'],
             'status' => 'menunggu_verifikasi', 'kode_rekening' => $d['kode_rekening'], 'bukti_path' => $d['bukti_path'],
-        ]);
+            'catatan' => $d['catatan_tanggal'] ?? null,
+        ]));
         (new NotificationService)->kirim(User::where('tim_keuangan', true)->where('status', 'aktif')->pluck('id_pengguna')->map(fn ($id) => [
             'id_pengguna' => $id, 'judul' => 'Donasi transfer menunggu verifikasi',
             'pesan' => "{$donasi->nomor} — Rp ".number_format((float) $nominal, 0, ',', '.')." untuk {$p->judul}. Pastikan dananya sudah masuk sebelum menyetujui.",
@@ -362,6 +363,8 @@ class ProgramDonasiService
 
     private function nomor(string $awalan, string $tanggal, string $model): string
     {
+        // Dipanggil di dalam transaksi: dua donasi serentak tak boleh membaca nomor terakhir yang sama.
+        DB::statement('SELECT pg_advisory_xact_lock(?)', [crc32('nomor-'.$awalan)]);
         $base = DocNumber::docBase($awalan, $tanggal);
 
         return DocNumber::nextDocNumber($base, $model::where('nomor', 'like', $base.'%')->orderByDesc('nomor')->value('nomor'));

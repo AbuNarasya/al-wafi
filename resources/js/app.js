@@ -1650,3 +1650,20 @@ Alpine.start();
         }).observe(document.body, { childList: true, subtree: true });
     });
 })();
+
+/**
+ * ANGKA TAK BOLEH BERUBAH SENDIRI (temuan 31 Des 2026).
+ *
+ * Bawaan peramban: panah atas/bawah dan roda mouse MENAIK-TURUNKAN `<input type="number">` sebesar `step`-nya. Di lembar
+ * opname (step 0,0001) orang mengetik 124, menekan panah bawah untuk pindah baris, dan tersimpan 123,9999 — tanpa
+ * terlihat. Hal yang sama mengancam jumlah & nominal di layar mana pun, jadi dimatikan untuk seluruh aplikasi; tombol
+ * panah kecilnya disembunyikan lewat app.css.
+ */
+(function () {
+    const angka = (el) => el instanceof HTMLInputElement && el.type === 'number';
+    document.addEventListener('keydown', (e) => {
+        if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && angka(e.target)) e.preventDefault();
+    });
+    // Fokusnya dilepas (bukan preventDefault) supaya halaman tetap bergulir.
+    document.addEventListener('wheel', () => { if (angka(document.activeElement)) document.activeElement.blur(); }, { passive: true, capture: true });
+})();

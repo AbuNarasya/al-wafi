@@ -265,7 +265,7 @@ kata kunci: transfer, bukti transfer, upload bukti, kirim bukti, foto bukti, tra
 Bila cara ini tersedia:
 1. Buka **Tagihan**, ketuk **Bayar**, lalu pilih **Transfer + bukti**.
 2. Lihat rekening tujuan di layar (ada tombol **Salin** untuk nomor rekening), lalu lakukan transfer dari bank Anda.
-3. Isi nominal yang ditransfer dan tanggal transfer.
+3. Isi nominal yang ditransfer (rupiah bulat, tanpa koma) dan tanggal transfer. Transfer sebelum 1 Januari 2027 dicatat bertanggal 1 Januari 2027; tanggal aslinya tetap tertulis di catatan yang dibaca bagian keuangan.
 4. Ketuk **Pilih foto / PDF bukti transfer** dan pilih foto bukti transfer. Foto dikecilkan otomatis sebelum dikirim.
 5. Ketuk **Kirim bukti transfer** dan konfirmasi.
 
@@ -632,7 +632,17 @@ Bila anak sedang observasi di UKS, muncul "Masih observasi di UKS — sudah ..."
 ## Apa arti "Fitur ini belum bisa digunakan — aplikasi masih versi demo"?
 kata kunci: versi demo, belum bisa digunakan, fitur dikunci, tidak bisa bayar, tombol ditolak, masa uji coba
 
-Selama masa uji coba, semua menu portal bisa dibuka untuk dilihat, tetapi sebagian tindakan belum bisa dijalankan. Yang sudah bisa: memperbarui data keluarga dan santri, mengunggah berkas santri, mengatur akun (kata sandi, PIN, notifikasi, bahasa, menu), mendaftarkan santri baru, dan membayar tagihan pendaftaran calon santri. Tindakan lain akan menampilkan pesan ini. Pesantren akan memberi tahu bila semua fitur sudah dibuka.
+Pesan itu hanya muncul selama masa uji coba, yang berakhir 31 Desember 2026. Mulai 1 Januari 2027 semua fitur bisa dipakai. Bila pesannya masih muncul sesudah tanggal itu, tutup aplikasi lalu buka lagi; bila tetap muncul, hubungi pesantren.
+
+## Mengapa muncul "Terlalu sering menekan tombol"?
+kata kunci: terlalu sering menekan, tunggu satu menit, tombol ditolak, klik berkali-kali
+
+Tombol yang sama ditekan berkali-kali dalam satu menit. Tunggu satu menit, lalu coba lagi. Sebelum mengulang pembayaran, periksa dulu halaman **Tagihan** atau **Dompet**: barangkali pembayaran Anda sudah tercatat.
+
+## Kode tidak terkirim karena gangguan server email, apa yang harus dilakukan?
+kata kunci: kode belum bisa dikirim, gangguan server email, kode gagal dikirim, kode tidak masuk
+
+Kodenya memang belum terkirim, jadi Anda boleh langsung meminta kode lagi tanpa menunggu 3 menit. Bila berulang, coba lagi beberapa menit kemudian atau hubungi bagian kesantrian.
 
 ## Bagaimana cara berdonasi lewat portal?
 kata kunci: donasi, infaq, sedekah, sumbangan, donasi masjid, bencana, berdonasi, cara donasi, donasi transfer, donasi lewat transfer bank, bukti transfer donasi

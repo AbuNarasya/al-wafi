@@ -563,10 +563,9 @@ class PenarikanTunaiService
             }
             $saldo = Money::sub($dompet->saldo, $nominal);
             $dompet->update(['saldo' => $saldo]);
-            $base = DocNumber::docBase('DMP', now());
             // Tanpa jurnal di sini — jurnalnya ringkas saat sesi diselesaikan, lalu ditautkan ke mutasi ini.
             $mutasi = \App\Models\MutasiDompet::create([
-                'nomor' => DocNumber::nextDocNumber($base, \App\Models\MutasiDompet::where('nomor', 'like', $base.'%')->orderByDesc('nomor')->value('nomor')),
+                'nomor' => \App\Models\MutasiDompet::nomorBaru(now()),
                 'pemilik' => 'santri', 'id_dompet' => $dompet->id, 'jenis' => 'tarik', 'nominal' => $nominal, 'saldo_setelah' => $saldo,
                 'tanggal' => now()->toDateString(), 'status' => 'terverifikasi', 'kode_rekening' => $p->sesi->kode_coa_kas,
                 'keterangan' => "Uang saku kegiatan {$p->sesi->nama} — {$p->nomor}".($cara === 'manual' ? " (tanpa kartu: {$alasan})" : ''),

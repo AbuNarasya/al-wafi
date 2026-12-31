@@ -25,8 +25,8 @@ class PortalKartuController extends Controller
     public function batas(Request $request, int $id): RedirectResponse
     {
         $data = $request->validate([
-            'batas_harian' => ['nullable', 'numeric', 'min:0', 'max:10000000'],
-            'batas_harian_kantin' => ['nullable', 'numeric', 'min:0', 'max:10000000'],
+            'batas_harian' => ['bail', 'nullable', new \App\Support\NominalRupiah, 'numeric', 'min:0', 'max:10000000'],
+            'batas_harian_kantin' => ['bail', 'nullable', new \App\Support\NominalRupiah, 'numeric', 'min:0', 'max:10000000'],
             'pin' => ['nullable', 'string'],
         ]);
         // Batas kantin hanya ikut dikirim formulir saat mode batas PISAH (9 Nov 2026).

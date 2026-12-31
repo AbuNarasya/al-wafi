@@ -24,7 +24,8 @@ class KataSandiWali
 
     private const BATAS_EMAIL = [5, 15 * 60];
 
-    private const BATAS_IP = [20, 15 * 60];
+    // Hanya yang GAGAL dihitung; 20 → 60 (31 Des 2026) karena banyak keluarga berbagi satu IP (Wi-Fi, operator seluler).
+    private const BATAS_IP = [60, 15 * 60];
 
     public static function punya(Wali $wali, string $peran): bool
     {

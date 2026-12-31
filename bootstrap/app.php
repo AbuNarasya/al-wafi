@@ -16,6 +16,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'hakakses' => \App\Http\Middleware\HakAksesModul::class,
             'portal.wali' => \App\Http\Middleware\PortalWali::class,
             'mitra.saja' => \App\Http\Middleware\MitraSaja::class,
+            // Jatah klik per rute & per orang, bukan satu hitungan bersama per IP (audit SANAD 31 Des 2026).
+            'throttle' => \App\Http\Middleware\BatasKlik::class,
         ]);
 
         // Di belakang proxy/tunnel (Render, Cloudflare Tunnel, Nginx) TLS diputus
@@ -52,4 +54,14 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*'),
         );
+        // Portal wali: terlalu sering menekan tombol → kembali ke halamannya dengan pesan, bukan halaman galat berbahasa Inggris.
+        $exceptions->render(function (\Illuminate\Http\Exceptions\ThrottleRequestsException $e, Request $request) {
+            if (! $request->is('wali/*') || $request->isMethod('GET') || $request->expectsJson()) {
+                return null;
+            }
+
+            return redirect()->back(fallback: route('portal.masuk'))
+                ->withInput(collect($request->input())->reject(fn ($v, $k) => $k === 'kode' || preg_match('/pin|sandi|password/i', (string) $k))->all())
+                ->with('error', __('Terlalu sering menekan tombol. Tunggu satu menit, lalu coba lagi.'));
+        });
     })->create();

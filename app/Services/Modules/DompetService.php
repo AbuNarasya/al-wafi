@@ -12,7 +12,6 @@ use App\Models\Santri;
 use App\Models\TabunganSantri;
 use App\Models\User;
 use App\Models\Wali;
-use App\Services\Ledger\DocNumber;
 use App\Services\Ledger\PostingService;
 use App\Services\Ppsb\DompetPolicy;
 use App\Support\Audit\Jejak;
@@ -602,10 +601,7 @@ class DompetService
 
     private function nomorMutasi(string $tanggal): string
     {
-        $base = DocNumber::docBase('DMP', $tanggal);
-        $last = MutasiDompet::where('nomor', 'like', $base.'%')->orderByDesc('nomor')->value('nomor');
-
-        return DocNumber::nextDocNumber($base, $last);
+        return MutasiDompet::nomorBaru($tanggal);
     }
 
     private function assertTopUpTunaiDiizinkan(): void

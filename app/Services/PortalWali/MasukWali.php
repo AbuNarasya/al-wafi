@@ -8,8 +8,10 @@ use App\Models\Wali;
 use App\Notifications\KodeMasukWali;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 /**
  * MASUK PORTAL WALI — email → kode 6 angka → masuk.
@@ -36,7 +38,8 @@ class MasukWali
     /** Batas minta kode per email & per IP — melindungi kotak masuk orang dan kuota SMTP. */
     private const BATAS_EMAIL = [3, 15 * 60];
 
-    private const BATAS_IP = [10, 60 * 60];
+    // Per IP dilonggarkan 10 → 40 (31 Des 2026): Wi-Fi & operator seluler membuat banyak keluarga berbagi satu IP.
+    private const BATAS_IP = [40, 60 * 60];
 
     public const PERAN = ['ayah', 'ibu', 'wali'];
 
@@ -87,18 +90,34 @@ class MasukWali
         }
 
         $kode = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
-        DB::transaction(function () use ($email, $tujuan, $kode, $ip) {
+        $otp = DB::transaction(function () use ($email, $tujuan, $kode, $ip) {
             // Kode lama yang belum terpakai gugur: hanya kode TERBARU yang berlaku.
             OtpWali::where('email', $email)->where('tujuan', $tujuan)->whereNull('dipakai_pada')
                 ->update(['kedaluwarsa_pada' => now()]);
-            OtpWali::create([
+
+            return OtpWali::create([
                 'email' => $email, 'tujuan' => $tujuan, 'kode_hash' => Hash::make($kode),
                 'kedaluwarsa_pada' => now()->addMinutes(self::MENIT), 'ip' => $ip,
             ]);
         });
 
         // Bahasa email = bahasa portal wali saat meminta kode (tetap benar bila kelak di-antre).
-        Notification::route('mail', $email)->notify((new KodeMasukWali($kode, self::MENIT))->locale(app()->getLocale()));
+        $kirim = fn () => Notification::route('mail', $email)->notify((new KodeMasukWali($kode, self::MENIT))->locale(app()->getLocale()));
+        try {
+            try {
+                $kirim();
+            } catch (TransportExceptionInterface) {
+                // Server surel kadang memutus sambungan di tengah jalan: sekali lagi dengan sambungan baru.
+                Mail::purge();
+                $kirim();
+            }
+        } catch (TransportExceptionInterface $e) {
+            // Kodenya tak pernah sampai → jeda 3 menit & jatah per email tak boleh ikut termakan (audit 31 Des 2026).
+            report($e);
+            $otp->delete();
+            RateLimiter::decrement("portal-otp:email:{$email}", self::BATAS_EMAIL[1]);
+            throw new AppException(502, __('Kode belum bisa dikirim ke email Anda karena gangguan server email. Coba lagi sebentar lagi.'));
+        }
 
         return self::modeUji() ? $kode : null;
     }

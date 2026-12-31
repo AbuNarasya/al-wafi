@@ -24,7 +24,7 @@ class BerkasAmanTest extends TestCase
 
     private function unggah(string $isi, string $nama, string $mimeKlien): DokumenSantri
     {
-        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
+        $this->withoutMiddleware(\App\Http\Middleware\BatasKlik::class);
         Notification::fake();
         Storage::fake('local');
         Jenjang::create(['kode' => 'SMP', 'nama' => 'SMP', 'jumlah_tingkat' => 3]);

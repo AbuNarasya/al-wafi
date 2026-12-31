@@ -397,7 +397,7 @@ class TagihanLaundryTest extends TestCase
 
         // Portal wali: spanduk tertahan di halaman Laundry & penanda di Beranda.
         (new \App\Services\PortalWali\KataSandiWali)->simpan($w->fresh(), 'ibu', 'sandiUji12345', 'sandiUji12345');
-        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class)
+        $this->withoutMiddleware(\App\Http\Middleware\BatasKlik::class)
             ->post(route('portal.masuk.sandi'), ['email' => 'ibu@contoh.id', 'sandi' => 'sandiUji12345']);
         $this->get(route('portal.beranda'))->assertOk()->assertSee('Cucian bersih tertahan');
         $this->get(route('portal.laundry'))->assertOk()->assertSee('Cucian bersih tertahan')->assertSee('Bayar tagihan');

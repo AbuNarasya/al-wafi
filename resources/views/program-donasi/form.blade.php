@@ -139,6 +139,7 @@
                                 <td class="py-2">{{ $d->namaDonatur() }}</td>
                                 <td class="py-2 text-xs">{{ \App\Models\Donasi::METODE[$d->metode] ?? $d->metode }}
                                     @if ($d->status !== 'terverifikasi')<span class="block {{ $d->status === 'ditolak' ? 'text-red-600' : 'text-amber-700' }}">{{ $d->status === 'ditolak' ? 'Ditolak: '.$d->alasan_tolak : 'Menunggu verifikasi' }}</span>@endif
+                                    @if ($d->catatan)<span class="block text-gray-500">{{ $d->catatan }}</span>@endif
                                     @if ($d->bukti_path)<a href="{{ route('program_donasi.transfer.bukti', $d->id) }}" target="_blank" class="block text-brand hover:underline">Lihat bukti</a>@endif
                                 </td>
                                 <td class="py-2 text-right tabular-nums">{{ $rp($d->nominal) }}</td>

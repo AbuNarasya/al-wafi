@@ -880,4 +880,205 @@ class PembayaranVaBsiTest extends TestCase
         $this->assertNotSame(200, $this->actingAs($staf)->get(route('pg_bsi.edit'))->getStatusCode());
         $this->assertNotSame(200, $this->actingAs($staf)->get(route('pencairan_bsi.index'))->getStatusCode());
     }
+
+    // ---- Audit SANAD 31 Des 2026 ----
+
+    /** Isi dompet lewat transfer + bukti. */
+    private function transferDompet(string $nominal, string $tanggal)
+    {
+        \Illuminate\Support\Facades\Storage::fake('local');
+        BankAccount::query()->update(['tampil_di_portal' => true, 'no_rekening' => '123']);
+
+        return $this->sebagaiIbu()->post(route('portal.dompet.isi'), ['nominal' => $nominal, 'tanggal' => $tanggal, 'kode_rekening' => self::BANK,
+            'bukti' => \Illuminate\Http\UploadedFile::fake()->image('b.jpg')]);
+    }
+
+    private function mulaiPembukuan2027(): void
+    {
+        CompanySettings::query()->delete();
+        CompanySettings::create(['nama_perusahaan' => 'Uji', 'periode_awal_pembukuan' => '2027-01-01']);
+    }
+
+    public function test_transfer_sebelum_pembukuan_dicatat_hari_pertama_dengan_tanggal_asli_di_catatan(): void
+    {
+        $this->mulaiPembukuan2027();
+        $this->santri('aktif');
+        $this->travelTo('2027-01-05 09:00:00');
+        $this->transferDompet('50000', '2026-12-20')->assertSessionHasNoErrors()->assertSessionMissing('error');
+        $m = MutasiDompet::latest('id')->first();
+        $this->assertSame('2027-01-01', $m->tanggal->toDateString());
+        $this->assertStringContainsString('Tanggal transfer sebenarnya 20/12/2026.', $m->keterangan);
+
+        app(\App\Services\Modules\DompetService::class)->verifikasiTopup($m->id, $this->admin->id_pengguna);
+        $this->assertSame(0, JournalEntry::where('tanggal', '<', '2027-01-01')->count());
+        $this->assertSame(1, JournalEntry::where('tanggal', '2027-01-01')->count());
+
+        // Tanggal yang sudah di dalam masa pembukuan tak disentuh.
+        $this->transferDompet('50000', '2027-01-03')->assertSessionMissing('error');
+        $m = MutasiDompet::latest('id')->first();
+        $this->assertSame('2027-01-03', $m->tanggal->toDateString());
+        $this->assertStringNotContainsString('sebenarnya', $m->keterangan);
+    }
+
+    public function test_tagihan_lewat_transfer_membawa_tanggal_asli_di_catatan(): void
+    {
+        $this->mulaiPembukuan2027();
+        $this->travelTo('2027-01-05 09:00:00');
+        \Illuminate\Support\Facades\Storage::fake('local');
+        BankAccount::query()->update(['tampil_di_portal' => true, 'no_rekening' => '123']);
+        $isi = fn () => ['nominal' => '100000.00', 'tanggal' => '2026-12-30', 'kode_rekening' => self::BANK, 'bukti' => \Illuminate\Http\UploadedFile::fake()->image('b.jpg')];
+        $t = $this->tagihan(100000);
+        $this->sebagaiIbu()->post(route('portal.bayar.transfer', $t->id), $isi())->assertSessionHasNoErrors()->assertSessionMissing('error');
+        $p = PembayaranSantri::latest('id')->first();
+        $this->assertSame('2027-01-01', \Illuminate\Support\Carbon::parse($p->tanggal)->toDateString());
+        $this->assertStringContainsString('Tanggal transfer sebenarnya 30/12/2026.', $p->catatan);
+
+        // Satu bukti untuk banyak tagihan: aturannya sama.
+        [$a, $b] = [$this->tagihan(100000), $this->tagihan(150000)];
+        $this->sebagaiIbu()->post(route('portal.bayar_banyak.transfer'), ['pilih' => [$a->id, $b->id], 'nominal' => [$a->id => 100000, $b->id => 150000]] + $isi())
+            ->assertSessionHasNoErrors()->assertSessionMissing('error');
+        $k = PembayaranSantri::whereIn('id_tagihan', [$a->id, $b->id])->get();
+        $this->assertSame(['2027-01-01'], $k->map(fn ($x) => \Illuminate\Support\Carbon::parse($x->tanggal)->toDateString())->unique()->values()->all());
+        $this->assertCount(2, $k->filter(fn ($x) => str_contains($x->catatan, 'sebenarnya 30/12/2026')));
+    }
+
+    public function test_memantau_status_va_tak_menghabiskan_jatah_tombol_lain(): void
+    {
+        $t = $this->isiDompet();
+        Cache::flush();
+        for ($i = 0; $i < 15; $i++) {
+            $this->sebagaiIbu()->getJson(route('portal.online.status', $t->order_id))->assertOk();
+        }
+        $this->sebagaiIbu()->post(route('portal.online.batal', $t->order_id))->assertRedirect()->assertSessionMissing('error');
+        $this->assertSame('batal', $t->fresh()->status);
+    }
+
+    public function test_tombol_ditekan_terlalu_sering_kembali_dengan_pesan_dan_tanpa_menyimpan_pin(): void
+    {
+        $this->santri('aktif');
+        Cache::flush();
+        for ($i = 0; $i < 60; $i++) {
+            $r = $this->sebagaiIbu()->from(route('portal.dompet'))->post(route('portal.online.dompet'), ['nominal' => 'x', 'pin' => '123456']);
+            if (session('error')) {
+                break;
+            }
+        }
+        $r->assertRedirect(route('portal.dompet'))->assertSessionHas('error', 'Terlalu sering menekan tombol. Tunggu satu menit, lalu coba lagi.');
+        $this->assertArrayNotHasKey('pin', session()->getOldInput());
+    }
+
+    public function test_halaman_kode_email_tanpa_sesi_kembali_ke_data(): void
+    {
+        $this->santri('aktif');
+        $this->sebagaiIbu()->get(route('portal.data.email.kode'))->assertRedirect(route('portal.data', ['tab' => 'wali']));
+    }
+
+    public function test_email_kode_gagal_dikirim_boleh_langsung_diulang(): void
+    {
+        config(['mail.default' => 'smtp', 'mail.mailers.smtp.host' => '127.0.0.1', 'mail.mailers.smtp.port' => 1, 'mail.mailers.smtp.timeout' => 2]);
+        for ($i = 0; $i < 5; $i++) { // lebih dari jatah 3 per email: kegagalan server tak memakan jatah
+            $this->from(route('portal.masuk'))->post(route('portal.masuk'), ['email' => 'aminah@contoh.id', 'lewat_kode' => 1])
+                ->assertRedirect()->assertSessionHas('error', fn ($p) => str_contains($p, 'gangguan server email'));
+        }
+        $this->assertSame(0, \App\Models\OtpWali::count());
+    }
+
+    public function test_nominal_bukan_rupiah_bulat_ditolak(): void
+    {
+        $this->santri('aktif');
+        foreach (['1e3', '1000.55', '99999999999999999999', '-5', '0'] as $n) {
+            $this->transferDompet($n, now()->toDateString())->assertSessionHasErrors('nominal');
+        }
+        $this->transferDompet('1000.00', now()->toDateString())->assertSessionHasNoErrors();
+        $this->assertSame(1, MutasiDompet::count());
+    }
+
+    public function test_nomor_mutasi_dompet_tak_macet_sesudah_9999(): void
+    {
+        DB::statement("SELECT setval('nomor_mutasi_dompet_seq', 9998)");
+        $n = array_map(fn () => MutasiDompet::nomorBaru('2027-01-31'), range(1, 3));
+        $this->assertSame(['DMP-2701-9999', 'DMP-2701-10000', 'DMP-2701-10001'], $n);
+        $this->assertSame('DMP-2702-10002', MutasiDompet::nomorBaru('2027-02-01'));
+    }
+
+    /** Register sampai di Maja, jawabannya putus. */
+    private function pesananYatim(bool $dibayar, int $total = 53000): TransaksiGateway
+    {
+        $this->santri('aktif');
+        $putus = true;
+        Http::swap(new \Illuminate\Http\Client\Factory);
+        Http::fake(function (PermintaanHttp $r) use (&$putus) {
+            $j = $this->jawabanMaja($r);
+            if ($putus && str_ends_with($r->url(), '/api/v2/register')) {
+                throw new \Illuminate\Http\Client\ConnectionException('timed out');
+            }
+
+            return $j;
+        });
+        $this->sebagaiIbu()->post(route('portal.online.dompet'), ['nominal' => 50000, 'penyedia' => 'bsi']);
+        $putus = false;
+        $t = TransaksiGateway::latest('id')->first();
+        $this->assertSame(['gagal', null], [$t->status, $t->nomor_invoice]);
+        $this->maja['8001'] = ['amount' => $total] + ($dibayar ? ['paid' => true, 'remainingAmount' => 0] : []) + $this->maja['8001'];
+
+        return $t;
+    }
+
+    private function kabarYatim(TransaksiGateway $t)
+    {
+        return $this->postJson('/bsi/notifikasi', ['code' => '00', 'type' => 'payment', 'number' => 8001, 'amount' => 53000, 'virtualAccount' => $t->nomor_va]);
+    }
+
+    public function test_tagihan_yatim_di_maja_dibukukan_saat_notifikasinya_datang(): void
+    {
+        $t = $this->pesananYatim(true);
+        $this->kabarYatim($t)->assertOk();
+        $this->kabarYatim($t)->assertOk(); // kiriman ulang tak membukukan dua kali
+        $this->assertSame(['lunas', '8001'], [$t->fresh()->status, $t->fresh()->nomor_invoice]);
+        $this->assertSame('50000.00', (string) DompetWali::where('id_wali', $this->wali->id)->value('saldo'));
+        $this->assertSame(1, MutasiDompet::count());
+    }
+
+    public function test_tagihan_yatim_tak_pernah_dipercaya_dari_isi_notifikasi(): void
+    {
+        // Belum dibayar menurut Maja → dipasangkan, tetapi tak dibukukan.
+        $t = $this->pesananYatim(false);
+        $this->majaMati = true;
+        $this->kabarYatim($t)->assertStatus(500);
+        $this->assertSame('gagal', $t->fresh()->status);
+        $this->majaMati = false;
+        $this->kabarYatim($t)->assertOk();
+        $this->assertNotSame('lunas', $t->fresh()->status);
+        $this->assertSame(0, MutasiDompet::count());
+
+        // Baru lunas belakangan → dibereskan pemeriksaan berkala.
+        $this->dibayarDiMaja($t->fresh());
+        app(PembayaranOnline::class)->periksaBsi();
+        $this->assertSame('lunas', $t->fresh()->status);
+    }
+
+    public function test_tagihan_yatim_beda_nominal_tak_dipasangkan(): void
+    {
+        $t = $this->pesananYatim(true, 77000);
+        $this->kabarYatim($t)->assertStatus(404);
+        $this->assertSame(['gagal', null], [$t->fresh()->status, $t->fresh()->nomor_invoice]);
+        $this->assertSame(0, JournalEntry::count());
+    }
+
+    public function test_autodebet_memotong_tunggakan_pindahan_sebelum_tagihan_baru(): void
+    {
+        $this->travelTo('2027-01-15 09:00:00');
+        $s = $this->santri('aktif');
+        TipeBiaya::firstOrCreate(['kode' => 'spp'], ['nama' => 'SPP', 'perilaku' => 'spp', 'urutan' => 2, 'bawaan' => true, 'status' => 'aktif']);
+        TipeBiaya::lupakan();
+        JenisBiaya::create(['kode' => 'SPP', 'nama' => 'SPP', 'tipe' => 'spp', 'kode_coa_pendapatan' => '4.ZZBS.1',
+            'kode_coa_piutang' => '1.ZZBS.2', 'kode_unit' => 'ZZBSU', 'status' => 'aktif']);
+        [$baru, $lama] = array_map(fn ($b) => TagihanSantri::create(['id_santri' => $s->id, 'kode_jenis' => 'SPP', 'perilaku' => 'spp', 'kode_jenjang' => 'SMP',
+            'tahun_ajaran' => self::TA, 'periode' => $b[0], 'nominal' => 100000, 'sisa' => 100000, 'status' => 'belum_bayar', 'jatuh_tempo' => $b[1]]),
+            [['2027-01', '2027-01-10'], ['2025-08', null]]);
+        DompetWali::updateOrCreate(['id_wali' => $this->wali->id], ['saldo' => 100000]);
+        $this->wali->update(['auto_debet' => true]);
+        app(\App\Services\Modules\AutoDebetService::class)->jalankan($this->admin->id_pengguna);
+        $this->assertSame(['lunas', 'belum_bayar'], [$lama->fresh()->status, $baru->fresh()->status]);
+    }
 }

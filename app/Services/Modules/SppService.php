@@ -624,10 +624,8 @@ class SppService
 
             if ($dompet) {
                 \App\Support\SaldoAtomik::kurangi($dompet, $nominal, 'Saldo Dompet Wali');
-                $baseM = DocNumber::docBase('DMP', $data['tanggal']);
-                $lastM = MutasiDompet::where('nomor', 'like', $baseM.'%')->orderByDesc('nomor')->value('nomor');
                 MutasiDompet::create([
-                    'nomor' => DocNumber::nextDocNumber($baseM, $lastM), 'pemilik' => 'wali', 'id_dompet' => $dompet->id,
+                    'nomor' => MutasiDompet::nomorBaru($data['tanggal']), 'pemilik' => 'wali', 'id_dompet' => $dompet->id,
                     'jenis' => 'bayar_tagihan', 'nominal' => Money::sub('0', $nominal), 'saldo_setelah' => $dompet->saldo,
                     'tanggal' => $data['tanggal'], 'keterangan' => "Setoran SPP — {$santri->nama}", 'dicatat_oleh' => $idPengguna, 'journal_entry_id' => $entry->id,
                 ]);

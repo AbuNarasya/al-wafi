@@ -1568,5 +1568,7 @@
     "Ditolak: :alasan": "Rejected: :alasan",
     "Donasi diterima": "Donation received",
     "Donasi :nominal untuk :program sudah kami terima. Jazakumullahu khairan.": "We have received your :nominal donation for :program. Jazakumullahu khairan.",
-    "Bukti transfer donasi ditolak keuangan": "Donation transfer proof rejected by the finance office"
+    "Bukti transfer donasi ditolak keuangan": "Donation transfer proof rejected by the finance office",
+    "Terlalu sering menekan tombol. Tunggu satu menit, lalu coba lagi.": "Too many taps. Please wait one minute, then try again.",
+    "Kode belum bisa dikirim ke email Anda karena gangguan server email. Coba lagi sebentar lagi.": "We could not send the code to your email because of a mail server problem. Please try again shortly."
 }

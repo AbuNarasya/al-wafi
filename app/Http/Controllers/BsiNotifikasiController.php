@@ -24,6 +24,15 @@ class BsiNotifikasiController extends Controller
         $va = $isi('virtualAccount');
         $t = $nomor !== '' && $va !== ''
             ? TransaksiGateway::where('penyedia', 'bsi')->where('nomor_invoice', $nomor)->where('nomor_va', $va)->first() : null;
+        if (! $t && $nomor !== '' && $va !== '') {
+            try {
+                $t = $layanan->pasangkanYatim($nomor, $va);
+            } catch (\Throwable $e) {
+                Log::error('Notifikasi VA BSI tanpa pesanan gagal dicocokkan', ['nomor' => $nomor, 'pesan' => $e->getMessage()]);
+
+                return response()->json(['code' => '99', 'message' => 'Gagal diproses, kirim ulang'], 500);
+            }
+        }
         if (! $t) {
             Log::warning('Notifikasi VA BSI tak dikenal', ['nomor' => $nomor, 'ip' => $request->ip()]);
 

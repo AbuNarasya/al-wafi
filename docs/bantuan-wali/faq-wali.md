@@ -21,7 +21,7 @@ Bisa.
 
 Kartu langsung tidak bisa dipakai belanja. Uang saku anak tidak hilang, karena saldonya tersimpan di aplikasi, bukan di dalam kartu. Kartu baru, atau membuka blokir bila kartunya ditemukan, hanya bisa di kantor pesantren.
 
-Bila muncul pesan bahwa aplikasi masih versi demo, atau Anda belum punya PIN, segera laporkan ke kantor pesantren supaya petugas yang memblokirnya.
+Bila Anda belum punya PIN, segera laporkan ke kantor pesantren supaya petugas yang memblokirnya.
 
 ## Email saya sudah tidak aktif dan tidak bisa menerima kode. Apa yang harus dilakukan?
 kata kunci: faq, email tidak aktif, email mati, email hilang, email lama, tidak bisa terima kode, lupa email, email diretas, ganti email

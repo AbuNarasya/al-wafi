@@ -918,4 +918,31 @@ class PembayaranOnlineDokuTest extends TestCase
         $this->assertStringContainsString("nominal: '', daftarVa:", $html);
         $this->assertStringNotContainsString('nominal: 100000', $html);
     }
+
+    /** Notifikasi DOKU tak pernah sampai → pemeriksaan berkala yang membukukan; galat sambungan berhenti sesudah tiga kali. */
+    public function test_pemeriksaan_berkala_membukukan_va_yang_notifikasinya_hilang(): void
+    {
+        $this->santri('Ahmad', 'aktif');
+        $pesan = function (): TransaksiGateway {
+            $this->sebagaiIbu()->post(route('portal.online.dompet'), ['nominal' => 50000]);
+
+            return TransaksiGateway::latest('id')->first();
+        };
+        $a = $pesan();
+        $b = $pesan();
+        $this->assertNotSame($a->id, $b->id);
+        $this->apiMenjawab($a, 'SUCCESS');
+
+        $this->assertSame(0, app(PembayaranOnline::class)->periksaDoku()['diperiksa']); // baru saja dibuat: biarkan notifikasinya datang
+        $this->travel(6)->minutes();
+        $this->artisan('doku:periksa-va')->assertSuccessful();
+        $this->assertSame(['lunas', 'menunggu'], [$a->fresh()->status, $b->fresh()->status]);
+        $this->assertSame('50000.00', (string) \App\Models\DompetWali::where('id_wali', $this->wali->id)->value('saldo'));
+
+        // Sudah kita tutup, tetapi ternyata dibayar tepat sebelum batas: tetap dibukukan.
+        $b->update(['status' => 'batal']);
+        $this->apiMenjawab($b, 'SUCCESS');
+        app(PembayaranOnline::class)->periksaDoku();
+        $this->assertSame('lunas', $b->fresh()->status);
+    }
 }

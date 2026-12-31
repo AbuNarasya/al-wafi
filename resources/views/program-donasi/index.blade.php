@@ -46,7 +46,7 @@
                         @foreach ($menunggu as $d)
                             <tr class="align-top">
                                 <td class="px-4 py-2 font-mono text-xs">{{ $d->nomor }}</td>
-                                <td class="whitespace-nowrap px-4 py-2">{{ $d->tanggal->format('d/m/Y') }}</td>
+                                <td class="px-4 py-2">{{ $d->tanggal->format('d/m/Y') }} @if ($d->catatan)<span class="block text-xs text-gray-500">{{ $d->catatan }}</span>@endif</td>
                                 <td class="px-4 py-2">{{ $d->namaDonatur() }}</td>
                                 <td class="px-4 py-2">{{ $d->program->judul }}</td>
                                 <td class="px-4 py-2 text-xs">{{ $d->rekening?->nama_rekening }}</td>

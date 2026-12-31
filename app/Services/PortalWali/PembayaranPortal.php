@@ -436,7 +436,7 @@ class PembayaranPortal
         $baris = DB::transaction(fn () => $k['tagihan']->sortBy('id')->values()->map(fn (TagihanSantri $t) => $layanan->catat([
             'id_santri' => $t->id_santri, 'id_tagihan' => $t->id, 'tanggal' => $data['tanggal'],
             'nominal' => (string) $k['nominal'][$t->id], 'kode_rekening' => $data['kode_rekening'], 'metode' => 'transfer',
-            'bukti_path' => $data['bukti_path'], 'catatan' => 'Dikirim dari Portal Wali (satu bukti untuk '.$k['tagihan']->count().' tagihan).',
+            'bukti_path' => $data['bukti_path'], 'catatan' => trim('Dikirim dari Portal Wali (satu bukti untuk '.$k['tagihan']->count().' tagihan). '.($data['catatan_tanggal'] ?? '')),
             'kelompok_bayar' => $kelompok,
         ], null, self::lingkup($t), $this->pencatat)));
 
@@ -522,7 +522,7 @@ class PembayaranPortal
         return (new DompetService)->topUp([
             'id_wali' => $this->wali->id, 'kode_rekening' => $data['kode_rekening'],
             'nominal' => $data['nominal'], 'tanggal' => $data['tanggal'], 'bukti_path' => $data['bukti_path'],
-            'keterangan' => "Isi dompet dari Portal Wali — {$nama}",
+            'keterangan' => "Isi dompet dari Portal Wali — {$nama}".(isset($data['catatan_tanggal']) ? '. '.$data['catatan_tanggal'] : ''),
         ], null, $this->pencatat);
     }
 
@@ -544,7 +544,7 @@ class PembayaranPortal
         return (new PembayaranSantriService)->catat([
             'id_santri' => $t->id_santri, 'id_tagihan' => $t->id, 'tanggal' => $data['tanggal'],
             'nominal' => $data['nominal'], 'kode_rekening' => $data['kode_rekening'], 'metode' => 'transfer',
-            'bukti_path' => $data['bukti_path'], 'catatan' => 'Dikirim dari Portal Wali.',
+            'bukti_path' => $data['bukti_path'], 'catatan' => trim('Dikirim dari Portal Wali. '.($data['catatan_tanggal'] ?? '')),
         ], null, self::lingkup($t), $this->pencatat);
     }
 
@@ -636,6 +636,8 @@ class PembayaranPortal
         $this->pin()->periksa($pin);
 
         $p = DB::transaction(function () use ($santri, $nominal, $alasan) {
+            // Dua pengajuan serentak dulu bisa berebut nomor yang sama.
+            DB::statement('SELECT pg_advisory_xact_lock(?)', [crc32('nomor-ttb')]);
             $base = \App\Services\Ledger\DocNumber::docBase('TTB', now());
             $last = PengajuanTarikTabungan::where('nomor', 'like', $base.'%')->orderByDesc('nomor')->value('nomor');
 

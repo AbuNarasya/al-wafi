@@ -10,6 +10,8 @@ use App\Services\PembayaranOnline\PembayaranOnline;
 use App\Services\PortalWali\PembayaranPortal;
 use App\Services\PortalWali\SesiWali;
 use App\Support\MetodeBayar;
+use App\Support\NominalRupiah;
+use App\Support\TanggalTransfer;
 use App\Support\Unggahan;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -86,7 +88,7 @@ class PortalBayarController extends Controller
 
     public function dariDompet(Request $request, int $id): RedirectResponse
     {
-        $data = $request->validate(['nominal' => ['required', 'numeric', 'gt:0'], 'pin' => ['nullable', 'string']]);
+        $data = $request->validate(['nominal' => ['bail', 'required', new NominalRupiah, 'numeric', 'gt:0'], 'pin' => ['nullable', 'string']]);
 
         try {
             $p = $this->portal($request)->bayarDariDompet($id, (string) $data['nominal'], $data['pin'] ?? null);
@@ -171,15 +173,15 @@ class PortalBayarController extends Controller
     /** Isian portal._transfer; dipakai juga donasi. */
     public static function validasiTransfer(Request $request): array
     {
-        return $request->validate([
+        return TanggalTransfer::sesuaikan($request->validate([
             'kode_rekening' => ['required', 'string'],
-            'nominal' => ['required', 'numeric', 'gt:0'],
+            'nominal' => ['bail', 'required', new NominalRupiah, 'numeric', 'gt:0'],
             'tanggal' => ['required', 'date', 'before_or_equal:today'],
             'bukti' => Unggahan::aturan(),
         ], [
             'bukti.required' => __('Unggah foto atau PDF bukti transfer.'),
             'bukti.max' => __('Berkas bukti terlalu besar (maksimal :ukuran).', ['ukuran' => Unggahan::maksLabel()]),
             'tanggal.before_or_equal' => __('Tanggal transfer tidak boleh di masa depan.'),
-        ]);
+        ]));
     }
 }

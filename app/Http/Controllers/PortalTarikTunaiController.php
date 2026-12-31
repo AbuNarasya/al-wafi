@@ -27,7 +27,7 @@ class PortalTarikTunaiController extends Controller
     {
         $data = $request->validate([
             'id_sesi' => ['required', 'integer'], 'id_santri' => ['required', 'integer'],
-            'nominal' => ['required', 'numeric', 'gt:0'], 'pin' => ['nullable', 'string'],
+            'nominal' => ['bail', 'required', new \App\Support\NominalRupiah, 'numeric', 'gt:0'], 'pin' => ['nullable', 'string'],
         ]);
 
         return $this->jalankan($request, fn () => $this->service->ajukan(SesiWali::wali(), (string) SesiWali::peran($request),
@@ -37,7 +37,7 @@ class PortalTarikTunaiController extends Controller
 
     public function ubah(Request $request, int $id): RedirectResponse
     {
-        $data = $request->validate(['nominal' => ['required', 'numeric', 'gt:0'], 'pin' => ['nullable', 'string']]);
+        $data = $request->validate(['nominal' => ['bail', 'required', new \App\Support\NominalRupiah, 'numeric', 'gt:0'], 'pin' => ['nullable', 'string']]);
 
         return $this->jalankan($request, fn () => $this->service->ubahPengajuan(SesiWali::wali(), (string) SesiWali::peran($request),
             $id, (string) $data['nominal'], $data['pin'] ?? null),

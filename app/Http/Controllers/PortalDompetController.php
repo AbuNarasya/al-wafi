@@ -172,7 +172,7 @@ class PortalDompetController extends Controller
         $data = $request->validate([
             'arah' => ['required', 'string'], 'id_santri' => ['required', 'integer'],
             'id_santri_tujuan' => ['required_if:arah,antar_anak', 'nullable', 'integer'],
-            'nominal' => ['required', 'numeric', 'gt:0'], 'pin' => ['nullable', 'string'],
+            'nominal' => ['bail', 'required', new \App\Support\NominalRupiah, 'numeric', 'gt:0'], 'pin' => ['nullable', 'string'],
         ]);
         try {
             if ($data['arah'] === 'antar_anak') {
@@ -209,7 +209,7 @@ class PortalDompetController extends Controller
     public function ajukanTabungan(Request $request): RedirectResponse
     {
         $data = $request->validate([
-            'id_santri' => ['required', 'integer'], 'nominal' => ['required', 'numeric', 'gt:0'],
+            'id_santri' => ['required', 'integer'], 'nominal' => ['bail', 'required', new \App\Support\NominalRupiah, 'numeric', 'gt:0'],
             'alasan' => ['required', 'string', 'max:500'], 'pin' => ['nullable', 'string'],
         ]);
         try {

@@ -474,6 +474,75 @@ class PembayaranOnline
 
         return $h;
     }
+
+    /**
+     * Pemeriksaan berkala VA DOKU (jadwal tiap 5 menit) — cadangan bila notifikasi DOKU tak pernah sampai & wali tak
+     * membuka halaman pesanannya (audit SANAD 31 Des 2026). Yang sudah ditutup di sisi kita ikut ditanyakan sampai dua
+     * jam sesudah batas bayar: pembatalan di DOKU bisa saja tak berlaku. DOKU tak terjangkau tiga kali → berhenti,
+     * dicoba lagi pada putaran berikutnya.
+     *
+     * @return array{diperiksa:int,lunas:int,gagal:int}
+     */
+    public function periksaDoku(): array
+    {
+        $h = ['diperiksa' => 0, 'lunas' => 0, 'gagal' => 0];
+        if (! KlienDoku::siap()) {
+            return $h;
+        }
+        $daftar = TransaksiGateway::where('penyedia', 'doku')->where('created_at', '<', now()->subMinutes(5))
+            // Yang menggantung lewat sehari dilepas, supaya antreannya tak dipenuhi pesanan lama yang tak pernah selesai.
+            ->where(fn ($q) => $q->where(fn ($m) => $m->where('status', 'menunggu')
+                ->where(fn ($b) => $b->whereNull('kedaluwarsa_pada')->orWhere('kedaluwarsa_pada', '>', now()->subDay())))
+                ->orWhere(fn ($t) => $t->whereIn('status', ['batal', 'kedaluwarsa'])->where('kedaluwarsa_pada', '>', now()->subHours(2))))
+            ->orderBy('kedaluwarsa_pada')->limit(100)->pluck('order_id');
+        foreach ($daftar as $id) {
+            $h['diperiksa']++;
+            try {
+                $h['lunas'] += $this->sinkron($id, bukaUlang: true)?->status === 'lunas' ? 1 : 0;
+            } catch (\Throwable $e) {
+                Log::warning('Pemeriksaan VA DOKU gagal', ['order_id' => $id, 'pesan' => $e->getMessage()]);
+                if (++$h['gagal'] >= 3) {
+                    break;
+                }
+            }
+        }
+
+        return $h;
+    }
+
+    /**
+     * Tagihan YATIM di Maja (audit SANAD 31 Des 2026): sambungan putus sesudah Maja menerima pendaftaran, sehingga
+     * pesanannya di sini `gagal` tanpa nomor invoice padahal tagihannya hidup dan bisa dibayar. Saat notifikasinya datang
+     * dengan nomor invoice yang tak kita kenal, pesanan gagal keluarga itu dicocokkan — dan hanya dipasangkan bila Maja
+     * sendiri (inquiry) membenarkan nomor invoice, nomor VA, DAN nominalnya. Isi notifikasi tak pernah dipercaya.
+     *
+     * @throws AppException Maja tak terjangkau — notifikasi dijawab gagal supaya dikirim ulang
+     */
+    public function pasangkanYatim(string $nomorInvoice, string $nomorVa): ?TransaksiGateway
+    {
+        $calon = TransaksiGateway::where('penyedia', 'bsi')->where('nomor_va', $nomorVa)->whereNull('nomor_invoice')
+            ->where('status', 'gagal')->where('created_at', '>', now()->subDays(3))->latest('id')->limit(5)->get()->unique('total');
+        foreach ($calon as $t) {
+            $t->nomor_invoice = $nomorInvoice; // belum disimpan: hanya untuk bertanya
+            $s = $this->maja->status($t);
+            if (($s['order']['invoice_number'] ?? '') !== $t->order_id || ! Money::eq((string) $s['order']['amount'], $t->total)) {
+                continue;
+            }
+            // `kedaluwarsa` + notifikasi_pada: dibukukan sinkron(bukaUlang), atau ditanyakan lagi oleh periksaBsi().
+            $dapat = TransaksiGateway::whereKey($t->id)->where('status', 'gagal')->whereNull('nomor_invoice')->update([
+                'nomor_invoice' => $nomorInvoice, 'status' => 'kedaluwarsa', 'notifikasi_pada' => now(),
+                'catatan' => 'Sambungan ke Maja terputus saat VA dibuat; dipasangkan lewat notifikasi pembayaran.',
+            ]);
+            if ($dapat) {
+                Log::warning('Tagihan yatim Maja dipasangkan', ['order_id' => $t->order_id, 'nomor' => $nomorInvoice]);
+            }
+
+            return $t->fresh();
+        }
+
+        return null;
+    }
+
     /** Batalkan pesanan yang belum dibayar — kecuali ternyata sudah lunas di DOKU. */
     public function batalkan(TransaksiGateway $t, string $catatan = 'Dibatalkan wali / diganti pesanan baru.', string $menjadi = 'batal'): TransaksiGateway
     {

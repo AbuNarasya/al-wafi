@@ -72,7 +72,7 @@ class PortalSandiTest extends TestCase
     public function test_password_salah_pesannya_seragam_dan_dibatasi(): void
     {
         (new KataSandiWali)->simpan($this->wali, 'ayah', 'rahasia123', 'rahasia123');
-        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
+        $this->withoutMiddleware(\App\Http\Middleware\BatasKlik::class);
 
         $this->post(route('portal.masuk.sandi'), ['email' => 'hasan@contoh.id', 'sandi' => 'salah-salah']);
         $pesan = session('error');

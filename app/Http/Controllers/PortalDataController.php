@@ -248,7 +248,7 @@ class PortalDataController extends Controller
 
     public function formKodeEmail(Request $request): View|RedirectResponse
     {
-        [$peran, $email] = $request->session()->get(self::EMAIL_BARU) + [null, null];
+        [$peran, $email] = $request->session()->get(self::EMAIL_BARU, [null, null]);
         if (! $email) {
             return redirect()->route('portal.data', ['tab' => 'wali']);
         }
@@ -262,7 +262,7 @@ class PortalDataController extends Controller
 
     public function kirimUlangKodeEmail(Request $request, MasukWali $masuk): RedirectResponse
     {
-        [, $email] = $request->session()->get(self::EMAIL_BARU) + [null, null];
+        [, $email] = $request->session()->get(self::EMAIL_BARU, [null, null]);
         if (! $email) {
             return redirect()->route('portal.data', ['tab' => 'wali']);
         }
@@ -277,7 +277,7 @@ class PortalDataController extends Controller
 
     public function konfirmasiEmail(Request $request, MasukWali $masuk, IngatPerangkat $perangkat): RedirectResponse
     {
-        [$peran, $email] = $request->session()->get(self::EMAIL_BARU) + [null, null];
+        [$peran, $email] = $request->session()->get(self::EMAIL_BARU, [null, null]);
         if (! $email) {
             return redirect()->route('portal.data', ['tab' => 'wali']);
         }

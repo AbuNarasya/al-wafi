@@ -512,3 +512,8 @@ input.border-gray-300, select.border-gray-300, textarea.border-gray-300 {
     --color-accent-dark: #d9a900;
     --color-accent-soft: #fff6d6;
 }
+
+/* Tombol panah kecil di isian angka disembunyikan: satu klik meleset mengubah 124 jadi 123,9999 (lihat app.js). */
+input[type="number"] { appearance: textfield; -moz-appearance: textfield; }
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }

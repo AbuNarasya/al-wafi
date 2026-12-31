@@ -29,7 +29,7 @@ class AbsensiAsramaTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
+        $this->withoutMiddleware(\App\Http\Middleware\BatasKlik::class);
         Carbon::setTestNow('2026-11-04 06:00:00');   // 13.00 WIB
         config(['services.ise.token' => self::TOKEN]);
         Jenjang::create(['kode' => 'J002', 'nama' => 'SMP', 'urutan' => 2, 'jumlah_tingkat' => 3]);

@@ -203,7 +203,7 @@ kata kunci: verifikasi donasi, donasi transfer, bukti transfer donasi, donasi me
 
 Buka **LAIN-LAIN › Program Donasi**. Bila ada yang menunggu, kotak **Donasi transfer menunggu verifikasi** muncul paling atas (jumlahnya juga tampil di Persetujuan Saya dan lonceng):
 1. Tekan **Lihat bukti**, lalu cocokkan nominal, tanggal, dan rekening tujuannya dengan mutasi bank.
-2. Bila dananya sudah masuk, tekan **Verifikasi**. Jurnal langsung dibuat bertanggal tanggal transfer: D rekening tujuan, K akun donasi (program spesifik bertanda dananya). Barulah donasi masuk ke angka Terkumpul.
+2. Bila dananya sudah masuk, tekan **Verifikasi**. Jurnal langsung dibuat bertanggal tanggal transfer (transfer sebelum 1 Januari 2027 dibukukan 1 Januari 2027; tanggal aslinya tertulis di bawah tanggalnya): D rekening tujuan, K akun donasi (program spesifik bertanda dananya). Barulah donasi masuk ke angka Terkumpul.
 3. Bila tidak cocok, tekan **Tolak** dan isi alasannya. Tidak ada jurnal yang dibuat, dan wali menerima alasan itu.
 
 Jangan mencatatnya lagi lewat Kas Masuk, supaya tidak terhitung dua kali. Bulan yang masih punya donasi transfer menunggu tidak bisa ditutup. Butuh hak Program Donasi (Ubah) dan harus anggota tim keuangan. Pilihan transfer di layar donasi mengikuti saklar **Transfer + bukti** di SETTING AWAL › Setting Umum › Metode Pembayaran Portal.

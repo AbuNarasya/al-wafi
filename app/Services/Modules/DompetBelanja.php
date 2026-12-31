@@ -5,7 +5,6 @@ namespace App\Services\Modules;
 use App\Exceptions\AppException;
 use App\Models\DompetSantri;
 use App\Models\MutasiDompet;
-use App\Services\Ledger\DocNumber;
 use App\Support\BelanjaKantin;
 use App\Support\Money;
 
@@ -110,11 +109,9 @@ class DompetBelanja
     {
         $saldo = Money::add($dompet->saldo, $nominalBertanda);
         $dompet->update(['saldo' => $saldo]);
-        $base = DocNumber::docBase('DMP', now());
-        $nomor = DocNumber::nextDocNumber($base, MutasiDompet::where('nomor', 'like', $base.'%')->orderByDesc('nomor')->value('nomor'));
 
         return MutasiDompet::create([
-            'nomor' => $nomor, 'pemilik' => 'santri', 'id_dompet' => $dompet->id, 'jenis' => 'jajan',
+            'nomor' => MutasiDompet::nomorBaru(now()), 'pemilik' => 'santri', 'id_dompet' => $dompet->id, 'jenis' => 'jajan',
             'nominal' => $nominalBertanda, 'saldo_setelah' => $saldo, 'tanggal' => now()->toDateString(),
             'keterangan' => $keterangan, 'status' => 'terverifikasi', 'dicatat_oleh' => $idPengguna,
         ]);

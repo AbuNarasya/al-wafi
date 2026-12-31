@@ -38,7 +38,7 @@ class PerizinanTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
+        $this->withoutMiddleware(\App\Http\Middleware\BatasKlik::class);
         Carbon::setTestNow('2026-11-04 08:00:00');
         Level::create(['kode_level' => 'L1', 'nama_level' => 'Staf', 'max_transaksi' => null]);
         $buatStaf = function (string $u, array $hak) {

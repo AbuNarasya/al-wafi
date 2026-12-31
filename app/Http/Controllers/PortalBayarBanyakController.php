@@ -76,7 +76,7 @@ class PortalBayarBanyakController extends Controller
     public function transfer(Request $request): RedirectResponse
     {
         $isian = $this->isian($request);
-        $data = $request->validate([
+        $data = \App\Support\TanggalTransfer::sesuaikan($request->validate([
             'kode_rekening' => ['required', 'string'],
             'tanggal' => ['required', 'date', 'before_or_equal:today'],
             'bukti' => Unggahan::aturan(),
@@ -84,7 +84,7 @@ class PortalBayarBanyakController extends Controller
             'bukti.required' => __('Unggah foto atau PDF bukti transfer.'),
             'bukti.max' => __('Berkas bukti terlalu besar (maksimal :ukuran).', ['ukuran' => Unggahan::maksLabel()]),
             'tanggal.before_or_equal' => __('Tanggal transfer tidak boleh di masa depan.'),
-        ]);
+        ]));
         $data['bukti_path'] = $request->file('bukti')->store('pembayaran-bukti', 'local');
 
         try {

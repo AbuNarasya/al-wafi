@@ -733,7 +733,7 @@ Pengajuan wali dari portal muncul di **KEPENDIDIKAN › Transaksi › Dompet & T
 ## Apa itu auto-debet dan kapan dijalankan?
 kata kunci: auto debet, autodebet, potong otomatis, bayar otomatis, dompet wali otomatis, lunasi otomatis
 
-Tombol **Jalankan Auto-Debet** di **KEPENDIDIKAN › Transaksi › Dompet & Tabungan** memotong saldo Dompet Wali untuk melunasi tagihan, **hanya** bagi keluarga yang mengizinkannya, dimulai dari tunggakan tertua. Yang dipotong hanya **tagihan rutin bulanan**: SPP dan jenis biaya yang ditandai berulang/bulanan (mis. laundry, ekskul berbayar) — itu pun hanya bila saldo cukup melunasinya. Uang pangkal, perlengkapan, daftar ulang, registrasi, dan tagihan lain-lain sekali jalan tidak pernah dipotong otomatis. Konfirmasi muncul sebelum dijalankan. Selain lewat tombol ini, auto-debet juga berjalan otomatis setiap kali SPP diterbitkan — juga hanya untuk keluarga yang mengizinkannya; tagihan yang terpotong begitu tidak muncul di Daftar Outstanding SPP. Butuh hak Dompet & Tabungan Santri (Ubah).
+Tombol **Jalankan Auto-Debet** di **KEPENDIDIKAN › Transaksi › Dompet & Tabungan** memotong saldo Dompet Wali untuk melunasi tagihan, **hanya** bagi keluarga yang mengizinkannya, dimulai dari tunggakan tertua (tagihan tanpa jatuh tempo, mis. tunggakan pindahan, diurutkan menurut bulan periodenya). Yang dipotong hanya **tagihan rutin bulanan**: SPP dan jenis biaya yang ditandai berulang/bulanan (mis. laundry, ekskul berbayar) — itu pun hanya bila saldo cukup melunasinya. Uang pangkal, perlengkapan, daftar ulang, registrasi, dan tagihan lain-lain sekali jalan tidak pernah dipotong otomatis. Konfirmasi muncul sebelum dijalankan. Selain lewat tombol ini, auto-debet juga berjalan otomatis setiap kali SPP diterbitkan — juga hanya untuk keluarga yang mengizinkannya; tagihan yang terpotong begitu tidak muncul di Daftar Outstanding SPP. Butuh hak Dompet & Tabungan Santri (Ubah).
 
 ## Apa arti mutasi "Saldo awal" di Dompet Santri?
 kata kunci: saldo awal dompet, saldo pindahan wafi pay, saldo wafi pay, saldo legacy, saldo lama santri, pindahan dompet, mutasi saldo awal
@@ -1045,6 +1045,16 @@ Akun penampung (untuk DOKU maupun VA BSI) adalah **uang dalam perjalanan, bukan 
 - Akunnya tidak bisa dipakai di Kas Masuk, Kas Keluar, atau Pindah Buku, dan tidak terhitung sebagai saldo kas. Uangnya baru masuk kas saat settlement dibukukan.
 - Bila layar memperingatkan **Akun penampungnya masih sebuah rekening**, VA tetap jalan, tetapi segera ganti akunnya.
 
+## Apakah pembayaran VA tetap tercatat bila notifikasi DOKU atau BSI tidak sampai?
+kata kunci: notifikasi doku gagal, notifikasi bsi gagal, va sudah dibayar belum tercatat, pembayaran online belum masuk, periksa ulang va
+
+Ya. Sistem menanyakan sendiri ke DOKU tiap 5 menit untuk VA yang masih menunggu, sampai dua jam sesudah batas bayarnya. VA BSI yang lewat batas bayar atau sudah dikabari Maja juga ditanyakan ulang tiap 5 menit. Wali juga bisa menekan **Saya sudah bayar — cek status** di halaman pembayarannya. Bila sesudah itu tetap belum tercatat, cocokkan dengan dashboard DOKU atau Maja memakai nomor VA dan tanggal bayarnya.
+
+## Mengapa transfer wali bulan Desember 2026 tercatat 1 Januari 2027?
+kata kunci: tanggal transfer berubah, transfer desember, tanggal transfer sebenarnya, transfer 2026, catatan tanggal
+
+Pembukuan ERP dimulai 1 Januari 2027, jadi transfer dari portal yang tanggalnya lebih awal dicatat pada hari pertama pembukuan. Tanggal aslinya tertulis di catatan pembayaran, misalnya "Tanggal transfer sebenarnya 30/12/2026". Pakai tanggal asli itu saat mencocokkan dengan mutasi bank.
+
 ## Di mana pengaturan payment gateway DOKU dan siapa yang boleh mengubahnya?
 kata kunci: pengaturan doku, pengaturan payment gateway, menu doku, hak doku, pg-doku, pengaturan va pindah, status doku, notification url doku, kunci doku
 
@@ -1216,6 +1226,8 @@ Sabtu dan Ahad sudah otomatis libur sekolah. Di menu Absensi portal wali, tangga
 
 ## Apa itu "Akun uji portal" pada data wali?
 kata kunci: akun uji, akun uji portal, jadikan akun uji, portal demo, mode terbatas, wali uji coba, versi demo
+
+Tanda ini hanya berpengaruh selama masa uji coba. Mulai 1 Januari 2027 mode terbatas dimatikan dan semua keluarga bisa memakai semua fungsi.
 
 Selama masa uji coba, portal wali berjalan dalam mode terbatas: semua menu bisa dibuka, tetapi wali biasa hanya bisa memperbarui data keluarga/santri, mengunggah berkas, mengatur akun, mendaftarkan santri baru, dan membayar tagihan PPSB calon santri. Tindakan lain (bayar tagihan santri aktif, dompet, kartu, perizinan, dan sebagainya) ditolak dengan pesan versi demo.
 

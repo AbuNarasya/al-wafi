@@ -13,6 +13,18 @@ class MutasiDompet extends Model
 
     protected $guarded = ['id'];
 
+    /**
+     * Nomor mutasi berikutnya, mis. DMP-2701-0661. Angkanya dari penghitung database yang menerus antar bulan: tak pernah
+     * habis, tak pernah berebut antar transaksi, dan tak membuat kasir saling menunggu. Transaksi yang batal
+     * meninggalkan nomor kosong — wajar.
+     */
+    public static function nomorBaru(string|\Carbon\CarbonInterface $tanggal): string
+    {
+        $urut = (string) \Illuminate\Support\Facades\DB::scalar("SELECT nextval('nomor_mutasi_dompet_seq')");
+
+        return \App\Services\Ledger\DocNumber::docBase('DMP', $tanggal).str_pad($urut, 4, '0', STR_PAD_LEFT);
+    }
+
     protected static function booted(): void
     {
         // Kabar & push ke keluarga atas mutasi uang saku anak (kategori "dompet") — SESUDAH transaksinya tersimpan,

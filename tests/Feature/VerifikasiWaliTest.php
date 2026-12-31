@@ -404,7 +404,7 @@ class VerifikasiWaliTest extends TestCase
 
     public function test_nis_salah_ditolak_dan_dibatasi_per_link(): void
     {
-        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
+        $this->withoutMiddleware(\App\Http\Middleware\BatasKlik::class);
         $v = $this->link();
         $kode = LinkVerifikasi::kode($v);
         RateLimiter::clear('verifikasi-nis:'.$v->id);
@@ -553,7 +553,7 @@ class VerifikasiWaliTest extends TestCase
     {
         // Batas per-IP rute (throttle:5,1) dimatikan: yang diuji di sini batas per-NIS,
         // yang tetap berlaku walau penebak berganti jaringan.
-        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
+        $this->withoutMiddleware(\App\Http\Middleware\BatasKlik::class);
 
         // Benar semua, tapi keluarga belum dikirimi link → pesan yang SAMA dengan isian salah.
         $tanpaLink = $this->post(route('portal.verifikasi.cari'), ['nis' => '2425001', 'tanggal_lahir' => '2013-05-02', 'hp' => '7890']);

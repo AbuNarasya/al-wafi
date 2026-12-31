@@ -122,7 +122,7 @@ class TigaBahasaPortalTest extends TestCase
 
     private function masukSebagaiIbu(): array
     {
-        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
+        $this->withoutMiddleware(\App\Http\Middleware\BatasKlik::class);
         Jenjang::create(['kode' => 'SMP', 'nama' => 'SMP', 'jumlah_tingkat' => 3]);
         $w = Wali::create(['kontak_utama' => 'ibu', 'nama_ibu' => 'Ibu Aminah', 'telepon_ibu' => '081234567891', 'email_ibu' => 'i@contoh.id',
             'nama_ayah' => 'Ayah', 'nama' => 'Ibu Aminah', 'telepon' => '081234567891', 'status' => 'aktif']);

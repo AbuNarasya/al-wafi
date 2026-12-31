@@ -254,9 +254,13 @@ class UbahDataWali
         DB::transaction(fn () => $this->wali->update(["email_{$sasaran}" => $email]));
 
         if ($lama !== null) {
-            Notification::route('mail', $lama)->notify(new EmailWaliDiganti(
-                strtolower(Wali::PERAN[$sasaran]), $this->namaPengubah(), $email,
-            ));
+            try {
+                Notification::route('mail', $lama)->notify(new EmailWaliDiganti(
+                    strtolower(Wali::PERAN[$sasaran]), $this->namaPengubah(), $email,
+                ));
+            } catch (\Symfony\Component\Mailer\Exception\TransportExceptionInterface $e) {
+                report($e); // emailnya SUDAH berganti — gangguan server surel tak boleh membuatnya tampak gagal
+            }
         }
 
         $this->umumkan('Wali', $this->wali->id, [self::labelKeluarga("email_{$sasaran}") => ['lama' => $lama, 'baru' => $email]], Teks::k('email keluarga'));

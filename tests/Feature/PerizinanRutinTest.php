@@ -42,7 +42,7 @@ class PerizinanRutinTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
+        $this->withoutMiddleware(\App\Http\Middleware\BatasKlik::class);
         Carbon::setTestNow('2026-11-04 08:00:00');   // Rabu
         Level::create(['kode_level' => 'L1', 'nama_level' => 'Staf', 'max_transaksi' => null]);
         $buat = function (string $u, array $hak) {

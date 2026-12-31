@@ -11,7 +11,6 @@ use App\Models\PembayaranSantri;
 use App\Models\PotonganUangPangkal;
 use App\Models\RencanaAngsuranUangPangkal;
 use App\Models\TagihanSantri;
-use App\Services\Ledger\DocNumber;
 use App\Services\Ledger\PostingService;
 use App\Services\Ppsb\DompetPolicy;
 use App\Support\Money;
@@ -223,11 +222,8 @@ class KoreksiTagihanService
         $dompet = DompetWali::firstOrCreate(['id_wali' => $idWali], ['saldo' => '0']);
         $saldoBaru = \App\Support\SaldoAtomik::tambah($dompet, $kelebihan);
 
-        $base = DocNumber::docBase('DMP', now()->toDateString());
-        $last = MutasiDompet::where('nomor', 'like', $base.'%')->orderByDesc('nomor')->value('nomor');
-
         MutasiDompet::create([
-            'nomor' => DocNumber::nextDocNumber($base, $last),
+            'nomor' => MutasiDompet::nomorBaru(now()),
             'pemilik' => 'wali', 'id_dompet' => $dompet->id,
             // `distribusi_masuk`: uangnya berpindah dari kewajiban lain, bukan
             // setoran baru — kas tidak bergerak, jadi ini bukan `topup`.

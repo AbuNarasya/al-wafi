@@ -325,6 +325,20 @@ class ProgramDonasiTest extends TestCase
         $this->assertSame('terverifikasi', $d->fresh()->status);
     }
 
+    /** Transfer dari sebelum pembukuan: bertanggal hari pertama pembukuan, tanggal aslinya terbaca keuangan. */
+    public function test_donasi_transfer_sebelum_pembukuan_membawa_tanggal_asli(): void
+    {
+        $this->siapkanRekening();
+        CompanySettings::query()->update(['periode_awal_pembukuan' => now()->startOfMonth()]);
+        $asli = now()->startOfMonth()->subDays(3);
+        $this->kirimTransfer($this->programMasjid(), ['tanggal' => $asli->toDateString()])->assertSessionHas('status');
+        $d = Donasi::sole();
+        $this->assertSame(now()->startOfMonth()->toDateString(), $d->tanggal->toDateString());
+        $this->actingAs($this->admin)->get(route('program_donasi.index'))->assertSee('Tanggal transfer sebenarnya '.$asli->format('d/m/Y').'.');
+        $this->actingAs($this->admin)->post(route('program_donasi.transfer.verifikasi', $d->id))->assertSessionHas('status');
+        $this->assertSame($d->tanggal->toDateString(), \Illuminate\Support\Carbon::parse(\App\Models\JournalEntry::sole()->tanggal)->toDateString());
+    }
+
     public function test_donasi_transfer_ditolak_tanpa_jurnal_dan_wali_dikabari_alasannya(): void
     {
         config(['portal.terbatas' => false]);

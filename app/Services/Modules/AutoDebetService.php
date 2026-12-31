@@ -95,7 +95,10 @@ class AutoDebetService
                 ->where(fn ($q) => $q->where('perilaku', 'spp')
                     ->orWhere(fn ($w) => $w->where('perilaku', 'lain')->whereHas('jenis', fn ($j) => $j->where('berulang', true))))
                 ->with(['jenis', 'santri'])
-                ->orderBy('jatuh_tempo')->orderBy('periode')->orderBy('id')->get();
+                // Tertua dulu. Tunggakan pindahan tak punya jatuh tempo, dan NULL diurutkan TERAKHIR oleh PostgreSQL —
+                // tanpa ini SPP baru terpotong sebelum tunggakannya. Usianya dibaca dari periode, lalu tanggal terbit.
+                ->orderByRaw("COALESCE(jatuh_tempo::date, CASE WHEN periode ~ '^[0-9]{4}-(0[1-9]|1[0-2])$' THEN to_date(periode || '-01', 'YYYY-MM-DD') END, created_at::date)")
+                ->orderBy('periode')->orderBy('id')->get();
 
             foreach ($tagihanList as $t) {
                 if (Money::lte($saldo, '0')) {
