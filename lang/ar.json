@@ -1581,5 +1581,9 @@
     "Berlaku untuk semua anak. Tagihan hanya dipotong bila saldo cukup untuk melunasinya sekaligus; bila belum cukup, tagihan prioritas berikutnya yang cukup dibayar lebih dulu.": "ينطبق على جميع الأبناء. لا تُخصم الفاتورة إلا إذا كان الرصيد يكفي لسدادها كاملة؛ وإن لم يكفِ، تُدفع الفاتورة التالية في الأولوية التي يكفيها الرصيد.",
     "Simpan urutan": "حفظ الترتيب",
     "Aktifkan auto-debet": "تفعيل الخصم التلقائي",
-    "Ubah prioritas auto-debet": "تغيير أولوية الخصم التلقائي"
+    "Ubah prioritas auto-debet": "تغيير أولوية الخصم التلقائي",
+    "Auto-debet: :nominal dibayar dari Dompet Wali": "الخصم التلقائي: دُفع :nominal من محفظة ولي الأمر",
+    "Lunas: :rincian. Sisa saldo Dompet Wali :saldo.": "تم السداد بالكامل: :rincian. الرصيد المتبقي في محفظة ولي الأمر :saldo.",
+    "Langsung dibayar: :jumlah tagihan, :total.": "دُفع مباشرةً: :jumlah فاتورة، :total.",
+    "Begitu disimpan, tagihan rutin yang belum lunas langsung dibayar dari saldo Dompet Wali bila cukup.": "بمجرد الحفظ، تُدفع الفواتير الدورية غير المسددة مباشرةً من محفظة ولي الأمر إذا كان الرصيد كافيًا."
 }

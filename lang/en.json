@@ -1581,5 +1581,9 @@
     "Berlaku untuk semua anak. Tagihan hanya dipotong bila saldo cukup untuk melunasinya sekaligus; bila belum cukup, tagihan prioritas berikutnya yang cukup dibayar lebih dulu.": "Applies to all children. A bill is only deducted when the balance can pay it in full; if not, the next priority bill that can be covered is paid first.",
     "Simpan urutan": "Save order",
     "Aktifkan auto-debet": "Turn on auto-debit",
-    "Ubah prioritas auto-debet": "Change auto-debit priority"
+    "Ubah prioritas auto-debet": "Change auto-debit priority",
+    "Auto-debet: :nominal dibayar dari Dompet Wali": "Auto-debit: :nominal paid from the Parent Wallet",
+    "Lunas: :rincian. Sisa saldo Dompet Wali :saldo.": "Paid in full: :rincian. Remaining Parent Wallet balance :saldo.",
+    "Langsung dibayar: :jumlah tagihan, :total.": "Paid right away: :jumlah bill(s), :total.",
+    "Begitu disimpan, tagihan rutin yang belum lunas langsung dibayar dari saldo Dompet Wali bila cukup.": "Once saved, unpaid regular bills are paid right away from the Parent Wallet when the balance is sufficient."
 }

@@ -330,6 +330,13 @@ Untuk menyalakan:
 2. Ketuk jenis tagihan satu per satu, mulai dari yang paling penting, misalnya SPP lalu Laundry. Semua jenis harus diurutkan; tanpa itu auto-debet tidak bisa diaktifkan.
 3. Ketuk **Aktifkan auto-debet** dan masukkan PIN transaksi.
 
+Kapan saldo dipotong:
+- **Langsung saat Anda mengaktifkannya** atau mengubah urutannya, bila ada tagihan rutin yang belum lunas dan saldonya cukup.
+- Saat tagihan baru terbit, dan saat saldo Dompet Wali bertambah.
+- Setiap pagi pukul 06.00, untuk tagihan yang terlewat.
+
+Setiap kali ada potongan, keluarga menerima **kabar** berisi tagihan yang dilunasi, jumlahnya, dan sisa saldo Dompet Wali. Tagihan yang sedang Anda bayar lewat VA atau transfer tidak ikut dipotong.
+
 Urutan berlaku untuk semua anak. Untuk mengubahnya, ketuk **Ubah urutan** di halaman Dompet, susun lagi, ketuk **Simpan urutan**, lalu masukkan PIN. Untuk mematikan auto-debet, ketuk saklar yang sama dan konfirmasi; setelah itu tagihan dibayar manual dari halaman Tagihan.
 
 ## Bagaimana cara memindah saldo ke uang saku atau tabungan anak?

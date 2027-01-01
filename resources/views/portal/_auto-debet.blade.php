@@ -67,6 +67,7 @@
             </template>
         </div>
         <p class="mt-3 text-xs text-slate-500">{{ __('Berlaku untuk semua anak. Tagihan hanya dipotong bila saldo cukup untuk melunasinya sekaligus; bila belum cukup, tagihan prioritas berikutnya yang cukup dibayar lebih dulu.') }}</p>
+        <p class="mt-2 rounded-2xl bg-amber-50 px-3 py-2 text-xs text-amber-800">{{ __('Begitu disimpan, tagihan rutin yang belum lunas langsung dibayar dari saldo Dompet Wali bila cukup.') }}</p>
         <button type="submit" :disabled="! lengkap" class="mt-3 w-full rounded-2xl bg-brand py-3 text-sm font-bold text-white disabled:opacity-40">
             {{ $autoDebet ? __('Simpan urutan') : __('Aktifkan auto-debet') }}
         </button>

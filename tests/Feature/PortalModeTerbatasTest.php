@@ -31,7 +31,7 @@ class PortalModeTerbatasTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        config(['portal.terbatas' => true]);
+        config(['portal.terbatas' => true, 'portal.demo_sampai' => now()->addMonth()->toDateString()]); // pita demo berhenti 1 Jan 2027
         Jenjang::create(['kode' => 'SMP', 'nama' => 'SMP', 'jumlah_tingkat' => 3]);
         $this->wali = Wali::create(['kontak_utama' => 'ibu', 'nama_ibu' => 'Ibu Aminah', 'telepon_ibu' => '0811', 'email_ibu' => 'aminah@contoh.id',
             'nama' => 'Ibu Aminah', 'telepon' => '0811', 'status' => 'aktif']);

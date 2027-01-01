@@ -146,6 +146,10 @@ class DompetController extends Controller
             ? 'Tidak ada tagihan yang bisa dipotong — belum ada keluarga yang mengizinkan, atau saldonya kosong.'
             : "{$h['tagihan']} tagihan dari {$h['keluarga']} keluarga dipotong, total Rp ".number_format((float) ($h['total'] ?? 0), 0, ',', '.').'.';
 
+        if ($gagal = $h['gagal'] ?? []) {
+            $pesan .= ' '.count($gagal).' gagal dan dicoba lagi besok pagi: '.implode('; ', array_map(fn ($g) => $g['wali'].($g['tagihan'] ? " ({$g['tagihan']})" : '')." — {$g['sebab']}", array_slice($gagal, 0, 5))).'.';
+        }
+
         return back()->with('status', $pesan);
     }
 

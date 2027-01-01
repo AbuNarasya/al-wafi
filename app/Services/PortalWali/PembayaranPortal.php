@@ -42,6 +42,9 @@ class PembayaranPortal
     /** Tagihan PSB yang dibayar calon lewat transfer. */
     public const PSB = ['registrasi', 'uang_pangkal', 'perlengkapan'];
 
+    /** Hasil pemotongan yang langsung berjalan saat setAutoDebet(true); null = tidak dijalankan. */
+    public ?array $hasilAutoDebet = null;
+
     /** @param  array{id:int, peran:string}  $pencatat */
     public function __construct(private readonly Wali $wali, private readonly array $pencatat) {}
 
@@ -691,7 +694,11 @@ class PembayaranPortal
             $this->pin()->periksa($pin);
         }
 
-        return $layanan->setIzin($this->wali->id, $aktif, $prioritas);
+        $wali = $layanan->setIzin($this->wali->id, $aktif, $prioritas);
+        // Langsung berlaku (1 Jan 2027): tagihan yang terbit SEBELUM ia mengaktifkan dulu menggantung sampai ada pemicu lain.
+        $this->hasilAutoDebet = $aktif ? $layanan->jalankan(null, null, [$wali->id], $this->pencatat) : null;
+
+        return $wali;
     }
 
     private function pastikanRekeningPortal(string $kode): void

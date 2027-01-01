@@ -198,6 +198,14 @@ Artisan::command('laundry:tagihan', function (App\Services\Modules\TagihanLaundr
 })->purpose('Susun draf & terbitkan tagihan kelebihan kuota laundry bulan lalu');
 Schedule::command('laundry:tagihan')->dailyAt('01:15')->withoutOverlapping();
 
+// Auto-debet Dompet Wali (1 Jan 2027): menyapu tagihan rutin yang terlewat pemicu lain (diaktifkan / saldo terisi sesudah
+// tagihan terbit). Sebelum reminder:tagihan (07:00), sehingga yang sudah terpotong tak ikut diingatkan. Diam bila saklarnya mati.
+Artisan::command('dompet:auto-debet', function (App\Services\Modules\AutoDebetService $svc) {
+    $h = $svc->jalankan(null);
+    $this->info("{$h['tagihan']} tagihan dari {$h['keluarga']} keluarga dipotong, total Rp ".number_format((float) $h['total'], 0, ',', '.').'; '.count($h['gagal']).' gagal.');
+})->purpose('Auto-debet harian Dompet Wali untuk tagihan rutin yang belum lunas');
+Schedule::command('dompet:auto-debet')->dailyAt('06:00')->withoutOverlapping();
+
 // Perizinan Rutin (4 Nov 2026): sehari sebelum batas pengajuan, keluarga yang anaknya tercakup & belum mengajukan
 // dikabari. Sekali per jadwal (pengingat_pada).
 Artisan::command('perizinan:pengingat-rutin', function (App\Services\Modules\PerizinanRutinService $svc) {

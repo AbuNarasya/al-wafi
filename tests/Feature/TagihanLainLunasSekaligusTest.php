@@ -248,6 +248,70 @@ class TagihanLainLunasSekaligusTest extends TestCase
         $this->assertSame('lunas', $t->fresh()->status);
     }
 
+    /** 1 Jan 2027: satu keluarga gagal → yang lain tetap terpotong; kegagalannya dilaporkan, tak dilempar. */
+    public function test_kegagalan_satu_keluarga_tak_menghentikan_yang_lain(): void
+    {
+        // Akrual tanpa akun piutang = penolakan AppException di tengah pemotongan.
+        JenisBiaya::create(['kode' => 'RUSAK', 'nama' => 'Ekskul Rusak', 'tipe' => 'lain', 'berulang' => true, 'kode_coa_pendapatan' => self::PENDAPATAN,
+            'kode_unit' => 'ZZLSU', 'status' => 'aktif', 'pengakuan' => 'akrual']);
+        $rusak = $this->tagihan('RUSAK', 'lain', '30000');
+        $rusak->update(['jatuh_tempo' => '2026-01-10']);
+        $sendiri = $this->tagihan('LDR', 'lain', '20000');
+        $dompet1 = $this->isiDompet('100000');
+
+        $wali2 = Wali::create(['kontak_utama' => 'ibu', 'nama_ibu' => 'Ibu Dua', 'telepon_ibu' => '0898', 'nama' => 'Ibu Dua', 'telepon' => '0898', 'status' => 'aktif', 'auto_debet' => true]);
+        $santri2 = $this->santri->replicate()->fill(['no_pendaftaran' => 'UJI-2', 'nis' => '770002', 'nama' => 'Santri Dua', 'id_wali' => $wali2->id]);
+        $santri2->save();
+        $lain = $this->tagihan('LDR', 'lain', '87500');
+        $lain->update(['id_santri' => $santri2->id]);
+        DompetWali::create(['id_wali' => $wali2->id, 'saldo' => '90000']);
+
+        // Di dalam transaksi pemanggil (seperti penerbitan laundry): transaksinya harus tetap sehat.
+        $hasil = \Illuminate\Support\Facades\DB::transaction(fn () => (new AutoDebetService)->jalankan($this->petugas->id_pengguna));
+
+        $this->assertSame([2, 2, 1], [$hasil['tagihan'], $hasil['keluarga'], count($hasil['gagal'])]);
+        $this->assertSame(0, bccomp($hasil['total'], '107500', 2));
+        $this->assertStringContainsString('akun piutang', $hasil['gagal'][0]['sebab']);
+        $this->assertSame(['belum_bayar', 'lunas', 'lunas'], [$rusak->refresh()->status, $sendiri->refresh()->status, $lain->refresh()->status]);
+        $this->assertSame(0, bccomp($dompet1->refresh()->saldo, '80000', 2), 'yang gagal tak memotong saldo');
+
+        $this->actingAs($this->petugas)->post(route('dompet.auto_debet'))
+            ->assertSessionHas('status', fn ($p) => str_contains($p, '1 gagal') && str_contains($p, 'akun piutang'));
+    }
+
+    /** 1 Jan 2027: jadwal harian menyapu yang terlewat — dicatat atas nama wali, bertanggal hari ini, dikabarkan. */
+    public function test_jadwal_harian_memotong_bertanggal_hari_ini_dan_mengabari_keluarga(): void
+    {
+        $this->wali->update(['email_ayah' => 'bapak@contoh.id']);
+        $t = $this->tagihan('LDR', 'lain', '87500');
+        $this->isiDompet('100000');
+
+        $this->artisan('dompet:auto-debet')->expectsOutputToContain('1 tagihan dari 1 keluarga')->assertSuccessful();
+        $p = \App\Models\PembayaranSantri::sole();
+        $this->assertSame(['lunas', 'auto_debet', null, $this->wali->id, 'ayah'], [$t->refresh()->status, $p->metode, $p->dicatat_oleh, $p->dicatat_oleh_wali, $p->dicatat_oleh_peran]);
+        $this->assertSame(now()->toDateString(), $p->tanggal->toDateString());
+        $kabar = \App\Models\NotifikasiWali::where('jenis', 'auto_debet')->sole();
+        $this->assertSame(['Auto-debet: Rp 87.500 dibayar dari Dompet Wali', 'tagihan'], [$kabar->judul, $kabar->kategori]);
+        $this->assertStringContainsString('Sisa saldo Dompet Wali Rp 12.500', $kabar->pesan);
+
+        // Diulang: tak ada yang dipotong, tak ada kabar baru.
+        $this->artisan('dompet:auto-debet')->assertSuccessful();
+        $this->assertSame([1, 1], [\App\Models\PembayaranSantri::count(), \App\Models\NotifikasiWali::where('jenis', 'auto_debet')->count()]);
+        $this->assertContains('0 6 * * *', collect(app(\Illuminate\Console\Scheduling\Schedule::class)->events())
+            ->filter(fn ($e) => str_contains((string) $e->command, 'dompet:auto-debet'))->pluck('expression')->all());
+    }
+
+    /** 1 Jan 2027: top-up bertanggal lampau (31 Des) tak boleh menjurnal pelunasannya di tahun yang lewat. */
+    public function test_tanggal_potongan_tak_mundur_ke_tanggal_setoran(): void
+    {
+        $t = $this->tagihan('LDR', 'lain', '87500');
+        $this->isiDompet('100000');
+        (new AutoDebetService)->jalankan($this->petugas->id_pengguna, now()->subDays(5)->toDateString());
+        $this->assertSame('lunas', $t->refresh()->status);
+        $this->assertSame(now()->toDateString(), \App\Models\PembayaranSantri::sole()->tanggal->toDateString());
+        $this->assertSame(now()->toDateString(), \App\Models\JournalEntry::sole()->tanggal->toDateString());
+    }
+
     /** 21 Okt 2026 (opsi a): wali sedang membayar lewat VA → auto-debet tak ikut memotong dompet. */
     public function test_auto_debet_melewati_tagihan_yang_punya_va_menunggu(): void
     {

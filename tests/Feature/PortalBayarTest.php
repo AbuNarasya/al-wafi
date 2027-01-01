@@ -452,6 +452,27 @@ class PortalBayarTest extends TestCase
         $this->assertFalse($this->wali->refresh()->auto_debet);
     }
 
+    /** 1 Jan 2027: tagihan yang terbit SEBELUM auto-debet diaktifkan langsung terpotong saat diaktifkan, bukan menggantung. */
+    public function test_mengaktifkan_auto_debet_langsung_membayar_tagihan_yang_sudah_terbit(): void
+    {
+        $this->nyalakanAutoDebet();
+        $this->saldo(1000000);
+        $spp = $this->tagihan($this->aktif, 'SPP', 'spp', 400000);
+        $du = $this->tagihan($this->aktif, 'DU', 'daftar_ulang', 200000);
+        $this->sebagaiIbu()->get(route('portal.dompet'))->assertOk()->assertSee('langsung dibayar dari saldo Dompet Wali');
+        $prioritas = array_keys(\App\Services\Modules\AutoDebetService::pilihanPrioritas($this->wali));
+
+        // PIN salah: izin tak tersimpan, saldo utuh.
+        $this->sebagaiIbu()->post(route('portal.dompet.auto_debet'), ['aktif' => '1', 'pin' => '000111', 'prioritas' => $prioritas]);
+        $this->assertSame([false, 0], [$this->wali->refresh()->auto_debet, PembayaranSantri::count()]);
+
+        $this->sebagaiIbu()->post(route('portal.dompet.auto_debet'), ['aktif' => '1', 'pin' => self::PIN, 'prioritas' => $prioritas])
+            ->assertSessionHas('status', fn ($p) => str_contains($p, 'Langsung dibayar: 1 tagihan, Rp 400.000.'));
+        $this->assertSame(['lunas', 'belum_bayar'], [$spp->refresh()->status, $du->refresh()->status]);
+        $this->assertEquals(600000, (float) DompetWali::sole()->saldo);
+        $this->assertSame(['auto_debet', 'ibu'], [PembayaranSantri::sole()->metode, PembayaranSantri::sole()->dicatat_oleh_peran]);
+    }
+
     // ---- Layar staf ----
 
     public function test_keuangan_memilih_rekening_portal(): void

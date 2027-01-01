@@ -738,7 +738,16 @@ Auto-debet hanya bekerja bila dinyalakan di **Dompet & Tabungan › Pengaturan**
 
 Yang mengaktifkan untuk keluarganya adalah **wali sendiri** di SANAD (halaman **Dompet**), dan ia wajib memilih urutan prioritas tagihannya, misalnya SPP lalu Laundry. Staf melihat urutan itu di **DATA SISWA/SANTRI › Wali / Keluarga**, saat data keluarganya dibuka untuk diubah, dan di sana hanya bisa **mematikannya** atas permintaan wali. Bila saldo belum cukup untuk tagihan prioritas pertama, tagihan berikutnya yang cukup tetap dilunasi.
 
-Tombol **Jalankan Auto-Debet** di **KEPENDIDIKAN › Transaksi › Dompet & Tabungan** memotong saldo Dompet Wali untuk melunasi tagihan, **hanya** bagi keluarga yang mengaktifkannya, menurut **urutan prioritas jenis tagihan yang dipilih wali**; dalam jenis yang sama dimulai dari tunggakan tertua (tagihan tanpa jatuh tempo, mis. tunggakan pindahan, diurutkan menurut bulan periodenya). Yang dipotong hanya **tagihan rutin bulanan**: SPP dan jenis biaya yang ditandai berulang/bulanan (mis. laundry, ekskul berbayar) — itu pun hanya bila saldo cukup melunasinya. Uang pangkal, perlengkapan, daftar ulang, registrasi, dan tagihan lain-lain sekali jalan tidak pernah dipotong otomatis. Konfirmasi muncul sebelum dijalankan. Selain lewat tombol ini, auto-debet juga berjalan otomatis setiap kali SPP diterbitkan — juga hanya untuk keluarga yang mengizinkannya; tagihan yang terpotong begitu tidak muncul di Daftar Outstanding SPP. Butuh hak Dompet & Tabungan Santri (Ubah).
+Tombol **Jalankan Auto-Debet** di **KEPENDIDIKAN › Transaksi › Dompet & Tabungan** memotong saldo Dompet Wali untuk melunasi tagihan, **hanya** bagi keluarga yang mengaktifkannya, menurut **urutan prioritas jenis tagihan yang dipilih wali**; dalam jenis yang sama dimulai dari tunggakan tertua (tagihan tanpa jatuh tempo, mis. tunggakan pindahan, diurutkan menurut bulan periodenya). Yang dipotong hanya **tagihan rutin bulanan**: SPP dan jenis biaya yang ditandai berulang/bulanan (mis. laundry, ekskul berbayar) — itu pun hanya bila saldo cukup melunasinya. Uang pangkal, perlengkapan, daftar ulang, registrasi, dan tagihan lain-lain sekali jalan tidak pernah dipotong otomatis. Konfirmasi muncul sebelum dijalankan.
+
+Selain lewat tombol ini, auto-debet berjalan sendiri, juga hanya untuk keluarga yang mengizinkannya:
+
+- begitu wali **mengaktifkannya atau mengubah urutannya** di SANAD;
+- saat SPP atau tagihan bulanan lain diterbitkan;
+- saat saldo Dompet Wali bertambah (top-up diverifikasi atau VA lunas);
+- **setiap hari pukul 06.00**, untuk tagihan yang terlewat.
+
+Potongan dicatat dengan tanggal hari pemotongannya, bukan tanggal setoran. Keluarga menerima kabar di SANAD setiap ada potongan. Bila pemotongan satu keluarga gagal, keluarga lain tetap diproses; sebabnya disebut sesudah tombol ditekan, dan yang gagal dicoba lagi pada jadwal pagi. Tagihan yang sudah terpotong tidak muncul di Daftar Outstanding SPP. Butuh hak Dompet & Tabungan Santri (Ubah).
 
 ## Apa arti mutasi "Saldo awal" di Dompet Santri?
 kata kunci: saldo awal dompet, saldo pindahan wafi pay, saldo wafi pay, saldo legacy, saldo lama santri, pindahan dompet, mutasi saldo awal

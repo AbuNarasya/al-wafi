@@ -190,6 +190,7 @@ class DompetService
                 if ($dompet) {
                     $this->autoDebetTerakhir = (new AutoDebetService)
                         ->jalankan($idPengguna, $mutasi->tanggal, [$dompet->id_wali]) + $this->autoDebetTerakhir;
+                    $this->autoDebetTerakhir['galat'] = $this->autoDebetTerakhir['gagal'][0]['sebab'] ?? null;
                 }
             } catch (AppException $e) {
                 $this->autoDebetTerakhir['galat'] = $e->getMessage();
