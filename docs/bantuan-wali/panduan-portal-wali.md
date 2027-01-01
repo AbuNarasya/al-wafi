@@ -235,6 +235,17 @@ Bila cara ini tersedia:
 
 Pembayaran dicatat otomatis begitu diterima, tanpa kirim bukti. Setelah membayar, ketuk tombol kembali ke merchant di halaman DOKU (atau buka lagi portal). Anda bisa menunggu di halaman itu atau ketuk **Saya sudah bayar — cek status**. Bila muncul "Pembayaran sedang diproses", halaman boleh ditutup; tagihan akan diperbarui otomatis. Bank yang bisa dipilih adalah yang tampil di halaman DOKU; bila bank Anda tidak ada, pilih bank lain yang bisa Anda bayar, atau gunakan Transfer + bukti.
 
+## Muncul pesan "Pembayaran online belum bisa dibuat", apa yang harus dilakukan?
+kata kunci: pembayaran online belum bisa dibuat, va gagal, gagal bayar online, va bank lain gagal, coba lagi sebentar lagi
+
+Artinya Virtual Account belum terbit dan belum ada uang yang terpotong. Tagihan Anda tidak berubah. Coba lagi beberapa saat. Bila masih gagal, pilih cara lain di layar **Bayar tagihan**:
+
+- **VA BSI**, bila pilihannya tampil;
+- **Dompet Wali**, bila saldonya cukup; atau
+- **Transfer + bukti**, lalu unggah bukti transfernya.
+
+Jangan mentransfer ke nomor VA lama. Bila pesan itu terus muncul, hubungi bagian keuangan pesantren.
+
 ## Apakah nomor VA BSI saya tetap? Kenapa transfernya ditolak?
 kata kunci: va bsi, nomor va tetap, va keluarga, va tidak bisa dibayar, tagihan tidak ditemukan, transfer va gagal, va ditolak, nominal va, bayar va dari bank lain, jenius, byond, ketik nominal, ubah nominal va
 

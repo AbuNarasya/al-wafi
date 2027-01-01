@@ -78,6 +78,20 @@ class KlienDoku
     }
 
     /**
+     * Nama yang boleh dikirim ke DOKU. Checkout menolak SELURUH pesanan (400 "Invalid character") bila satu nama
+     * saja memuat tanda di luar a-z A-Z 0-9 . - / + , = _ : ' @ % ( ) dan spasi — termasuk "·" & "—" yang dipakai
+     * nama tagihan di layar (1 Jan 2027: semua bayar tagihan lewat VA DOKU gagal).
+     */
+    public static function teksAman(string $teks, string $cadangan = 'Pembayaran'): string
+    {
+        $teks = strtr($teks, ['·' => '-', '—' => '-', '–' => '-', '|' => '-', '&' => ' dan ']);
+        $teks = (string) preg_replace("~[^a-zA-Z0-9./+,=_:'@%() -]+~", ' ', Str::ascii($teks));
+        $teks = trim((string) preg_replace('/ {2,}/', ' ', $teks));
+
+        return $teks === '' ? $cadangan : trim(mb_substr($teks, 0, 50));
+    }
+
+    /**
      * Buat pesanan DOKU Checkout.
      *
      * @param  array<string,mixed>  $payload
@@ -86,6 +100,12 @@ class KlienDoku
     public function buatCheckout(array $payload): array
     {
         $target = '/checkout/v1/payment';
+        foreach ($payload['order']['line_items'] ?? [] as $i => $item) {
+            $payload['order']['line_items'][$i]['name'] = self::teksAman((string) $item['name']);
+        }
+        if (isset($payload['customer']['name'])) {
+            $payload['customer']['name'] = self::teksAman((string) $payload['customer']['name'], 'Wali santri');
+        }
         $body = json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
         [$http, $requestId] = $this->http($target, $body);
         try {

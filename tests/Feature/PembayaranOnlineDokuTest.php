@@ -89,6 +89,12 @@ class PembayaranOnlineDokuTest extends TestCase
 
         Http::fake(function (PermintaanHttp $r) {
             if (str_ends_with($r->url(), '/checkout/v1/payment')) {
+                // Seperti DOKU sungguhan: satu nama bertanda terlarang menggagalkan seluruh pesanan.
+                foreach ([...array_column($r['order']['line_items'], 'name'), $r['customer']['name']] as $nama) {
+                    if (! preg_match("~^[a-zA-Z0-9./+,=_:'@%() -]{1,50}$~", $nama)) {
+                        return Http::response(['message' => ['Invalid character']], 400);
+                    }
+                }
                 $inv = $r['order']['invoice_number'];
 
                 return Http::response(['message' => ['SUCCESS'], 'response' => [
@@ -567,6 +573,22 @@ class PembayaranOnlineDokuTest extends TestCase
         $this->apiMenjawab($t, 'SUCCESS');
         $this->notifikasi($t)->assertOk();
         $this->assertSame('lunas', $spp->refresh()->status);
+    }
+
+    /** Nama tagihan di layar memakai "·" dan "—", yang ditolak DOKU — harus dibersihkan sebelum dikirim. */
+    public function test_nama_tagihan_dan_wali_dibersihkan_sebelum_dikirim_ke_doku(): void
+    {
+        $this->wali->update(['nama_ibu' => 'Siti Nur’aini & Co; "Ummu"']);
+        $spp = $this->tagihan($this->santri('Muhammad Zharif', 'aktif'), 'spp', 300000);
+        $spp->update(['periode' => '2027-01']);
+
+        $this->sebagaiIbu()->post(route('portal.online.tagihan', $spp->id), ['nominal' => 300000])->assertSessionMissing('error');
+
+        $this->assertSame('menunggu', TransaksiGateway::sole()->status);
+        Http::assertSent(fn (PermintaanHttp $r) => str_ends_with($r->url(), '/checkout/v1/payment')
+            && str_contains($r['order']['line_items'][0]['name'], 'SPP - Januari 2027')
+            && $r['customer']['name'] === "Siti Nur'aini dan Co Ummu");
+        $this->assertSame('Pembayaran', KlienDoku::teksAman('؟؟'));
     }
 
     public function test_pesanan_baru_membatalkan_va_lama_tagihan_yang_sama(): void
