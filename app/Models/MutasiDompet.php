@@ -44,6 +44,11 @@ class MutasiDompet extends Model
         });
     }
 
+    public function pemverifikasi(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(User::class, 'diverifikasi_oleh', 'id_pengguna');
+    }
+
     protected function casts(): array
     {
         return [

@@ -605,9 +605,11 @@ kata kunci: verifikasi pembayaran, cek bukti transfer, konfirmasi bayar, menungg
 Hanya **Anggota Tim Keuangan** (atau admin) yang boleh memverifikasi, ditambah hak Ubah pada modul pembayarannya. Pesan "Pembayaran ini bagian dari transfer berkelompok" berarti gunakan Verifikasi kelompok. Kuitansi bisa dicetak per pembayaran atau **🖨 Gabungan** untuk kelompok.
 
 ## Bagaimana menolak pembayaran yang buktinya tidak cocok?
-kata kunci: tolak pembayaran, bukti palsu, transfer tidak masuk, salah transfer, tolak kelompok, reject pembayaran
+kata kunci: tolak pembayaran, bukti palsu, transfer tidak masuk, salah transfer, tolak kelompok, reject pembayaran, alasan penolakan, catatan penolakan, siapa yang menolak
 
 Pada baris pembayaran yang menunggu verifikasi, tekan **Tolak**, tulis alasannya, lalu tekan tombol tolak. Untuk transfer berkelompok, pakai **Tolak kelompok**. Pembayaran yang ditolak tidak berjurnal dan sisa tagihannya kembali seperti semula, sehingga wali bisa membayar ulang. Butuh hak Hapus pada modul pembayarannya. Bila tagihannya sudah dibatalkan atau dihapus, pembayarannya harus ditolak.
+
+**Melihat alasan penolakan:** pilih **Ditolak** di saringan kolom **Status**. Di bawah tulisan Ditolak tampil alasannya, siapa yang menolak, dan kapan.
 
 ## Bagaimana membayar tagihan santri dari saldo Dompet Wali?
 kata kunci: bayar dari dompet, potong dompet wali, saldo wali, bayar pakai saldo, dompet wali bayar tagihan
@@ -689,9 +691,11 @@ kata kunci: top up dompet, isi saldo wali, setor dompet wali, topup, verifikasi 
 Top-up dari portal (transfer dengan bukti) juga muncul di sini untuk diverifikasi; top-up lewat VA langsung berlaku. Mencatat butuh hak Dompet & Tabungan Santri (Buat); verifikasi butuh hak (Ubah) dan Anggota Tim Keuangan; menolak butuh (Hapus).
 
 ## Bagaimana melihat mutasi dompet satu keluarga saja?
-kata kunci: buku mutasi dompet, mutasi dompet, riwayat dompet, mutasi banyak sekali, mutasi keluarga lain, mutasi semua keluarga, pemilik dompet
+kata kunci: buku mutasi dompet, mutasi dompet, riwayat dompet, mutasi banyak sekali, mutasi keluarga lain, mutasi semua keluarga, pemilik dompet, filter status mutasi, top up ditolak, alasan penolakan top up
 
 Buka **KEPENDIDIKAN › Transaksi › Dompet & Tabungan**, pilih walinya, lalu tekan **Lihat**. **Buku Mutasi Dompet** hanya menampilkan mutasi Dompet Wali itu beserta dompet dan tabungan anak-anaknya. Kolom **Pemilik** menyebut nama wali atau santrinya.
+
+Saring lewat kolom **Status**: Menunggu verifikasi, Terverifikasi, atau Ditolak. Baris yang ditolak menampilkan alasannya, siapa yang menolak, dan kapan.
 
 Bila belum ada wali yang dipilih (atau setelah menekan **Lihat semua keluarga**), tabel menampilkan mutasi seluruh keluarga. Keduanya memuat paling banyak 100 baris terbaru, dan top-up yang menunggu verifikasi selalu di urutan teratas. Butuh hak Dompet & Tabungan Santri (Lihat).
 

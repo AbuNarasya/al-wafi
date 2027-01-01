@@ -68,7 +68,14 @@
                                     <span class="text-gray-300">tanpa bukti</span>
                                 @endif
                             </td>
-                            <td class="px-4 py-3"><span class="rounded-full px-2 py-0.5 text-xs font-medium {{ $labelStatus[$r->status] ?? '' }}">{{ ucfirst(str_replace('_', ' ', $r->status)) }}</span></td>
+                            <td class="px-4 py-3"><span class="rounded-full px-2 py-0.5 text-xs font-medium {{ $labelStatus[$r->status] ?? '' }}">{{ ucfirst(str_replace('_', ' ', $r->status)) }}</span>
+                                @if ($r->status === 'ditolak')
+                                    <div class="mt-1 min-w-[12rem] max-w-xs whitespace-normal text-xs text-red-700">{{ $r->alasan_tolak ?: 'Alasan tidak ditulis' }}</div>
+                                    @if ($r->diverifikasi_pada)
+                                        <div class="mt-0.5 text-[11px] text-gray-400">{{ $r->pemverifikasi?->nama ?? 'Sistem' }}, {{ \Illuminate\Support\Carbon::parse($r->diverifikasi_pada)->format('d/m/Y H:i') }}</div>
+                                    @endif
+                                @endif
+                            </td>
                             <td class="px-4 py-3 text-right">
                                 @if ($kel && $r->status === 'menunggu_verifikasi' && $bolehVerif)
                                     {{-- Satu bukti untuk seluruh kelompok → diputus SEKALIGUS dari baris kepalanya. --}}

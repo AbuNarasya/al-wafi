@@ -205,19 +205,27 @@
         @endif
 
         {{-- ===== Buku Mutasi Dompet ===== --}}
-        <div class="mb-2 mt-6 flex flex-wrap items-baseline justify-between gap-2">
+        <div id="mutasi" class="mb-2 mt-6 flex scroll-mt-20 flex-wrap items-baseline justify-between gap-2">
             <div>
                 <h3 class="text-sm font-semibold text-gray-700">Buku Mutasi Dompet — {{ $wali ? 'keluarga '.$wali->nama : 'semua keluarga' }}</h3>
                 <p class="text-xs text-gray-500">{{ $wali ? 'Dompet Wali beserta dompet dan tabungan anak-anaknya.' : 'Pilih wali di atas untuk melihat mutasi satu keluarga saja.' }} Paling banyak 100 baris terbaru; yang menunggu verifikasi selalu di atas.</p>
             </div>
             @if ($wali)
-                <a href="{{ route('dompet.index') }}" class="text-xs text-brand hover:underline">Lihat semua keluarga{{ $jumlahMenunggu ? " ({$jumlahMenunggu} menunggu verifikasi)" : '' }}</a>
+                <a href="{{ route('dompet.index', array_filter(['status' => $fStatus])) }}" class="text-xs text-brand hover:underline">Lihat semua keluarga{{ $jumlahMenunggu ? " ({$jumlahMenunggu} menunggu verifikasi)" : '' }}</a>
             @endif
         </div>
+        <form method="GET" action="{{ route('dompet.index') }}#mutasi" id="filterMutasi">
+            @if ($wali)<input type="hidden" name="id_wali" value="{{ $wali->id }}">@endif
+        </form>
         <div class="overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-sm">
             <table class="min-w-full divide-y divide-gray-200 text-sm">
                 <thead class="bg-gray-50 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
                     <tr><th class="px-4 py-3">Nomor</th><th class="px-4 py-3">Tanggal</th><th class="px-4 py-3">Pemilik</th><th class="px-4 py-3">Jenis</th><th class="px-4 py-3 text-right">Nominal</th><th class="px-4 py-3 text-right">Saldo Setelah</th><th class="px-4 py-3">Keterangan</th><th class="px-4 py-3">Status</th><th class="px-4 py-3">Aksi</th></tr>
+                    <tr class="bg-white">
+                        <x-scol type="blank" colspan="7" />
+                        <x-scol name="status" :options="$opsiStatus" :value="$fStatus" form="filterMutasi" />
+                        <x-scol type="blank" />
+                    </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100">
                     @forelse ($mutasi as $m)
@@ -234,7 +242,12 @@
                             <td class="px-4 py-2 text-xs text-gray-600">{{ $m->keterangan ?? '—' }}</td>
                             <td class="px-4 py-2">
                                 <span class="rounded-full px-2 py-0.5 text-xs font-medium {{ $m->status === 'terverifikasi' ? 'bg-emerald-100 text-emerald-700' : ($m->status === 'ditolak' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-700') }}">{{ str_replace('_', ' ', $m->status) }}</span>
-                                @if ($m->alasan_tolak)<span class="block text-xs text-rose-600">{{ $m->alasan_tolak }}</span>@endif
+                                @if ($m->status === 'ditolak')
+                                    <div class="mt-1 min-w-[12rem] max-w-xs whitespace-normal text-xs text-red-700">{{ $m->alasan_tolak ?: 'Alasan tidak ditulis' }}</div>
+                                    @if ($m->diverifikasi_pada)
+                                        <div class="mt-0.5 text-[11px] text-gray-400">{{ $m->pemverifikasi?->nama ?? 'Sistem' }}, {{ $m->diverifikasi_pada->format('d/m/Y H:i') }}</div>
+                                    @endif
+                                @endif
                             </td>
                             <td class="px-4 py-2">
                                 @if ($m->status === 'menunggu_verifikasi' && $m->jenis === 'topup' && $bolehVerif)
@@ -256,7 +269,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="9" class="px-4 py-8 text-center text-gray-400">Belum ada mutasi dompet.</td></tr>
+                        <tr><td colspan="9" class="px-4 py-8 text-center text-gray-400">{{ $fStatus !== '' ? 'Tidak ada mutasi berstatus '.strtolower($opsiStatus[$fStatus]).'.' : 'Belum ada mutasi dompet.' }}</td></tr>
                     @endforelse
                 </tbody>
             </table>

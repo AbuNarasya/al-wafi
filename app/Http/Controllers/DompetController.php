@@ -25,6 +25,9 @@ class DompetController extends Controller
 {
     public function __construct(private readonly DompetService $service) {}
 
+    /** Pilihan saringan status di Buku Mutasi Dompet. */
+    private const STATUS_MUTASI = ['menunggu_verifikasi' => 'Menunggu verifikasi', 'terverifikasi' => 'Terverifikasi', 'ditolak' => 'Ditolak'];
+
     public function index(Request $request): View
     {
         $idWali = $request->integer('id_wali') ?: null;
@@ -39,7 +42,10 @@ class DompetController extends Controller
 
         // Buku mutasi: milik keluarga yang dipilih, atau 100 terbaru seluruh keluarga. Yang menunggu verifikasi selalu
         // di atas — tabel ini satu-satunya tempat memverifikasinya, jadi tak boleh terdorong keluar batas 100 baris.
-        $mutasi = MutasiDompet::with('pencatat')->when($wali, fn ($q) => self::milikKeluarga($q, $wali))
+        $fStatus = (string) $request->string('status');
+        $fStatus = isset(self::STATUS_MUTASI[$fStatus]) ? $fStatus : '';
+        $mutasi = MutasiDompet::with(['pencatat', 'pemverifikasi'])->when($wali, fn ($q) => self::milikKeluarga($q, $wali))
+            ->when($fStatus !== '', fn ($q) => $q->where('status', $fStatus))
             ->orderByRaw("CASE status WHEN 'menunggu_verifikasi' THEN 0 ELSE 1 END")->orderByDesc('id')->limit(100)->get();
 
         return view('dompet.index', [
@@ -53,6 +59,8 @@ class DompetController extends Controller
             'rekeningOptions' => ['' => '— pilih —'] + BankAccount::where('status', 'aktif')->orderBy('kode_coa')->get()
                 ->mapWithKeys(fn ($r) => [$r->kode_coa => "{$r->nama_rekening} ({$r->kode_coa})"])->all(),
             'mutasi' => $mutasi,
+            'opsiStatus' => self::STATUS_MUTASI,
+            'fStatus' => $fStatus,
             'pemilikMutasi' => self::namaPemilik($mutasi),
             'jumlahMenunggu' => MutasiDompet::where('status', 'menunggu_verifikasi')->count(),
             // Pengajuan tarik tabungan dari Portal Wali — diputus keuangan.

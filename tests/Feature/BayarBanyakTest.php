@@ -242,6 +242,10 @@ class BayarBanyakTest extends TestCase
         $this->actingAs($this->keuangan)->post(route('pembayaran_ppsb.tolak_kelompok', $kelompok), ['alasan' => 'Dana belum masuk'])
             ->assertSessionHas('status');
 
+        // Daftar pembayaran menampilkan alasan & siapa yang menolak (2 Jan 2027).
+        $this->get(route('pembayaran_ppsb.index', ['status' => 'ditolak']))->assertOk()
+            ->assertSee('Dana belum masuk')->assertSee('Petugas Keuangan, '.now()->format('d/m/Y'));
+
         $this->assertSame(['ditolak'], PembayaranSantri::pluck('status')->unique()->values()->all());
         $this->assertSame(1, NotifikasiWali::where('jenis', 'pembayaran_santri_ditolak')->count());
         $this->assertSame(['belum_bayar', 'belum_bayar'], [$up->refresh()->status, $plk->refresh()->status]);

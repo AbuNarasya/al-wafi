@@ -122,6 +122,31 @@ class LayarDompetTest extends TestCase
             ->assertSee('<span class="font-medium text-gray-900">ZULKIFLI AKBAR</span>', false);
     }
 
+    /** Saringan status & alasan penolakan di Buku Mutasi (2 Jan 2027). */
+    public function test_buku_mutasi_disaring_status_dan_menampilkan_alasan_tolak(): void
+    {
+        [$a, $z] = [Wali::where('nama', 'ABDUL AZIS')->sole(), Wali::where('nama', 'ZULKIFLI AKBAR')->sole()];
+        $dompet = fn (Wali $w) => \App\Models\DompetWali::create(['id_wali' => $w->id, 'saldo' => 0])->id;
+        $buat = fn (string $nomor, int $id, array $lain) => \App\Models\MutasiDompet::create($lain + [
+            'nomor' => $nomor, 'pemilik' => 'wali', 'id_dompet' => $id, 'jenis' => 'topup', 'nominal' => 1000,
+            'saldo_setelah' => 0, 'tanggal' => '2027-01-02', 'dicatat_oleh' => $this->petugas->id_pengguna]);
+        $ditolak = ['status' => 'ditolak', 'alasan_tolak' => 'Dana belum masuk', 'diverifikasi_oleh' => $this->petugas->id_pengguna, 'diverifikasi_pada' => '2027-01-02 05:57:00'];
+        [$da, $dz] = [$dompet($a), $dompet($z)];
+        $buat('UJI-SAH', $da, ['status' => 'terverifikasi']);
+        $buat('UJI-TOLAK-A', $da, $ditolak);
+        $buat('UJI-TOLAK-Z', $dz, $ditolak);
+
+        $this->actingAs($this->petugas)->get(route('dompet.index', ['status' => 'ditolak']))->assertOk()
+            ->assertSee('<option value="ditolak" selected>Ditolak</option>', false)
+            ->assertSee('UJI-TOLAK-A')->assertSee('UJI-TOLAK-Z')->assertDontSee('UJI-SAH')
+            ->assertSee('Dana belum masuk')->assertSee('Petugas Dompet, 02/01/2027 05:57');
+        // Saringan tetap di dalam keluarga yang dipilih; status yang tak dikenal diabaikan.
+        $this->get(route('dompet.index', ['id_wali' => $a->id, 'status' => 'ditolak']))->assertOk()
+            ->assertSee('UJI-TOLAK-A')->assertDontSee('UJI-TOLAK-Z')->assertSee('<input type="hidden" name="id_wali" value="'.$a->id.'">', false);
+        $this->get(route('dompet.index', ['status' => 'ngawur']))->assertOk()->assertSee('UJI-SAH')->assertSee('UJI-TOLAK-Z');
+        $this->get(route('dompet.index', ['status' => 'menunggu_verifikasi']))->assertOk()->assertSee('Tidak ada mutasi berstatus menunggu verifikasi.');
+    }
+
     /** Pengaturan dompet (18 Des 2026): pindah dari Pengaturan Perusahaan; petugas dompet melihat, hak terpisah mengubah. */
     public function test_pengaturan_dompet_dilihat_petugas_diubah_hak_terpisah(): void
     {

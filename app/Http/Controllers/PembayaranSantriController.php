@@ -53,7 +53,7 @@ class PembayaranSantriController extends Controller
         $cari = trim((string) $request->query('q', ''));
         $fStatus = trim((string) $request->query('status', ''));
 
-        $rows = PembayaranSantri::query()->with(['santri', 'tagihan.jenis'])
+        $rows = PembayaranSantri::query()->with(['santri', 'tagihan.jenis', 'pemverifikasi'])
             ->whereHas('tagihan.jenis', fn ($q) => $q->whereIn('tipe', $tipes))
             ->when($cari !== '', fn ($query) => $query->where(fn ($w) => $w
                 ->where('nomor', 'ilike', "%{$cari}%")
