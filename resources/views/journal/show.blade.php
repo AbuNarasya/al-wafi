@@ -24,7 +24,11 @@
 
         <div class="mb-4 grid gap-4 rounded-xl border border-gray-200 bg-white p-5 shadow-sm sm:grid-cols-4">
             <div><div class="text-xs text-gray-400">Referensi</div><div class="font-semibold text-gray-900">{{ $entry->referensi }}</div></div>
-            <div><div class="text-xs text-gray-400">Tanggal</div><div>{{ $entry->tanggal->format('d M Y') }}</div></div>
+            <div><div class="text-xs text-gray-400">Tanggal</div><div>{{ $entry->tanggal->format('d M Y') }}</div>
+                @if ($entry->waktuCatat())
+                    <div class="text-xs tabular-nums text-gray-500" title="Waktu jurnal dicatat (WIB)">{{ $entry->waktuCatat() }}</div>
+                @endif
+            </div>
             <div><div class="text-xs text-gray-400">Status</div>
                 <span class="rounded-full px-2 py-0.5 text-xs font-medium {{ $entry->status === 'aktif' ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-500' }}">{{ ucfirst($entry->status) }}</span></div>
             <div><div class="text-xs text-gray-400">Sumber</div><div><span class="rounded bg-gray-100 px-2 py-0.5 text-xs text-gray-600">{{ $entry->sumber_modul }}</span></div></div>

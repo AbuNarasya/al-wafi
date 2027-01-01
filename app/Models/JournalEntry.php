@@ -41,6 +41,21 @@ class JournalEntry extends Model
         ];
     }
 
+    /**
+     * Jam jurnal dicatat sampai detik. Bila tanggal jurnalnya bukan hari pencatatan
+     * (bertanggal mundur/maju), tanggal catatnya ikut disebut agar jamnya tak menyesatkan.
+     */
+    public function waktuCatat(): ?string
+    {
+        if (! $this->created_at) {
+            return null;
+        }
+
+        return $this->created_at->isSameDay($this->tanggal)
+            ? $this->created_at->format('H:i:s')
+            : 'dicatat '.$this->created_at->format('d M Y H:i:s');
+    }
+
     public function lines(): HasMany
     {
         return $this->hasMany(JournalLine::class, 'entry_id', 'id');

@@ -66,7 +66,12 @@
                     @foreach ($lines as $i => $l)
                         <tr class="{{ $i === 0 ? 'border-t border-gray-200' : '' }} {{ $e->status !== 'aktif' ? 'text-gray-400' : '' }}">
                             @if ($i === 0)
-                                <td rowspan="{{ $span }}" class="whitespace-nowrap px-4 py-2 align-top">{{ $e->tanggal->format('d M Y') }}</td>
+                                <td rowspan="{{ $span }}" class="whitespace-nowrap px-4 py-2 align-top">
+                                    {{ $e->tanggal->format('d M Y') }}
+                                    @if ($e->waktuCatat())
+                                        <div class="text-xs tabular-nums text-gray-500" title="Waktu jurnal dicatat (WIB)">{{ $e->waktuCatat() }}</div>
+                                    @endif
+                                </td>
                                 <td rowspan="{{ $span }}" class="px-4 py-2 align-top font-mono text-xs">{{ $e->referensi }}</td>
                             @endif
                             <td class="px-4 py-2">{{ $l->kode_coa }}{{ $l->namaAkun() ? ' — '.$l->namaAkun() : '' }}</td>

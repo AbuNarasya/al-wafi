@@ -203,14 +203,14 @@ kata kunci: hutang belum dibayar, saldo awal pengajuan, pengajuan lama, hutang l
 Dokumen ini langsung berstatus **Diposting** tanpa rantai persetujuan, sehingga bisa langsung dibayar lewat Kas Keluar. Pakai hanya untuk hutang yang memang sudah disetujui di sistem lama. Tidak ada jurnal yang terbit di sini; nilainya masuk lewat baris turunan di Saldo Awal. Baris yang belum dicairkan masih bisa dihapus. Butuh hak Impor Data Awal (pindahan sistem).
 
 ## Bagaimana membuat jurnal umum (jurnal manual)?
-kata kunci: jurnal umum, jurnal manual, input jurnal, buat jurnal, jurnal memorial, posting jurnal, jurnal koreksi
+kata kunci: jurnal umum, jurnal manual, jam jurnal, waktu jurnal dicatat, input jurnal, buat jurnal, jurnal memorial, posting jurnal, jurnal koreksi
 
 1. Buka **KEUANGAN › Transaksi › Jurnal Umum**, tekan **+ Jurnal Manual**.
 2. Isi **Tanggal**, **Unit Bisnis** (kosong = default modul), **Dana** (opsional), dan **Keterangan**.
 3. Isi baris: **Akun**, **Debet** atau **Kredit**, **Bagian** (wajib untuk akun Beban), dan keterangan baris. Tekan **+ Tambah baris** bila perlu.
 4. Pastikan tanda **✓ Balance** muncul, lalu tekan **Posting Jurnal**.
 
-Satu baris hanya boleh berisi debet atau kredit, tidak keduanya, dan minimal dua baris. Daftar Jurnal Umum menampilkan seluruh jurnal, baik otomatis dari modul maupun manual (termasuk pembayaran VA DOKU dan potongan biaya adminnya); kolom **Akun** menampilkan kode beserta nama akunnya. Saring dengan tanggal, sumber, status, atau kata kunci — kata kunci bisa berupa referensi, kode akun, atau nama akun. Butuh hak Jurnal Umum (Buat).
+Satu baris hanya boleh berisi debet atau kredit, tidak keduanya, dan minimal dua baris. Daftar Jurnal Umum menampilkan seluruh jurnal, baik otomatis dari modul maupun manual (termasuk pembayaran VA DOKU dan potongan biaya adminnya); kolom **Akun** menampilkan kode beserta nama akunnya. Di bawah **Tanggal** tampil jam jurnal itu dicatat sampai detiknya (WIB); bila jurnal dicatat pada hari lain dari tanggalnya, tertulis "dicatat" beserta tanggal dan jamnya. Saring dengan tanggal, sumber, status, atau kata kunci — kata kunci bisa berupa referensi, kode akun, atau nama akun. Butuh hak Jurnal Umum (Buat).
 
 ## Muncul pesan "Jurnal tidak balance", apa artinya?
 kata kunci: jurnal tidak balance, tidak seimbang, debet kredit beda, selisih jurnal, gagal posting jurnal, unbalance

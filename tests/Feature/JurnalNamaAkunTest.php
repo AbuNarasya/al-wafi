@@ -10,6 +10,7 @@ use App\Models\Level;
 use App\Models\User;
 use App\Services\Ledger\PostingService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
@@ -69,5 +70,21 @@ class JurnalNamaAkunTest extends TestCase
 
         $this->actingAs($this->admin)->get(route('journal.show', $id))->assertOk()
             ->assertSee('1.1.01.ZZNA — Rekening DOKU Uji');
+    }
+
+    public function test_jam_pencatatan_tampil_sampai_detik_di_daftar_dan_rincian(): void
+    {
+        $id = $this->posting();
+
+        DB::table('journal_entries')->where('id', $id)->update(['created_at' => '2026-12-16 15:55:47']);
+        foreach ([route('journal.index'), route('journal.show', $id)] as $alamat) {
+            $this->actingAs($this->admin)->get($alamat)->assertOk()->assertSee('15:55:47')->assertDontSee('dicatat 16 Dec');
+        }
+
+        // Dicatat di hari lain: tanggal catatnya ikut disebut.
+        DB::table('journal_entries')->where('id', $id)->update(['created_at' => '2026-12-20 08:01:09']);
+        foreach ([route('journal.index'), route('journal.show', $id)] as $alamat) {
+            $this->actingAs($this->admin)->get($alamat)->assertOk()->assertSee('dicatat 20 Dec 2026 08:01:09');
+        }
     }
 }
