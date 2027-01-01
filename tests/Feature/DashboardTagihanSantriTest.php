@@ -229,6 +229,18 @@ class DashboardTagihanSantriTest extends TestCase
         $this->assertSame('100000.00', $hasil['tertutupi']);
     }
 
+    /** Tabel per jenis biaya menampilkan kolom Terbayar berwarna hijau. */
+    public function test_tabel_per_jenis_menampilkan_terbayar_hijau(): void
+    {
+        $s = $this->santri('Hasan');
+        $this->tagihan($s, '300000', '0');
+        $this->tagihan($s, '200000', '70000');
+
+        $this->actingAs($this->admin)->get('/dashboard?tab=kesantrian')->assertOk()
+            ->assertSeeInOrder(['Tunggakan per Jenis Biaya', 'Tagihan</th>', 'Terbayar</th>', 'Sisa</th>',
+                'text-emerald-600"><span class="rp">Rp&nbsp;430.000</span>', 'Rp&nbsp;70.000'], false);
+    }
+
     /** Alur HTTP: tab tampil, hak aksesnya terpisah dari dashboard keuangan. */
     public function test_tab_muncul_dan_hak_aksesnya_terpisah(): void
     {

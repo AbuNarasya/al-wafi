@@ -57,6 +57,18 @@ Dashboard ada di menu paling atas sidebar (**Dashboard**) atau tombol **Buka Das
 
 Anda hanya melihat tab yang menjadi hak Anda, jadi wajar bila tampilannya berbeda dengan rekan kerja. Bila muncul pesan "Anda belum diberi akses ke dashboard mana pun", minta admin mencentang (Lihat) salah satu tab Dashboard di hak akses Anda.
 
+## Apa arti kolom di tabel Tunggakan per Jenis Biaya?
+kata kunci: tunggakan per jenis biaya, kolom terbayar, sudah dibayar, sisa tunggakan, tertagih, persen tertagih, dashboard tagihan santri
+
+Buka **Dashboard**, tab **Tagihan Santri Aktif**, tabel **Tunggakan per Jenis Biaya**. Hanya santri aktif yang dihitung, menurut tahun ajaran yang dipilih:
+
+- **Tagihan** — jumlah seluruh tagihan jenis itu.
+- **Terbayar** (hijau) — bagian tagihan yang sudah dibayar, yaitu Tagihan dikurangi Sisa. Transfer yang masih menunggu verifikasi belum dihitung.
+- **Sisa** (merah) — yang belum dibayar.
+- **Tertagih** — persentase Terbayar terhadap Tagihan.
+
+Butuh hak "Dashboard — tab Tagihan Santri Aktif".
+
 ## Apa yang dihitung sebagai kas masuk dan keluar di Resume Cash Flow?
 kata kunci: resume cash flow, resume cashflow, kas masuk dashboard, kas keluar dashboard, pindah buku kas masuk, void cash flow, saldo awal cash flow, arus kas bersih
 

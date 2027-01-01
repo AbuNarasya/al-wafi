@@ -72,7 +72,7 @@
         @foreach ($kartu as [$judul, $nilai, $warna, $saring])
             {{-- "Belum lunas" termasuk tunggakan pindahan → rinciannya di Kuota & Tagihan, bukan Monitor. --}}
             @if ($saring === null ? \App\Support\Akses::boleh('laundry-tagihan', 'lihat') : $bisaMonitor)
-                <a href="{{ $saring === null ? route('laundry.tagihan', ['tampil' => 'tunggakan'] + array_filter(['bagian' => $bagian])) : route('laundry.monitor', $saring) }}" class="flex items-center justify-between rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm shadow-sm transition hover:border-brand hover:shadow">
+                <a href="{{ $saring === null ? route('laundry.tagihan', ['tampil' => 'tunggakan', 'status' => 'belum'] + array_filter(['bagian' => $bagian])) : route('laundry.monitor', $saring) }}" class="flex items-center justify-between rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm shadow-sm transition hover:border-brand hover:shadow">
                     <span>{{ $judul }}: <b class="tabular-nums {{ $warna }}">{{ $nilai }}</b></span><span class="text-xs text-brand">rincian &rarr;</span></a>
             @else
                 <div class="rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm shadow-sm">{{ $judul }}: <b class="tabular-nums {{ $warna }}">{{ $nilai }}</b></div>

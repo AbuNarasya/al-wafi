@@ -29,7 +29,7 @@ class LaundryTagihanController extends Controller
     public function index(Request $request): View
     {
         if ($request->query('tampil') === 'tunggakan') {
-            $f = ['status' => $request->query('status') === 'lunas' ? 'lunas' : 'belum', 'jenjang' => $request->query('jenjang') ? (string) $request->query('jenjang') : null,
+            $f = ['status' => in_array($request->query('status'), ['lunas', 'belum'], true) ? $request->query('status') : '', 'jenjang' => $request->query('jenjang') ? (string) $request->query('jenjang') : null,
                 'bagian' => isset(\App\Support\BagianLaundry::BAGIAN[$request->query('bagian')]) ? $request->query('bagian') : null, 'q' => trim((string) $request->query('q', ''))];
 
             return view('laundry.tagihan', ['tampil' => 'tunggakan', 'f' => $f, 'rows' => $this->svc->tunggakan($f), 'opsiJenjang' => \App\Support\Referensi::jenjang()]);
@@ -39,7 +39,7 @@ class LaundryTagihanController extends Controller
         $berjalan = $periode >= now()->format('Y-m');
         $p = $this->svc->pengaturan();
 
-        $baris = $berjalan ? $this->perkiraan($periode) : TagihanLaundry::with(['santri:id,nama,nis,id_kelas,jenis_kelamin', 'santri.kelas:id,nama'])
+        $baris = $berjalan ? $this->perkiraan($periode) : TagihanLaundry::with(['santri:id,nama,nis,id_kelas,jenis_kelamin', 'santri.kelas:id,nama', 'tagihan:id,status,sisa'])
             ->where('periode', $periode)->get()->sortBy(fn ($t) => $t->santri?->nama)->values();
         // Saringan ikhwan / akhwat (3 Nov 2026) — tampilan saja; penerbitan tetap seluruh draf bulan itu.
         $bagian = isset(\App\Support\BagianLaundry::BAGIAN[$request->query('bagian')]) ? $request->query('bagian') : null;

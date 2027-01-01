@@ -132,7 +132,7 @@ class TagihanLaundryService
     }
 
     /**
-     * Tab Tunggakan di Kuota & Tagihan. `$f['status']`: belum (bawaan) | lunas.
+     * Tab "Lunas / Belum lunas" di Kuota & Tagihan. `$f['status']`: belum | lunas | kosong = semua (yang belum lunas di atas).
      *
      * @param  array{status?:?string, bagian?:?string, jenjang?:?string, q?:?string}  $f
      */
@@ -142,11 +142,12 @@ class TagihanLaundryService
         $bagian = \App\Support\BagianLaundry::BAGIAN[$f['bagian'] ?? ''] ?? null;
 
         return $this->dasarTagihanSantri()->leftJoin('kelas as k', 'k.id', '=', 's.id_kelas')
-            ->when(($f['status'] ?? '') === 'lunas', fn ($w) => $w->where('ts.status', 'lunas'), fn ($w) => $w->where('ts.status', '!=', 'lunas'))
+            ->when(($f['status'] ?? '') === 'lunas', fn ($w) => $w->where('ts.status', 'lunas'))
+            ->when(($f['status'] ?? '') === 'belum', fn ($w) => $w->where('ts.status', '!=', 'lunas'))
             ->when($bagian, fn ($w) => $w->where('s.jenis_kelamin', $bagian['jk']))
             ->when($f['jenjang'] ?? null, fn ($w, $v) => $w->where('s.kode_jenjang', $v))
             ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('s.nama', 'ilike', "%{$q}%")->orWhere('s.nis', 'ilike', "%{$q}%")))
-            ->orderBy('s.nama')->orderBy('ts.id')
+            ->orderByRaw("(ts.status = 'lunas')")->orderBy('s.nama')->orderBy('ts.id')
             ->get(['ts.id', 'ts.id_santri', 'ts.nominal', 'ts.sisa', 'ts.status', 'ts.jatuh_tempo', 'ts.keterangan', 'ts.saldo_awal', 's.nama', 's.nis', 'k.nama as kelas']);
     }
 

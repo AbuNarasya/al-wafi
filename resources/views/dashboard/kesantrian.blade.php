@@ -83,6 +83,7 @@
                     <tr>
                         <th class="px-4 py-2">Jenis</th>
                         <th class="px-4 py-2 text-right">Tagihan</th>
+                        <th class="px-4 py-2 text-right">Terbayar</th>
                         <th class="px-4 py-2 text-right">Sisa</th>
                         <th class="px-4 py-2 text-right">Tertagih</th>
                     </tr>
@@ -95,11 +96,12 @@
                                 <div class="text-xs text-gray-400">{{ $p['santri'] }} santri</div>
                             </td>
                             <td class="px-4 py-2 text-right tabular-nums text-gray-600">@rp($p['tagihan'])</td>
+                            <td class="px-4 py-2 text-right tabular-nums {{ (float) $p['terbayar'] > 0 ? 'font-medium text-emerald-600' : 'text-gray-400' }}">@rp($p['terbayar'])</td>
                             <td class="px-4 py-2 text-right tabular-nums {{ (float) $p['sisa'] > 0 ? 'font-medium text-red-600' : 'text-gray-400' }}">@rp($p['sisa'])</td>
                             <td class="px-4 py-2 text-right tabular-nums text-gray-500">{{ number_format($p['persen'], 1, ',', '.') }}%</td>
                         </tr>
                     @empty
-                        <tr><td colspan="4" class="px-4 py-8 text-center text-gray-400">Belum ada tagihan pada tahun ajaran ini.</td></tr>
+                        <tr><td colspan="5" class="px-4 py-8 text-center text-gray-400">Belum ada tagihan pada tahun ajaran ini.</td></tr>
                     @endforelse
                 </tbody>
             </table>

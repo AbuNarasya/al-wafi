@@ -5,7 +5,7 @@
 @section('content')
     @php $boleh = \App\Support\Akses::boleh('laundry-tagihan', 'buat'); $bolehUbah = \App\Support\Akses::boleh('laundry-tagihan', 'ubah'); @endphp
     <div class="mb-3 flex gap-1 border-b border-gray-200 text-sm">
-        @foreach (['bulan' => ['Per bulan', route('laundry.tagihan')], 'tunggakan' => ['Tunggakan', route('laundry.tagihan', ['tampil' => 'tunggakan'])]] as $k => [$judul, $alamat])
+        @foreach (['bulan' => ['Per bulan', route('laundry.tagihan')], 'tunggakan' => ['Lunas / Belum lunas', route('laundry.tagihan', ['tampil' => 'tunggakan'])]] as $k => [$judul, $alamat])
             <a href="{{ $alamat }}" @class(['-mb-px border-b-2 px-4 py-2 font-medium', 'border-brand text-brand' => $tampil === $k, 'border-transparent text-gray-500 hover:text-gray-700' => $tampil !== $k])>{{ $judul }}</a>
         @endforeach
     </div>
@@ -77,6 +77,12 @@
         @endif
     </div>
 
+    @php $terbit = $baris->where('status', 'terbit')->filter(fn ($t) => $t->tagihan && ! in_array($t->tagihan->status, \App\Models\TagihanSantri::TIDAK_BERLAKU, true)); @endphp
+    @if ($terbit->isNotEmpty())
+        @php [$sudah, $belum] = $terbit->partition(fn ($t) => $t->tagihan->status === 'lunas'); @endphp
+        <p class="mt-3 text-sm text-gray-600">Tagihan terbit: <b class="text-emerald-700">{{ $sudah->count() }} lunas</b> ·
+            <b class="text-red-700">{{ $belum->count() }} belum lunas</b> (sisa @rp($belum->sum(fn ($t) => (float) $t->tagihan->sisa)))</p>
+    @endif
     <div class="mt-3 overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-sm">
         <table class="w-full text-sm">
             <thead class="bg-gray-50 text-xs text-gray-500">
@@ -97,6 +103,8 @@
                         <td class="px-3 py-2">
                             @if ($t->status === 'perkiraan')
                                 <span class="text-xs text-gray-500">{{ $lebih ? 'melebihi kuota' : 'dalam kuota' }}</span>
+                            @elseif ($t->status === 'terbit' && $t->tagihan)
+                                @include('laundry._status-bayar', ['status' => $t->tagihan->status, 'sisa' => $t->tagihan->sisa])
                             @else
                                 {{ \App\Models\TagihanLaundry::LABEL[$t->status] }}
                                 @if ($t->status === 'dikecualikan')<span class="block text-xs text-gray-500">{{ $t->alasan_kecuali }}</span>@endif
