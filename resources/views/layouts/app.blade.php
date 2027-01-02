@@ -134,7 +134,7 @@
                 @php $tugasHalaman = \App\Support\TugasSaya::untukUrl(\App\Support\Navigation::activeUrl()); @endphp
                 @if ($tugasHalaman > 0)
                     <span class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">
-                        {{ $tugasHalaman }} {{ \App\Support\TugasSaya::labelUrl(\App\Support\Navigation::activeUrl()) }}
+                        {{ \App\Support\TugasSaya::kalimatUrl(\App\Support\Navigation::activeUrl()) }}
                     </span>
                 @endif
             </div>

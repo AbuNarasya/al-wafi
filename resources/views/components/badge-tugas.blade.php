@@ -16,6 +16,6 @@
             </svg>
         @endif
         <span class="flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold text-white"
-              title="{{ $jumlah }} {{ \App\Support\TugasSaya::labelUrl($url) }}">{{ $jumlah > 99 ? '99+' : $jumlah }}</span>
+              title="{{ \App\Support\TugasSaya::kalimatUrl($url) }}">{{ $jumlah > 99 ? '99+' : $jumlah }}</span>
     </span>
 @endif

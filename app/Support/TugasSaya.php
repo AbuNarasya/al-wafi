@@ -73,7 +73,7 @@ final class TugasSaya
             if (isset($hasil[$url])) {
                 $hasil[$url]['jumlah'] += $jumlah;
                 $hasil[$url]['rincian'][] = ['jumlah' => $jumlah, 'label' => $label];
-                $hasil[$url]['label'] = implode(' & ', array_unique(array_column($hasil[$url]['rincian'], 'label')));
+                $hasil[$url]['label'] = self::labelGabungan($hasil[$url]['rincian']);
 
                 continue;
             }
@@ -318,6 +318,39 @@ final class TugasSaya
         }
 
         return self::semua()[$url]['label'] ?? null;
+    }
+
+    /**
+     * Kalimat utuh untuk penanda di kepala halaman & judul angka menu. Satu orang bisa punya dua pekerjaan sekaligus
+     * (berkas belum diperiksa + menunggu verifikasi), jadi jumlahnya TIDAK ditulis di depan kalimat gabungan —
+     * "2 calon santri …" pernah terbaca sebagai dua orang padahal calonnya satu (2 Jan 2027).
+     */
+    public static function kalimatUrl(string $url): string
+    {
+        $t = $url === self::HUB ? null : (self::semua()[$url] ?? null);
+        if ($t && count(array_unique(array_column($t['rincian'], 'label'))) > 1) {
+            return $t['label'];
+        }
+
+        return trim(self::untukUrl($url).' '.self::labelUrl($url));
+    }
+
+    /**
+     * Beberapa macam pekerjaan di satu menu: tiap macam menyebut angkanya sendiri.
+     *
+     * @param  list<array{jumlah:int,label:string}>  $rincian
+     */
+    private static function labelGabungan(array $rincian): string
+    {
+        $per = [];
+        foreach ($rincian as $r) {
+            $per[$r['label']] = ($per[$r['label']] ?? 0) + $r['jumlah'];
+        }
+        if (count($per) === 1) {
+            return (string) array_key_first($per);
+        }
+
+        return implode(' · ', array_map(fn ($label, $n) => "{$n} {$label}", array_keys($per), $per));
     }
 
     /**

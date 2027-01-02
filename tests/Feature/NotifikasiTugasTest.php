@@ -185,6 +185,22 @@ class NotifikasiTugasTest extends TestCase
         $this->assertStringContainsString('menunggu verifikasi', (string) TugasSaya::labelUrl('/ppsb/pembayaran'));
     }
 
+    public function test_satu_calon_dengan_dua_pekerjaan_tidak_terbaca_dua_orang(): void
+    {
+        $this->actingAs($this->admin);
+        $santri = $this->bayarMenunggu()->santri;
+        $santri->update(['status' => 'terbayar']);
+        \App\Models\DokumenSantri::create([
+            'id_santri' => $santri->id, 'jenis' => 'akta_kelahiran', 'path' => 'uji/akta.pdf', 'nama_asli' => 'akta.pdf', 'mime' => 'application/pdf', 'ukuran' => 10, 'tahap' => 'registrasi',
+        ]);
+        TugasSaya::lupakan();
+
+        $this->assertSame(2, TugasSaya::untukUrl('/ppsb/calon-santri'));
+        $kalimat = '1 calon santri dengan berkas unggahan wali belum diperiksa · 1 calon santri menunggu verifikasi berkas';
+        $this->assertSame($kalimat, TugasSaya::kalimatUrl('/ppsb/calon-santri'));
+        $this->get('/ppsb/calon-santri')->assertOk()->assertSee($kalimat)->assertDontSee('2 calon santri');
+    }
+
     public function test_halaman_notifikasi_dan_badge_tampil(): void
     {
         $this->bayarMenunggu();

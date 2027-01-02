@@ -45,6 +45,8 @@ kata kunci: angka merah, badge, titik merah, notif sidebar, jumlah tugas, penand
 
 Angka merah di samping menu, sub-grup, atau grup sidebar adalah **jumlah pekerjaan yang menunggu Anda** di menu itu — sumbernya sama dengan daftar Tugas Saya di Beranda. Angka pada grup tetap terlihat walau grupnya sedang tertutup, supaya tidak ada tugas yang tersembunyi. Angkanya hilang sendiri begitu pekerjaannya selesai (misalnya pembayaran sudah diverifikasi atau ditolak).
 
+Yang dihitung adalah **pekerjaannya**, bukan orangnya. Satu calon santri yang berkasnya belum diperiksa dan juga menunggu verifikasi berkas dihitung 2 pekerjaan, jadi angkanya bisa lebih besar daripada jumlah baris di daftar. Label kuning di samping judul halaman merinci tiap pekerjaan dengan angkanya sendiri, misalnya "1 calon santri dengan berkas unggahan wali belum diperiksa · 1 calon santri menunggu verifikasi berkas".
+
 ## Bagaimana cara membuka Dashboard dan kenapa tabnya berbeda dengan teman saya?
 kata kunci: dashboard, grafik, ringkasan, tab keuangan, tab ppsb, tab anggaran, tab tagihan santri, belum diberi akses dashboard
 
