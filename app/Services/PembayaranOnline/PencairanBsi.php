@@ -23,7 +23,8 @@ use Illuminate\Support\Facades\DB;
  * Jalan utama: rekening koran BSI diunggah (RekeningKoranBsi) → satu pencairan per tanggal masuk bank. Cadangannya:
  * staf MENCENTANG transaksi yang cair dan mengetik dana masuk. Potongan = total − dana masuk. Jurnalnya:
  *
- *     D Bank penerima          dana masuk
+ *     D Bank penerima          dana masuk — dari rekening koran: SATU BARIS PER TRANSAKSI bernomor FT (2 Jan 2027), supaya
+ *                              rekonsiliasi bank bisa dicentang baris demi baris; yang dicatat manual tetap satu baris
  *     D Titipan Biaya Admin    Σ biaya layanan yang dipungut dari wali
  *     K Penampung VA BSI       Σ total VA
  *     K/D Pendapatan Selisih   Σ biaya − potongan
@@ -77,10 +78,15 @@ final class PencairanBsi
     public static function imporKoran(array $koran, string $rekeningTujuan, int $idPengguna, ?string $namaBerkas = null): array
     {
         self::pastikanTujuan($rekeningTujuan);
+        // Nomor rekening di koran dikenal ERP → uangnya memang masuk ke sana, bukan ke rekening lain.
+        $asli = RekeningKoranBsi::rekeningErp($koran);
+        if ($asli !== null && $asli !== $rekeningTujuan) {
+            throw new AppException(422, 'Rekening penerima berbeda dengan nomor rekening di rekening koran.');
+        }
 
         return DB::transaction(function () use ($koran, $rekeningTujuan, $idPengguna, $namaBerkas) {
             TransaksiGateway::where('penyedia', 'bsi')->where('status', 'lunas')->whereNull('id_settlement')->orderBy('id')->lockForUpdate()->get();
-            $cocok = collect(RekeningKoranBsi::periksa($koran))->where('status', 'cocok');
+            $cocok = collect(RekeningKoranBsi::periksa($koran)['baris'])->where('status', 'cocok');
             if ($cocok->isEmpty()) {
                 throw new AppException(422, 'Tidak ada baris baru yang bisa dibukukan.');
             }
@@ -88,7 +94,8 @@ final class PencairanBsi
             foreach ($cocok->groupBy(fn ($b) => substr($b['waktu'], 0, 10))->sortKeys() as $tanggal => $baris) {
                 $daftar = TransaksiGateway::whereIn('id', $baris->pluck('id_transaksi'))->orderBy('id')->get();
                 $cair = $baris->reduce(fn (string $s, $b) => Money::add($s, $b['jumlah']), '0');
-                $batch = self::bukukan($daftar, $cair, $tanggal, $rekeningTujuan, 'rekening koran', $idPengguna, $namaBerkas);
+                $rincian = $baris->map(fn ($b) => ['nominal' => $b['jumlah'], 'keterangan' => mb_substr("{$b['ft']} — VA ".($b['keluarga'] ?? $b['va']), 0, 250)])->values()->all();
+                $batch = self::bukukan($daftar, $cair, $tanggal, $rekeningTujuan, 'rekening koran', $idPengguna, $namaBerkas, $rincian);
                 foreach ($baris as $b) {
                     TransaksiGateway::whereKey($b['id_transaksi'])->update(['ft_bank' => $b['ft'], 'potongan' => $b['potongan']]);
                 }
@@ -125,9 +132,13 @@ final class PencairanBsi
         });
     }
 
-    /** Satu jurnal & satu baris pencairan. Dipanggil di dalam transaksi, dengan $daftar sudah dikunci. */
+    /**
+     * Satu jurnal & satu baris pencairan. Dipanggil di dalam transaksi, dengan $daftar sudah dikunci.
+     *
+     * @param  list<array{nominal:string,keterangan:string}>  $rincian  baris bank per transaksi; kosong = satu baris total
+     */
     private static function bukukan(Collection $daftar, string $danaMasuk, string $tanggal, string $rekeningTujuan,
-        ?string $catatan, int $idPengguna, ?string $namaBerkas = null): Batch
+        ?string $catatan, int $idPengguna, ?string $namaBerkas = null, array $rincian = []): Batch
     {
         $total = $daftar->reduce(fn (string $s, $t) => Money::add($s, (string) $t->total), '0');
         $biaya = $daftar->reduce(fn (string $s, $t) => Money::add($s, (string) $t->biaya), '0');
@@ -144,7 +155,8 @@ final class PencairanBsi
         // Batas nominal per level berlaku seperti Pindah Buku.
         Authorization::authorizeByUser($idPengguna, $cair);
 
-        $baris = [['kode_coa' => $rekeningTujuan, 'debet' => $cair, 'kredit' => '0']];
+        $baris = array_map(fn ($r) => ['kode_coa' => $rekeningTujuan, 'debet' => $r['nominal'], 'kredit' => '0', 'keterangan' => $r['keterangan'] ?? null],
+            $rincian ?: [['nominal' => $cair]]);
         if (Money::gtZero($biaya)) {
             $baris[] = ['kode_coa' => PembayaranOnline::akunBiaya('bsi'), 'debet' => $biaya, 'kredit' => '0'];
         }

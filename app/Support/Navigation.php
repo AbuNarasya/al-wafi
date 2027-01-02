@@ -103,7 +103,6 @@ final class Navigation
         ['url' => '/perintah-pembayaran', 'label' => 'Perintah Pembayaran', 'group' => 'KEUANGAN', 'sub' => 'Transaksi', 'modul' => 'perintah-pembayaran'],
         ['url' => '/cash-in', 'label' => 'Kas Masuk', 'group' => 'KEUANGAN', 'sub' => 'Transaksi', 'modul' => 'cash-in'],
         ['url' => '/cash-out', 'label' => 'Kas Keluar', 'group' => 'KEUANGAN', 'sub' => 'Transaksi', 'modul' => 'cash-out'],
-        ['url' => '/rekening-koran', 'label' => 'Rekonsiliasi Rekening Koran', 'group' => 'KEUANGAN', 'sub' => 'Transaksi', 'modul' => 'rekening-koran'],
         ['url' => '/kas-belum-jelas', 'label' => 'Kas Masuk Belum Teridentifikasi', 'group' => 'KEUANGAN', 'sub' => 'Transaksi', 'modul' => 'kas-belum-jelas'],
         ['url' => '/operational-advance', 'label' => 'Uang Muka Operasional', 'group' => 'KEUANGAN', 'sub' => 'Transaksi', 'modul' => 'operational-advance'],
         ['url' => '/advance-settlement', 'label' => 'Penyelesaian Uang Muka', 'group' => 'KEUANGAN', 'sub' => 'Transaksi', 'modul' => 'advance-settlement'],

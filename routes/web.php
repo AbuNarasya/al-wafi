@@ -950,6 +950,10 @@ Route::middleware('auth')->group(function () {
         Route::get('/{id}', [$b, 'show'])->name('show')->middleware('hakakses:bank-reconciliation,lihat')->whereNumber('id');
         Route::post('/{id}/items/{itemId}', [$b, 'toggleItem'])->name('toggle')->middleware('hakakses:bank-reconciliation,ubah')->whereNumber('id')->whereNumber('itemId');
         Route::post('/{id}/adjustment', [$b, 'adjustment'])->name('adjustment')->middleware('hakakses:bank-reconciliation,ubah')->whereNumber('id');
+        Route::post('/{id}/kas-masuk', [$b, 'kasMasuk'])->name('kas_masuk')->middleware('hakakses:bank-reconciliation,ubah')->whereNumber('id');
+        Route::delete('/{id}/isian/{isian}', [$b, 'hapusIsian'])->name('isian.hapus')->middleware('hakakses:bank-reconciliation,ubah')->whereNumber(['id', 'isian']);
+        Route::post('/{id}/muat-ulang', [$b, 'muatUlang'])->name('muat_ulang')->middleware('hakakses:bank-reconciliation,ubah')->whereNumber('id');
+        Route::put('/pilihan-cepat', [$b, 'pilihanCepat'])->name('pilihan_cepat')->middleware('hakakses:bank-reconciliation,ubah');
         Route::post('/{id}/finalize', [$b, 'finalize'])->name('finalize')->middleware('hakakses:bank-reconciliation,ubah')->whereNumber('id');
         Route::delete('/{id}', [$b, 'destroy'])->name('destroy')->middleware('hakakses:bank-reconciliation,hapus')->whereNumber('id');
     });
@@ -1289,18 +1293,13 @@ Route::middleware('auth')->group(function () {
     // Pencairan VA BSI — dana VA lunas pindah dari penampung ke rekening bank. Hak ikut Pindah Buku.
     Route::prefix('pencairan-va-bsi')->name('pencairan_bsi.')->controller(\App\Http\Controllers\PencairanBsiController::class)->group(function () {
         Route::get('/', 'index')->name('index')->middleware('hakakses:book-transfer,lihat');
+        Route::post('/pratinjau', 'pratinjau')->name('pratinjau')->middleware('hakakses:book-transfer,buat');
+        Route::post('/impor', 'impor')->name('impor')->middleware('hakakses:book-transfer,buat');
         Route::post('/', 'simpan')->name('simpan')->middleware('hakakses:book-transfer,buat');
         Route::delete('/{id}', 'void')->name('void')->middleware('hakakses:book-transfer,hapus')->whereNumber('id');
     });
 
-    // Rekonsiliasi Rekening Koran & Kas Masuk Belum Teridentifikasi (2 Jan 2027).
-    Route::prefix('rekening-koran')->name('rekening_koran.')->controller(\App\Http\Controllers\RekeningKoranController::class)->group(function () {
-        Route::get('/', 'index')->name('index')->middleware('hakakses:rekening-koran,lihat');
-        Route::post('/', 'unggah')->name('unggah')->middleware('hakakses:rekening-koran,buat');
-        Route::get('/{koran}', 'show')->name('show')->middleware('hakakses:rekening-koran,lihat')->whereNumber('koran');
-        Route::post('/{koran}/proses', 'proses')->name('proses')->middleware('hakakses:rekening-koran,buat')->whereNumber('koran');
-        Route::post('/baris/{baris}/buka', 'buka')->name('buka')->middleware('hakakses:rekening-koran,hapus')->whereNumber('baris');
-    });
+    // Kas Masuk Belum Teridentifikasi (2 Jan 2027).
     Route::prefix('kas-belum-jelas')->name('kas_belum_jelas.')->controller(\App\Http\Controllers\KasBelumJelasController::class)->group(function () {
         Route::get('/', 'index')->name('index')->middleware('hakakses:kas-belum-jelas,lihat');
         Route::post('/', 'simpan')->name('simpan')->middleware('hakakses:kas-belum-jelas,buat');

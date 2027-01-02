@@ -68,7 +68,7 @@ class BankReconciliationTest extends TestCase
         $after = $this->service->toggleItem($recon['id'], $recon['items'][0]['id'], true);
         $this->assertSame('0.00', $after['selisih']);
 
-        $final = $this->service->finalize($recon['id']);
+        $final = $this->service->finalize($recon['id'], $this->uid);
         $this->assertSame('selesai', $final['status']);
     }
 
@@ -89,7 +89,7 @@ class BankReconciliationTest extends TestCase
         ], $this->uid);
 
         $this->assertSame('0.00', $adj['selisih']);
-        $final = $this->service->finalize($recon['id']);
+        $final = $this->service->finalize($recon['id'], $this->uid);
         $this->assertSame('selesai', $final['status']);
     }
 }

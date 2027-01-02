@@ -45,7 +45,6 @@ class PembayaranVaBsiTest extends TestCase
 {
     use RefreshDatabase;
     use \Tests\Concerns\NyalakanAutoDebet;
-    use \Tests\Concerns\UnggahRekeningKoran;
 
     private const TA = '2026/2027';
 
@@ -593,6 +592,21 @@ class PembayaranVaBsiTest extends TestCase
         $this->get(route('pencairan_bsi.index'))->assertOk()->assertViewHas('bawaanTujuan', null);
     }
 
+    public function test_rekening_koran_dari_bank_lain_diperingatkan(): void
+    {
+        CoaDetail::create(['kode_coa' => '1.1.01.004', 'nama_coa' => 'BSI SPP', 'kode_grup' => 'ZZBS', 'jenis_saldo' => 'debet']);
+        BankAccount::create(['kode_coa' => '1.1.01.004', 'nama_rekening' => 'BSI SPP', 'jenis_rekening' => 'bank', 'nama_bank' => 'BSI', 'status' => 'aktif']);
+        PengaturanVaBsi::kini()->update(['kode_coa_pencairan' => '1.1.01.004']);
+        $t = $this->lunas(100000);
+        $kirim = fn () => $this->actingAs($this->admin)->post(route('pencairan_bsi.pratinjau'), ['berkas' => $this->koran([
+            [now()->addDay()->format('Y-m-d').' 23:15:03', 'FT26999AAAAA\\N10', "MB - BPI 3513{$t->nomor_va} Trf Dari - IBU A", 10000000, 'CR'],
+        ])])->assertOk();
+        $nomor = $kirim()->assertDontSee('bukan dari Rekening pencairan')->viewData('koran')['rekening'];
+
+        BankAccount::whereKey(self::BANK)->update(['no_rekening' => $nomor]);
+        $kirim()->assertSee('bukan dari Rekening pencairan')->assertViewHas('bawaanTujuan', self::BANK);
+    }
+
     /** Pilihan penampung hanya dari grup Money In Transit; setelan yang sedang dipakai di luar grup tetap termuat. */
     public function test_pilihan_penampung_hanya_grup_money_in_transit(): void
     {
@@ -672,11 +686,10 @@ class PembayaranVaBsiTest extends TestCase
         $this->assertSame(1, SettlementGateway::count());
     }
 
-    // ---- Rekening koran (Rekonsiliasi Rekening Koran) ----
+    // ---- Impor rekening koran ----
 
-    public function test_rekening_koran_mencocokkan_dan_membukukan_va_per_tanggal(): void
+    public function test_impor_rekening_koran_mencocokkan_dan_membukukan_per_tanggal(): void
     {
-        BankAccount::whereKey(self::BANK)->update(['no_rekening' => '7000-000-001']);
         $this->travelTo('2026-12-22 09:00:00');
         $this->tarifPotongan(3000);
         $a = $this->lunas(1500000);
@@ -689,62 +702,100 @@ class PembayaranVaBsiTest extends TestCase
         $va = $a->nomor_va;
         $this->assertSame($va, $c->nomor_va);
 
-        $baris = [
-            ['2026-12-22 16:02:11', 'FT26356BBBBB\\BNK', 'bayar listrik', 36000000, 'DB'],
+        $berkas = fn () => $this->koran([
+            ['2026-12-22 08:26:56', 'FT26356AAAAA', 'BIFAST - TRF Dari - Bank BCA SESEORANG', 450000, 'CR'],
+            ['2026-12-22 16:02:11', 'FT26356BBBBB\\BNK', 'pindah buku operasional', 36000000, 'DB'],
             ['2026-12-22 23:15:03', 'FT26356CCCCC\\N10', "MB - BPI 3513{$va} Trf Dari - IBU A", 4200000, 'CR'],
             ['2026-12-22 23:15:03', 'FT26356DDDDD\\B31', "MB - BPI 3513{$va} Trf Dari - IBU A", 1500000, 'CR'],
             ['2026-12-22 23:15:03', 'FT26356EEEEE\\N10', 'MB - BPI 35139999999999999 Trf Dari - WAFI PAY LAMA', 4200000, 'CR'],
             ['2026-12-23 23:15:03', 'FT26357FFFFF\\N10', "MB - BPI 3513{$va} Trf Dari - IBU A", 200000, 'CR'],
             ['2026-12-23 23:15:03', 'FT26357GGGGG\\N10', "MB - BPI 3513{$va} Trf Dari - IBU A", 999000, 'CR'],
-        ];
-        $koran = $this->unggahKoran($baris);
-        $this->assertSame(['nanti', 'va_bsi', 'va_bsi', 'nanti', 'va_bsi', 'nanti'], $this->saran($koran));
+        ]);
+        $p = $this->actingAs($this->admin)->post(route('pencairan_bsi.pratinjau'), ['berkas' => $berkas()])->assertOk();
+        $cek = $p->viewData('cek');
+        $this->assertSame(['cocok' => 3, 'sudah' => 0, 'periksa' => 1, 'asing' => 1], $cek['jumlah']);
+        $this->assertSame([$b->id, $a->id, null, $c->id, null], array_column($cek['baris'], 'id_transaksi'));
+        $this->assertSame(0, $cek['beda']);
+        $this->assertSame([], $cek['belum']->pluck('id')->all(), 'yang dibayar sesudah pencairan terakhir belum waktunya cair');
         $this->assertSame(0, SettlementGateway::count(), 'pratinjau tak membukukan apa pun');
 
-        $this->prosesKoran($koran)->assertSessionMissing('gagalKoran');
+        $this->actingAs($this->admin)->post(route('pencairan_bsi.impor'), ['token' => $p->viewData('token'), 'kode_rekening_tujuan' => self::BANK])
+            ->assertSessionMissing('error')->assertSessionHas('status');
         $this->assertSame([['2026-12-22', 2, '6000.00', '5700000.00'], ['2026-12-23', 1, '3000.00', '200000.00']],
             SettlementGateway::orderBy('tanggal_cair')->get()->map(fn ($s) => [$s->tanggal_cair->toDateString(), $s->jumlah_transaksi, (string) $s->total_fee, (string) $s->total_cair])->all());
         // Biaya wali = potongan Maja → tak ada selisih; penampung tinggal yang belum cair.
         $this->assertSame([73000.0, 5900000.0, -3000.0, 0.0], $this->saldo(self::PENAMPUNG, self::BANK, self::TITIPAN, self::SELISIH));
         $this->assertSame('FT26356DDDDD', $a->fresh()->ft_bank);
+        // Baris bank per transaksi, sama dengan rekening koran; penampung tetap satu baris kredit.
+        $jurnal = \App\Models\JournalEntry::with('lines')->find(SettlementGateway::orderBy('tanggal_cair')->first()->journal_entry_id);
+        $this->assertSame(['1500000.00', '4200000.00'], $jurnal->lines->where('kode_coa', self::BANK)->pluck('debet')->map(fn ($n) => (string) $n)->sort()->values()->all());
+        $this->assertCount(1, $jurnal->lines->where('kode_coa', self::PENAMPUNG));
+        $rekon = app(\App\Services\Modules\BankReconciliationService::class);
+        $draf = $rekon->create(['kode_coa' => self::BANK, 'tanggal' => '2026-12-23', 'saldo_bank' => '5900000'], $this->admin->id_pengguna);
+        $this->assertCount(3, $draf['items']);
+        $this->assertTrue(collect($draf['items'])->contains(fn ($i) => str_contains($i['keterangan'], 'FT26356DDDDD') && $i['rincian'] === []));
+        $rekon->remove($draf['id'], $this->admin->id_pengguna);
+        // Jurnal lama (satu baris total) menampilkan rinciannya.
+        $jurnal->lines->where('kode_coa', self::BANK)->each->delete();
+        $jurnal->lines()->create(['kode_coa' => self::BANK, 'debet' => 5700000, 'kredit' => 0]);
+        $lama = collect($rekon->create(['kode_coa' => self::BANK, 'tanggal' => '2026-12-22', 'saldo_bank' => '5700000'], $this->admin->id_pengguna)['items'])->sole();
+        $this->assertSame([['FT26356CCCCC', '4200000.00'], ['FT26356DDDDD', '1500000.00']], array_map(fn ($r) => [$r['ft'], $r['nominal']], $lama['rincian']));
         $this->assertNull($belum->fresh()->id_settlement);
-        $this->get(route('pencairan_bsi.index'))->assertOk()->assertSee(SettlementGateway::first()->batch_id);
 
-        // Diunggah & diproses lagi: tak ada yang dobel.
-        $this->assertSame($koran->id, $this->unggahKoran($baris)->id);
-        $this->prosesKoran($koran);
+        // Diunggah lagi: semuanya sudah dibukukan.
+        $p2 = $this->actingAs($this->admin)->post(route('pencairan_bsi.pratinjau'), ['berkas' => $berkas()])->assertOk();
+        $this->assertSame(['cocok' => 0, 'sudah' => 3, 'periksa' => 1, 'asing' => 1], $p2->viewData('cek')['jumlah']);
+        $this->actingAs($this->admin)->post(route('pencairan_bsi.impor'), ['token' => $p2->viewData('token'), 'kode_rekening_tujuan' => self::BANK])->assertSessionHas('error');
         $this->assertSame(2, SettlementGateway::count());
 
-        // Void di Settlement VA BSI membuka barisnya lagi.
+        // Void melepas nomor FT-nya, jadi bisa diimpor ulang.
         $this->actingAs($this->admin)->delete(route('pencairan_bsi.void', $c->fresh()->id_settlement), ['alasan' => 'uji']);
-        $this->assertSame('va_bsi', $this->saran($koran)[4]);
+        $this->assertSame(1, $this->actingAs($this->admin)->post(route('pencairan_bsi.pratinjau'), ['berkas' => $berkas()])->viewData('cek')['jumlah']['cocok']);
     }
 
-    public function test_rekening_koran_menandai_potongan_va_yang_berbeda(): void
+    public function test_impor_memperingatkan_potongan_berbeda_dan_yang_belum_masuk(): void
     {
-        BankAccount::whereKey(self::BANK)->update(['no_rekening' => '7000000001']);
         $this->travelTo('2026-12-22 09:00:00');
         $this->tarifPotongan(3000);
         $a = $this->lunas(100000);
+        $b = $this->lunas(500000);
         $this->travelTo('2026-12-23 08:00:00');
-        $koran = $this->unggahKoran([['2026-12-22 23:15:03', 'FT1\\N10', "MB - BPI 3513{$a->nomor_va} Trf Dari - IBU", 99000, 'CR']]);
-        $this->actingAs($this->admin)->get(route('rekening_koran.show', $koran->id))->assertOk()->assertSee('Potongannya berbeda dari tarif');
-        $this->prosesKoran($koran);
+        $p = $this->actingAs($this->admin)->post(route('pencairan_bsi.pratinjau'), ['berkas' => $this->koran([
+            ['2026-12-22 23:15:03', 'FT1\\N10', "MB - BPI 3513{$a->nomor_va} Trf Dari - IBU", 99000, 'CR']])])->assertOk()->assertSee('Potongan Maja berubah?');
+        $cek = $p->viewData('cek');
+        $this->assertSame([1, 1, [$b->id]], [$cek['jumlah']['cocok'], $cek['beda'], $cek['belum']->pluck('id')->all()]);
+        $this->actingAs($this->admin)->post(route('pencairan_bsi.impor'), ['token' => $p->viewData('token'), 'kode_rekening_tujuan' => self::BANK])->assertSessionMissing('error');
         // Potongan 4.000 > biaya 3.000: kurangnya 1.000 jadi beban.
-        $this->assertSame([0.0, 99000.0, 0.0, 1000.0], $this->saldo(self::PENAMPUNG, self::BANK, self::TITIPAN, self::SELISIH));
+        $this->assertSame([503000.0, 99000.0, -3000.0, 1000.0], $this->saldo(self::PENAMPUNG, self::BANK, self::TITIPAN, self::SELISIH));
     }
 
-    public function test_pencairan_yang_dicatat_manual_tak_dibukukan_lagi_dari_rekening_koran(): void
+    public function test_pencairan_yang_dicatat_manual_tak_diimpor_lagi(): void
     {
-        BankAccount::whereKey(self::BANK)->update(['no_rekening' => '7000000001']);
         $this->travelTo('2026-12-22 09:00:00');
         $a = $this->lunas(100000);
         $this->actingAs($this->admin)->post(route('pencairan_bsi.simpan'), ['transaksi' => [$a->id], 'dana_masuk' => 100000,
             'tanggal_cair' => '2026-12-22', 'kode_rekening_tujuan' => self::BANK])->assertSessionMissing('error');
-        $koran = $this->unggahKoran([['2026-12-22 23:15:03', 'FT1\\N10', "MB - BPI 3513{$a->nomor_va} Trf Dari - IBU", 100000, 'CR']]);
-        $this->assertSame(['cocok'], $this->saran($koran));
-        $this->prosesKoran($koran);
-        $this->assertSame(1, SettlementGateway::count());
+        $p = $this->actingAs($this->admin)->post(route('pencairan_bsi.pratinjau'), ['berkas' => $this->koran([
+            ['2026-12-22 23:15:03', 'FT1\\N10', "MB - BPI 3513{$a->nomor_va} Trf Dari - IBU", 100000, 'CR']])]);
+        $this->assertSame(1, $p->viewData('cek')['jumlah']['sudah']);
+    }
+
+    public function test_rekening_penerima_harus_sesuai_nomor_rekening_koran(): void
+    {
+        $this->travelTo('2026-12-22 09:00:00');
+        CoaDetail::create(['kode_coa' => '1.1.01.004', 'nama_coa' => 'BSI SPP', 'kode_grup' => 'ZZBS', 'jenis_saldo' => 'debet']);
+        BankAccount::create(['kode_coa' => '1.1.01.004', 'nama_rekening' => 'BSI SPP', 'jenis_rekening' => 'bank', 'nama_bank' => 'BSI', 'no_rekening' => '7000-000-001', 'status' => 'aktif']);
+        $a = $this->lunas(100000);
+        $p = $this->actingAs($this->admin)->post(route('pencairan_bsi.pratinjau'), ['berkas' => $this->koran([
+            ['2026-12-22 23:15:03', 'FT1\\N10', "MB - BPI 3513{$a->nomor_va} Trf Dari - IBU", 100000, 'CR']])]);
+        $this->assertSame('1.1.01.004', $p->viewData('bawaanTujuan'));
+        $this->actingAs($this->admin)->post(route('pencairan_bsi.impor'), ['token' => $p->viewData('token'), 'kode_rekening_tujuan' => self::BANK])->assertSessionHas('error');
+        $this->assertSame(0, SettlementGateway::count());
+    }
+
+    public function test_berkas_yang_bukan_rekening_koran_ditolak(): void
+    {
+        $this->actingAs($this->admin)->post(route('pencairan_bsi.pratinjau'), ['berkas' => $this->koran([], 'Bukan FT')])->assertSessionHas('error');
     }
 
     private function tarifPotongan(int $n): void
@@ -759,6 +810,31 @@ class PembayaranVaBsiTest extends TestCase
         $this->notifikasi($t);
 
         return $t->fresh();
+    }
+
+    /** Tiruan Account Statement BSI. @param list<array{0:string,1:string,2:string,3:int,4:string}> $baris */
+    private function koran(array $baris, string $judulFt = 'FT Number'): \Illuminate\Http\UploadedFile
+    {
+        $data = [['PESANTREN UJI / IDR'], ['Account', "'7000000001"], ['Date Period', '22 Dec 2026 - 23 Dec 2026'],
+            ['Date', $judulFt, 'Description', 'Currency', 'Amount', 'DB', 'CR', 'Balance']];
+        foreach ($baris as [$w, $ft, $k, $n, $dk]) {
+            $data[] = [$w, $ft, $k, 'IDR', number_format($n, 2), $dk === 'DB' ? 'DB' : '', $dk === 'CR' ? 'CR' : '', '1.00'];
+        }
+        $xml = '';
+        foreach ($data as $r => $sel) {
+            $xml .= '<row r="'.($r + 1).'">';
+            foreach ($sel as $c => $v) {
+                $xml .= $v === '' ? '' : '<c r="'.chr(65 + $c).($r + 1).'" t="inlineStr"><is><t>'.htmlspecialchars($v).'</t></is></c>';
+            }
+            $xml .= '</row>';
+        }
+        $path = tempnam(sys_get_temp_dir(), 'krn').'.xlsx';
+        $zip = new \ZipArchive;
+        $zip->open($path, \ZipArchive::CREATE);
+        $zip->addFromString('xl/worksheets/sheet1.xml', '<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'.$xml.'</sheetData></worksheet>');
+        $zip->close();
+
+        return new \Illuminate\Http\UploadedFile($path, 'Account Statement.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true);
     }
 
     public function test_tarif_berjadwal_berlaku_pada_waktunya_dan_bisa_dibatalkan(): void

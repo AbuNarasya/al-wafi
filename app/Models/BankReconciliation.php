@@ -24,6 +24,12 @@ class BankReconciliation extends Model
         ];
     }
 
+    /** Kas masuk belum dikenali & penyesuaian yang diisi di draf ini. */
+    public function isian(): HasMany
+    {
+        return $this->hasMany(BankReconciliationIsian::class, 'id_rekonsiliasi', 'id')->orderBy('tanggal')->orderBy('id');
+    }
+
     public function items(): HasMany
     {
         return $this->hasMany(BankReconciliationItem::class, 'id_rekonsiliasi', 'id');

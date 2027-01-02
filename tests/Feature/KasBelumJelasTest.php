@@ -2,7 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Models\Bagian;
 use App\Models\BankAccount;
+use App\Models\BankReconciliation;
+use App\Models\BankReconciliationIsian;
 use App\Models\BusinessUnit;
 use App\Models\CoaDetail;
 use App\Models\CoaGroup;
@@ -20,33 +23,26 @@ use App\Models\Level;
 use App\Models\MutasiDompet;
 use App\Models\PembayaranSantri;
 use App\Models\ProgramDonasi;
-use App\Models\RekeningKoranBaris;
 use App\Models\Santri;
-use App\Models\SettlementGateway;
 use App\Models\TagihanSantri;
 use App\Models\TahunAjaran;
 use App\Models\TipeBiaya;
 use App\Models\User;
 use App\Models\Wali;
 use App\Services\Ledger\PostingService;
-use App\Services\Modules\BookTransferService;
 use App\Services\Modules\KasBelumJelasService;
-use App\Services\Modules\RekeningKoranService;
 use App\Services\Ppsb\DompetPolicy;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\Concerns\UnggahRekeningKoran;
 use Tests\TestCase;
 
 /**
- * REKONSILIASI REKENING KORAN & KAS MASUK BELUM TERIDENTIFIKASI (2 Jan 2027).
+ * KAS MASUK BELUM TERIDENTIFIKASI (2 Jan 2027) — dicatat manual, lalu dimutasikan ke pemiliknya.
  *
- * Yang dijaga: tak ada yang dibukukan sebelum Proses; uang yang sama tak tercatat dua kali; saldo bank di ERP menyusul
- * rekening koran; baris DOKU terkunci; uang belum jelas selalu sama dengan saldo akun penampungnya.
+ * Yang dijaga: uang yang sama tak tercatat dua kali; bank didebet sekali; uang belum jelas = saldo akun penampungnya.
  */
-class RekeningKoranTest extends TestCase
+class KasBelumJelasTest extends TestCase
 {
     use RefreshDatabase;
-    use UnggahRekeningKoran;
 
     private const BANK = '1.ZZRK.1';
 
@@ -108,9 +104,9 @@ class RekeningKoranTest extends TestCase
             'kode_rekening' => self::BANK, 'metode' => 'Transfer bank', 'status' => 'menunggu_verifikasi', 'dicatat_oleh' => $this->admin->id_pengguna]);
     }
 
-    private function kas(int $nominal = 500000, string $pengirim = 'AMINAH CONTOH'): KasBelumJelas
+    private function kas(int $nominal = 500000, string $deskripsi = 'TRF Dari - AMINAH CONTOH'): KasBelumJelas
     {
-        return (new KasBelumJelasService)->catat(['kode_rekening' => self::BANK, 'tanggal' => '2026-12-22', 'nominal' => $nominal, 'pengirim' => $pengirim], $this->admin->id_pengguna);
+        return (new KasBelumJelasService)->catat(['kode_rekening' => self::BANK, 'tanggal' => '2026-12-22', 'nominal' => $nominal, 'deskripsi' => $deskripsi], $this->admin->id_pengguna);
     }
 
     private function mutasikan(KasBelumJelas $k, array $d)
@@ -130,157 +126,184 @@ class RekeningKoranTest extends TestCase
             'lines' => [['kode_coa' => $debet, 'debet' => $nominal, 'kredit' => '0', 'kode_unit' => 'ZZRKU'], ['kode_coa' => $kredit, 'debet' => '0', 'kredit' => $nominal, 'kode_unit' => 'ZZRKU']]]);
     }
 
-    // ---- Rekonsiliasi ----
-
-    public function test_tiap_jenis_baris_mendapat_rekomendasi_dan_deskripsi_aslinya_tampil(): void
+    private function isian(array $ganti = []): array
     {
-        $keluar = $this->jurnal('KasKeluar', '2026-12-22', '1.ZZRK.9', self::BANK, 75000, 'Beli alat tulis');
-        $this->bukti($this->tagihan(), 500000);
-        $koran = $this->unggahKoran([
-            ['2026-12-22 08:00:00', 'FT1\\BNK', 'BIFAST - TRF Dari - Bank BCA AMINAH CONTOH', 500000, 'CR'],
-            ['2026-12-22 09:00:00', 'FT2\\BNK', 'Pemindahbukuan Trf Dari - ORANG TAK DIKENAL', 325000, 'CR'],
-            ['2026-12-22 10:00:00', 'FT3\\BNK', 'Pindah Buku - TRF Dari - YAYASAN CONTOH', 2000000, 'CR'],
-            ['2026-12-22 11:00:00', 'FT4\\BNK', '0080000-NUSA SATU INTI ARTHA-142156', 900000, 'CR'],
-            ['2026-12-22 12:00:00', 'FT5\\BNK', 'Bayar alat tulis', 75000, 'DB'],
-            ['2026-12-22 13:00:00', 'FT6\\BNK', 'Biaya BIFAST', 2500, 'DB'],
-        ]);
-        $this->assertSame(['antrean', 'belum_jelas', 'pindah_buku', 'doku', 'cocok', 'nanti'], $this->saran($koran));
-        $baris = (new RekeningKoranService)->susun($koran)['baris'];
-        $this->assertSame([self::BANK2, [$keluar->id], false], [$baris[2]['lawan'], $baris[4]['entry_ids'], $baris[4]['ragu']]);
-
-        $this->get(route('rekening_koran.show', $koran->id))->assertOk()
-            ->assertSee('BIFAST - TRF Dari - Bank BCA AMINAH CONTOH')->assertSee('0080000-NUSA SATU INTI ARTHA-142156')->assertSee('Biaya BIFAST')
-            ->assertSee('Pencairan dari DOKU dilakukan melalui Settlement DOKU')->assertSee('Dikunci');
-        $this->get(route('rekening_koran.index'))->assertOk()->assertSee('6 baris');
-        $this->assertSame(0, KasBelumJelas::count());
-        $this->assertSame(1, JournalEntry::count(), 'pratinjau tak membukukan apa pun');
+        return $ganti + ['kode_rekening' => self::BANK, 'tanggal' => '2026-12-22', 'waktu' => '14:05:33', 'nominal' => 325000, 'no_referensi' => 'ft2abc',
+            'deskripsi' => 'Pemindahbukuan Trf Dari - ORANG TAK DIKENAL', 'keterangan' => 'ditanyakan ke grup wali'];
     }
 
-    public function test_proses_membukukan_sekali_dan_saldo_erp_menyusul_bank(): void
-    {
-        $baris = [
-            ['2026-12-22 09:00:00', 'FT2\\BNK', 'Pemindahbukuan Trf Dari - ORANG TAK DIKENAL', 325000, 'CR'],
-            ['2026-12-22 10:00:00', 'FT3\\BNK', 'Pindah Buku - TRF Dari - YAYASAN CONTOH', 2000000, 'CR'],
-            ['2026-12-22 13:00:00', 'FT6\\BNK', 'Biaya BIFAST', 2500, 'DB'],
-        ];
-        $koran = $this->unggahKoran($baris);
-        $r = (new RekeningKoranService)->susun($koran)['ringkasan'];
-        $this->assertSame(['2322500.00', '2325000.00', '-2500.00', '0.00'], [$r['selisih'], $r['masuk'], $r['keluar'], $r['sisa']]);
+    // ---- Mencatat ----
 
-        $this->prosesKoran($koran)->assertSessionMissing('gagalKoran')->assertSessionHas('status');
-        $this->assertSame([2325000.0, -2000000.0, -325000.0], $this->saldo(self::BANK, self::BANK2, self::PENAMPUNG));
+    public function test_catat_manual_menyimpan_waktu_referensi_deskripsi_dan_keterangan(): void
+    {
+        $this->actingAs($this->admin)->get(route('kas_belum_jelas.index'))->assertOk()->assertSee('name="waktu"', false)->assertSee('name="no_referensi"', false)
+            ->assertSee('Deskripsi di rekening koran')->assertDontSee('Nama pengirim');
+        $this->post(route('kas_belum_jelas.simpan'), $this->isian())->assertSessionHasNoErrors()->assertSessionMissing('error');
         $kas = KasBelumJelas::sole();
-        $this->assertSame(['ORANG TAK DIKENAL', 'FT2', '2026-12-22', 'Pemindahbukuan Trf Dari - ORANG TAK DIKENAL'], [$kas->pengirim, $kas->ft_bank, $kas->tanggal->toDateString(), $kas->keterangan]);
+        $this->assertSame(['22/12/2026 14:05:33', 'FT2ABC', 'Pemindahbukuan Trf Dari - ORANG TAK DIKENAL', 'ditanyakan ke grup wali'], [$kas->waktuMasuk(), $kas->no_referensi, $kas->deskripsi, $kas->keterangan]);
+        $this->assertSame([325000.0, -325000.0], $this->saldo(self::BANK, self::PENAMPUNG));
+        $this->get(route('kas_belum_jelas.index', ['q' => 'ft2abc']))->assertOk()->assertSee('14:05:33')->assertSee('ORANG TAK DIKENAL');
+        $this->get(route('kas_belum_jelas.show', $kas->id))->assertOk()->assertSee('22/12/2026 14:05:33')->assertSee('nomor referensi FT2ABC');
 
-        // Diunggah & diproses lagi: tak bertambah. Yang tersisa hanya biaya bank.
-        $this->assertSame($koran->id, $this->unggahKoran($baris)->id);
-        $this->prosesKoran($koran);
-        $this->assertSame(2, JournalEntry::count());
-        $this->assertSame('-2500.00', (new RekeningKoranService)->susun($koran)['ringkasan']['selisih']);
-
-        // Void kasnya → barisnya terbuka lagi.
-        $this->actingAs($this->admin)->delete(route('kas_belum_jelas.void', $kas->id), ['alasan' => 'uji'])->assertSessionMissing('error');
-        $this->assertSame('belum_jelas', $this->saran($koran)[0]);
+        // Waktu teks bebas & boleh kosong; deskripsi wajib; masa depan ditolak.
+        $this->post(route('kas_belum_jelas.simpan'), $this->isian(['waktu' => '', 'no_referensi' => '']))->assertSessionHasNoErrors()->assertSessionMissing('error');
+        $this->post(route('kas_belum_jelas.simpan'), $this->isian(['waktu' => '14.05 WIB', 'no_referensi' => '']))->assertSessionHasNoErrors()->assertSessionMissing('error');
+        $this->post(route('kas_belum_jelas.simpan'), $this->isian(['deskripsi' => '']))->assertSessionHasErrors('deskripsi');
+        $this->post(route('kas_belum_jelas.simpan'), $this->isian(['tanggal' => '2026-12-25', 'no_referensi' => 'X']))->assertSessionHasErrors('tanggal');
+        $this->assertSame(3, KasBelumJelas::count());
     }
 
-    public function test_pindah_buku_di_dua_rekening_koran_hanya_dicatat_sekali(): void
+    public function test_nomor_referensi_kembar_ditolak_kecuali_rekening_lain_atau_sudah_void(): void
     {
-        $satu = $this->unggahKoran([['2026-12-22 10:00:00', 'FT3\\BNK', 'Pindah Buku - TRF Dari - YAYASAN CONTOH', 2000000, 'CR']]);
-        $this->prosesKoran($satu);
-        $dua = $this->unggahKoran([['2026-12-22 10:00:00', 'FT3\\BNK', 'Pindah Buku - TRF Ke - PESANTREN UJI', 2000000, 'DB']], rekening: '7000000002', pemilik: 'YAYASAN CONTOH');
-        $this->assertSame(['cocok'], $this->saran($dua));
-        $this->prosesKoran($dua);
-        $this->assertSame(1, JournalEntry::where('sumber_modul', 'PindahBuku')->count());
+        $this->actingAs($this->admin);
+        $this->post(route('kas_belum_jelas.simpan'), $this->isian())->assertSessionMissing('error');
+        $kas = KasBelumJelas::sole();
+        $this->post(route('kas_belum_jelas.simpan'), $this->isian(['no_referensi' => ' FT2abc ']))->assertSessionHas('error');
+        $this->assertStringContainsString($kas->nomor, session('error'));
+        $this->assertSame([1, 325000.0], [KasBelumJelas::count(), $this->saldo(self::BANK)[0]]);
+        $this->post(route('kas_belum_jelas.simpan'), $this->isian(['kode_rekening' => self::BANK2]))->assertSessionMissing('error');
+        $this->delete(route('kas_belum_jelas.void', $kas->id), ['alasan' => 'salah nominal'])->assertSessionMissing('error');
+        $this->post(route('kas_belum_jelas.simpan'), $this->isian())->assertSessionMissing('error');
+        $this->assertSame(3, KasBelumJelas::count());
     }
 
-    public function test_pindah_buku_yang_sudah_dicatat_staf_dikenali(): void
+    public function test_akun_diganti_hanya_berlaku_untuk_catatan_baru(): void
     {
-        $id = (new BookTransferService)->create(['kode_rekening_asal' => self::BANK2, 'kode_rekening_tujuan' => self::BANK, 'nominal' => 2000000, 'tanggal' => '2026-12-22', 'keterangan' => 'operasional'], $this->admin->id_pengguna)['id'];
-        $koran = $this->unggahKoran([['2026-12-22 10:00:00', 'FT3\\BNK', 'TRF Dari - YAYASAN CONTOH', 2000000, 'CR']]);
-        $this->assertSame(['cocok'], $this->saran($koran));
-        $this->prosesKoran($koran);
-        $this->assertSame([[$id]], RekeningKoranBaris::pluck('entry_ids')->all());
+        CoaDetail::create(['kode_coa' => '2.ZZRK.7', 'nama_coa' => 'Penampung Baru', 'kode_grup' => 'ZZRK', 'jenis_saldo' => 'kredit']);
+        $lama = $this->kas();
+        $this->actingAs($this->admin)->get(route('kas_belum_jelas.index'))->assertOk()->assertSee('Pengaturan akun')->assertSee('Diposting ke Kas Masuk Belum Teridentifikasi');
+        $this->put(route('kas_belum_jelas.akun'), ['kode_coa' => '2.ZZRK.7'])->assertSessionMissing('error');
+        $this->post(route('kas_belum_jelas.simpan'), $this->isian(['nominal' => 1000]))->assertSessionMissing('error');
+        $this->assertSame([-500000.0, -1000.0], $this->saldo(self::PENAMPUNG, '2.ZZRK.7'));
+        // Catatan lama tetap keluar dari akun lamanya, dan akun lama itu tak bisa jadi tujuan langsung.
+        $this->assertArrayNotHasKey(self::PENAMPUNG, KasBelumJelasService::pilihanAkunTujuan());
+        $this->mutasikan($lama, ['tujuan' => 'akun', 'kode_coa' => self::INFAK, 'nominal' => 500000])->assertSessionMissing('error');
+        $this->assertSame([0.0, -1000.0], $this->saldo(self::PENAMPUNG, '2.ZZRK.7'));
     }
 
-    public function test_baris_doku_terkunci_walau_isian_dipalsukan(): void
-    {
-        $koran = $this->unggahKoran([['2026-12-22 11:00:00', 'FT4\\BNK', '0080000-NUSA SATU INTI ARTHA-142156', 900000, 'CR']]);
-        $this->prosesKoran($koran, ['FT4' => ['pilih' => 'belum_jelas']]);
-        $this->assertSame([0, 0], [KasBelumJelas::count(), JournalEntry::count()]);
-        $this->assertSame(['doku'], $this->saran($koran));
+    // ---- Lewat Rekonsiliasi Bank ----
 
-        // Laporan settlement DOKU-nya lalu diunggah (di modulnya sendiri): jumlah sama → cocok.
-        SettlementGateway::create(['kanal' => 'doku', 'batch_id' => 'B-UJI', 'tanggal_cair' => '2026-12-22', 'kode_rekening_tujuan' => self::BANK, 'jumlah_transaksi' => 1,
-            'total_amount' => 850000, 'total_fee' => 0, 'total_cair' => 850000, 'total_biaya' => 0, 'total_selisih' => 0, 'status' => 'aktif', 'dicatat_oleh' => $this->admin->id_pengguna]);
-        $this->get(route('rekening_koran.show', $koran->id))->assertSee('selisih Rp 50.000');
-        $this->jurnal('SettlementDoku', '2026-12-22', self::BANK, self::INFAK, 900000, 'Settlement DOKU');
-        $this->assertSame(['cocok'], $this->saran($koran));
+    private function draf(float $saldoBank, string $tanggal = '2026-12-23'): BankReconciliation
+    {
+        $this->actingAs($this->admin)->post(route('bank_reconciliation.store'), ['kode_coa' => self::BANK, 'tanggal' => $tanggal, 'saldo_bank' => $saldoBank])->assertSessionMissing('error');
+
+        return BankReconciliation::where('status', 'draft')->sole();
     }
 
-    public function test_staf_boleh_menandai_doku_dan_mengembalikannya(): void
+    private function kirimKas(BankReconciliation $r, array $ganti = [])
     {
-        $koran = $this->unggahKoran([['2026-12-22 11:00:00', 'FT4\\BNK', 'KLIRING MASUK 88123', 900000, 'CR']]);
-        $this->prosesKoran($koran, ['FT4' => ['pilih' => 'doku']]);
-        $this->assertSame(['doku'], $this->saran($koran));
-        $this->prosesKoran($koran, ['FT4' => ['pilih' => 'nanti']]);
-        $this->assertSame(['belum_jelas'], $this->saran($koran));
-        $this->assertSame(0, JournalEntry::count());
+        return $this->post(route('bank_reconciliation.kas_masuk', $r->id), array_diff_key($this->isian($ganti), ['kode_rekening' => 1]));
     }
 
-    public function test_dilewati_wajib_beralasan_tetap_dihitung_dan_bisa_dibuka(): void
+    private function sesuaikan(BankReconciliation $r, array $ganti = [])
     {
-        $koran = $this->unggahKoran([['2026-12-22 13:00:00', 'FT6\\BNK', 'Biaya BIFAST', 2500, 'DB']]);
-        $this->prosesKoran($koran, ['FT6' => ['pilih' => 'lewati']])->assertSessionHas('gagalKoran');
-        $this->prosesKoran($koran, ['FT6' => ['pilih' => 'lewati', 'catatan' => 'dicatat akhir bulan']])->assertSessionMissing('gagalKoran');
-        $this->assertSame('-2500.00', (new RekeningKoranService)->susun($koran)['ringkasan']['keluar']);
-        $b = RekeningKoranBaris::sole();
-        $this->assertSame(['selesai', 'dicatat akhir bulan'], [$b->status, $b->catatan]);
-        $this->post(route('rekening_koran.buka', $b->id))->assertSessionMissing('error');
-        $this->assertSame('menunggu', $b->fresh()->status);
+        return $this->post(route('bank_reconciliation.adjustment', $r->id), $ganti + ['kode_coa_lawan' => '5.ZZRK.1', 'kode_bagian' => 'ZZBG', 'tanggal_penyesuaian' => '2026-12-20',
+            'nominal_penyesuaian' => 12500.75, 'arah' => 'kurang', 'keterangan_penyesuaian' => 'Biaya admin']);
     }
 
-    /** Buktinya baru diverifikasi orang lain sesudah layar dibuka → keputusan lama tak boleh membukukan uangnya lagi. */
-    public function test_keadaan_berubah_sesudah_layar_dibuka_tak_dibukukan(): void
+    public function test_rekonsiliasi_menampung_isian_lalu_memposting_serentak_pada_tanggalnya(): void
     {
-        $koran = $this->unggahKoran([['2026-12-22 08:00:00', 'FT1\\BNK', 'TRF Dari - AMINAH CONTOH', 500000, 'CR']]);
-        $id = RekeningKoranBaris::sole()->id;
-        $p = $this->bukti($this->tagihan(), 500000);
-        $this->actingAs($this->admin)->post(route('pembayaran_kesantrian.verifikasi', $p->id))->assertSessionMissing('error');
-        $this->post(route('rekening_koran.proses', $koran->id), ['pilihan' => json_encode([$id => ['saran' => 'belum_jelas', 'pilih' => 'belum_jelas']])])->assertSessionHas('gagalKoran');
+        Bagian::create(['kode_bagian' => 'ZZBG', 'nama_bagian' => 'Keuangan Uji', 'status' => 'aktif']);
+        $this->jurnal('JurnalUmum', '2026-12-10', self::BANK, self::INFAK, 1000000, 'Infak');
+        $r = $this->draf(1312499.25);   // 1.000.000 + 325.000 − 12.500,75
+        $item = $r->items()->sole();
+        $this->post(route('bank_reconciliation.toggle', [$r->id, $item->id]), ['cleared' => 1]);
+
+        $this->kirimKas($r)->assertSessionHasNoErrors()->assertSessionMissing('error');
+        $this->sesuaikan($r, ['kode_bagian' => ''])->assertSessionHas('error');           // beban wajib berbagian
+        $this->sesuaikan($r)->assertSessionHasNoErrors()->assertSessionMissing('error');
+        $this->assertSame([0, 1, 1000000.0], [KasBelumJelas::count(), JournalEntry::count(), $this->saldo(self::BANK)[0]], 'draf belum menjurnal apa pun');
+        $this->get(route('bank_reconciliation.show', $r->id))->assertOk()->assertSee('ORANG TAK DIKENAL')->assertSee('Keuangan Uji')->assertSee('Simpan & posting')->assertDontSee('Belum cocok');
+
+        $this->post(route('bank_reconciliation.finalize', $r->id))->assertSessionMissing('error');
+        $kas = KasBelumJelas::sole();
+        $this->assertSame(['2026-12-22', '14:05:33', 'FT2ABC', 325000.0], [$kas->tanggal->toDateString(), $kas->waktu, $kas->no_referensi, (float) $kas->sisa]);
+        $this->assertSame([1312499.25, -325000.0, 12500.75], $this->saldo(self::BANK, self::PENAMPUNG, '5.ZZRK.1'));
+        $adj = JournalEntry::where('sumber_modul', 'RekonsiliasiBank')->sole();
+        $this->assertSame(['2026-12-20', 'ZZBG'], [substr((string) $adj->tanggal, 0, 10), $adj->lines->firstWhere('kode_coa', '5.ZZRK.1')->kode_bagian]);
+        $this->assertSame('selesai', $r->fresh()->status);
+        $this->get(route('bank_reconciliation.show', $r->id))->assertOk()->assertSee($kas->nomor);
+        $this->post(route('bank_reconciliation.finalize', $r->id))->assertSessionHas('error');
+        $this->assertSame(1, KasBelumJelas::count());
+
+        // Mutasinya tak menyentuh bank; rekonsiliasi berikutnya tak memuat ulang yang sudah cocok.
+        $this->mutasikan($kas, ['tujuan' => 'akun', 'kode_coa' => self::INFAK, 'nominal' => 325000])->assertSessionMissing('error');
+        $this->assertSame(0, $this->draf(1312499.25, '2026-12-24')->items()->count());
+    }
+
+    public function test_draf_muat_ulang_ubah_hapus_dan_pengaman_isian(): void
+    {
+        $r = $this->draf(0);
+        $this->actingAs($this->admin)->post(route('bank_reconciliation.store'), ['kode_coa' => self::BANK, 'tanggal' => '2026-12-24', 'saldo_bank' => 1])->assertSessionHas('error');
+
+        $this->kirimKas($r)->assertSessionMissing('error');
+        $i = $r->isian()->sole();
+        $this->kirimKas($r)->assertSessionHas('error');                                          // referensi kembar di draf yang sama
+        $this->kirimKas($r, ['tanggal' => '2026-12-24', 'no_referensi' => 'LAIN'])->assertSessionHas('error');  // lewat cut-off
+        $this->kirimKas($r, ['nominal' => 400000, 'id_isian' => $i->id])->assertSessionMissing('error');
+        $this->assertSame([1, 400000.0], [$r->isian()->count(), (float) $i->fresh()->nominal]);
+        $this->get(route('bank_reconciliation.show', ['id' => $r->id, 'ubah' => $i->id]))->assertOk()->assertSee('Simpan perubahan');
+
+        foreach ([self::PENAMPUNG, self::BANK] as $tertutup) {
+            $this->sesuaikan($r, ['kode_coa_lawan' => $tertutup, 'kode_bagian' => ''])->assertSessionHas('error');
+        }
+        // Jurnal yang menyusul: diposting pun ditolak sampai dimuat.
+        $this->delete(route('bank_reconciliation.isian.hapus', [$r->id, $i->id]))->assertSessionMissing('error');
+        $this->jurnal('JurnalUmum', '2026-12-21', self::BANK, self::INFAK, 70000, 'Menyusul');
+        $this->get(route('bank_reconciliation.show', $r->id))->assertSee('1 transaksi baru di buku besar');
+        $this->post(route('bank_reconciliation.finalize', $r->id))->assertSessionHas('error');
+        $this->post(route('bank_reconciliation.muat_ulang', $r->id))->assertSessionMissing('error');
+        $this->post(route('bank_reconciliation.muat_ulang', $r->id));
+        $this->assertSame([1, 70000.0], [$r->items()->count(), (float) $r->fresh()->saldo_buku]);
+
+        $this->kirimKas($r);
+        $this->delete(route('bank_reconciliation.destroy', $r->id))->assertSessionMissing('error');
+        $this->assertSame([0, 0], [BankReconciliationIsian::count(), KasBelumJelas::count()]);
+    }
+
+    public function test_posting_gagal_satu_berarti_tak_ada_yang_terposting(): void
+    {
+        $r = $this->draf(325000);
+        $this->kirimKas($r);
+        $this->post(route('kas_belum_jelas.simpan'), $this->isian(['tanggal' => '2026-12-24', 'nominal' => 9000]))->assertSessionMissing('error');  // referensi sama, lebih dulu tercatat
+        $this->post(route('bank_reconciliation.finalize', $r->id))->assertSessionHas('error');
+        $this->assertSame(['draft', 1, 1], [$r->fresh()->status, KasBelumJelas::count(), JournalEntry::count()]);
+    }
+
+    public function test_pilihan_cepat_mengisi_formulir_penyesuaian(): void
+    {
+        $r = $this->draf(0);
+        $this->put(route('bank_reconciliation.pilihan_cepat'), ['akun_admin' => self::PENAMPUNG])->assertSessionHas('error');
+        $this->put(route('bank_reconciliation.pilihan_cepat'), ['akun_admin' => '5.ZZRK.1'])->assertSessionMissing('error');
+        $this->get(route('bank_reconciliation.index'))->assertOk()->assertSee('1 dari 3 akun sudah diatur');
+        $this->get(route('bank_reconciliation.show', ['id' => $r->id, 'cepat' => 'admin']))->assertOk()->assertSee('Biaya admin bank')->assertSee("coa: '5.ZZRK.1'", false)->assertDontSee('Pajak bagi hasil');
+    }
+
+    public function test_peringatan_uang_yang_sudah_punya_pintu_sendiri(): void
+    {
+        $this->bukti($this->tagihan(), 325000);
+        $this->actingAs($this->admin)->post(route('kas_belum_jelas.simpan'), $this->isian())->assertSessionHas('peringatan');
         $this->assertSame(0, KasBelumJelas::count());
-        $this->assertSame(['cocok'], $this->saran($koran));
+        $this->post(route('kas_belum_jelas.simpan'), $this->isian(['tetap' => 1]))->assertSessionMissing('peringatan');
+        $this->assertSame(1, KasBelumJelas::count());
+
+        $r = $this->draf(0);
+        $this->kirimKas($r, ['nominal' => 4200000, 'no_referensi' => 'FT9', 'deskripsi' => 'MB - BPI 3513123456789 Trf Dari - SESEORANG'])->assertSessionMissing('error');
+        $this->get(route('bank_reconciliation.show', $r->id))->assertOk()->assertSee('Deskripsinya seperti pencairan VA BSI')->assertSee('1 bukti,');
+
+        // Arah sebaliknya: dana settlement dengan nomor FT atau nominal & tanggal yang sama.
+        $this->assertCount(1, KasBelumJelasService::kembaranSettlement([['tanggal' => '2026-12-23', 'nominal' => '1', 'ft' => 'FT2ABC']]));
+        $this->assertCount(1, KasBelumJelasService::kembaranSettlement([['tanggal' => '2026-12-22', 'nominal' => '4200000']]));
+        $this->assertSame([], KasBelumJelasService::kembaranSettlement([['tanggal' => '2026-12-23', 'nominal' => '4200000', 'ft' => 'FTLAIN']]));
     }
 
-    public function test_nama_menentukan_pasangan_saat_nominalnya_sama(): void
+    public function test_modul_rekening_koran_sudah_dicabut(): void
     {
-        $lain = Wali::create(['kontak_utama' => 'ibu', 'nama_ibu' => 'Zulaikha Lestari', 'telepon_ibu' => '0822', 'email_ibu' => 'z@contoh.id', 'nama' => 'Zulaikha Lestari', 'telepon' => '0822', 'status' => 'aktif']);
-        $a = $this->bukti($this->tagihan(), 500000);
-        $anak = Santri::create(['no_pendaftaran' => 'ZZRK-2', 'nama' => 'KHALID', 'jenis_kelamin' => 'L', 'kode_jenjang' => 'SMP', 'tingkat' => 1, 'tahun_ajaran' => '2026/2027', 'jalur' => 'reguler', 'status' => 'aktif', 'id_wali' => $lain->id]);
-        $t = $this->tagihan(500000, '2026-11');
-        $t->update(['id_santri' => $anak->id]);
-        $b = $this->bukti($t->fresh(), 500000);
-        $koran = $this->unggahKoran([
-            ['2026-12-22 08:00:00', 'FT1\\BNK', 'TRF Dari - ZULAIKHA LESTARI', 500000, 'CR'],
-            ['2026-12-22 08:10:00', 'FT2\\BNK', 'TRF Dari - AMINAH CONTOH', 500000, 'CR'],
-            ['2026-12-22 08:20:00', 'FT3\\BNK', 'TRF Dari - SESEORANG LAGI', 500000, 'CR'],
-        ]);
-        $isi = (new RekeningKoranService)->susun($koran)['baris'];
-        $this->assertStringContainsString($b->nomor, $isi[0]['teks']);
-        $this->assertStringContainsString($a->nomor, $isi[1]['teks']);
-        $this->assertSame('belum_jelas', $isi[2]['jenis']);
+        $this->actingAs($this->admin)->get('/rekening-koran')->assertNotFound();
+        $this->assertFalse(\Illuminate\Support\Facades\Schema::hasTable('rekening_koran'));
+        $this->get(route('pencairan_bsi.index'))->assertOk()->assertSee('Impor rekening koran BSI');
     }
-
-    public function test_berkas_salah_ditolak(): void
-    {
-        $kirim = fn (...$a) => $this->actingAs($this->admin)->post(route('rekening_koran.unggah'), ['berkas' => $this->koran(...$a)]);
-        $baris = [['2026-12-22 08:00:00', 'FT1\\BNK', 'TRF Dari - SESEORANG', 500000, 'CR']];
-        $kirim([], 'Bukan FT')->assertSessionHas('error');
-        $kirim($baris, rekening: '999')->assertSessionHas('error');
-        $kirim($baris, akhir: 1)->assertSessionHas('error');
-        $this->assertSame(0, RekeningKoranBaris::count());
-    }
-
-    // ---- Kas masuk belum teridentifikasi ----
+    // ---- Mutasikan ----
 
     public function test_mutasikan_ke_tagihan_dibagi_dua_lalu_dibatalkan(): void
     {
@@ -367,11 +390,11 @@ class RekeningKoranTest extends TestCase
     public function test_akun_penampung_belum_dipilih_dan_jurnal_liar_diperingatkan(): void
     {
         CompanySettings::query()->update(['kode_coa_kas_belum_jelas' => null]);
-        $this->actingAs($this->admin)->get(route('kas_belum_jelas.index'))->assertOk()->assertSee('Pilih akun penampungnya dulu');
-        $this->post(route('kas_belum_jelas.simpan'), ['kode_rekening' => self::BANK, 'tanggal' => '2026-12-22', 'nominal' => 1000])->assertSessionHas('error');
+        $this->actingAs($this->admin)->get(route('kas_belum_jelas.index'))->assertOk()->assertSee('Pilih akunnya dulu sebelum mencatat');
+        $this->post(route('kas_belum_jelas.simpan'), $this->isian(['nominal' => 1000]))->assertSessionHas('error');
         $this->put(route('kas_belum_jelas.akun'), ['kode_coa' => self::INFAK])->assertSessionHas('error');
         $this->put(route('kas_belum_jelas.akun'), ['kode_coa' => self::PENAMPUNG])->assertSessionMissing('error');
-        $this->post(route('kas_belum_jelas.simpan'), ['kode_rekening' => self::BANK, 'tanggal' => '2026-12-22', 'nominal' => 1000])->assertSessionMissing('error');
+        $this->post(route('kas_belum_jelas.simpan'), $this->isian(['nominal' => 1000]))->assertSessionMissing('error');
         $this->get(route('kas_belum_jelas.index'))->assertOk()->assertDontSee('di luar layar ini');
         $this->jurnal('JurnalUmum', '2026-12-22', self::BANK, self::PENAMPUNG, 7000, 'liar');
         $this->get(route('kas_belum_jelas.index'))->assertOk()->assertSee('di luar layar ini');
@@ -381,10 +404,8 @@ class RekeningKoranTest extends TestCase
     {
         $kas = $this->kas();
         $staf = User::create(['username' => 'zzrk_staf', 'nama' => 'Staf', 'password_hash' => 'x', 'kode_level' => 'L1', 'is_admin' => false, 'tim_keuangan' => false, 'status' => 'aktif']);
-        $this->actingAs($staf)->get(route('rekening_koran.index'))->assertForbidden();
-        foreach (['kas-belum-jelas', 'rekening-koran'] as $m) {
-            HakAksesModul::create(['id_pengguna' => $staf->id_pengguna, 'kode_modul' => $m, 'lihat' => true, 'buat' => true, 'ubah' => true, 'hapus' => true]);
-        }
+        $this->actingAs($staf)->get(route('kas_belum_jelas.index'))->assertForbidden();
+        HakAksesModul::create(['id_pengguna' => $staf->id_pengguna, 'kode_modul' => 'kas-belum-jelas', 'lihat' => true, 'buat' => true, 'ubah' => true, 'hapus' => true]);
         $this->actingAs($staf->fresh())->get(route('kas_belum_jelas.show', $kas->id))->assertOk()->assertDontSee('Mutasikan ke');
         $this->post(route('kas_belum_jelas.mutasikan', $kas->id), ['tujuan' => 'akun', 'kode_coa' => self::INFAK, 'nominal' => 1000, 'tanggal' => '2026-12-24'])->assertSessionHas('error');
         $this->assertSame('500000.00', (string) $kas->fresh()->sisa);

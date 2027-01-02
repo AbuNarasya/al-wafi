@@ -20,6 +20,13 @@
         @endif
     </div>
 
+    @if ($kembar !== [])
+        <div class="mb-4 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+            <b>Sebagian uang ini mungkin sudah tercatat</b> sebagai kas masuk belum teridentifikasi:
+            <ul class="mt-1 list-disc pl-5">@foreach ($kembar as $k)<li>{{ $k }}</li>@endforeach</ul>
+            Bila uangnya sama, void catatan itu dulu (atau hapus dari draf rekonsiliasinya), supaya tidak tercatat dua kali.
+        </div>
+    @endif
     @foreach ($cek['beda_tarif'] as $bt)
         <div class="mb-4 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
             <b>Potongan DOKU berubah?</b> {{ $bt['jumlah'] }} transaksi (sejak {{ \Illuminate\Support\Carbon::parse($bt['sejak'])->format('d/m/Y') }})

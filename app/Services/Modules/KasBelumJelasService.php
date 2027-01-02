@@ -4,6 +4,7 @@ namespace App\Services\Modules;
 
 use App\Exceptions\AppException;
 use App\Models\BankAccount;
+use App\Models\BankReconciliationIsian;
 use App\Models\BusinessUnit;
 use App\Models\CoaDetail;
 use App\Models\CompanySettings;
@@ -15,6 +16,8 @@ use App\Models\KasBelumJelas;
 use App\Models\MutasiKasBelumJelas;
 use App\Models\PembayaranSantri;
 use App\Models\ProgramDonasi;
+use App\Models\SettlementGateway;
+use App\Models\TransaksiGateway;
 use App\Models\User;
 use App\Services\Ledger\Authorization;
 use App\Services\Ledger\DocNumber;
@@ -26,7 +29,9 @@ use App\Services\PembayaranOnline\PembayaranOnline;
 use App\Services\Ppsb\DompetPolicy;
 use App\Support\Audit\Jejak;
 use App\Support\Money;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * KAS MASUK BELUM TERIDENTIFIKASI (rancangan disetujui user 2 Jan 2027).
@@ -92,10 +97,41 @@ class KasBelumJelasService
 
     // ---- Mencatat uang masuk ----
 
-    /** @param  array{kode_rekening:string,tanggal:string,nominal:string|int|float,pengirim?:?string,keterangan?:?string,ft_bank?:?string}  $d */
+    /**
+     * @param  array{kode_rekening:string,tanggal:string,waktu?:?string,nominal:string|int|float,deskripsi:string,keterangan?:?string,no_referensi?:?string}  $d
+     *         deskripsi = tulisan di rekening koran apa adanya; keterangan = catatan staf; waktu = teks bebas
+     */
     public function catat(array $d, int $idPengguna): KasBelumJelas
     {
-        $akun = self::pastikanAkun();
+        $d = self::periksa($d, $idPengguna);
+
+        return DB::transaction(function () use ($d, $idPengguna) {
+            $nomor = $this->nomor('KBT', $d['tanggal'], KasBelumJelas::class); // sekaligus mengantrekan pencatatan serentak
+            self::pastikanReferensiBaru($d['kode_rekening'], $d['no_referensi']);
+            $entry = PostingService::postJournal([
+                'referensi' => $nomor, 'tanggal' => $d['tanggal'], 'sumber_modul' => self::SUMBER, 'id_pengguna' => $idPengguna,
+                'keterangan' => 'Kas masuk belum teridentifikasi — '.mb_substr($d['deskripsi'], 0, 200),
+                'lines' => [
+                    ['kode_coa' => $d['kode_rekening'], 'debet' => $d['nominal'], 'kredit' => '0'],
+                    ['kode_coa' => $akun = self::pastikanAkun(), 'debet' => '0', 'kredit' => $d['nominal']],
+                ],
+            ]);
+            $kas = KasBelumJelas::create($d + ['nomor' => $nomor, 'kode_coa_penampung' => $akun, 'sisa' => $d['nominal'],
+                'journal_entry_id' => $entry->id, 'dicatat_oleh' => $idPengguna]);
+            $entry->update(['id_sumber' => (string) $kas->id]);
+
+            return $kas;
+        });
+    }
+
+    /**
+     * Periksa & rapikan isian tanpa menyimpannya — dipakai juga oleh draf Rekonsiliasi Bank.
+     *
+     * @return array{kode_rekening:string,tanggal:string,waktu:?string,nominal:string,deskripsi:string,keterangan:?string,no_referensi:?string}
+     */
+    public static function periksa(array $d, int $idPengguna): array
+    {
+        self::pastikanAkun();
         $nominal = Money::of($d['nominal']);
         if (! Money::gtZero($nominal)) {
             throw new AppException(422, 'Nominalnya harus lebih dari nol.');
@@ -103,28 +139,89 @@ class KasBelumJelasService
         if (! BankAccount::whereKey($d['kode_rekening'])->where('status', 'aktif')->exists()) {
             throw new AppException(422, 'Pilih rekening penerima yang aktif.');
         }
+        $deskripsi = trim((string) ($d['deskripsi'] ?? ''));
+        if ($deskripsi === '') {
+            throw new AppException(422, 'Isi deskripsi yang tertulis di rekening koran.');
+        }
+        if ($d['tanggal'] > now()->toDateString()) {
+            throw new AppException(422, 'Tanggal masuk tidak boleh di masa depan.');
+        }
+        PeriodService::assertPeriodPostable($d['tanggal']);
+        $ref = mb_strtoupper(trim((string) ($d['no_referensi'] ?? ''))) ?: null;
         Authorization::authorizeByUser($idPengguna, $nominal);
 
-        return DB::transaction(function () use ($d, $idPengguna, $akun, $nominal) {
-            $nomor = $this->nomor('KBT', $d['tanggal'], KasBelumJelas::class);
-            $pengirim = mb_substr(trim((string) ($d['pengirim'] ?? '')), 0, 200) ?: null;
-            $entry = PostingService::postJournal([
-                'referensi' => $nomor, 'tanggal' => $d['tanggal'], 'sumber_modul' => self::SUMBER, 'id_pengguna' => $idPengguna,
-                'keterangan' => 'Kas masuk belum teridentifikasi'.($pengirim ? " dari {$pengirim}" : ''),
-                'lines' => [
-                    ['kode_coa' => $d['kode_rekening'], 'debet' => $nominal, 'kredit' => '0'],
-                    ['kode_coa' => $akun, 'debet' => '0', 'kredit' => $nominal],
-                ],
-            ]);
-            $kas = KasBelumJelas::create(['nomor' => $nomor, 'tanggal' => $d['tanggal'], 'kode_rekening' => $d['kode_rekening'], 'kode_coa_penampung' => $akun,
-                'nominal' => $nominal, 'sisa' => $nominal, 'pengirim' => $pengirim, 'keterangan' => $d['keterangan'] ?? null,
-                'ft_bank' => $d['ft_bank'] ?? null, 'journal_entry_id' => $entry->id, 'dicatat_oleh' => $idPengguna]);
-            $entry->update(['id_sumber' => (string) $kas->id]);
+        self::pastikanReferensiBaru($d['kode_rekening'], $ref);
 
-            return $kas;
-        });
+        return ['kode_rekening' => $d['kode_rekening'], 'tanggal' => $d['tanggal'], 'waktu' => mb_substr(trim((string) ($d['waktu'] ?? '')), 0, 40) ?: null,
+            'nominal' => $nominal, 'deskripsi' => $deskripsi, 'keterangan' => trim((string) ($d['keterangan'] ?? '')) ?: null, 'no_referensi' => $ref];
     }
 
+    private static function pastikanReferensiBaru(string $rekening, ?string $ref): void
+    {
+        $ada = $ref ? KasBelumJelas::where('status', 'aktif')->where('kode_rekening', $rekening)->where('no_referensi', $ref)->first() : null;
+        if ($ada) {
+            throw new AppException(422, "Nomor referensi {$ref} sudah dicatat di rekening ini sebagai {$ada->nomor} ({$ada->tanggal->format('d/m/Y')}, Rp "
+                .number_format((float) $ada->nominal, 0, ',', '.').').');
+        }
+    }
+
+    /**
+     * Tanda bahwa uang yang akan dicatat sebenarnya sudah punya pintunya sendiri: pencairan VA atau bukti transfer wali.
+     * Hanya mengingatkan; nominal yang sama bisa saja kebetulan, jadi staf yang memutuskan.
+     *
+     * @param  array{kode_rekening:string,tanggal:string,nominal:string|int|float,no_referensi?:?string,deskripsi:string}  $d
+     * @return list<string>
+     */
+    public static function peringatan(array $d): array
+    {
+        $hasil = [];
+        $nominal = Money::of($d['nominal']);
+        $ft = explode('\\', mb_strtoupper(trim((string) ($d['no_referensi'] ?? ''))))[0];
+        if ($ft !== '' && TransaksiGateway::where('ft_bank', $ft)->exists()) {
+            $hasil[] = "Nomor referensi {$ft} sudah dibukukan di Settlement VA BSI.";
+        } elseif (preg_match('/\bBPI\s*\d{6,}/i', $d['deskripsi'])) {
+            $hasil[] = 'Deskripsinya seperti pencairan VA BSI. Bukukan lewat KEUANGAN › Settlement MIT › Settlement VA BSI.';
+        } elseif (preg_match('/\bDOKU\b|NUSA SATU INTI/i', $d['deskripsi'])) {
+            $hasil[] = 'Deskripsinya seperti pencairan DOKU. Bukukan lewat KEUANGAN › Settlement MIT › Settlement DOKU.';
+        }
+        $batch = SettlementGateway::where('status', 'aktif')->where('kode_rekening_tujuan', $d['kode_rekening'])->where('total_cair', $nominal)
+            ->whereBetween('tanggal_cair', [Carbon::parse($d['tanggal'])->subDay()->toDateString(), Carbon::parse($d['tanggal'])->addDay()->toDateString()])->first();
+        if ($batch) {
+            $hasil[] = 'Nominalnya sama dengan settlement '.strtoupper($batch->kanal).' tanggal '.$batch->tanggal_cair->format('d/m/Y').' yang sudah dibukukan.';
+        }
+        foreach (AntreanTransfer::daftar($d['kode_rekening'])->filter(fn ($a) => Money::eq($a['jumlah'], $nominal))
+            ->sortByDesc(fn ($a) => Pencocok::skor($d['deskripsi'], $a['nama']))->take(2) as $a) {
+            $hasil[] = "Ada bukti transfer sebesar ini yang belum diverifikasi: {$a['nomor']}, {$a['label']}, ".Carbon::parse($a['tanggal'])->format('d/m/Y').'.';
+        }
+
+        return $hasil;
+    }
+
+    /**
+     * Arah sebaliknya: dana settlement yang mungkin sudah dicatat sebagai kas belum teridentifikasi, di modul atau di draf rekonsiliasi.
+     *
+     * @param  list<array{tanggal:string,nominal:string,ft?:?string}>  $dana
+     * @return list<string>
+     */
+    public static function kembaranSettlement(array $dana): array
+    {
+        if ($dana === []) {
+            return [];
+        }
+        $ft = array_flip(array_filter(array_map(fn ($b) => mb_strtoupper((string) ($b['ft'] ?? '')), $dana)));
+        $nilai = [];
+        foreach ($dana as $b) {
+            $nilai[$b['tanggal'].'|'.Money::of($b['nominal'])] = true;
+        }
+        $kena = fn ($k) => isset($ft[explode('\\', (string) $k->no_referensi)[0]]) || isset($nilai[$k->tanggal->toDateString().'|'.Money::of($k->nominal)]);
+        $kalimat = fn ($k, $sebut) => "{$sebut}, ".$k->tanggal->format('d/m/Y').', Rp '.number_format((float) $k->nominal, 0, ',', '.').': '.Str::limit((string) $k->deskripsi, 80);
+
+        return [
+            ...KasBelumJelas::where('status', 'aktif')->get()->filter($kena)->map(fn ($k) => $kalimat($k, $k->nomor))->values()->all(),
+            ...BankReconciliationIsian::where('jenis', BankReconciliationIsian::KAS)->whereNull('journal_entry_id')->get()->filter($kena)
+                ->map(fn ($k) => $kalimat($k, 'Draf rekonsiliasi bank'))->values()->all(),
+        ];
+    }
     /** Void pencatatannya. Dibalik pada tanggal aslinya, supaya saldo bank hari itu ikut benar. */
     public function void(int $id, string $alasan, int $idPengguna): KasBelumJelas
     {
@@ -297,7 +394,7 @@ class KasBelumJelasService
     {
         return PostingService::postJournal([
             'referensi' => $m->nomor, 'tanggal' => $m->tanggal->toDateString(), 'sumber_modul' => self::SUMBER, 'id_sumber' => (string) $kas->id,
-            'id_pengguna' => $idPengguna, 'keterangan' => "Mutasi {$kas->nomor} ke {$uraian}".($kas->pengirim ? " — dari {$kas->pengirim}" : '').($m->catatan ? " — {$m->catatan}" : ''),
+            'id_pengguna' => $idPengguna, 'keterangan' => "Mutasi {$kas->nomor} ke {$uraian}"." — {$kas->ringkas()}".($m->catatan ? " — {$m->catatan}" : ''),
             'lines' => [
                 ['kode_coa' => $kas->kode_coa_penampung, 'debet' => $m->nominal, 'kredit' => '0'],
                 $kredit + ['debet' => '0', 'kredit' => $m->nominal],
@@ -328,7 +425,8 @@ class KasBelumJelasService
             ...BankAccount::pluck('kode_coa')->all(), ...AkunTransit::semua(), ...array_values(DompetPolicy::COA_TITIPAN),
             ...$biaya->pluck('kode_coa_pendapatan')->all(), ...$biaya->pluck('kode_coa_piutang')->all(),
             PembayaranOnline::akunBiaya(), PembayaranOnline::akunBiaya('bsi'), ProgramDonasiService::akunSpesifik(),
-            $denganPenampung ? self::akun() : null,
+            // Akun penampung lama pun tetap tertutup selama masih tercatat di daftar ini.
+            ...($denganPenampung ? [self::akun(), ...KasBelumJelas::distinct()->pluck('kode_coa_penampung')->all()] : []),
         ])));
     }
 
@@ -344,13 +442,13 @@ class KasBelumJelasService
             return [];
         }
 
-        return AntreanTransfer::daftar()->map(fn ($a) => $kas->get($a['rekening'].'|'.$a['jumlah'])?->sortByDesc(fn ($k) => Pencocok::skor("{$k->pengirim} {$k->keterangan}", $a['nama']))->first())
+        return AntreanTransfer::daftar()->map(fn ($a) => $kas->get($a['rekening'].'|'.$a['jumlah'])?->sortByDesc(fn ($k) => Pencocok::skor("{$k->deskripsi} {$k->keterangan}", $a['nama']))->first())
             ->filter()->all();
     }
 
     private function asalUang(KasBelumJelas $kas, MutasiKasBelumJelas $m): string
     {
-        return "Transfer masuk {$kas->tanggal->format('d/m/Y')}".($kas->pengirim ? " dari {$kas->pengirim}" : '')." ({$kas->nomor})".($m->catatan ? ". {$m->catatan}" : '');
+        return "Transfer masuk {$kas->waktuMasuk()} ({$kas->nomor}): {$kas->ringkas()}".($m->catatan ? ". {$m->catatan}" : '');
     }
 
     private function ambil(int $id): KasBelumJelas

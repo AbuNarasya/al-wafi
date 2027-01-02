@@ -60,6 +60,10 @@ class CompanySettings extends Model
         'kode_coa_donasi_spesifik',
         // Penampung kas masuk yang pemiliknya belum diketahui (2 Jan 2027).
         'kode_coa_kas_belum_jelas',
+        // Pilihan cepat Tambah Penyesuaian di Rekonsiliasi Bank (2 Jan 2027).
+        'kode_coa_rekon_admin',
+        'kode_coa_rekon_pajak',
+        'kode_coa_rekon_bagi_hasil',
         'batas_hari_pencairan_toko',
         'batas_jajan_harian',
         'kode_unit_wafimart',

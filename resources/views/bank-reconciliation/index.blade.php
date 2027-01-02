@@ -4,7 +4,24 @@
 
 @section('content')
     <div x-data="rowFilter" x-cloak>
-    <p class="mb-3 text-sm text-gray-500">Cocokkan saldo buku besar dengan rekening koran; tandai transaksi cleared, buat penyesuaian, lalu finalkan.</p>
+    <p class="mb-3 text-sm text-gray-500">Cocokkan saldo buku besar dengan rekening koran; centang transaksi yang cocok, isi kas masuk yang belum dikenali dan penyesuaian, lalu simpan dan posting.</p>
+
+    <details class="mb-5 rounded-xl border border-gray-200 bg-white shadow-sm">
+        <summary class="cursor-pointer px-5 py-3 text-sm text-gray-700"><b class="font-semibold text-gray-900">Pilihan cepat penyesuaian</b>
+            <span class="ml-1">{{ ($n = collect($cepat)->whereNotNull('akun')->count()) === count($cepat) ? 'Semua akun sudah diatur' : "{$n} dari ".count($cepat).' akun sudah diatur' }}</span></summary>
+        <form method="POST" action="{{ route('bank_reconciliation.pilihan_cepat') }}" class="border-t border-gray-100 p-5">
+            @csrf @method('PUT')
+            <p class="mb-3 text-xs text-gray-600">Akun untuk transaksi otomatis bank. Bagiannya dipilih setiap kali mencatat.</p>
+            @if (\App\Support\Akses::boleh('bank-reconciliation', 'ubah'))
+                <div class="grid gap-4 md:grid-cols-3">
+                    @foreach ($cepat as $k => $c)<x-field :name="'akun_'.$k" :label="$c['label']" :options="['' => '— belum diatur —'] + $opsiAkun" :value="$c['akun']" />@endforeach
+                </div>
+                <div class="mt-4 flex justify-end"><button class="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark">Simpan</button></div>
+            @else
+                <p class="text-xs text-gray-500">Mengganti akun butuh hak Ubah di modul ini.</p>
+            @endif
+        </form>
+    </details>
     <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
         <x-filter-bar placeholder="Cari rekening…" />
         @if (\App\Support\Akses::boleh('bank-reconciliation', 'buat'))

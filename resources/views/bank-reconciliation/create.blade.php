@@ -13,7 +13,7 @@
             <x-field name="kode_coa" label="Rekening Bank" :value="old('kode_coa')" :options="$rekeningOptions" required />
             <x-field name="tanggal" label="Tanggal (cut-off)" type="date" :value="old('tanggal', now()->toDateString())" required
                      hint="Transaksi buku besar s/d tanggal ini dimuat sebagai item." />
-            <x-field name="saldo_bank" label="Saldo Rekening Koran" type="number" :value="old('saldo_bank')" required />
+            <x-field name="saldo_bank" label="Saldo Rekening Koran" type="number" step="0.01" :value="old('saldo_bank')" required />
             <x-field name="keterangan" label="Keterangan" :value="old('keterangan')" textarea />
 
             <div class="flex items-center justify-end gap-2 border-t border-gray-100 pt-4">

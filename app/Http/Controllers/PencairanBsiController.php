@@ -5,11 +5,15 @@ namespace App\Http\Controllers;
 use App\Exceptions\AppException;
 use App\Models\BankAccount;
 use App\Models\SettlementGateway as Batch;
+use App\Services\Modules\KasBelumJelasService;
 use App\Services\PembayaranOnline\AkunTransit;
 use App\Services\PembayaranOnline\PembayaranOnline;
 use App\Services\PembayaranOnline\PencairanBsi;
+use App\Services\PembayaranOnline\RekeningKoranBsi;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 /** KEUANGAN › Settlement MIT › Settlement VA BSI — hak ikut Pindah Buku. Lihat PencairanBsi. */
@@ -27,6 +31,50 @@ class PencairanBsiController extends Controller
             'opsiRekening' => $this->opsiRekening(),
             'bawaanTujuan' => AkunTransit::bawaanPencairan('bsi'),
         ]);
+    }
+
+    /** Unggah rekening koran BSI → cocokkan → tampilkan sebelum dibukukan. */
+    public function pratinjau(Request $request): View|RedirectResponse
+    {
+        $request->validate(['berkas' => ['required', 'file', 'max:5120', 'mimes:xlsx']],
+            ['berkas.mimes' => 'Unggah rekening koran (Account Statement) BSI berformat .xlsx.']);
+        try {
+            $koran = RekeningKoranBsi::baca($request->file('berkas')->getRealPath());
+        } catch (AppException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+        $token = (string) Str::uuid();
+        Cache::put("pencairan-bsi:{$token}", ['koran' => $koran, 'berkas' => $request->file('berkas')->getClientOriginalName(),
+            'oleh' => $request->user()->id_pengguna], now()->addHour());
+
+        return view('pencairan-va-bsi.pratinjau', [
+            'token' => $token, 'koran' => $koran, 'cek' => $cek = RekeningKoranBsi::periksa($koran),
+            // Hanya baris yang akan dibukukan: kas belum teridentifikasi yang ternyata dana VA ini.
+            'kembar' => KasBelumJelasService::kembaranSettlement(collect($cek['baris'])->where('status', 'cocok')
+                ->map(fn ($b) => ['tanggal' => substr($b['waktu'], 0, 10), 'nominal' => $b['jumlah'], 'ft' => $b['ft']])->values()->all()),
+            'opsiRekening' => $this->opsiRekening(),
+            'rekeningErp' => $asli = RekeningKoranBsi::rekeningErp($koran), 'bawaanTujuan' => $asli ?? AkunTransit::bawaanPencairan('bsi'),
+            // Rekening korannya bukan rekening pencairan di pengaturan → salah unduh, atau pengaturannya perlu diganti.
+            'bedaPengaturan' => $asli !== null && ! in_array(AkunTransit::pencairan('bsi'), [null, $asli], true),
+        ]);
+    }
+
+    public function impor(Request $request): RedirectResponse
+    {
+        $d = $request->validate(['token' => ['required', 'string'], 'kode_rekening_tujuan' => ['required', 'string']]);
+        $simpanan = Cache::get("pencairan-bsi:{$d['token']}");
+        if (! $simpanan || $simpanan['oleh'] !== $request->user()->id_pengguna) {
+            return redirect()->route('pencairan_bsi.index')->with('error', 'Pratinjau kedaluwarsa. Unggah ulang rekening korannya.');
+        }
+        try {
+            $batch = collect(PencairanBsi::imporKoran($simpanan['koran'], $d['kode_rekening_tujuan'], $request->user()->id_pengguna, $simpanan['berkas']));
+        } catch (AppException $e) {
+            return redirect()->route('pencairan_bsi.index')->with('error', $e->getMessage());
+        }
+        Cache::forget("pencairan-bsi:{$d['token']}");
+
+        return redirect()->route('pencairan_bsi.index')->with('status', "Pencairan {$batch->sum('jumlah_transaksi')} transaksi dibukukan: Rp "
+            .number_format((float) $batch->sum('total_cair'), 0, ',', '.')." ke rekening penerima ({$batch->count()} tanggal).");
     }
 
     /** @return array<string,string> rekening bank aktif selain penampung */

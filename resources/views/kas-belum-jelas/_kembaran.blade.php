@@ -1,7 +1,7 @@
 {{-- Peringatan di layar verifikasi: uang sebesar bukti ini sudah dicatat di Kas Masuk Belum Teridentifikasi. Butuh $kembaran & $kunci. --}}
 @if ($kas = $kembaran[$kunci] ?? null)
     <div class="mt-2 min-w-[14rem] whitespace-normal rounded-lg border border-amber-300 bg-amber-50 p-2 text-left text-xs text-amber-900">
-        <b>Uang sebesar ini sudah tercatat</b> sebagai {{ $kas->nomor }}{{ $kas->pengirim ? " dari {$kas->pengirim}" : '' }}, {{ $kas->tanggal->format('d/m/Y') }}.
+        <b>Uang sebesar ini sudah tercatat</b> sebagai {{ $kas->nomor }}, masuk {{ $kas->waktuMasuk() }}: {{ $kas->ringkas() }}.
         Kalau uangnya sama, jangan tekan Verifikasi, supaya tidak tercatat dua kali.
         <div class="mt-1 flex flex-wrap gap-3">
             @if (\App\Support\Akses::boleh('kas-belum-jelas', 'ubah'))

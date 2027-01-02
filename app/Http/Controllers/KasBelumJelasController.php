@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Exceptions\AppException;
 use App\Models\BankAccount;
 use App\Models\BusinessUnit;
+use App\Models\CoaDetail;
 use App\Models\DompetWali;
 use App\Models\KasBelumJelas;
 use App\Models\ProgramDonasi;
@@ -34,14 +35,14 @@ class KasBelumJelasController extends Controller
                 ->when($status === 'terbuka', fn ($w) => $w->terbuka())
                 ->when($status === 'selesai', fn ($w) => $w->where('status', 'aktif')->where('sisa', 0))
                 ->when($status === 'void', fn ($w) => $w->where('status', 'void'))
-                ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('nomor', 'ilike', "%{$q}%")->orWhere('pengirim', 'ilike', "%{$q}%")
-                    ->orWhere('keterangan', 'ilike', "%{$q}%")->orWhere('ft_bank', 'ilike', "%{$q}%")))
+                ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('nomor', 'ilike', "%{$q}%")->orWhere('deskripsi', 'ilike', "%{$q}%")
+                    ->orWhere('keterangan', 'ilike', "%{$q}%")->orWhere('no_referensi', 'ilike', "%{$q}%")))
                 ->orderBy('tanggal', $status === 'terbuka' ? 'asc' : 'desc')->orderBy('id')->paginate(50)->withQueryString(),
             'q' => $q, 'status' => $status,
             'opsiStatus' => ['terbuka' => 'Belum selesai', 'selesai' => 'Selesai', 'void' => 'Void', 'semua' => 'Semua'],
             'jumlah' => KasBelumJelas::terbuka()->count(), 'sisa' => KasBelumJelas::terbuka()->sum('sisa'),
             'lama' => KasBelumJelas::terbuka()->where('tanggal', '<', now()->subDays(KasBelumJelas::HARI_LAMA)->toDateString())->count(),
-            'akun' => KasBelumJelasService::akun(), 'pilihanAkun' => KasBelumJelasService::pilihanAkun(), 'selisihBuku' => KasBelumJelasService::selisihBuku(),
+            'akun' => $akun = KasBelumJelasService::akun(), 'namaAkun' => $akun ? CoaDetail::whereKey($akun)->value('nama_coa') : null, 'pilihanAkun' => KasBelumJelasService::pilihanAkun(), 'selisihBuku' => KasBelumJelasService::selisihBuku(),
             'opsiRekening' => $this->opsiRekening(),
         ]);
     }
@@ -57,8 +58,15 @@ class KasBelumJelasController extends Controller
     {
         $d = $request->validate([
             'kode_rekening' => ['required', 'string'], 'tanggal' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
-            'nominal' => ['required', 'numeric', 'gt:0'], 'pengirim' => ['nullable', 'string', 'max:200'], 'keterangan' => ['nullable', 'string', 'max:500'],
-        ], ['tanggal.before_or_equal' => 'Tanggal masuk tidak boleh di masa depan.']);
+            'waktu' => ['nullable', 'string', 'max:40'], 'no_referensi' => ['nullable', 'string', 'max:60'],
+            'nominal' => ['required', 'numeric', 'gt:0'], 'deskripsi' => ['required', 'string', 'max:500'], 'keterangan' => ['nullable', 'string', 'max:500'],
+        ], ['tanggal.before_or_equal' => 'Tanggal masuk tidak boleh di masa depan.',
+            'deskripsi.required' => 'Isi deskripsi yang tertulis di rekening koran.']);
+
+        // Kemungkinan uang yang sama: diingatkan sekali, staf yang memutuskan.
+        if (! $request->boolean('tetap') && ($ingat = KasBelumJelasService::peringatan($d)) !== []) {
+            return back()->withInput()->with('peringatan', $ingat);
+        }
 
         return $this->jalankan(fn () => $this->service->catat($d, $request->user()->id_pengguna), 'Kas masuk dicatat. Mutasikan setelah pemiliknya jelas.');
     }
@@ -67,7 +75,7 @@ class KasBelumJelasController extends Controller
     {
         $kas = KasBelumJelas::with(['rekening', 'mutasi.pencatat', 'pencatat'])->findOrFail($id);
         $cari = trim((string) $request->query('cari', ''));
-        $ket = "{$kas->pengirim} {$kas->keterangan}";
+        $ket = "{$kas->deskripsi} {$kas->keterangan}";
 
         return view('kas-belum-jelas.show', [
             'kas' => $kas, 'cari' => $cari, 'keluarga' => $cari !== '' ? $this->cariKeluarga($cari) : collect(),

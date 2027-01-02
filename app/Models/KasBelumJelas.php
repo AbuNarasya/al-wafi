@@ -45,6 +45,18 @@ class KasBelumJelas extends Model
         return $this->belongsTo(User::class, 'dicatat_oleh', 'id_pengguna');
     }
 
+    /** "02/01/2027 14:05:33" — waktunya teks bebas, ditampilkan seperti disalin dari rekening koran. */
+    public function waktuMasuk(): string
+    {
+        return $this->tanggal->format('d/m/Y').($this->waktu ? " {$this->waktu}" : '');
+    }
+
+    /** Deskripsi bank secukupnya, untuk kalimat jurnal & peringatan. */
+    public function ringkas(): string
+    {
+        return \Illuminate\Support\Str::limit((string) $this->deskripsi, 120);
+    }
+
     public function umur(): int
     {
         return (int) $this->tanggal->diffInDays(now()->startOfDay());

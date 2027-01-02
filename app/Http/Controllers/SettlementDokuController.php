@@ -6,6 +6,7 @@ use App\Exceptions\AppException;
 use App\Models\BankAccount;
 use App\Models\CoaDetail;
 use App\Models\SettlementGateway as Batch;
+use App\Services\Modules\KasBelumJelasService;
 use App\Services\PembayaranOnline\AkunTransit;
 use App\Services\PembayaranOnline\PembayaranOnline;
 use App\Services\PembayaranOnline\SettlementGateway;
@@ -51,6 +52,7 @@ class SettlementDokuController extends Controller
 
         return view('settlement-doku.pratinjau', [
             'token' => $token, 'laporan' => $laporan, 'cek' => $cek,
+            'kembar' => $cek['tanggal_cair'] ? KasBelumJelasService::kembaranSettlement([['tanggal' => $cek['tanggal_cair'], 'nominal' => $cek['total']['cair']]]) : [],
             'opsiRekening' => $this->opsiRekening(), 'namaAkun' => CoaDetail::whereIn('kode_coa', array_keys($cek['per_akun']))->pluck('nama_coa', 'kode_coa'),
             'bawaanTujuan' => AkunTransit::bawaanPencairan('doku'),
         ]);

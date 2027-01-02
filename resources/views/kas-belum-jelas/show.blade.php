@@ -18,9 +18,9 @@
     <div class="mb-5 rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
         <div class="flex flex-wrap items-start justify-between gap-4">
             <div class="min-w-0">
-                <h2 class="text-base font-semibold text-gray-900">{{ $kas->pengirim ?? 'Pengirim tanpa nama' }}</h2>
-                <p class="mt-1 break-words text-sm text-gray-600">{{ $kas->keterangan }}</p>
-                <p class="mt-1 text-xs text-gray-500">Masuk {{ $kas->tanggal->format('d/m/Y') }} ke {{ $kas->rekening?->nama_rekening }}{{ $kas->ft_bank ? ", {$kas->ft_bank}" : '' }}. Dicatat {{ $kas->pencatat?->nama ?? '—' }}, {{ $kas->created_at->format('d/m/Y H:i') }}.</p>
+                <h2 class="break-words text-base font-semibold text-gray-900">{{ $kas->deskripsi }}</h2>
+                @if ($kas->keterangan)<p class="mt-1 break-words text-sm text-gray-600">{{ $kas->keterangan }}</p>@endif
+                <p class="mt-1 text-xs text-gray-500">Masuk {{ $kas->waktuMasuk() }} ke {{ $kas->rekening?->nama_rekening }}{{ $kas->no_referensi ? ", nomor referensi {$kas->no_referensi}" : '' }}. Dicatat {{ $kas->pencatat?->nama ?? '—' }}, {{ $kas->created_at->format('d/m/Y H:i') }}.</p>
                 @if ($kas->status === 'void')<p class="mt-1 text-sm text-red-700">Void: {{ $kas->alasan_void }}</p>@endif
             </div>
             <div class="text-right"><div class="text-xs text-gray-500">Sisa dari {{ $rupiah($kas->nominal) }}</div><div class="text-xl font-semibold tabular-nums">{{ $rupiah($kas->sisa) }}</div></div>
