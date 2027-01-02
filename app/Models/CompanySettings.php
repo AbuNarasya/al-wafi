@@ -58,6 +58,8 @@ class CompanySettings extends Model
         // Program Donasi (18 Des 2026): umum = Infaq dan Sedekah, spesifik = Titipan Donasi Spesifik.
         'kode_coa_donasi_umum',
         'kode_coa_donasi_spesifik',
+        // Penampung kas masuk yang pemiliknya belum diketahui (2 Jan 2027).
+        'kode_coa_kas_belum_jelas',
         'batas_hari_pencairan_toko',
         'batas_jajan_harian',
         'kode_unit_wafimart',

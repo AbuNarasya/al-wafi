@@ -59,6 +59,7 @@ class DompetController extends Controller
             'rekeningOptions' => ['' => '— pilih —'] + BankAccount::where('status', 'aktif')->orderBy('kode_coa')->get()
                 ->mapWithKeys(fn ($r) => [$r->kode_coa => "{$r->nama_rekening} ({$r->kode_coa})"])->all(),
             'mutasi' => $mutasi,
+            'kembaran' => \App\Services\Modules\KasBelumJelasService::kembaran(),
             'opsiStatus' => self::STATUS_MUTASI,
             'fStatus' => $fStatus,
             'pemilikMutasi' => self::namaPemilik($mutasi),

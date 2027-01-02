@@ -66,9 +66,36 @@ class DompetService
             'kode_rekening' => $data['kode_rekening'], 'bukti_path' => $data['bukti_path'] ?? null,
         ] + \App\Services\PortalWali\Pencatat::kolom($idPengguna, $wali));
 
-        $this->notifKeuangan("{$mutasi->nomor} — {$nominal}. Pastikan dananya sudah masuk sebelum menyetujui.", (string) $mutasi->id);
+        if (empty($data['tanpa_kabar'])) {
+            $this->notifKeuangan("{$mutasi->nomor} — {$nominal}. Pastikan dananya sudah masuk sebelum menyetujui.", (string) $mutasi->id);
+        }
 
         return $mutasi;
+    }
+
+    /**
+     * Batalkan top-up yang dananya dari akun penampung (Kas Masuk Belum Teridentifikasi): saldo ditarik kembali dan jurnalnya
+     * dibalik. Ditolak bila uangnya sudah dipakai. Riwayat dompet menampilkan keduanya, tak ada baris yang hilang.
+     */
+    public function batalkanTopUpPenampung(int $id, string $alasan, int $idPengguna): MutasiDompet
+    {
+        $this->assertTimKeuangan($idPengguna);
+
+        return DB::transaction(function () use ($id, $alasan, $idPengguna) {
+            $m = MutasiDompet::whereKey($id)->lockForUpdate()->first();
+            if (! $m || $m->jenis !== 'topup' || $m->status !== 'terverifikasi') {
+                throw new AppException(422, 'Top-up-nya tidak ditemukan atau belum terverifikasi.');
+            }
+            $saldo = $this->kurangiSaldo($m->pemilik, $m->id_dompet, Money::of($m->nominal));
+            $balik = \App\Services\Ledger\ReversalService::reverseJournalEntry($m->journal_entry_id, [
+                'keteranganPrefix' => "Batal mutasi ({$alasan}) — ", 'id_pengguna' => $idPengguna,
+            ]);
+
+            return MutasiDompet::create(['nomor' => $this->nomorMutasi(now()->toDateString()), 'pemilik' => $m->pemilik, 'id_dompet' => $m->id_dompet,
+                'jenis' => 'tarik', 'nominal' => $m->nominal, 'saldo_setelah' => $saldo, 'tanggal' => now()->toDateString(),
+                'keterangan' => "Pembatalan top-up {$m->nomor}: {$alasan}", 'status' => 'terverifikasi', 'dicatat_oleh' => $idPengguna,
+                'diverifikasi_oleh' => $idPengguna, 'diverifikasi_pada' => Carbon::now(), 'journal_entry_id' => $balik->id]);
+        });
     }
 
     /**
@@ -131,8 +158,12 @@ class DompetService
         return $mutasi;
     }
 
-    /** TOP-UP langkah 2 — verifikasi: saldo bertambah + jurnal (D Kas / K Titipan). */
-    public function verifikasiTopUp(int $id, int $idPengguna): MutasiDompet
+    /**
+     * TOP-UP langkah 2 — verifikasi: saldo bertambah + jurnal (D Kas / K Titipan).
+     *
+     * @param  string|null  $akunDebet  uangnya sudah tercatat di akun ini (Kas Masuk Belum Teridentifikasi), jadi bank tak didebet lagi
+     */
+    public function verifikasiTopUp(int $id, int $idPengguna, ?string $akunDebet = null): MutasiDompet
     {
         $this->assertTimKeuangan($idPengguna);
         $mutasi = MutasiDompet::find($id);
@@ -150,7 +181,7 @@ class DompetService
         }
         $nominal = Money::of($mutasi->nominal);
 
-        $mutasi = DB::transaction(function () use ($mutasi, $nominal, $idPengguna) {
+        $mutasi = DB::transaction(function () use ($mutasi, $nominal, $idPengguna, $akunDebet) {
             // Periksa ulang di bawah kunci: dua klik "Verifikasi" serentak dulu menambah saldo dua kali.
             $mutasi = MutasiDompet::whereKey($mutasi->id)->lockForUpdate()->first();
             if ($mutasi->status !== 'menunggu_verifikasi') {
@@ -162,7 +193,7 @@ class DompetService
                 'id_sumber' => (string) $mutasi->id, 'id_pengguna' => $idPengguna,
                 'keterangan' => $mutasi->keterangan ?? 'Top-up '.DompetPolicy::labelDompet($mutasi->pemilik),
                 'lines' => [
-                    ['kode_coa' => $mutasi->kode_rekening, 'debet' => $nominal, 'kredit' => '0'],
+                    ['kode_coa' => $akunDebet ?? $mutasi->kode_rekening, 'debet' => $nominal, 'kredit' => '0'],
                     ['kode_coa' => DompetPolicy::COA_TITIPAN[$mutasi->pemilik], 'debet' => '0', 'kredit' => $nominal],
                 ],
             ]);

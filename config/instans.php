@@ -80,6 +80,8 @@ return [
                 'pg-doku',
                 // Program donasi tampil di portal wali, yang tak ada di Wafi Mart.
                 'program-donasi',
+                // Mutasinya ke tagihan santri & Dompet Wali (2 Jan 2027).
+                'rekening-koran', 'kas-belum-jelas',
             ],
             // Rute yang tak dijaga modul tersendiri: awalan alamat (tanpa "/" depan) → 404 & hilang dari menu.
             'alamat_mati' => ['wali', 'doku', 'bsi', 'settlement-doku', 'pencairan-va-bsi', 'payment-gateway', 'program-donasi', 'santri-manual', 'rekening-portal', 'reports/perubahan-aset-neto'],

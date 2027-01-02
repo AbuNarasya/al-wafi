@@ -260,6 +260,7 @@
                                             </form>
                                         </div>
                                     </div>
+                                    @include('kas-belum-jelas._kembaran', ['kunci' => "MutasiDompet:{$m->id}"])
                                 @elseif ($m->status === 'menunggu_verifikasi')
                                     <span class="text-xs text-gray-400">menunggu keuangan</span>
                                 @else

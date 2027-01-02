@@ -267,10 +267,10 @@ class ProgramDonasiService
      * Langkah 2 — keuangan memastikan dananya masuk: D rekening penerima / K akun donasi, tertanggal transfernya.
      * Program yang sudah ditutup tetap bisa diverifikasi: uangnya sudah diterima.
      */
-    public function verifikasiTransfer(int $id, int $idPengguna): Donasi
+    public function verifikasiTransfer(int $id, int $idPengguna, ?string $akunDebet = null): Donasi
     {
         $this->assertTimKeuangan($idPengguna);
-        $donasi = DB::transaction(function () use ($id, $idPengguna) {
+        $donasi = DB::transaction(function () use ($id, $idPengguna, $akunDebet) {
             $d = $this->ambilMenunggu($id);
             [$akun, $dana] = self::tujuan($d->program);
             $nominal = Money::of($d->nominal);
@@ -279,7 +279,7 @@ class ProgramDonasiService
                 'keterangan' => 'Donasi: '.$d->program->judul.' (transfer bank)',
                 'sumber_modul' => self::SUMBER, 'id_sumber' => (string) $d->id, 'id_pengguna' => $idPengguna,
                 'lines' => [
-                    ['kode_coa' => $d->kode_rekening, 'debet' => $nominal, 'kredit' => '0'],
+                    ['kode_coa' => $akunDebet ?? $d->kode_rekening, 'debet' => $nominal, 'kredit' => '0'],
                     ['kode_coa' => $akun, 'debet' => '0', 'kredit' => $nominal, 'kode_dana' => $dana],
                 ],
             ]]);

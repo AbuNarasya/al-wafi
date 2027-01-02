@@ -116,6 +116,10 @@ final class ModulRegistry
         ['kode' => 'perintah-pembayaran', 'nama' => 'Perintah Pembayaran', 'grup' => 'KEUANGAN', 'sub' => 'Transaksi'],
         ['kode' => 'cash-in', 'nama' => 'Kas Masuk', 'grup' => 'KEUANGAN', 'sub' => 'Transaksi'],
         ['kode' => 'cash-out', 'nama' => 'Kas Keluar', 'grup' => 'KEUANGAN', 'sub' => 'Transaksi'],
+        // 2 Jan 2027. rekening-koran: buat = unggah & proses, hapus = buka lagi baris yang dilewati. kas-belum-jelas: buat = catat
+        // manual, ubah = Mutasikan (juga wajib tim keuangan), hapus = void kas & mutasinya.
+        ['kode' => 'rekening-koran', 'nama' => 'Rekonsiliasi Rekening Koran', 'grup' => 'KEUANGAN', 'sub' => 'Transaksi'],
+        ['kode' => 'kas-belum-jelas', 'nama' => 'Kas Masuk Belum Teridentifikasi', 'grup' => 'KEUANGAN', 'sub' => 'Transaksi'],
         ['kode' => 'invoices', 'nama' => 'Invoice Vendor', 'grup' => 'KEUANGAN', 'sub' => 'Kewajiban'],
         ['kode' => 'operational-advance', 'nama' => 'Uang Muka Operasional', 'grup' => 'KEUANGAN', 'sub' => 'Transaksi'],
         ['kode' => 'advance-settlement', 'nama' => 'Penyelesaian Uang Muka', 'grup' => 'KEUANGAN', 'sub' => 'Transaksi'],

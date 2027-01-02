@@ -77,6 +77,7 @@ class PembayaranSantriController extends Controller
 
         return view('pembayaran-santri.index', [
             'rows' => $rows,
+            'kembaran' => \App\Services\Modules\KasBelumJelasService::kembaran(),
             'kelompok' => $kelompok,
             'lingkup' => $lingkup,
             'bolehDompet' => $bolehDompet,

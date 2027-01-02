@@ -65,6 +65,9 @@
                                             <span class="text-gray-400">menunggu keuangan</span>
                                         @endif
                                     </div>
+                                    @if ($bolehVerif)
+                                        @include('kas-belum-jelas._kembaran', ['kunci' => "Donasi:{$d->id}"])
+                                    @endif
                                 </td>
                             </tr>
                         @endforeach

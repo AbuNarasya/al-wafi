@@ -77,15 +77,10 @@ final class PencairanBsi
     public static function imporKoran(array $koran, string $rekeningTujuan, int $idPengguna, ?string $namaBerkas = null): array
     {
         self::pastikanTujuan($rekeningTujuan);
-        // Nomor rekening di koran dikenal ERP → uangnya memang masuk ke sana, bukan ke rekening lain.
-        $asli = RekeningKoranBsi::rekeningErp($koran);
-        if ($asli !== null && $asli !== $rekeningTujuan) {
-            throw new AppException(422, 'Rekening penerima berbeda dengan nomor rekening di rekening koran.');
-        }
 
         return DB::transaction(function () use ($koran, $rekeningTujuan, $idPengguna, $namaBerkas) {
             TransaksiGateway::where('penyedia', 'bsi')->where('status', 'lunas')->whereNull('id_settlement')->orderBy('id')->lockForUpdate()->get();
-            $cocok = collect(RekeningKoranBsi::periksa($koran)['baris'])->where('status', 'cocok');
+            $cocok = collect(RekeningKoranBsi::periksa($koran))->where('status', 'cocok');
             if ($cocok->isEmpty()) {
                 throw new AppException(422, 'Tidak ada baris baru yang bisa dibukukan.');
             }

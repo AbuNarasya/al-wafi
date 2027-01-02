@@ -1289,10 +1289,26 @@ Route::middleware('auth')->group(function () {
     // Pencairan VA BSI — dana VA lunas pindah dari penampung ke rekening bank. Hak ikut Pindah Buku.
     Route::prefix('pencairan-va-bsi')->name('pencairan_bsi.')->controller(\App\Http\Controllers\PencairanBsiController::class)->group(function () {
         Route::get('/', 'index')->name('index')->middleware('hakakses:book-transfer,lihat');
-        Route::post('/pratinjau', 'pratinjau')->name('pratinjau')->middleware('hakakses:book-transfer,buat');
-        Route::post('/impor', 'impor')->name('impor')->middleware('hakakses:book-transfer,buat');
         Route::post('/', 'simpan')->name('simpan')->middleware('hakakses:book-transfer,buat');
         Route::delete('/{id}', 'void')->name('void')->middleware('hakakses:book-transfer,hapus')->whereNumber('id');
+    });
+
+    // Rekonsiliasi Rekening Koran & Kas Masuk Belum Teridentifikasi (2 Jan 2027).
+    Route::prefix('rekening-koran')->name('rekening_koran.')->controller(\App\Http\Controllers\RekeningKoranController::class)->group(function () {
+        Route::get('/', 'index')->name('index')->middleware('hakakses:rekening-koran,lihat');
+        Route::post('/', 'unggah')->name('unggah')->middleware('hakakses:rekening-koran,buat');
+        Route::get('/{koran}', 'show')->name('show')->middleware('hakakses:rekening-koran,lihat')->whereNumber('koran');
+        Route::post('/{koran}/proses', 'proses')->name('proses')->middleware('hakakses:rekening-koran,buat')->whereNumber('koran');
+        Route::post('/baris/{baris}/buka', 'buka')->name('buka')->middleware('hakakses:rekening-koran,hapus')->whereNumber('baris');
+    });
+    Route::prefix('kas-belum-jelas')->name('kas_belum_jelas.')->controller(\App\Http\Controllers\KasBelumJelasController::class)->group(function () {
+        Route::get('/', 'index')->name('index')->middleware('hakakses:kas-belum-jelas,lihat');
+        Route::post('/', 'simpan')->name('simpan')->middleware('hakakses:kas-belum-jelas,buat');
+        Route::put('/akun', 'akun')->name('akun')->middleware('hakakses:kas-belum-jelas,ubah');
+        Route::get('/{id}', 'show')->name('show')->middleware('hakakses:kas-belum-jelas,lihat')->whereNumber('id');
+        Route::post('/{id}/mutasi', 'mutasikan')->name('mutasikan')->middleware('hakakses:kas-belum-jelas,ubah')->whereNumber('id');
+        Route::delete('/{id}/mutasi/{mutasi}', 'voidMutasi')->name('mutasi.void')->middleware('hakakses:kas-belum-jelas,hapus')->whereNumber(['id', 'mutasi']);
+        Route::delete('/{id}', 'void')->name('void')->middleware('hakakses:kas-belum-jelas,hapus')->whereNumber('id');
     });
 
     // Settlement DOKU (17 Des 2026) — impor laporan settlement → satu jurnal per batch. Hak ikut Pindah Buku.

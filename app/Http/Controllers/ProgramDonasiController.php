@@ -34,6 +34,7 @@ class ProgramDonasiController extends Controller
         return view('program-donasi.index', [
             'program' => $program, 'angka' => ProgramDonasiService::angka($program),
             'totalUmum' => $umum ? Donasi::diterima()->where('id_program', $umum->id)->sum('nominal') : 0,
+            'kembaran' => \App\Services\Modules\KasBelumJelasService::kembaran(),
             'menunggu' => Donasi::with(['wali', 'program', 'rekening'])->where('status', 'menunggu_verifikasi')->orderBy('tanggal')->orderBy('id')->get(),
             'jumlahDonasi' => Donasi::diterima()->selectRaw('id_program, COUNT(*) as n')->groupBy('id_program')->pluck('n', 'id_program'),
             's' => CompanySettings::find(1),

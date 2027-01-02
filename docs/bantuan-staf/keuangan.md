@@ -800,6 +800,47 @@ kata kunci: pinjaman karyawan, kasbon karyawan, piutang karyawan, potong gaji, c
 
 Cicilan dicatat dari detail pinjaman lewat **Catat Cicilan**: pilih **Cara Bayar** tunai (pilih kas penerima) atau **potong gaji** (pilih **Akun Beban Gaji**; bagian karyawan wajib terisi). Untuk potong gaji, bayarkan gaji netto lewat Kas Keluar agar total bebannya utuh. Termin hanya jadwal dan tidak berjurnal. Butuh hak Pinjaman Karyawan (Buat; Ubah untuk cicilan dan termin).
 
+## Bagaimana mencocokkan rekening koran dengan ERP?
+kata kunci: rekonsiliasi rekening koran, unggah rekening koran, impor rekening koran, account statement bsi, mutasi bank, cocokkan mutasi, saldo bank beda dengan erp, transfer belum tercatat, selisih saldo bank
+
+Buka **KEUANGAN › Transaksi › Rekonsiliasi Rekening Koran**. Cukup satu kali unggah untuk semua jenis transaksi.
+
+1. Unduh **Account Statement** berformat .xlsx dari BSI, sebaiknya dengan rentang kemarin sampai hari ini, lalu tekan **Unggah dan cocokkan**. Rekeningnya dikenali dari nomor di berkas. Saat ini baru format BSI yang bisa dibaca.
+2. Setiap mutasi tampil dengan deskripsi aslinya, rekomendasi ERP, dan kolom **Perlakuan** yang bisa Anda ubah. Yang sudah pasti tercatat disembunyikan di saringan **Perlu diperiksa**; pilih **Semua** untuk melihatnya.
+3. Tekan **Proses**. Sebelum itu tidak ada yang dibukukan.
+
+Arti rekomendasinya:
+- **Sudah tercatat**: transaksinya sudah ada di ERP. Baris kuning berarti nominalnya sama tetapi namanya berbeda, jadi pastikan dulu. Bila ternyata bukan, ganti perlakuannya.
+- **VA BSI**: settlement VA BSI dibukukan dari sini, riwayatnya di Settlement VA BSI.
+- **Ada bukti**: wali sudah mengirim bukti yang belum diverifikasi. Tekan **Periksa bukti** dan verifikasi di sana, lalu buka lagi layar ini.
+- **Belum jelas**: uang masuk tanpa catatan dan tanpa bukti. Perlakuan **Belum teridentifikasi** mencatatnya ke Kas Masuk Belum Teridentifikasi.
+- **Pindah buku**: uang dari atau ke rekening sendiri. Rekening lawannya terisi bila pasti; bila kosong, pilih sendiri. Pindah buku yang sama di dua rekening koran hanya dicatat sekali.
+- **DOKU**: dikunci. Pencairan dari DOKU dilakukan melalui **Settlement DOKU**. Bila deskripsinya tidak menyebut DOKU, pilih **Tandai pencairan DOKU**.
+- **Belum tercatat** (uang keluar): tidak dibukukan dari sini. Catat di modulnya, misalnya **Kas Keluar**, lalu barisnya cocok sendiri.
+
+Pilihan **Lewati** wajib beralasan. Barisnya tetap tersimpan, tetap dihitung dalam selisih, dan bisa dibuka lagi dengan **Buka lagi**. Bagian atas layar membandingkan saldo bank dengan saldo ERP beserta penyebab selisihnya; bagian bawah menampilkan catatan ERP yang tidak ada di rekening koran.
+
+Berkas yang sama aman diunggah ulang. Bila transaksi hasil Proses di-void di modulnya, barisnya terbuka lagi. Butuh hak **Rekonsiliasi Rekening Koran**: Lihat untuk membuka, Buat untuk mengunggah dan memproses, Hapus untuk membuka baris lagi.
+
+## Ada uang masuk di rekening tetapi pemiliknya belum jelas, bagaimana mencatatnya?
+kata kunci: kas masuk belum teridentifikasi, uang masuk tidak dikenal, transfer tanpa nama, transfer tanpa bukti, mutasikan, mutasi kas masuk, pengirim tidak jelas, salah transfer, kembalikan dana, infak tanpa nama
+
+Uangnya dicatat lebih dulu di **KEUANGAN › Transaksi › Kas Masuk Belum Teridentifikasi**, supaya saldo ERP sama dengan rekening koran. Jurnalnya Debet rekening bank, Kredit akun penampung (kewajiban), jadi belum menjadi pendapatan. Biasanya baris ini lahir dari **Rekonsiliasi Rekening Koran**; bisa juga lewat **Catat manual**.
+
+Setelah pemiliknya jelas:
+1. Tekan **Mutasikan** di barisnya.
+2. Pilih tujuannya: **Bukti dari wali** (bila buktinya sudah masuk), **Tagihan santri**, **Dompet Wali**, **Program Donasi**, **Infak, pendapatan, atau akun lain**, atau **Kembalikan ke pengirim**.
+3. Isi nominal dan tanggal, lalu tekan **Mutasikan**. Kurangi nominalnya bila uangnya dibagi ke beberapa tujuan.
+
+Uang SPP, daftar ulang, uang pangkal, dan tagihan lain harus ke **Tagihan santri**, karena itu akun pendapatan dan piutangnya tidak muncul di daftar akun. Salah tujuan dibatalkan dengan **Batalkan** di riwayat mutasinya; uangnya kembali ke daftar ini. Pembayaran registrasi dan uang pangkal tidak bisa dibatalkan dari sini, dan mutasi ke dompet hanya bisa dibatalkan selama saldonya belum dipakai. Salah mencatat uangnya dibatalkan dengan **Void**.
+
+Transfer yang lebih dari 7 hari belum jelas ditandai merah. Saat pertama dipakai, pilih dulu **Akun penampung** di layar ini. Mencatat butuh hak **Kas Masuk Belum Teridentifikasi** (Buat); memutasikan butuh hak Ubah dan status tim keuangan; membatalkan butuh hak Hapus dan status tim keuangan.
+
+## Apa arti peringatan "Uang sebesar ini sudah tercatat" saat memverifikasi bukti?
+kata kunci: uang sebesar ini sudah tercatat, pakai uang ini, uang tercatat dua kali, bukti transfer menyusul, verifikasi dobel
+
+Transfer sebesar bukti itu sudah dicatat di Kas Masuk Belum Teridentifikasi, lalu wali mengirim buktinya belakangan. Bila uangnya memang sama, tekan **Pakai uang ini**: buktinya terverifikasi dan saldo bank tidak bertambah dua kali. Bila ternyata transfer yang berbeda, verifikasi seperti biasa. Peringatan ini muncul di pembayaran tagihan, top-up Dompet Wali, dan donasi.
+
 ## Bagaimana melakukan rekonsiliasi bank?
 kata kunci: rekonsiliasi bank, cocokkan rekening koran, bank reconciliation, saldo bank beda, cleared, selisih bank, mutasi rekening koran
 

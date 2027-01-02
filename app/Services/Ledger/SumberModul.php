@@ -27,6 +27,8 @@ final class SumberModul
         'SettlementDoku',
         // Pencairan VA BSI (24 Des 2026): D Bank, D Titipan Biaya Admin, K penampung VA BSI, K/D Selisih.
         'PencairanVaBsi',
+        // Kas masuk belum teridentifikasi & mutasinya ke pemilik (2 Jan 2027).
+        'KasBelumJelas',
         'PengakuanPendapatan',
         'PengajuanPembayaran',
         'PembayaranSantri',

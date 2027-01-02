@@ -93,6 +93,7 @@
                                                     <button class="w-full rounded bg-red-600 px-3 py-1.5 text-xs font-semibold text-white">Tolak {{ $kel->n }} pembayaran</button>
                                                 </form>
                                             </div>
+                                            @include('kas-belum-jelas._kembaran', ['kunci' => "KelompokBayar:{$r->kelompok_bayar}"])
                                         </div>
                                     @else
                                         <span class="whitespace-nowrap text-xs text-gray-400">ikut kelompok di atas</span>
@@ -111,6 +112,7 @@
                                             </form>
                                         </div>
                                     </div>
+                                    @include('kas-belum-jelas._kembaran', ['kunci' => "PembayaranSantri:{$r->id}"])
                                 @elseif ($r->status === 'terverifikasi')
                                     <div class="flex items-center justify-end gap-3">
                                         <a href="{{ route($rt . '.kuitansi', $r->id) }}" target="_blank" class="text-brand hover:underline">🖨 Kuitansi</a>

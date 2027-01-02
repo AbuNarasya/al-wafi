@@ -1110,12 +1110,11 @@ kata kunci: pencairan va bsi, settlement va bsi, settlement mit, settlement bsi,
 
 Maja mencairkan VA BSI otomatis setiap malam, satu baris per pembayaran, sudah dipotong biayanya.
 
-1. Unduh rekening koran (**Account Statement**, .xlsx) dari BSI. Boleh beberapa hari sekaligus.
-2. Buka **KEUANGAN › Settlement MIT › Settlement VA BSI**, pilih berkasnya di kotak **Impor rekening koran BSI**, tekan **Pratinjau**.
-3. Periksa keterangannya. **Cocok** = siap dibukukan. **Sudah dibukukan** dan **Dilewati** tidak ikut. **Perlu diperiksa** = uangnya dari VA keluarga di ERP tetapi pembayarannya tidak ditemukan; cek di dashboard Maja. Pembayaran lunas yang belum masuk bank tampil di kotak kuning.
-4. Pastikan **Rekening bank penerima** (terisi sesuai nomor rekening korannya; bila berbeda dari Rekening pencairan di pengaturan, layar memperingatkan), lalu tekan **Bukukan pencairan**. Terbit satu jurnal untuk setiap tanggal masuk bank.
+1. Unduh rekening koran (**Account Statement**, .xlsx) dari BSI.
+2. Unggah di **KEUANGAN › Transaksi › Rekonsiliasi Rekening Koran**. Baris VA BSI dikenali sendiri dan mendapat perlakuan **Settlement VA BSI**.
+3. Periksa, lalu tekan **Proses**. Terbit satu jurnal untuk setiap tanggal masuk bank, dan pencairannya muncul di riwayat **KEUANGAN › Settlement MIT › Settlement VA BSI**.
 
-Rekening koran yang sama aman diunggah ulang, karena setiap nomor FT hanya bisa dibukukan sekali. Bila potongannya berbeda dari tarif di pengaturan, muncul peringatan **Potongan Maja berubah?**; yang dibukukan tetap uang yang benar-benar masuk.
+Baris VA bertanda **Perlu dicek** berarti nomor VA-nya tidak dikenal atau pembayarannya tidak ditemukan di ERP; cek dulu di dashboard Maja. Bila potongannya berbeda dari tarif di pengaturan, rekomendasinya menyebutkan itu; yang dibukukan tetap uang yang benar-benar masuk. Langkah lengkapnya ada di artikel "Bagaimana mencocokkan rekening koran dengan ERP?".
 
 **Tanpa rekening koran (manual):**
 1. Kotak **Belum cair** berisi VA BSI lunas yang dananya belum dicatat masuk ke bank.

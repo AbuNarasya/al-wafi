@@ -128,22 +128,26 @@ class PembayaranSantriService
         $this->tutupVaBasiSesudahnya($tagihan->id);
 
         // Anggota kelompok: pemanggilnya mengirim SATU kabar untuk seluruh kelompok.
-        if (empty($data['kelompok_bayar'])) {
+        if (empty($data['kelompok_bayar']) && empty($data['tanpa_kabar'])) {
             $this->notifKeuangan("{$pembayaran->nomor} — {$tagihan->jenis->nama} atas nama {$tagihan->santri->nama}. Pastikan dananya sudah masuk sebelum menyetujui.", (string) $pembayaran->id);
         }
 
         return $pembayaran;
     }
 
-    /** Langkah 2 — Keuangan verifikasi → jurnal terbit (satu transaksi). */
-    public function verifikasi(int $id, int $idPengguna): PembayaranSantri
+    /**
+     * Langkah 2 — Keuangan verifikasi → jurnal terbit (satu transaksi).
+     *
+     * @param  string|null  $akunDebet  uangnya sudah tercatat di akun ini (Kas Masuk Belum Teridentifikasi), jadi bank tak didebet lagi
+     */
+    public function verifikasi(int $id, int $idPengguna, ?string $akunDebet = null): PembayaranSantri
     {
         $this->assertTimKeuangan($idPengguna);
         $pembayaran = PembayaranSantri::find($id);
         if ($pembayaran?->kelompok_bayar) {
             throw new AppException(422, 'Pembayaran ini bagian dari transfer berkelompok (satu bukti untuk beberapa tagihan). Gunakan "Verifikasi kelompok".');
         }
-        [$hasil, $tagihan] = $this->verifikasiSatu($id, $idPengguna);
+        [$hasil, $tagihan] = $this->verifikasiSatu($id, $idPengguna, $akunDebet);
         $this->evaluasiPotonganSesudahBayar($tagihan, $idPengguna);
 
         return $hasil;
@@ -155,7 +159,7 @@ class PembayaranSantriService
      *
      * @return Collection<int,PembayaranSantri>
      */
-    public function verifikasiKelompok(string $kelompok, int $idPengguna): \Illuminate\Support\Collection
+    public function verifikasiKelompok(string $kelompok, int $idPengguna, ?string $akunDebet = null): \Illuminate\Support\Collection
     {
         $this->assertTimKeuangan($idPengguna);
         $ids = PembayaranSantri::where('kelompok_bayar', $kelompok)->where('status', 'menunggu_verifikasi')->orderBy('id')->pluck('id');
@@ -163,7 +167,7 @@ class PembayaranSantriService
             throw new AppException(404, 'Tidak ada pembayaran kelompok ini yang menunggu verifikasi.');
         }
 
-        $hasil = DB::transaction(fn () => $ids->map(fn ($id) => $this->verifikasiSatu($id, $idPengguna)));
+        $hasil = DB::transaction(fn () => $ids->map(fn ($id) => $this->verifikasiSatu($id, $idPengguna, $akunDebet)));
 
         // Di LUAR transaksi: kegagalan evaluasi potongan tak boleh menggagalkan verifikasinya.
         foreach ($hasil as [, $tagihan]) {
@@ -218,10 +222,10 @@ class PembayaranSantriService
      *
      * @return array{0:PembayaranSantri, 1:TagihanSantri}
      */
-    private function verifikasiSatu(int $id, int $idPengguna): array
+    private function verifikasiSatu(int $id, int $idPengguna, ?string $akunDebet = null): array
     {
         $tagihan = null;
-        $hasil = DB::transaction(function () use ($id, $idPengguna, &$tagihan) {
+        $hasil = DB::transaction(function () use ($id, $idPengguna, $akunDebet, &$tagihan) {
             // Kunci pembayaran LALU tagihannya, dan periksa di bawah kunci: dua klik "Verifikasi"
             // serentak dulu sama-sama lolos → dua jurnal, sisa tagihan terpotong dua kali (audit 22 Okt 2026).
             $pembayaran = PembayaranSantri::whereKey($id)->lockForUpdate()->first();
@@ -254,13 +258,13 @@ class PembayaranSantriService
                 throw new AppException(422, "Nominal {$nominal} melebihi sisa tagihan {$tagihan->sisa} — kemungkinan sudah ada pembayaran lain yang diverifikasi lebih dulu.");
             }
 
-            return $this->bukukanVerifikasi($pembayaran, $tagihan, $nominal, $sisaBaru, $idPengguna);
+            return $this->bukukanVerifikasi($pembayaran, $tagihan, $nominal, $sisaBaru, $idPengguna, $akunDebet);
         });
 
         return [$hasil, $tagihan];
     }
 
-    private function bukukanVerifikasi(PembayaranSantri $pembayaran, TagihanSantri $tagihan, string $nominal, string $sisaBaru, int $idPengguna): PembayaranSantri
+    private function bukukanVerifikasi(PembayaranSantri $pembayaran, TagihanSantri $tagihan, string $nominal, string $sisaBaru, int $idPengguna, ?string $akunDebet = null): PembayaranSantri
     {
         $jenis = $tagihan->jenis;
         $akunKredit = $this->akunKredit($tagihan);
@@ -270,7 +274,7 @@ class PembayaranSantriService
             'sumber_modul' => 'PembayaranSantri', 'id_sumber' => (string) $pembayaran->id, 'id_pengguna' => $idPengguna,
             'keterangan' => "{$jenis->nama} — {$pembayaran->santri->nama} ({$pembayaran->santri->no_pendaftaran})",
             'lines' => [
-                ['kode_coa' => $pembayaran->kode_rekening, 'debet' => $nominal, 'kredit' => '0'],
+                ['kode_coa' => $akunDebet ?? $pembayaran->kode_rekening, 'debet' => $nominal, 'kredit' => '0'],
                 ['kode_coa' => $akunKredit, 'debet' => '0', 'kredit' => $nominal],
             ],
         ]);
@@ -349,6 +353,63 @@ class PembayaranSantriService
         });
     }
 
+    /**
+     * Bayar tagihan dengan uang yang sudah di bank tetapi tercatat di akun penampung (Kas Masuk Belum Teridentifikasi):
+     * dicatat lalu langsung diverifikasi, dengan semua penjaga yang sama seperti pembayaran biasa.
+     *
+     * @param  array{tanggal:string,nominal:string,kode_rekening:string,catatan:?string}  $d
+     */
+    public function bayarDariPenampung(int $idTagihan, array $d, int $idPengguna, string $akunPenampung): PembayaranSantri
+    {
+        $this->assertTimKeuangan($idPengguna);
+        $tagihan = TagihanSantri::with('jenis')->find($idTagihan);
+        if (! $tagihan) {
+            throw new AppException(404, __('Tagihan tidak ditemukan.'));
+        }
+        $lingkup = in_array(TipeBiaya::perilakuDari($tagihan->jenis->tipe), self::TIPE_LINGKUP['ppsb'], true) ? 'ppsb' : 'kesantrian';
+
+        return DB::transaction(function () use ($tagihan, $d, $idPengguna, $lingkup, $akunPenampung) {
+            $p = $this->catat(['id_santri' => $tagihan->id_santri, 'id_tagihan' => $tagihan->id, 'metode' => 'Transfer bank', 'tanpa_kabar' => true] + $d,
+                $idPengguna, $lingkup);
+
+            return $this->verifikasi($p->id, $idPengguna, $akunPenampung);
+        });
+    }
+
+    /**
+     * Batalkan pembayaran yang dananya dari akun penampung: jurnal dibalik dan tagihannya terbuka lagi. Registrasi & uang
+     * pangkal ditolak, karena pembayarannya sudah memajukan tahap calon / memutuskan potongan gelombang.
+     */
+    public function batalkanDariPenampung(int $id, string $alasan, int $idPengguna): PembayaranSantri
+    {
+        $this->assertTimKeuangan($idPengguna);
+
+        return DB::transaction(function () use ($id, $alasan, $idPengguna) {
+            $p = PembayaranSantri::whereKey($id)->lockForUpdate()->first();
+            if (! $p || $p->status !== 'terverifikasi') {
+                throw new AppException(422, 'Pembayarannya tidak ditemukan atau sudah dibatalkan.');
+            }
+            $tagihan = TagihanSantri::whereKey($p->id_tagihan)->lockForUpdate()->first();
+            if (! $tagihan || ! $tagihan->berlaku()) {
+                throw new AppException(422, 'Tagihan pembayaran ini sudah dibatalkan atau dihapus.');
+            }
+            if (in_array($tagihan->perilaku, ['registrasi', 'uang_pangkal'], true)) {
+                throw new AppException(422, 'Pembayaran registrasi dan uang pangkal tidak bisa dibatalkan dari sini, karena sudah memengaruhi tahap calon santri atau potongannya.');
+            }
+            $sisa = Money::add($tagihan->sisa, $p->nominal);
+            if (Money::gt($sisa, $tagihan->nominal)) {
+                throw new AppException(422, 'Nominal tagihan ini sudah dikoreksi sesudah dibayar, jadi pembayarannya tidak bisa dibatalkan dari sini.');
+            }
+            \App\Services\Ledger\ReversalService::reverseJournalEntry($p->journal_entry_id, [
+                'keteranganPrefix' => "Batal mutasi ({$alasan}) — ", 'id_pengguna' => $idPengguna,
+            ]);
+            $tagihan->update(['sisa' => $sisa, 'status' => Money::eq($sisa, $tagihan->nominal) ? 'belum_bayar' : 'sebagian']);
+            $p->update(['status' => 'void', 'alasan_tolak' => $alasan]);
+
+            return $p;
+        });
+    }
+
     /** Langkah susulan bayar gateway — di LUAR transaksi, sama seperti sesudah verifikasi(). */
     public function sesudahBayarGateway(TagihanSantri $tagihan): void
     {
@@ -380,13 +441,16 @@ class PembayaranSantriService
         if ($tagihan->perilaku !== 'uang_pangkal') {
             return;
         }
-        try {
-            (new AngsuranUangPangkalService)->evaluasiPotongan($tagihan->id, $idPengguna);
-        } catch (\Throwable $e) {
-            Log::warning('Evaluasi potongan sesudah pembayaran gagal; diulang oleh jadwal harian.', [
-                'id_tagihan' => $tagihan->id, 'pesan' => $e->getMessage(),
-            ]);
-        }
+        // Pemanggil bisa masih di dalam transaksinya sendiri (Mutasikan) → tunggu sampai tersimpan.
+        DB::afterCommit(function () use ($tagihan, $idPengguna) {
+            try {
+                (new AngsuranUangPangkalService)->evaluasiPotongan($tagihan->id, $idPengguna);
+            } catch (\Throwable $e) {
+                Log::warning('Evaluasi potongan sesudah pembayaran gagal; diulang oleh jadwal harian.', [
+                    'id_tagihan' => $tagihan->id, 'pesan' => $e->getMessage(),
+                ]);
+            }
+        });
     }
 
     /**

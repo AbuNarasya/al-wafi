@@ -252,6 +252,7 @@ class DashboardAnggaranPengajuanTest extends TestCase
 
     public function test_tab_muncul_dan_terbuka_bagi_yang_berhak(): void
     {
+        Carbon::setTestNow('2026-07-20'); // anggaran fixture-nya tahun 2026
         $this->buatPengajuan('diajukan', '400000');
 
         $this->actingAs($this->admin)->get(route('dashboard', ['tab' => 'anggaran']))
