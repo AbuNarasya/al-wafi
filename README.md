@@ -113,12 +113,12 @@ FE juga bisa di-build (`cd relax && npm run build` → `relax/dist`) lalu dileta
 | `POST /api/relax/masuk`, `POST /api/relax/keluar`, `GET /api/relax/saya` | Login / keluar / profil mitra (token Bearer) |
 | `GET /api/relax/layanan`, `GET/POST/PUT /api/relax/kelola/layanan[/{id}]` | Daftar layanan aktif; kelola layanan & harga milik mitra |
 | `GET /api/relax/kursi` | Daftar kursi aktif |
-| `POST /api/relax/kartu`, `GET/POST /api/relax/sesi`, `POST /api/relax/sesi/{id}/cek|hentikan|batal` | Cek kartu, mulai sesi, cek status belum pasti, hentikan, batalkan (hari sama) |
+| `POST /api/relax/kartu`, `GET /api/relax/sesi`, `POST /api/relax/sesi`, `POST /api/relax/sesi/{id}/cek`, `POST /api/relax/sesi/{id}/hentikan`, `POST /api/relax/sesi/{id}/batal` | Cek kartu, mulai sesi, cek status belum pasti, hentikan, batalkan (hari sama) |
 | `GET /api/relax/riwayat`, `GET /api/relax/laporan` | Riwayat & laporan penjualan |
 | `GET /api/relax/saldo`, `POST /api/relax/saldo/tarik`, `POST /api/relax/saldo/tarik/{id}/batal`, `GET /api/relax/saldo/tarik/{id}/bukti` | Saldo & penarikan dari FE Relax |
 | `GET/POST /api/relax/kiosk`, `POST /api/relax/kiosk/kode`, `DELETE /api/relax/kiosk/{id}` | Kelola perangkat kiosk (kode pasang & cabut) |
 | `POST /api/relax/kiosk/pasang` (publik) | Perangkat kiosk menukar kode pasang → token perangkat |
-| `GET /api/relax/kiosk/info|sesi`, `POST /api/relax/kiosk/kartu|sesi`, `POST /api/relax/kiosk/sesi/{id}/cek` | Layar kiosk (token `X-Kiosk-Token`) |
+| `GET /api/relax/kiosk/info`, `GET /api/relax/kiosk/sesi`, `POST /api/relax/kiosk/kartu`, `POST /api/relax/kiosk/sesi`, `POST /api/relax/kiosk/sesi/{id}/cek` | Layar kiosk (token `X-Kiosk-Token`) |
 
 ### Test
 
