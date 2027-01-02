@@ -42,6 +42,16 @@
                 <option value="nonaktif" @selected(old('status', $mitra->status) === 'nonaktif')>Nonaktif (kasir &amp; akunnya tertutup)</option>
             </select>
         </div>
+        <div>
+            <input type="hidden" name="penyedia_jasa" value="0">
+            <label class="flex items-start gap-2 text-sm text-gray-700">
+                <input type="checkbox" name="penyedia_jasa" value="1" @checked(old('penyedia_jasa', $mitra->penyedia_jasa)) class="mt-0.5 rounded border-gray-300">
+                <span>
+                    <span class="font-medium">Penyedia jasa Relax (kursi pijat)</span>
+                    <span class="block text-xs text-gray-500">Akun mitra ini boleh masuk ke POS Relax (FE terpisah) dan memakai layanan kursi pijat. Atur daftar layanan &amp; kursinya di halaman mitra sesudah ini.</span>
+                </span>
+            </label>
+        </div>
         <div class="flex justify-end">
             <button class="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white">Simpan</button>
         </div>

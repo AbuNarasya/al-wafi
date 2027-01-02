@@ -887,6 +887,11 @@ Route::middleware('auth')->group(function () {
         Route::post('/{mitra}/akun', 'buatAkun')->name('akun.store')->middleware('hakakses:mitra-kantin,buat')->whereNumber('mitra');
         Route::post('/{mitra}/pelunasan', 'pelunasan')->name('pelunasan')->middleware('hakakses:mitra-kantin,ubah')->whereNumber('mitra');
         Route::put('/{mitra}/akun/{akun}', 'ubahAkun')->name('akun.update')->middleware('hakakses:mitra-kantin,ubah')->whereNumber(['mitra', 'akun']);
+        // RELAX (kursi pijat): master layanan & kursi milik mitra penyedia jasa.
+        Route::post('/{mitra}/relax-layanan', 'simpanLayanan')->name('relax_layanan.store')->middleware('hakakses:mitra-kantin,buat')->whereNumber('mitra');
+        Route::put('/{mitra}/relax-layanan/{layanan}', 'simpanLayanan')->name('relax_layanan.update')->middleware('hakakses:mitra-kantin,ubah')->whereNumber(['mitra', 'layanan']);
+        Route::post('/{mitra}/relax-kursi', 'simpanKursi')->name('relax_kursi.store')->middleware('hakakses:mitra-kantin,buat')->whereNumber('mitra');
+        Route::put('/{mitra}/relax-kursi/{kursi}', 'simpanKursi')->name('relax_kursi.update')->middleware('hakakses:mitra-kantin,ubah')->whereNumber(['mitra', 'kursi']);
     });
     // Layar akun MITRA sendiri (HP mitra): kasir kartu, riwayat, laporan.
     Route::prefix('mitra')->name('mitra.')->middleware('mitra.saja')->controller(\App\Http\Controllers\KasirMitraController::class)->group(function () {

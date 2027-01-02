@@ -83,11 +83,22 @@ class LayananDompetToko
         // PIN di LUAR transaksi: hitungan salah PIN tak boleh ikut tergulung saat galat dilempar.
         $pinBenar = false;
         if (DompetBelanja::lewatBatas($santri->id, $nominal, $asal)) {
+            // RELAX: PIN wajib di setiap transaksi (tanpa pengecualian nominal/batas).
+            $relax = $asal === 'relax';
             // PIN belum dikirim ≠ PIN salah: jangan dihitung sebagai percobaan gagal (5× = terkunci).
             if (trim((string) ($d['pin'] ?? '')) === '' && KartuSantriService::punyaPin($santri->id)) {
-                throw new AppException(409, 'Melewati batas belanja harian — minta santri mengetik PIN belanjanya.');
+                throw new AppException(409, $relax
+                    ? 'Transaksi Relax wajib memakai PIN belanja — minta santri mengetik PIN belanjanya.'
+                    : 'Melewati batas belanja harian — minta santri mengetik PIN belanjanya.');
             }
-            (new KartuSantriService)->periksaPin($santri->id, $d['pin'] ?? null);
+            try {
+                (new KartuSantriService)->periksaPin($santri->id, $d['pin'] ?? null);
+            } catch (AppException $e) {
+                if ($relax && $e->status === 428) {
+                    throw new AppException(428, 'Transaksi Relax wajib PIN belanja, tetapi wali belum memasang PIN belanja anak ini.');
+                }
+                throw $e;
+            }
             $pinBenar = true;
         }
 

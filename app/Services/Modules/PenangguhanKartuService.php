@@ -28,6 +28,7 @@ class PenangguhanKartuService
     public const PEMAKAIAN = [
         'mart' => 'Belanja di kasir Wafi Mart',
         'kantin' => 'Jajan di kantin / toko mitra',
+        'relax' => 'Layanan Relax (kursi pijat)',
         'tarik_tunai' => 'Penarikan tunai kegiatan',
         'laundry' => 'Laundry (terima & serah cucian)',
         'klinik' => 'Klinik',
@@ -38,7 +39,7 @@ class PenangguhanKartuService
     /** Pemakaian yang baru berlaku bila sistem lain membacanya (ISE lewat API). */
     public const PEMAKAIAN_LUAR = ['absensi'];
 
-    public const BLOKIR_BAWAAN = ['mart', 'kantin', 'tarik_tunai'];
+    public const BLOKIR_BAWAAN = ['mart', 'kantin', 'relax', 'tarik_tunai'];
 
     public const DURASI_BAWAAN_JAM = 24;
 

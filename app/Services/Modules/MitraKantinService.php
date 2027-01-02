@@ -38,6 +38,8 @@ class MitraKantinService
             'sewa_mulai' => $d['sewa_mulai'] ?? null, 'sewa_sampai' => $d['sewa_sampai'] ?? null,
             'keterangan_sewa' => self::teks($d['keterangan_sewa'] ?? null),
             'status' => ($d['status'] ?? 'aktif') === 'nonaktif' ? 'nonaktif' : 'aktif',
+            // RELAX: tanda mitra penyedia jasa (boleh memakai POS kursi pijat di FE Relax).
+            'penyedia_jasa' => (bool) ($d['penyedia_jasa'] ?? false),
         ];
         if ($mitra) {
             // Kode = kode toko yang tercatat di ERP Al Wafi untuk setiap transaksi: tak boleh berganti sesudah berjualan.

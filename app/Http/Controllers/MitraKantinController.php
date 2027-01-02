@@ -24,7 +24,11 @@ use Illuminate\View\View;
  */
 class MitraKantinController extends Controller
 {
-    public function __construct(private readonly MitraKantinService $s, private readonly SaldoMitraService $saldo) {}
+    public function __construct(
+        private readonly MitraKantinService $s,
+        private readonly SaldoMitraService $saldo,
+        private readonly \App\Services\Modules\RelaxService $relax,
+    ) {}
 
     // ---- Penarikan saldo mitra (Paket 3) ----
 
@@ -142,7 +146,44 @@ class MitraKantinController extends Controller
             'menu' => MenuMitra::where('id_mitra', $mitra->id)->orderByDesc('aktif')->orderBy('nama')->get(),
             'akun' => User::where('id_mitra', $mitra->id)->orderBy('username')->get(),
             'saldo' => $this->saldo->saldo($mitra->id),
+            // RELAX (kursi pijat): master layanan & kursi untuk mitra penyedia jasa.
+            'layananRelax' => \App\Models\RelaxLayanan::where('id_mitra', $mitra->id)->orderByDesc('aktif')->orderBy('nama')->get(),
+            'kursiRelax' => \App\Models\RelaxKursi::where('id_mitra', $mitra->id)->orderByDesc('aktif')->orderBy('nama')->get(),
         ]);
+    }
+
+    /** RELAX: tambah/ubah paket layanan kursi pijat (nama, durasi menit, harga) milik mitra. */
+    public function simpanLayanan(Request $request, Mitra $mitra, ?\App\Models\RelaxLayanan $layanan = null): RedirectResponse
+    {
+        $d = $request->validate([
+            'nama' => ['required', 'string', 'max:100'],
+            'durasi_menit' => ['required', 'integer', 'min:1', 'max:600'],
+            'harga' => ['required', 'numeric', 'gt:0'],
+            'aktif' => ['nullable', 'boolean'],
+        ]);
+        try {
+            $this->relax->simpanLayanan($mitra, [
+                'nama' => $d['nama'], 'durasi_menit' => (int) $d['durasi_menit'], 'harga' => $d['harga'],
+                'aktif' => $request->boolean('aktif', true),
+            ], $layanan);
+        } catch (AppException $e) {
+            return back()->withInput()->with('error', $e->getMessage());
+        }
+
+        return back()->with('status', "Layanan Relax {$d['nama']} disimpan.");
+    }
+
+    /** RELAX: tambah/ubah kursi pijat milik mitra. */
+    public function simpanKursi(Request $request, Mitra $mitra, ?\App\Models\RelaxKursi $kursi = null): RedirectResponse
+    {
+        $d = $request->validate(['nama' => ['required', 'string', 'max:100'], 'aktif' => ['nullable', 'boolean']]);
+        try {
+            $this->relax->simpanKursi($mitra, ['nama' => $d['nama'], 'aktif' => $request->boolean('aktif', true)], $kursi);
+        } catch (AppException $e) {
+            return back()->withInput()->with('error', $e->getMessage());
+        }
+
+        return back()->with('status', "Kursi Relax {$d['nama']} disimpan.");
     }
 
     public function edit(Mitra $mitra): View
@@ -222,6 +263,8 @@ class MitraKantinController extends Controller
             'bank_atas_nama' => ['nullable', 'string', 'max:100'],
             'sewa_mulai' => ['nullable', 'date'], 'sewa_sampai' => ['nullable', 'date', 'after_or_equal:sewa_mulai'],
             'keterangan_sewa' => ['nullable', 'string', 'max:2000'], 'status' => ['required', 'in:aktif,nonaktif'],
+            // RELAX: tandai mitra sebagai penyedia jasa kursi pijat.
+            'penyedia_jasa' => ['nullable', 'boolean'],
         ]);
     }
 }

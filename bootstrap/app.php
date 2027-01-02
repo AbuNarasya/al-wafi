@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
+        api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
@@ -18,6 +19,9 @@ return Application::configure(basePath: dirname(__DIR__))
             'mitra.saja' => \App\Http\Middleware\MitraSaja::class,
             // Jatah klik per rute & per orang, bukan satu hitungan bersama per IP (audit SANAD 31 Des 2026).
             'throttle' => \App\Http\Middleware\BatasKlik::class,
+            // API Relax (kursi pijat): token Bearer akun mitra penyedia jasa & token perangkat kiosk.
+            'relax.mitra' => \App\Http\Middleware\RelaxMitra::class,
+            'relax.kiosk' => \App\Http\Middleware\RelaxKiosk::class,
         ]);
 
         // Di belakang proxy/tunnel (Render, Cloudflare Tunnel, Nginx) TLS diputus

@@ -38,4 +38,10 @@ class PenjualanMitra extends Model
     {
         return $this->belongsTo(User::class, 'id_kasir', 'id_pengguna');
     }
+
+    /** Sesi Relax (kursi pijat) bila penjualan ini berasal dari POS Relax. */
+    public function sesiRelax(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(RelaxSesi::class, 'id_penjualan_mitra');
+    }
 }

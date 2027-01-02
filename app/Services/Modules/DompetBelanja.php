@@ -76,9 +76,19 @@ class DompetBelanja
         return Money::isNegative($sisa) ? Money::of(0) : Money::of($sisa);
     }
 
-    /** Lewat batas harian bila belanja ini ditambahkan? (PIN belanja anak wajib) */
+    /**
+     * Lewat batas harian bila belanja ini ditambahkan? (PIN belanja anak wajib)
+     *
+     * RELAX (kursi pijat): PIN belanja WAJIB di SETIAP transaksi — berapa pun nominalnya, berapa pun sisa
+     * batas hariannya, kasir maupun kiosk. Aturan ini ditegakkan di sini (pemilik uang, sisi Al Wafi),
+     * bukan di FE, jadi tak bisa dilewati dengan mengubah tampilan.
+     */
     public static function lewatBatas(int $idSantri, string $nominal, string $asal = 'mart'): bool
     {
+        if (BelanjaKantin::asal($asal) === 'relax') {
+            return true;
+        }
+
         return Money::gt(Money::add(self::pemakaian($idSantri, $asal), $nominal), self::batas($idSantri, $asal));
     }
 

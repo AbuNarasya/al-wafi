@@ -23,7 +23,9 @@ final class BelanjaKantin
 {
     public const MODUL = 'belanja-kantin';
 
-    public const ASAL = ['mart' => 'Wafi Mart', 'kantin' => 'Kantin mitra'];
+    // `relax` = POS kursi pijat mitra penyedia jasa (layanan Relax). Batas hariannya ikut jatah Wafi Mart
+    // (bukan jatah kantin), dan saklar belanja kantin wali tidak mematikannya.
+    public const ASAL = ['mart' => 'Wafi Mart', 'kantin' => 'Kantin mitra', 'relax' => 'Relax (kursi pijat)'];
 
     public const MODE = ['gabung' => 'Gabung', 'pisah' => 'Pisah'];
 

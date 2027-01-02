@@ -689,3 +689,58 @@ Di ERP Wafi Mart seluruh buku milik Wafi Mart, jadi laporan keuangannya ada di *
 - **Buku Besar**: mutasi satu akun beserta saldo berjalannya.
 - **Laporan Posisi Keuangan**: posisi pada satu tanggal.
 Laporan stok ada di **WAFI MART › Laporan › Laporan Persediaan**, dan barang terlaris/margin di **Laporan Toko**. Penjualan baru masuk laporan keuangan setelah shift kasir ditutup. Butuh hak Laporan (Neraca, Laba Rugi, … & Export Data).
+
+## Bagaimana menandai mitra sebagai penyedia jasa Relax (kursi pijat)?
+kata kunci: relax, kursi pijat, penyedia jasa, mitra relax, tandai penyedia jasa, mitra pijat, pos pijat
+
+1. Buka **WAFI MART › Mitra Kantin**, lalu buka mitranya (atau tambah mitra baru).
+2. Tekan **Ubah data**, centang **Penyedia jasa Relax (kursi pijat)**, lalu **Simpan**.
+Dengan centangan ini akun mitra bisa masuk ke POS Relax (FE terpisah di folder `relax/`, alamat `/relax`) memakai username dan kata sandi mitranya sendiri. Mitra yang tidak dicentang ditolak saat masuk Relax. Mitra tetap bisa berjualan kantin seperti biasa. Butuh hak Mitra Kantin Wafi Mart (Ubah).
+
+## Bagaimana mengatur paket layanan dan kursi Relax?
+kata kunci: layanan relax, paket pijat, durasi pijat, harga pijat, kursi pijat, tambah kursi, master relax
+
+1. Buka **WAFI MART › Mitra Kantin**, lalu pilih mitra yang sudah ditandai penyedia jasa Relax.
+2. Di kotak **Relax — Kursi Pijat**, bagian **Paket Layanan**, isi Nama layanan (mis. Pijat 30 menit), Durasi (menit), dan Harga, lalu tekan **+ Tambah layanan**.
+3. Di bagian **Kursi Pijat**, isi Nama kursi (mis. Kursi 1), lalu tekan **+ Tambah kursi**.
+Tekan **Ubah** pada baris untuk mengganti nama/durasi/harga atau menghilangkan centang Aktif. Nama layanan dan kursi tidak boleh kembar di mitra yang sama; harga harus lebih dari nol. Perubahan harga berlaku untuk sesi berikutnya. Mitra sendiri juga bisa menambah & mengubah layanan/harganya lewat tab **Layanan** di FE Relax (lihat artikel "Bagaimana mitra mengubah layanan dan harga di FE Relax?"). Butuh hak Mitra Kantin Wafi Mart (Buat/Ubah).
+
+## Bagaimana mitra mengubah layanan dan harga di FE Relax?
+kata kunci: ubah layanan relax, ganti harga pijat, tambah layanan relax, edit harga relax, kelola layanan relax, nonaktifkan layanan relax, harga pijat
+
+1. Di FE Relax, buka tab **Layanan**. Daftar layanan beserta durasi & harga tampil di kartu "Daftar layanan & harga".
+2. Tekan **Ubah** pada layanan yang ingin diubah, lalu ganti nama, durasi (1–600 menit), dan/atau harga, centang **Aktif** bila ingin tetap tampil, lalu tekan **Simpan perubahan**.
+3. Untuk paket baru, isi formulir **Tambah layanan baru** (nama, durasi, harga), centang **Aktif**, lalu tekan **Tambah layanan**.
+4. Tombol **Nonaktifkan** / **Aktifkan** di baris layanan mengatur apakah paket muncul di kasir & kiosk.
+Perubahan harga hanya berlaku untuk sesi berikutnya; riwayat & sesi yang sudah berjalan memakai snapshot harga saat transaksi. Nama layanan tidak boleh kembar di mitra yang sama dan harga harus lebih dari nol. Layanan nonaktif tidak tampil di kasir/kiosk. Butuh akun mitra penyedia jasa Relax.
+
+## Bagaimana mitra memakai POS Relax untuk memulai sesi pijat?
+kata kunci: kasir relax, mulai pijat, scan kartu relax, pos kursi pijat, sesi pijat, kursi pijat santri, fe relax
+
+1. Buka alamat FE Relax (folder `relax/`), lalu masuk dengan username dan kata sandi akun mitra penyedia jasa.
+2. Di tab **Kasir**, pilih paket layanan, lalu pilih kursi yang masih hijau (kursi yang sedang dipakai tidak bisa dipilih).
+3. Tempelkan kartu santri ke pembaca; nama, NIS, dan sisa batas harian tampil. Setiap transaksi Relax **WAJIB memakai PIN belanja santri** — berapa pun nominalnya; minta santri mengetik PIN belanjanya. Tanpa PIN (atau bila wali belum memasang PIN), transaksi tidak bisa dilakukan.
+4. Tekan **Bayar … & Mulai**. Untuk pindah kartu sebelum membayar, tekan **Ganti kartu**.
+Kursi yang sedang berjalan tampil di **Sesi berjalan** dengan hitung mundur. Tekan **Hentikan** untuk membebaskan kursi lebih awal (uang tidak dikembalikan), atau **Batalkan** untuk membatalkan di hari yang sama — uang kembali ke dompet santri. Bila muncul status **Belum pasti**, jangan mulai pijat dulu: tekan **Cek lagi** sampai statusnya pasti. Pembayaran hanya dari dompet kartu santri (tanpa tunai). Butuh akun mitra yang ditandai penyedia jasa Relax.
+
+## Bagaimana memasang dan memakai layar kiosk Relax?
+kata kunci: kiosk relax, layar kiosk, pasang kiosk, kode pasang, tablet kiosk, kiosk pijat, relax tanpa login
+
+1. Di FE Relax (setelah masuk sebagai mitra), buka tab **Kiosk**, isi Nama perangkat (mis. Tablet Kiosk 1), lalu tekan **Buat kode pasang**. Kode 6 karakter berlaku 15 menit dan hanya bisa dipakai sekali.
+2. Di tablet kiosk, buka alamat FE Relax dengan akhiran `#/kiosk`, masukkan kode pasang, lalu tekan **Pasangkan kiosk**.
+3. Kiosk siap dipakai santri: pilih paket, pilih kursi, tempelkan kartu, ketik PIN belanja (wajib di setiap transaksi), lalu tekan **Bayar … & Mulai**.
+Kiosk hanya bisa mengecek kartu dan memulai sesi — tidak bisa menarik saldo. Untuk memutus perangkat, tekan **Cabut perangkat** di tab Kiosk akun mitra, atau tekan **Tutup layar kiosk** di tablet (perlu kode pasang baru untuk membukanya lagi). Butuh akun mitra penyedia jasa Relax.
+
+## Bagaimana mitra melihat riwayat dan laporan Relax?
+kata kunci: riwayat relax, laporan relax, omzet pijat, rekap kursi pijat, penjualan relax, laporan pijat
+
+1. Di FE Relax, buka tab **Riwayat** untuk daftar sesi (waktu, layanan, kursi, santri, harga, status) pada rentang tanggal **Dari**–**Sampai**.
+2. Buka tab **Laporan** untuk total penjualan, jumlah sesi berhasil, sesi dibatalkan, serta rincian per hari dan per layanan.
+Hanya sesi berstatus **Berhasil** yang dihitung sebagai penjualan. Tombol **Batalkan** di Riwayat hanya muncul untuk sesi hari ini; tombol **Cek lagi** muncul untuk sesi berstatus belum pasti. Butuh akun mitra penyedia jasa Relax.
+
+## Bagaimana mitra menarik saldo lewat FE Relax?
+kata kunci: tarik saldo relax, penarikan relax, saldo relax, ajukan penarikan relax, uang pijat, cairkan saldo relax
+
+1. Di FE Relax, buka tab **Saldo**. Tampil **Saldo bisa ditarik**, penjualan hari ini (tertahan), dan yang sedang diajukan.
+2. Isi nominal (atau tekan **Tarik semua**), tambah catatan bila perlu, lalu tekan **Ajukan penarikan**.
+Penjualan Relax dan kantin mitra masuk ke **satu saldo mitra yang sama**: penjualan hari ini baru bisa ditarik besok sesudah pencocokan malam; hanya satu pengajuan menunggu dalam satu waktu. Pengajuan yang belum diproses bisa dibatalkan lewat **Batalkan pengajuan**; bukti transfer bisa dilihat dengan **Lihat bukti transfer** setelah petugas Wafi Mart selesai mentransfer. Pemrosesan transfer dan jurnalnya sama seperti penarikan mitra kantin (WAFI MART › Mitra Kantin › Penarikan Saldo). Butuh akun mitra penyedia jasa Relax dan rekening tujuan yang sudah diisi petugas.

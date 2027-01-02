@@ -18,11 +18,13 @@ class Mitra extends Model
     protected $fillable = [
         'kode', 'nama', 'pemilik', 'telepon', 'bank_nama', 'bank_rekening', 'bank_atas_nama',
         'sewa_mulai', 'sewa_sampai', 'keterangan_sewa', 'status', 'dibuat_oleh',
+        // RELAX (kursi pijat): mitra bertanda penyedia jasa boleh membuka POS Relax.
+        'penyedia_jasa',
     ];
 
     protected function casts(): array
     {
-        return ['sewa_mulai' => 'date', 'sewa_sampai' => 'date'];
+        return ['sewa_mulai' => 'date', 'sewa_sampai' => 'date', 'penyedia_jasa' => 'boolean'];
     }
 
     public function menu(): HasMany

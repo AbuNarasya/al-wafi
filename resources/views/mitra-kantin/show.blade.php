@@ -97,6 +97,97 @@
         @endif
     </div>
 
+    {{-- RELAX (kursi pijat): tampil untuk mitra yang ditandai penyedia jasa. --}}
+    @if ($mitra->penyedia_jasa)
+        <div class="rounded-xl border border-teal-200 bg-teal-50/40 p-5 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h3 class="text-sm font-semibold text-gray-800">Relax — Kursi Pijat</h3>
+                    <p class="text-xs text-gray-500">Mitra ditandai <b>penyedia jasa Relax</b>. Akun mitra membuka POS Relax di FE terpisah (folder <code>relax/</code>), layar kasir + kiosk + saldo/penarikan.</p>
+                </div>
+            </div>
+
+            {{-- Layanan --}}
+            <div class="mt-4">
+                <h4 class="text-sm font-semibold text-gray-800">Paket Layanan</h4>
+                <p class="text-xs text-gray-500">Nama paket, durasi (menit), dan harga. Perubahan berlaku untuk sesi berikutnya.</p>
+                <div class="mt-2 divide-y divide-gray-100">
+                    @forelse ($layananRelax as $l)
+                        <div class="py-2" x-data="{ ubah: false }">
+                            <div class="flex items-center justify-between gap-3 text-sm">
+                                <div class="{{ $l->aktif ? '' : 'text-gray-400 line-through' }}">{{ $l->nama }} <span class="text-xs text-gray-500">· {{ $l->durasi_menit }} menit</span></div>
+                                <div class="flex items-center gap-3">
+                                    <span class="tabular-nums">@rp($l->harga)</span>
+                                    @if ($bolehUbah)<button type="button" @click="ubah = !ubah" class="text-xs text-brand hover:underline">Ubah</button>@endif
+                                </div>
+                            </div>
+                            @if ($bolehUbah)
+                                <form x-show="ubah" x-cloak method="POST" action="{{ route('mitra_kantin.relax_layanan.update', [$mitra, $l]) }}" class="mt-2 grid items-end gap-2 sm:grid-cols-5">
+                                    @csrf @method('PUT')
+                                    <input type="text" name="nama" value="{{ $l->nama }}" required maxlength="100" class="rounded-lg border-gray-300 text-sm sm:col-span-2">
+                                    <input type="number" name="durasi_menit" value="{{ $l->durasi_menit }}" required min="1" max="600" class="rounded-lg border-gray-300 text-sm" title="Durasi (menit)">
+                                    <x-input-rupiah name="harga" :value="(int) $l->harga" required />
+                                    <div class="flex items-center gap-2">
+                                        <input type="hidden" name="aktif" value="0">
+                                        <label class="flex items-center gap-1 text-xs"><input type="checkbox" name="aktif" value="1" @checked($l->aktif) class="rounded border-gray-300"> Aktif</label>
+                                        <button class="rounded-lg bg-brand px-3 py-1.5 text-xs font-semibold text-white">Simpan</button>
+                                    </div>
+                                </form>
+                            @endif
+                        </div>
+                    @empty
+                        <p class="py-3 text-sm text-gray-400">Belum ada layanan Relax.</p>
+                    @endforelse
+                </div>
+                @if ($bolehBuat)
+                    <form method="POST" action="{{ route('mitra_kantin.relax_layanan.store', $mitra) }}" class="mt-3 grid items-end gap-2 border-t border-gray-100 pt-3 sm:grid-cols-5">
+                        @csrf
+                        <div class="sm:col-span-2"><label class="text-xs text-gray-500">Nama layanan</label>
+                            <input type="text" name="nama" required maxlength="100" value="{{ old('nama') }}" placeholder="mis. Pijat 30 menit" class="mt-1 w-full rounded-lg border-gray-300 text-sm"></div>
+                        <div><label class="text-xs text-gray-500">Durasi (menit)</label>
+                            <input type="number" name="durasi_menit" required min="1" max="600" value="{{ old('durasi_menit', 30) }}" class="mt-1 w-full rounded-lg border-gray-300 text-sm"></div>
+                        <div><label class="text-xs text-gray-500">Harga</label><x-input-rupiah name="harga" :value="old('harga')" required /></div>
+                        <button class="rounded-lg bg-brand px-3 py-2 text-sm font-semibold text-white">+ Tambah layanan</button>
+                    </form>
+                @endif
+            </div>
+
+            {{-- Kursi --}}
+            <div class="mt-5 border-t border-teal-100 pt-4">
+                <h4 class="text-sm font-semibold text-gray-800">Kursi Pijat</h4>
+                <div class="mt-2 divide-y divide-gray-100">
+                    @forelse ($kursiRelax as $k)
+                        <div class="py-2" x-data="{ ubah: false }">
+                            <div class="flex items-center justify-between gap-3 text-sm">
+                                <div class="{{ $k->aktif ? '' : 'text-gray-400 line-through' }}">{{ $k->nama }}</div>
+                                @if ($bolehUbah)<button type="button" @click="ubah = !ubah" class="text-xs text-brand hover:underline">Ubah</button>@endif
+                            </div>
+                            @if ($bolehUbah)
+                                <form x-show="ubah" x-cloak method="POST" action="{{ route('mitra_kantin.relax_kursi.update', [$mitra, $k]) }}" class="mt-2 flex flex-wrap items-center gap-2">
+                                    @csrf @method('PUT')
+                                    <input type="text" name="nama" value="{{ $k->nama }}" required maxlength="100" class="rounded-lg border-gray-300 text-sm">
+                                    <input type="hidden" name="aktif" value="0">
+                                    <label class="flex items-center gap-1 text-xs"><input type="checkbox" name="aktif" value="1" @checked($k->aktif) class="rounded border-gray-300"> Aktif</label>
+                                    <button class="rounded-lg bg-brand px-3 py-1.5 text-xs font-semibold text-white">Simpan</button>
+                                </form>
+                            @endif
+                        </div>
+                    @empty
+                        <p class="py-3 text-sm text-gray-400">Belum ada kursi.</p>
+                    @endforelse
+                </div>
+                @if ($bolehBuat)
+                    <form method="POST" action="{{ route('mitra_kantin.relax_kursi.store', $mitra) }}" class="mt-3 flex flex-wrap items-end gap-2 border-t border-gray-100 pt-3">
+                        @csrf
+                        <div class="flex-1"><label class="text-xs text-gray-500">Nama kursi</label>
+                            <input type="text" name="nama" required maxlength="100" value="{{ old('nama') }}" placeholder="mis. Kursi 1" class="mt-1 block w-full rounded-lg border-gray-300 text-sm"></div>
+                        <button class="rounded-lg bg-brand px-3 py-2 text-sm font-semibold text-white">+ Tambah kursi</button>
+                    </form>
+                @endif
+            </div>
+        </div>
+    @endif
+
     {{-- Akun mitra --}}
     <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
         <h3 class="text-sm font-semibold text-gray-800">Akun Mitra</h3>
